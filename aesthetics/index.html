@@ -1,0 +1,667 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta name="theme-color" content="#eff1f1" />
+    <script src="./preview-theme.js"></script>
+    <meta
+      name="description"
+      content="Kumori Cloudlight: a shared design system for your apps, games, and cloud."
+    />
+    <title>Kumori · Cloudlight design system</title>
+    <link
+      rel="icon"
+      href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Cpath d='M9 24h15a6 6 0 0 0 0-12 9 9 0 0 0-17-2 7 7 0 0 0 2 14Z' fill='%23087f78'/%3E%3C/svg%3E"
+    />
+    <link
+      rel="preload"
+      href="./fonts/manrope-variable.ttf"
+      as="font"
+      type="font/ttf"
+      crossorigin
+    />
+    <link
+      rel="preload"
+      href="./fonts/nunito-variable.ttf"
+      as="font"
+      type="font/ttf"
+      crossorigin
+    />
+    <link rel="stylesheet" href="./tokens.css" />
+    <link rel="stylesheet" href="./components.css" />
+    <link rel="stylesheet" href="./preview.css" />
+    <script src="./preview.js" defer></script>
+  </head>
+  <body>
+    <svg
+      xmlns="http://www.w3.org/2000/svg"
+      width="0"
+      height="0"
+      aria-hidden="true"
+      style="position: absolute"
+    >
+      <symbol id="cloud" viewBox="0 0 24 24">
+        <path
+          d="M6.5 18h11a4.5 4.5 0 0 0 .8-8.9 6.5 6.5 0 0 0-12.4-1A5 5 0 0 0 6.5 18Z"
+        />
+      </symbol>
+      <symbol id="moon" viewBox="0 0 24 24">
+        <path d="M20.5 13.1A9 9 0 0 1 10.9 3.5 9 9 0 1 0 20.5 13.1Z" />
+      </symbol>
+      <symbol id="grid" viewBox="0 0 24 24">
+        <rect x="3" y="3" width="7" height="7" rx="2" />
+        <rect x="14" y="3" width="7" height="7" rx="2" />
+        <rect x="3" y="14" width="7" height="7" rx="2" />
+        <rect x="14" y="14" width="7" height="7" rx="2" />
+      </symbol>
+      <symbol id="palette" viewBox="0 0 24 24">
+        <circle cx="9" cy="9" r="5.5" />
+        <circle cx="15" cy="9" r="5.5" />
+        <circle cx="12" cy="15" r="5.5" />
+      </symbol>
+      <symbol id="type" viewBox="0 0 24 24">
+        <path d="m3 18 6-13 6 13M5 14h8m3-3c5-2 5 1 5 3v4m0-4c-7-1-7 5 0 3" />
+      </symbol>
+      <symbol id="sliders" viewBox="0 0 24 24">
+        <path d="M4 7h8m4 0h4M4 17h3m4 0h9" />
+        <circle cx="14" cy="7" r="2" />
+        <circle cx="9" cy="17" r="2" />
+      </symbol>
+      <symbol id="book" viewBox="0 0 24 24">
+        <path
+          d="M12 5v15M3 4c3-1 6-1 9 1 3-2 6-2 9-1v15c-3-1-6-1-9 1-3-2-6-2-9-1Z"
+        />
+      </symbol>
+      <symbol id="arrow" viewBox="0 0 24 24">
+        <path d="M5 12h14m-6-6 6 6-6 6" />
+      </symbol>
+      <symbol id="monitor" viewBox="0 0 24 24">
+        <rect x="3" y="4" width="18" height="12" rx="2" />
+        <path d="M8 21h8m-4-5v5" />
+      </symbol>
+      <symbol id="gamepad" viewBox="0 0 24 24">
+        <path
+          d="M7 7h10c2 0 3 2 4 6s0 6-2 5l-4-3H9l-4 3c-2 1-3-1-2-5s2-6 4-6Z M6 11h4m-2-2v4m7-2h.1m2 2h.1"
+        />
+      </symbol>
+      <symbol id="check" viewBox="0 0 24 24">
+        <path d="m5 12 4 4L19 6" />
+      </symbol>
+      <symbol id="warning" viewBox="0 0 24 24">
+        <path
+          d="m10.3 4-8 14A2 2 0 0 0 4 21h16a2 2 0 0 0 1.7-3l-8-14a2 2 0 0 0-3.4 0Z M12 9v4m0 4h.01"
+        />
+      </symbol>
+      <symbol id="error" viewBox="0 0 24 24">
+        <circle cx="12" cy="12" r="9" />
+        <path d="m9 9 6 6m0-6-6 6" />
+      </symbol>
+      <symbol id="link" viewBox="0 0 24 24">
+        <path
+          d="m9 15 6-6m-7 9-1 1a4.2 4.2 0 0 1-6-6l4-4a4.2 4.2 0 0 1 6 0m2 6a4.2 4.2 0 0 0 6 0l4-4a4.2 4.2 0 0 0-6-6l-1 1"
+        />
+      </symbol>
+      <symbol id="sound" viewBox="0 0 24 24">
+        <path
+          d="m11 4-6 5H2v6h3l6 5Zm4 4a6 6 0 0 1 0 8m3-11a10 10 0 0 1 0 14"
+        />
+      </symbol>
+      <symbol id="muted" viewBox="0 0 24 24">
+        <path d="m11 4-6 5H2v6h3l6 5Zm5 5 6 6m0-6-6 6" />
+      </symbol>
+    </svg>
+
+    <a class="skip-link" href="#main">Skip to content</a>
+    <aside class="sidebar">
+      <a
+        class="wordmark"
+        href="#overview"
+        aria-label="Kumori design system overview"
+        ><svg class="k-icon" aria-hidden="true"><use href="#cloud" /></svg
+        >kumori</a
+      >
+      <p class="sidebar-description">Cloudlight design system</p>
+      <nav aria-label="Design system">
+        <a class="nav-link" href="#overview" aria-current="location"
+          ><svg class="k-icon" aria-hidden="true"><use href="#grid" /></svg
+          >Overview</a
+        >
+        <a class="nav-link" href="#color"
+          ><svg class="k-icon" aria-hidden="true"><use href="#palette" /></svg
+          >Color</a
+        >
+        <a class="nav-link" href="#typography"
+          ><svg class="k-icon" aria-hidden="true"><use href="#type" /></svg
+          >Typography</a
+        >
+        <a class="nav-link" href="#components"
+          ><svg class="k-icon" aria-hidden="true"><use href="#sliders" /></svg
+          >Components</a
+        >
+        <a class="nav-link" href="#guidelines"
+          ><svg class="k-icon" aria-hidden="true"><use href="#book" /></svg
+          >Guidelines</a
+        >
+      </nav>
+      <div class="sidebar-footer">
+        <div class="palette-notes" aria-hidden="true">
+          <span class="palette-note"></span><span class="palette-note"></span
+          ><span class="palette-note"></span>
+        </div>
+        <p>A quiet cloud.<br />A little character.</p>
+        <span>Shared across Kumori</span>
+      </div>
+    </aside>
+
+    <main id="main" tabindex="-1">
+      <section id="overview" aria-labelledby="page-title">
+        <header class="page-header">
+          <div>
+            <h1 id="page-title">Room to breathe.</h1>
+            <p>
+              Soft grays, clear controls, and a little color. One shared
+              language for the Kumori front desk, streaming client, and the
+              pages that introduce them.
+            </p>
+          </div>
+          <div class="header-tools">
+            <span class="k-badge version">Cloudlight · v0.1</span>
+            <button
+              class="k-button k-button--quiet theme-toggle"
+              id="theme-toggle"
+              aria-pressed="false"
+              hidden
+            >
+              <svg class="k-icon" aria-hidden="true"><use href="#moon" /></svg>
+              Dark mode
+            </button>
+          </div>
+        </header>
+
+        <div class="context-header">
+          <div
+            class="k-tablist"
+            role="tablist"
+            aria-label="See the system in context"
+          >
+            <button
+              class="k-tab"
+              id="tab-desk"
+              role="tab"
+              aria-selected="true"
+              aria-controls="panel-desk"
+              tabindex="0"
+            >
+              Front desk
+            </button>
+            <button
+              class="k-tab"
+              id="tab-client"
+              role="tab"
+              aria-selected="false"
+              aria-controls="panel-client"
+              tabindex="-1"
+            >
+              Streaming client
+            </button>
+            <button
+              class="k-tab"
+              id="tab-landing"
+              role="tab"
+              aria-selected="false"
+              aria-controls="panel-landing"
+              tabindex="-1"
+            >
+              Landing page
+            </button>
+          </div>
+          <span class="context-note"
+            >Illustrative previews · no live connections</span
+          >
+        </div>
+
+        <div
+          class="context-panel"
+          id="panel-desk"
+          role="tabpanel"
+          aria-labelledby="tab-desk"
+          tabindex="0"
+        >
+          <div class="demo-toolbar">
+            <strong
+              ><svg class="k-icon" aria-hidden="true"><use href="#cloud" /></svg
+              >Your space</strong
+            ><span class="k-badge">Personal</span>
+          </div>
+          <div class="demo-content">
+            <h2>Make yourself at home.</h2>
+            <p>Your computers, apps, and games, ready when you are.</p>
+            <ul class="resource-list" aria-label="Example resources">
+              <li class="resource-row">
+                <span class="resource-icon"
+                  ><svg class="k-icon" aria-hidden="true">
+                    <use href="#monitor" /></svg
+                ></span>
+                <div class="resource-details">
+                  <span class="resource-name">Studio desktop</span
+                  ><span class="resource-meta">Ubuntu · Physical computer</span>
+                </div>
+                <span class="k-badge k-badge--success"
+                  ><svg class="k-icon" aria-hidden="true">
+                    <use href="#check" /></svg
+                  >Ready</span
+                >
+                <button class="k-button" id="connect-button">
+                  Connect<svg class="k-icon" aria-hidden="true">
+                    <use href="#arrow" />
+                  </svg>
+                </button>
+              </li>
+              <li class="resource-row">
+                <span class="resource-icon"
+                  ><svg class="k-icon" aria-hidden="true">
+                    <use href="#gamepad" /></svg
+                ></span>
+                <div class="resource-details">
+                  <span class="resource-name">Game workspace</span
+                  ><span class="resource-meta"
+                    >Container · Host unavailable</span
+                  >
+                </div>
+                <span class="k-badge">Offline</span>
+                <button class="k-button k-button--secondary" disabled>
+                  Unavailable
+                </button>
+              </li>
+            </ul>
+            <div
+              class="k-notice demo-result"
+              id="connection-result"
+              role="status"
+              hidden
+            >
+              <svg class="k-icon" aria-hidden="true"><use href="#check" /></svg>
+              <p>Preview connected. In the app, your stream opens here.</p>
+            </div>
+          </div>
+        </div>
+
+        <div
+          class="context-panel"
+          id="panel-client"
+          role="tabpanel"
+          aria-labelledby="tab-client"
+          tabindex="0"
+          hidden
+        >
+          <div class="demo-toolbar">
+            <strong
+              ><svg class="k-icon" aria-hidden="true">
+                <use href="#monitor" /></svg
+              >Studio desktop</strong
+            ><span class="k-badge">Session preview</span>
+          </div>
+          <div class="client-stage">
+            <svg class="k-icon" aria-hidden="true"><use href="#monitor" /></svg>
+            <div>
+              <h2>The stream takes center stage.</h2>
+              <p>
+                This area holds the video. Controls stay compact and out of the
+                way.
+              </p>
+            </div>
+            <div class="client-controls">
+              <button
+                class="k-button k-button--secondary"
+                id="sound-button"
+                aria-pressed="false"
+              >
+                <svg class="k-icon" aria-hidden="true">
+                  <use href="#sound" /></svg
+                ><span>Mute audio</span></button
+              ><button class="k-button k-button--secondary" id="session-button">
+                End preview
+              </button>
+            </div>
+            <p id="client-status" role="status">
+              Audio on · Illustrative session
+            </p>
+          </div>
+        </div>
+
+        <div
+          class="context-panel"
+          id="panel-landing"
+          role="tabpanel"
+          aria-labelledby="tab-landing"
+          tabindex="0"
+          hidden
+        >
+          <div class="demo-toolbar">
+            <strong
+              ><svg class="k-icon" aria-hidden="true"><use href="#cloud" /></svg
+              >kumori</strong
+            ><span class="k-badge">Type &amp; color study</span>
+          </div>
+          <div class="landing-sample">
+            <h3>Your own little cloud.</h3>
+            <div class="landing-copy">
+              <p>
+                Stream your apps, games, and computers to a browser.
+                Self-hosted, and right at home.
+              </p>
+              <a class="k-button" href="#guidelines"
+                >Explore the design<svg class="k-icon" aria-hidden="true">
+                  <use href="#arrow" /></svg
+              ></a>
+              <p>Same system. More room for the rounded display voice.</p>
+            </div>
+          </div>
+        </div>
+        <noscript
+          ><p class="k-help">
+            JavaScript enables the context tabs and interactive examples.
+            Colors, typography, and component styles are available below.
+          </p></noscript
+        >
+      </section>
+
+      <section class="section" id="color" aria-labelledby="color-title">
+        <div class="section-heading">
+          <h2 id="color-title">A cloud, with character.</h2>
+          <p>Gray does the groundwork. Color has a job.</p>
+        </div>
+        <div class="color-grid">
+          <article class="color-swatch">
+            <h3>Cloud</h3>
+            <p>The everyday foundation</p>
+            <div class="color-values">
+              <strong>Canvas &amp; secondary</strong
+              ><code data-color-tokens="--color-canvas --color-secondary"
+                >#EFF1F1 / #E2E6E6</code
+              >
+            </div>
+          </article>
+          <article class="color-swatch color-swatch--teal">
+            <h3>Miku</h3>
+            <p>A clear way forward</p>
+            <div class="color-values">
+              <strong>Accent &amp; action</strong
+              ><code data-color-tokens="--color-accent --color-primary"
+                >#39C5BB / #087F78</code
+              >
+            </div>
+          </article>
+          <article class="color-swatch color-swatch--yellow">
+            <h3>Neru</h3>
+            <p>A moment of attention</p>
+            <div class="color-values">
+              <strong>Warning</strong
+              ><code data-color-tokens="--color-warning --color-on-warning"
+                >#F2C744 / #614600</code
+              >
+            </div>
+          </article>
+          <article class="color-swatch color-swatch--rose">
+            <h3>Teto</h3>
+            <p>Something needs fixing</p>
+            <div class="color-values">
+              <strong>Error &amp; destructive</strong
+              ><code data-color-tokens="--rose-400 --color-error"
+                >#E56B87 / #B83255</code
+              >
+            </div>
+          </article>
+        </div>
+        <p class="palette-caption">
+          Inspired by their colors, tuned for an interface. Bright hues bring
+          personality; paired foregrounds and tinted surfaces keep text and
+          actions readable in each theme. Reserve yellow and raspberry for
+          meaningful states.
+        </p>
+        <div
+          class="neutral-ramp"
+          role="img"
+          aria-label="Cloud gray scale, from near white through light gray to deep text gray"
+        >
+          <span style="background: var(--gray-0)"></span
+          ><span style="background: var(--gray-50)"></span
+          ><span style="background: var(--gray-100)"></span
+          ><span style="background: var(--gray-200)"></span
+          ><span style="background: var(--gray-300)"></span
+          ><span style="background: var(--gray-400)"></span
+          ><span style="background: var(--gray-500)"></span
+          ><span style="background: var(--gray-600)"></span
+          ><span style="background: var(--gray-700)"></span
+          ><span style="background: var(--gray-800)"></span
+          ><span style="background: var(--gray-900)"></span>
+        </div>
+        <div class="ramp-labels">
+          <span>Light neutrals · 0–200</span><span>Midtones · 300–400</span
+          ><span>Deep neutrals · 500–900</span>
+        </div>
+      </section>
+
+      <section class="section" id="typography" aria-labelledby="type-title">
+        <div class="section-heading">
+          <h2 id="type-title">Soft voice. Clear words.</h2>
+          <p>Nunito for headings. Manrope for everything else.</p>
+        </div>
+        <div class="type-specimen">
+          <div>
+            <h3>Pick up where you left off.</h3>
+            <span class="type-meta"
+              >Nunito · Extra bold 800<br />Rounded, a little puffy, still
+              composed.</span
+            >
+          </div>
+          <div class="body-specimen">
+            <strong>Designed to get out of your way.</strong>
+            <p>
+              Find your computer, start a game, or return to an app. The
+              interface stays readable, whether you’re checking a connection or
+              settling in for a longer session.
+            </p>
+            <div class="numerals">Aa Bb Cc · 0123456789</div>
+            <span class="type-meta"
+              >Manrope · Regular 450 / Semibold 650<br />16px body · 1.6 line
+              height · sentence case</span
+            >
+          </div>
+        </div>
+        <p class="palette-caption">
+          App headings use 24–32px. Page titles use 36–48px. Landing-page
+          display type can grow to 72px. Keep labels, buttons, navigation, and
+          data in Manrope.
+        </p>
+      </section>
+
+      <section
+        class="section"
+        id="components"
+        aria-labelledby="components-title"
+      >
+        <div class="section-heading">
+          <h2 id="components-title">Familiar, with a softer edge.</h2>
+          <p>44px controls · 10px corners · visible focus</p>
+        </div>
+        <div class="component-grid">
+          <div class="component-group">
+            <h3>Actions</h3>
+            <div class="button-row">
+              <button class="k-button" id="action-button">
+                Try an action<svg class="k-icon" aria-hidden="true">
+                  <use href="#arrow" />
+                </svg></button
+              ><button class="k-button k-button--secondary" id="reset-button">
+                Reset example
+              </button>
+            </div>
+            <div class="button-row">
+              <a class="k-button k-button--quiet" href="#guidelines"
+                >Read the guidelines<svg class="k-icon" aria-hidden="true">
+                  <use href="#arrow" /></svg></a
+              ><button class="k-button" disabled>Not available</button>
+            </div>
+            <div class="button-row">
+              <button class="k-button k-button--danger" id="error-button">
+                Simulate error
+              </button>
+            </div>
+            <p class="k-help" id="action-status" role="status">
+              One primary action per task. Gray supports it.
+            </p>
+          </div>
+          <div class="component-group">
+            <h3>Fields &amp; preferences</h3>
+            <form class="form-stack" id="preferences-form" novalidate>
+              <div class="k-field">
+                <label class="k-label" for="display-name">Display name</label
+                ><input
+                  class="k-input"
+                  id="display-name"
+                  name="displayName"
+                  placeholder="e.g. Cloud traveler"
+                  maxlength="40"
+                  autocomplete="nickname"
+                  aria-describedby="name-help name-error"
+                />
+                <p class="k-help" id="name-help">Used in this preview only.</p>
+                <p class="k-field-error" id="name-error" hidden>
+                  Enter a display name before saving.
+                </p>
+              </div>
+              <div class="k-field">
+                <label class="k-label" for="stream-quality"
+                  >Streaming preference</label
+                ><select class="k-select" id="stream-quality" name="quality">
+                  <option>Balanced</option>
+                  <option>Prioritize image quality</option>
+                  <option>Prioritize responsiveness</option>
+                </select>
+              </div>
+              <label class="k-checkbox"
+                ><input type="checkbox" name="remember" checked />Remember this
+                preference</label
+              >
+              <div class="form-actions">
+                <button class="k-button" type="submit">Save preference</button
+                ><span
+                  class="form-message"
+                  id="form-message"
+                  role="status"
+                ></span>
+              </div>
+            </form>
+          </div>
+          <div class="component-group">
+            <h3>States that say what’s next</h3>
+            <div class="notice-stack">
+              <div class="k-notice">
+                <svg class="k-icon" aria-hidden="true">
+                  <use href="#check" />
+                </svg>
+                <p>
+                  <strong>Ready to connect.</strong><br />Your computer is
+                  available. Select Connect to start.
+                </p>
+              </div>
+              <div class="k-notice k-notice--warning">
+                <svg class="k-icon" aria-hidden="true">
+                  <use href="#warning" />
+                </svg>
+                <p>
+                  <strong>Connection is unstable.</strong><br />Try a lower
+                  streaming quality if the picture stutters.
+                </p>
+              </div>
+              <div class="k-notice k-notice--error" id="error-notice">
+                <svg class="k-icon" aria-hidden="true">
+                  <use href="#error" />
+                </svg>
+                <p>
+                  <strong>Couldn’t reach this computer.</strong><br />Check that
+                  it’s online, then try connecting again.
+                </p>
+              </div>
+            </div>
+          </div>
+          <div class="component-group">
+            <h3>Small signals</h3>
+            <div class="button-row">
+              <span class="k-badge k-badge--success"
+                ><svg class="k-icon" aria-hidden="true">
+                  <use href="#check" /></svg
+                >Connected</span
+              ><span class="k-badge k-badge--warning"
+                ><svg class="k-icon" aria-hidden="true">
+                  <use href="#warning" /></svg
+                >Unstable</span
+              ><span class="k-badge k-badge--error"
+                ><svg class="k-icon" aria-hidden="true">
+                  <use href="#error" /></svg
+                >Failed</span
+              ><span class="k-badge">Offline</span>
+            </div>
+            <p class="k-help">
+              Labels and icons carry the meaning, even without color.
+            </p>
+            <div class="empty-state">
+              <svg class="k-icon" aria-hidden="true">
+                <use href="#monitor" />
+              </svg>
+              <div>
+                <strong>No computers available yet.</strong>
+                <p>
+                  When a computer is connected and shared with you, it will
+                  appear here.
+                </p>
+              </div>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <section
+        class="section"
+        id="guidelines"
+        aria-labelledby="guidelines-title"
+      >
+        <div class="section-heading">
+          <h2 id="guidelines-title">Keep the air clear.</h2>
+          <p>The rules that make it feel like Kumori.</p>
+        </div>
+        <div class="principles">
+          <article>
+            <h3>Mostly cloud.</h3>
+            <p>
+              Let cloud gray own the space. Layered work areas and clear text
+              create hierarchy. Use color to point, confirm, or explain a
+              problem.
+            </p>
+          </article>
+          <article>
+            <h3>Round, with restraint.</h3>
+            <p>
+              Soft headings carry the personality. Controls stay precise, with
+              modest corners and familiar shapes. No bubbles around everything.
+            </p>
+          </article>
+          <article>
+            <h3>Clear before clever.</h3>
+            <p>
+              Name the action. Explain the problem and the recovery. Keep
+              visible focus, readable contrast, and reduced-motion preferences
+              in every surface.
+            </p>
+          </article>
+        </div>
+      </section>
+      <footer class="page-footer">
+        <span>Kumori Cloudlight · Shared foundations, different contexts.</span
+        ><span>Local reference · All example data is illustrative</span>
+      </footer>
+    </main>
+  </body>
+</html>

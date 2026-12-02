@@ -1,0 +1,36 @@
+# Kumori product context
+
+<!-- impeccable:product-schema 1 -->
+
+## Platform
+
+web
+
+## Product Purpose
+
+Kumori is a self-hostable platform for streaming containerized apps, games, and physical desktops to a browser. The repository's root README describes the target architecture; migration from predecessor repositories is in progress.
+
+## Users
+
+People connect to apps, games, and computers through the streaming client and front desk. Administrators deploy and manage the supporting infrastructure. More specific audience priorities remain open.
+
+## Capabilities and Constraints
+
+- The streaming client receives video and audio over WebRTC and sends user input.
+- The front desk authenticates users, authorizes resources and sessions, and coordinates signaling and workloads.
+- A future landing page shares the same design system; its content and implementation are not part of this task.
+- Preview sessions, host names, and resource values are illustrative, not live service data.
+
+## Brand Commitments
+
+- The shared design system covers the streaming client, front desk, and future landing page, as confirmed by the user.
+- Primarily light gray, inspired by clouds and the name Kumori, with limited color accents inspired by Miku, Neru, and Teto.
+- An optional dark variant shares the same identity and component system; light remains the default.
+- Modern, readable sans serif body type with restrained, rounded, puffy sans serif headings.
+- Keep this design-system work inside `aesthetics`, apart from required root work tracking.
+
+## Evidence on Hand
+
+- `../README.md`: product architecture and module responsibilities.
+- The user's brief and scope confirmation: visual constraints and shared surfaces.
+- No final logo or character artwork was supplied. The preview's cloud mark is a provisional geometric symbol, not approved brand artwork.

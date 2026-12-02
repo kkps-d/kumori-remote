@@ -1,0 +1,329 @@
+/* Import tokens.css before this stylesheet. All reusable classes use k-. */
+*,
+*::before,
+*::after {
+  box-sizing: border-box;
+}
+
+body {
+  margin: 0;
+  background: var(--color-canvas);
+  color: var(--color-text);
+  font: var(--weight-body) var(--text-body) / var(--leading-body)
+    var(--font-body);
+  -webkit-font-smoothing: antialiased;
+  overflow-wrap: anywhere;
+  scrollbar-color: var(--gray-400) var(--color-canvas);
+}
+
+::selection {
+  background: var(--color-selection);
+  color: var(--color-on-accent);
+}
+
+:focus-visible {
+  outline: 3px solid var(--color-focus);
+  outline-offset: 3px;
+}
+
+[hidden] {
+  display: none !important;
+}
+
+h1,
+h2,
+h3 {
+  margin: 0;
+  font-family: var(--font-heading);
+  font-weight: var(--weight-heading);
+  line-height: var(--leading-heading);
+  letter-spacing: var(--tracking-heading);
+  text-wrap: balance;
+}
+
+h1 {
+  font-size: var(--text-display);
+}
+
+h2 {
+  font-size: var(--text-heading);
+}
+
+h3 {
+  font-size: var(--text-title);
+}
+
+p {
+  margin: 0;
+  max-width: var(--reading-width);
+}
+
+a {
+  color: var(--color-primary-hover);
+  text-underline-offset: 0.2em;
+}
+
+button,
+input,
+select {
+  font: inherit;
+}
+
+button {
+  cursor: pointer;
+}
+
+code {
+  font: 0.8rem / 1.5 var(--font-code);
+  overflow-wrap: anywhere;
+}
+
+.k-icon {
+  width: 1.125rem;
+  height: 1.125rem;
+  flex: 0 0 auto;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1.75;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+.k-button {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: var(--space-2);
+  min-height: var(--control-height);
+  max-width: 100%;
+  padding: var(--space-2) var(--space-5);
+  border: 1px solid transparent;
+  border-radius: var(--radius-control);
+  background: var(--color-primary);
+  color: var(--color-on-primary);
+  font-size: var(--text-label);
+  font-weight: var(--weight-label);
+  line-height: 1.4;
+  text-align: center;
+  text-decoration: none;
+  transition: background-color var(--duration-fast) var(--ease-out);
+}
+
+.k-button:hover {
+  background: var(--color-primary-hover);
+}
+
+.k-button:active {
+  background: var(--color-primary-active);
+}
+
+.k-button--secondary {
+  background: var(--color-secondary);
+  color: var(--color-on-secondary);
+}
+
+.k-button--secondary:hover,
+.k-button--secondary:active {
+  background: var(--color-secondary-hover);
+}
+
+.k-button--quiet {
+  background: transparent;
+  color: var(--color-text-secondary);
+}
+
+.k-button--quiet:hover,
+.k-button--quiet:active {
+  background: var(--color-secondary);
+}
+
+.k-button--danger {
+  background: var(--color-error);
+  color: var(--color-on-error-fill);
+}
+
+.k-button--danger:hover {
+  background: var(--color-error-hover);
+}
+
+.k-button--danger:active {
+  background: var(--color-error-active);
+}
+
+.k-button:disabled,
+.k-button[aria-disabled="true"] {
+  background: var(--color-disabled);
+  color: var(--color-on-disabled);
+  cursor: not-allowed;
+}
+
+.k-button[aria-busy="true"] {
+  cursor: progress;
+}
+
+.k-field {
+  display: grid;
+  gap: var(--space-2);
+}
+
+.k-label {
+  font-size: var(--text-label);
+  font-weight: var(--weight-label);
+}
+
+.k-input,
+.k-select {
+  width: 100%;
+  min-width: 0;
+  min-height: var(--control-height);
+  padding: var(--space-2) var(--space-3);
+  border: 1px solid var(--color-input-border);
+  border-radius: var(--radius-control);
+  background: var(--color-surface-raised);
+  color: var(--color-text);
+  caret-color: var(--color-primary);
+  font-size: var(--text-body);
+}
+
+.k-input::placeholder {
+  color: var(--color-text-muted);
+  opacity: 1;
+}
+
+.k-input[aria-invalid="true"] {
+  border-color: var(--color-error);
+}
+
+.k-input:disabled,
+.k-select:disabled {
+  background: var(--color-disabled);
+  color: var(--color-on-disabled);
+  cursor: not-allowed;
+}
+
+.k-help {
+  color: var(--color-text-secondary);
+  font-size: var(--text-label);
+}
+
+.k-field-error {
+  color: var(--color-on-error);
+  font-size: var(--text-label);
+}
+
+.k-checkbox {
+  display: flex;
+  align-items: center;
+  gap: var(--space-3);
+  min-height: var(--control-height);
+  font-size: var(--text-label);
+  cursor: pointer;
+}
+
+.k-checkbox input {
+  width: 1.125rem;
+  height: 1.125rem;
+  margin: 0;
+  accent-color: var(--color-primary);
+}
+
+.k-badge {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-1);
+  padding: var(--space-1) var(--space-2);
+  border-radius: var(--radius-pill);
+  background: var(--color-secondary);
+  color: var(--color-on-secondary);
+  font-size: var(--text-caption);
+  font-weight: var(--weight-label);
+  line-height: 1.5;
+  white-space: nowrap;
+}
+
+.k-badge .k-icon {
+  width: 0.875rem;
+  height: 0.875rem;
+}
+
+.k-badge--success {
+  background: var(--color-success-soft);
+  color: var(--color-on-success);
+}
+
+.k-badge--warning {
+  background: var(--color-warning-soft);
+  color: var(--color-on-warning);
+}
+
+.k-badge--error {
+  background: var(--color-error-soft);
+  color: var(--color-on-error);
+}
+
+.k-notice {
+  display: flex;
+  align-items: flex-start;
+  gap: var(--space-3);
+  padding: var(--space-4);
+  border-radius: var(--radius-control);
+  background: var(--color-accent-soft);
+  color: var(--color-on-accent-soft);
+  font-size: var(--text-label);
+}
+
+.k-notice > .k-icon {
+  margin-top: 0.15rem;
+}
+
+.k-notice--warning {
+  background: var(--color-warning-soft);
+  color: var(--color-on-warning);
+}
+
+.k-notice--error {
+  background: var(--color-error-soft);
+  color: var(--color-on-error);
+}
+
+.k-panel {
+  padding: var(--space-6);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-panel);
+  background: var(--color-surface);
+}
+
+.k-tablist {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-1);
+}
+
+.k-tab {
+  min-height: var(--control-height);
+  padding: var(--space-2) var(--space-4);
+  border: 0;
+  border-radius: var(--radius-control);
+  background: transparent;
+  color: var(--color-text-secondary);
+  font-size: var(--text-label);
+  font-weight: var(--weight-label);
+}
+
+.k-tab:hover {
+  background: var(--color-secondary);
+}
+
+.k-tab[aria-selected="true"] {
+  background: var(--color-accent-soft);
+  color: var(--color-on-accent-soft);
+}
+
+.k-sr-only {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
