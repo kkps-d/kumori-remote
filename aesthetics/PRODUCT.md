@@ -27,10 +27,11 @@ People connect to apps, games, and computers through the streaming client and fr
 - Primarily light gray, inspired by clouds and the name Kumori, with limited color accents inspired by Miku, Neru, and Teto.
 - An optional dark variant shares the same identity and component system; light remains the default.
 - Modern, readable sans serif body type with restrained, rounded, puffy sans serif headings.
+- Cirrus is the selected system. Use Fredoka headings, Manrope body/controls, and the Cumulus DynaPuff font only for the Kumori wordmark.
 - Keep this design-system work inside `aesthetics`, apart from required root work tracking.
 
 ## Evidence on Hand
 
 - `../README.md`: product architecture and module responsibilities.
 - The user's brief and scope confirmation: visual constraints and shared surfaces.
-- No final logo or character artwork was supplied. The preview's cloud mark is a provisional geometric symbol, not approved brand artwork.
+- The user selected Cirrus and the DynaPuff wordmark. The preview retains its geometric cloud reference symbol; no character artwork was supplied.

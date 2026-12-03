@@ -1,8 +1,16 @@
 @font-face {
-  font-family: "Nunito";
-  src: url("./fonts/nunito-variable.ttf") format("truetype");
+  font-family: "Fredoka";
+  src: url("./fonts/fredoka-variable.ttf") format("truetype");
   font-style: normal;
-  font-weight: 200 1000;
+  font-weight: 300 700;
+  font-display: swap;
+}
+
+@font-face {
+  font-family: "DynaPuff";
+  src: url("./fonts/dynapuff-variable.ttf") format("truetype");
+  font-style: normal;
+  font-weight: 400 700;
   font-display: swap;
 }
 
@@ -57,19 +65,19 @@
   --rose-800: #801b38;
   --rose-900: #551c2e;
 
-  --color-canvas: var(--gray-100);
-  --color-surface: var(--gray-50);
+  --color-canvas: #edf0ef;
+  --color-surface: #fafbfa;
   --color-surface-raised: var(--gray-0);
-  --color-surface-muted: var(--gray-200);
+  --color-surface-muted: #e0e6e3;
   --color-text: var(--gray-800);
   --color-text-secondary: var(--gray-600);
-  --color-text-muted: var(--gray-500);
+  --color-text-muted: var(--gray-600);
   --color-border: var(--gray-300);
   --color-input-border: var(--gray-400);
 
-  --color-primary: var(--teal-600);
-  --color-primary-hover: var(--teal-700);
-  --color-primary-active: var(--teal-800);
+  --color-primary: #076e68;
+  --color-primary-hover: var(--teal-800);
+  --color-primary-active: var(--teal-900);
   --color-on-primary: var(--gray-0);
   --color-accent: var(--teal-400);
   --color-accent-soft: var(--teal-50);
@@ -96,7 +104,9 @@
   --color-on-disabled: var(--gray-600);
 
   --font-body: "Manrope", system-ui, sans-serif;
-  --font-heading: "Nunito", "Manrope", system-ui, sans-serif;
+  --font-heading: "Fredoka", "Manrope", system-ui, sans-serif;
+  --font-logo: "DynaPuff", "Manrope", system-ui, sans-serif;
+  --font-reference: var(--font-body);
   --font-code: ui-monospace, "Cascadia Code", "SFMono-Regular", monospace;
   --text-caption: 0.75rem;
   --text-label: 0.875rem;
@@ -108,7 +118,8 @@
   --text-hero: clamp(2.5rem, 6vw, 4.5rem);
   --weight-body: 450;
   --weight-label: 650;
-  --weight-heading: 800;
+  --weight-heading: 500;
+  --weight-logo: 500;
   --leading-body: 1.6;
   --leading-heading: 1.15;
   --tracking-heading: -0.025em;
@@ -126,12 +137,15 @@
   --space-20: 5rem;
 
   --radius-sm: 0.375rem;
-  --radius-control: 0.625rem;
+  --radius-control: 0.75rem;
   --radius-panel: 1rem;
   --radius-pill: 999px;
-  --control-height: 2.75rem;
+  --control-height: 3rem;
+  --app-title-size: clamp(2.25rem, 4.2vw, 3.75rem);
+  --app-padding: 2.5rem;
+  --color-reference: #e7eaea;
   --content-max: 75rem;
-  --reading-width: 68ch;
+  --reading-width: 66ch;
   --shadow-floating: 0 8px 28px rgb(31 41 41 / 12%);
   --duration-fast: 120ms;
   --duration-normal: 200ms;
@@ -143,10 +157,11 @@
   color-scheme: dark;
 
   /* Primitives stay stable; semantic surfaces and foreground pairs adapt. */
-  --color-canvas: #1c2022;
-  --color-surface: #252a2c;
+  --color-canvas: #1d2524;
+  --color-surface: #26312e;
   --color-surface-raised: #2d3335;
-  --color-surface-muted: #222729;
+  --color-surface-muted: #303e39;
+  --color-reference: #252b2d;
   --color-text: #e7ebeb;
   --color-text-secondary: #b4bebe;
   --color-text-muted: #a3afaf;

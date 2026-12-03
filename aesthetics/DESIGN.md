@@ -1,19 +1,19 @@
 ---
-name: Kumori Cloudlight
-description: Cloud-gray foundations, soft headings, and precise controls for browser streaming.
+name: Kumori Cirrus
+description: Open cloud-gray planes, clear controls, and a distinctive Kumori wordmark.
 colors:
-  canvas: "#eff1f1"
-  surface: "#f7f8f8"
+  canvas: "#edf0ef"
+  surface: "#fafbfa"
   surface-raised: "#ffffff"
-  surface-muted: "#e2e6e6"
+  surface-muted: "#e0e6e3"
   text: "#293535"
   text-secondary: "#526161"
-  text-muted: "#626e6e"
+  text-muted: "#526161"
   border: "#ccd2d2"
   input-border: "#7f8d8d"
-  primary: "#087f78"
-  primary-hover: "#066b65"
-  primary-active: "#085750"
+  primary: "#076e68"
+  primary-hover: "#085750"
+  primary-active: "#083b38"
   on-primary: "#ffffff"
   accent: "#39c5bb"
   accent-soft: "#e4f5f2"
@@ -38,35 +38,24 @@ colors:
   disabled: "#e2e6e6"
   on-disabled: "#526161"
 typography:
-  hero:
-    fontFamily: '"Nunito", "Manrope", system-ui, sans-serif'
-    fontSize: "clamp(2.5rem, 6vw, 4.5rem)"
-    fontWeight: 800
+  logo:
+    fontFamily: '"DynaPuff", "Manrope", system-ui, sans-serif'
+    fontSize: "1.5rem"
+    fontWeight: 500
+    lineHeight: 1.4
+    letterSpacing: "-0.03em"
+  display:
+    fontFamily: '"Fredoka", "Manrope", system-ui, sans-serif'
+    fontSize: "clamp(2.5rem, 5.5vw, 4.5rem)"
+    fontWeight: 500
     lineHeight: 1.05
     letterSpacing: "-0.025em"
-  display:
-    fontFamily: '"Nunito", "Manrope", system-ui, sans-serif'
-    fontSize: "clamp(2.25rem, 3.8vw, 3rem)"
-    fontWeight: 800
-    lineHeight: 1.15
-    letterSpacing: "-0.025em"
   headline:
-    fontFamily: '"Nunito", "Manrope", system-ui, sans-serif'
-    fontSize: "2rem"
-    fontWeight: 800
-    lineHeight: 1.15
+    fontFamily: '"Fredoka", "Manrope", system-ui, sans-serif'
+    fontSize: "clamp(2.25rem, 4.2vw, 3.75rem)"
+    fontWeight: 500
+    lineHeight: 1.08
     letterSpacing: "-0.025em"
-  title:
-    fontFamily: '"Nunito", "Manrope", system-ui, sans-serif'
-    fontSize: "1.5rem"
-    fontWeight: 800
-    lineHeight: 1.15
-    letterSpacing: "-0.025em"
-  lead:
-    fontFamily: '"Manrope", system-ui, sans-serif'
-    fontSize: "1.125rem"
-    fontWeight: 450
-    lineHeight: 1.6
   body:
     fontFamily: '"Manrope", system-ui, sans-serif'
     fontSize: "1rem"
@@ -76,15 +65,15 @@ typography:
     fontFamily: '"Manrope", system-ui, sans-serif'
     fontSize: "0.875rem"
     fontWeight: 650
-    lineHeight: 1.6
+    lineHeight: 1.4
   caption:
     fontFamily: '"Manrope", system-ui, sans-serif'
     fontSize: "0.75rem"
-    fontWeight: 450
-    lineHeight: 1.6
+    fontWeight: 650
+    lineHeight: 1.5
 rounded:
   sm: "0.375rem"
-  control: "0.625rem"
+  control: "0.75rem"
   panel: "1rem"
   pill: "999px"
 spacing:
@@ -96,9 +85,6 @@ spacing:
   "6": "1.5rem"
   "8": "2rem"
   "10": "2.5rem"
-  "12": "3rem"
-  "16": "4rem"
-  "20": "5rem"
 components:
   button-primary:
     backgroundColor: "{colors.primary}"
@@ -106,91 +92,35 @@ components:
     typography: "{typography.label}"
     rounded: "{rounded.control}"
     padding: "0.5rem 1.25rem"
-    height: "2.75rem"
-  button-primary-hover:
-    backgroundColor: "{colors.primary-hover}"
-    textColor: "{colors.on-primary}"
-    typography: "{typography.label}"
-    rounded: "{rounded.control}"
-    padding: "0.5rem 1.25rem"
-    height: "2.75rem"
-  button-primary-active:
-    backgroundColor: "{colors.primary-active}"
-    textColor: "{colors.on-primary}"
-    typography: "{typography.label}"
-    rounded: "{rounded.control}"
-    padding: "0.5rem 1.25rem"
-    height: "2.75rem"
+    height: "3rem"
   button-secondary:
     backgroundColor: "{colors.secondary}"
     textColor: "{colors.on-secondary}"
     typography: "{typography.label}"
     rounded: "{rounded.control}"
     padding: "0.5rem 1.25rem"
-    height: "2.75rem"
-  button-secondary-hover:
-    backgroundColor: "{colors.secondary-hover}"
-    textColor: "{colors.on-secondary}"
-    typography: "{typography.label}"
-    rounded: "{rounded.control}"
-    padding: "0.5rem 1.25rem"
-    height: "2.75rem"
+    height: "3rem"
   button-quiet:
     backgroundColor: "transparent"
     textColor: "{colors.text-secondary}"
     typography: "{typography.label}"
     rounded: "{rounded.control}"
     padding: "0.5rem 1.25rem"
-    height: "2.75rem"
+    height: "3rem"
   button-danger:
     backgroundColor: "{colors.error}"
     textColor: "{colors.on-error-fill}"
     typography: "{typography.label}"
     rounded: "{rounded.control}"
     padding: "0.5rem 1.25rem"
-    height: "2.75rem"
-  button-danger-hover:
-    backgroundColor: "{colors.error-hover}"
-    textColor: "{colors.on-error-fill}"
-    typography: "{typography.label}"
-    rounded: "{rounded.control}"
-    padding: "0.5rem 1.25rem"
-    height: "2.75rem"
-  button-danger-active:
-    backgroundColor: "{colors.error-active}"
-    textColor: "{colors.on-error-fill}"
-    typography: "{typography.label}"
-    rounded: "{rounded.control}"
-    padding: "0.5rem 1.25rem"
-    height: "2.75rem"
-  button-disabled:
-    backgroundColor: "{colors.disabled}"
-    textColor: "{colors.on-disabled}"
-    typography: "{typography.label}"
-    rounded: "{rounded.control}"
-    padding: "0.5rem 1.25rem"
-    height: "2.75rem"
+    height: "3rem"
   input:
     backgroundColor: "{colors.surface-raised}"
     textColor: "{colors.text}"
     typography: "{typography.body}"
     rounded: "{rounded.control}"
     padding: "0.5rem 0.75rem"
-    height: "2.75rem"
-  navigation:
-    backgroundColor: "transparent"
-    textColor: "{colors.text-secondary}"
-    typography: "{typography.label}"
-    rounded: "{rounded.control}"
-    padding: "0.5rem 0.75rem"
-    height: "2.75rem"
-  tab:
-    backgroundColor: "transparent"
-    textColor: "{colors.text-secondary}"
-    typography: "{typography.label}"
-    rounded: "{rounded.control}"
-    padding: "0.5rem 1rem"
-    height: "2.75rem"
+    height: "3rem"
   badge:
     backgroundColor: "{colors.secondary}"
     textColor: "{colors.on-secondary}"
@@ -202,146 +132,111 @@ components:
     textColor: "{colors.text}"
     rounded: "{rounded.panel}"
     padding: "1.5rem"
-  notice:
-    backgroundColor: "{colors.accent-soft}"
-    textColor: "{colors.on-accent-soft}"
-    typography: "{typography.label}"
-    rounded: "{rounded.control}"
-    padding: "1rem"
 ---
 
-# Design System: Kumori Cloudlight
+# Design System: Kumori Cirrus
 
 ## Overview
 
-**Creative North Star: "Cloudlight"**
+**Creative North Star: "Open planes"**
 
-Cloudlight makes a technical streaming product approachable through cloud-gray structure, soft headings, and precise controls. It is shared by the streaming client, front desk, and future landing page; each surface chooses its own composition and density.
+Cirrus makes Kumori approachable through open cloud-gray planes, generous rounded headings, and precise controls. It serves the front desk, streaming client, and future landing page with one coherent visual language.
 
-Light neutral surfaces carry the work. Teal points toward action, while yellow and raspberry explain meaningful states. Rounded typography provides personality without turning every container into a bubble. The cloud symbol is provisional; no final logo, character artwork, or raster assets are established.
+Fredoka gives major headings a soft presence; Manrope keeps operation readable. DynaPuff adds character only to the Kumori wordmark. Teal directs action, while yellow and raspberry explain meaningful states.
 
-This frontmatter records the default light variant. [DESIGN-dark.md](DESIGN-dark.md) records the companion dark palette. Set `data-theme="dark"` on the document root; typography, spacing, geometry, and component semantics stay shared.
+This frontmatter records the default light theme. [DESIGN-dark.md](DESIGN-dark.md) records resolved dark colors. Runtime truth is [tokens.css](tokens.css) and [components.css](components.css); the sidecar extends this guide with stateful component snippets. Color, radius, and spacing keys map to their corresponding CSS custom properties. Component heights describe minimums, not fixed heights.
 
 **Key Characteristics:**
 
-- Light cloud-gray canvas and quiet gray secondary controls.
-- Nunito headings paired with readable Manrope body text and labels.
-- Teal actions, yellow warnings, and raspberry errors supported by words and icons.
-- Visible keyboard focus and reduced-motion support.
-
-Runtime source of truth: [tokens.css](tokens.css), with reusable behavior in [components.css](components.css). Frontmatter records resolved token values; update it and the sidecar when runtime tokens change. `colors.<name>` maps to `--color-<name>`, `rounded.<name>` to `--radius-<name>`, and `spacing.<step>` to `--space-<step>`. Primitive colors are resolved rather than chained through frontmatter references. Component heights describe the default minimum, not a fixed height.
+- Open planes and generous heading space.
+- Fredoka headings, Manrope operation, and a DynaPuff-only wordmark.
+- Semantic accents, paired dark colors, and visible keyboard focus.
 
 ## Colors
 
-Cloud gray provides structure; character-inspired hues provide useful signals rather than official character palettes.
+Cloud gray supplies structure. Character-inspired accent families describe useful signals, not official character palettes.
 
 ### Primary
 
-- **Miku-inspired teal:** `primary`, `primary-hover`, and `primary-active` are the deeper action colors; `on-primary` supplies their light label. `accent` is the brighter personality color, with `accent-soft` and `on-accent` for gentle emphasis.
-- Pair bright `accent` with `on-accent` and tinted `accent-soft` with `on-accent-soft`. The split keeps soft notices and selected tabs readable in both themes.
-- **Positive teal:** `success-soft` and `on-success` share the teal family. A check and a label distinguish success from an action.
+Primary teal fills connection and save actions, with deeper hover and active roles. Soft teal identifies selected controls and positive states; a label and icon distinguish their meanings. Bright accent and text selection have dedicated foregrounds.
 
 ### Secondary
 
-- **Cloud gray:** `secondary`, `secondary-hover`, and `on-secondary` support quieter controls without competing with the main action.
+Neutral secondary fills support quieter actions without competing with the primary task.
 
 ### Tertiary
 
-- **Neru-inspired yellow:** `warning`, `warning-soft`, and `on-warning` flag a condition needing attention.
-- **Teto-inspired raspberry:** `error`, `error-hover`, and `error-active` identify destructive actions; `error-soft` and `on-error` explain failures.
-- Filled destructive actions use `on-error-fill`, independently of the foreground for soft error notices.
+Yellow warns about unavailable or unstable connections. Raspberry identifies validation failures, recovery notices, and destructive actions. Filled destructive actions use on-error-fill; soft errors use on-error.
 
 ### Neutral
 
-- `canvas`, `surface`, `surface-raised`, and `surface-muted` establish the light tonal hierarchy.
-- `text`, `text-secondary`, and `text-muted` separate reading, supporting information, and placeholders. `border` divides regions; `input-border` gives fields a stronger edge.
-- `disabled` and `on-disabled` retain readable unavailable controls. `focus` identifies keyboard location; `selection` supports selected text.
+Canvas, surface, raised surface, and muted surface separate the ground, working plane, fields, and supporting regions. Text roles separate reading, supporting information, and placeholders. Border, input-border, focus, and disabled pairs retain distinct jobs.
 
-**The Color Has a Job Rule.** Let neutrals own the surface. Use teal for action and positive states; reserve yellow and raspberry for warnings and errors, with an icon and label carrying the meaning.
+**The Semantic Accent Rule.** Use teal for action and positive states, yellow for warnings, and raspberry for errors; preserve words and icons alongside color.
 
 ## Typography
 
-**Display Font:** Nunito, with Manrope, system-ui, and sans-serif fallbacks.
+The frontmatter distinguishes logo, landing display, workspace headline, body, button label, and badge caption roles. All three families are local variable fonts. The logo role records the reference wordmark's 1.4 leading; the product wordmark inherits body leading. Both wordmarks use the logo family and weight tokens.
 
-**Body Font:** Manrope, with system-ui and sans-serif fallbacks.
+Global headings use Fredoka (500), 1.15 leading, and -0.025em tracking. Workspace and landing titles use the more specific frontmatter roles. Selected-resource titles use `clamp(2rem, 3.5vw, 3rem)`; ordinary section headings use 2rem or 1.5rem. Operational collection headings override the display face with Manrope (700) at 1.125rem/1.35. Resource-list names use 0.875rem/700, metadata 0.75rem, and facts 0.875rem/650. Body measure is 66ch; the landing introduction is 38ch. Technical values use the monospace stack at 0.8rem/1.5.
 
-**Code Font:** ui-monospace, Cascadia Code, SFMono-Regular, monospace; limited to technical values.
-
-The pairing is friendly in headings and composed in operation. Both primary families are self-hosted variable fonts. Use sentence case for interface language.
-
-| Role     | Runtime size token | Use                                                             |
-| -------- | ------------------ | --------------------------------------------------------------- |
-| Hero     | `--text-hero`      | Spacious landing display; the study uses a tighter line height. |
-| Display  | `--text-display`   | Page titles.                                                    |
-| Headline | `--text-heading`   | Major app sections.                                             |
-| Title    | `--text-title`     | Component and smaller section headings.                         |
-| Lead     | `--text-lead`      | Emphasized introductory body text.                              |
-| Body     | `--text-body`      | Reading and field values.                                       |
-| Label    | `--text-label`     | Controls, navigation, helper text.                              |
-| Caption  | `--text-caption`   | Metadata and compact status.                                    |
-
-Heading roles use `--font-heading`, `--weight-heading`, and `--tracking-heading`; body roles use `--font-body` and `--weight-body`. Labels use `--weight-label`. Heading line height comes from `--leading-heading`; ordinary text uses `--leading-body`. Buttons override label line height to (1.4); badges use (1.5) and the label weight. Technical values use (0.8rem / 1.5). The body reading measure is `--reading-width` (68ch).
-
-**The Soft Voice, Clear Controls Rule.** Keep rounded Nunito in headings and Manrope in body text, labels, navigation, and data. The provisional wordmark is not a heading-weight exception for product screens.
+**The Wordmark Only Rule.** Use DynaPuff only for the Kumori wordmark. Keep Fredoka for major headings and Manrope for operation.
 
 ## Layout
 
-Use the implemented quarter-rem spacing scale, from compact icon gaps to broad section separation. Default controls have a minimum height of `--control-height` (2.75rem); panels use `space-6` padding. `--content-max` (75rem) is an available content-width token, and text uses the separate reading measure.
+Load standalone `tokens.css` before standalone `components.css`; keep the local `fonts/` directory. Set `data-theme="dark"` on the document root before paint when restoring dark mode. Components include global body, heading, selection, and focus rules. `preview.css`, `preview-theme.js`, and `preview.js` implement reference chrome and simulated interactions, not production application behavior.
 
-Allow controls and navigation to wrap, shrink grid children and fields within their containers, and stack related content as space narrows. Long user text wraps rather than forcing horizontal overflow. The reference preview demonstrates changes at (1100px), (760px), and (360px), plus a wide-screen adjustment at (1600px). These are preview breakpoints, not universal application requirements. Its fixed rail, specimen columns, and landing study belong to [preview.css](preview.css), not the shared component contract.
+The front desk balances an open selected-resource plane and library in a 1.15:0.85 grid with a 2.5rem gap. Interior padding is 2.5rem. At 1000px the gap becomes 1.5rem; at 760px product splits stack, padding becomes 1.25rem, and the desk gap becomes 2rem. At 440px padding is 16px, selected actions take full width, and workspace button horizontal padding is 12px. Notices then use 12px padding and an 8px gap. The landing supporting plane uses 16px padding and a 1.5rem title at that width.
+
+Controls use a 3rem minimum height. Resource choices wrap and retain a 5rem minimum height. Streaming and landing compositions share the same primitives; media pixels remain independent of interface theme. At 440px source-to-browser routes stack vertically with a rotated 3rem connector. The reference page's header and specimen arrangement are not application layout requirements.
 
 ## Elevation & Depth
 
-Ordinary components are flat. Near-white surfaces over cloud gray, restrained borders, and clear text hierarchy provide depth. `--shadow-floating` (0 8px 28px rgb(31 41 41 / 12%)) is available for floating layers but is not applied to current primitives.
+Ordinary components are flat. Neutral planes, restrained borders, and clear text hierarchy provide depth. The floating-shadow token remains available (`0 8px 28px rgb(31 41 41 / 12%)` in light); no current primitive applies it.
 
-**The Tonal Ground Rule.** Separate ordinary surfaces with neutral tone and a quiet border. Reserve the floating shadow token for a genuinely floating layer; the current primitives stay flat.
+**The Open Planes Rule.** Separate the selected resource from the library through space and neutral tone rather than enclosing every block in a card.
 
-State transitions use `--duration-fast` for button backgrounds. The normal and entry duration tokens are available; the preview's connection reveal uses the entry duration and `--ease-out`. Reduced motion zeroes duration tokens and removes the preview reveal animation. Do not infer a general entrance-animation requirement from that example.
+Background state transitions use 120ms and `cubic-bezier(0.16, 1, 0.3, 1)`. Normal and entrance durations remain available at 200ms and 280ms. Reduced motion zeroes those duration tokens. Only the connecting route has authored continuous movement: a 700ms linear dashed path that becomes static under reduced motion.
 
 ## Shapes
 
-Corners are modest on controls (`control`), broader on panels (`panel`), and fully rounded only on compact badges (`pill`); the small radius supports details such as the neutral ramp. Fields and panels have a one-pixel border. Inline icons use SVG strokes (1.75), rounded caps and joins, and a typical size of (1.125rem); badge icons shrink to (0.875rem).
+Controls have measured 12px corners, panels 16px corners, and compact status badges pill corners. Resource choices share the control corner. Fields and panels use 1px borders. Focus is a 3px outline with a 3px offset. Inline SVG icons use rounded caps and joins with a typical 1.125rem size and 1.75 stroke width; badge icons are 0.875rem. The cloud reference symbol is geometric; no character artwork is established.
 
 ## Components
 
+### Wordmark
+
+The Kumori wordmark alone uses the logo family and weight. Product branding pairs it with a 1.75rem teal cloud icon; reference chrome uses a 2rem icon. Both wordmarks are 1.5rem with -0.03em tracking.
+
 ### Buttons
 
-Clear actions with a softer edge. Primary, secondary, quiet, and danger variants share the control radius, minimum control height, label weight, and compact padding. Primary and danger deepen through hover and press; secondary and quiet use neutral hover/press fills. Disabled controls use explicit disabled colors and a not-allowed cursor; busy controls use a progress cursor. The global focus treatment is a (3px) teal outline with a (3px) offset. Set appropriate native or ARIA state and implement unavailable behavior; CSS alone does not disable an anchor.
+Primary, secondary, quiet, and danger actions share control geometry and label type. Primary and danger have dedicated hover and active roles; secondary uses secondary-hover for both. Quiet actions gain secondary fill. Disabled actions use the disabled pair and a not-allowed cursor; busy actions use a progress cursor. The global focus outline remains visible.
 
 ### Inputs / Fields
 
-Persistent labels sit above white fields; helper or error text sits below. Inputs and selects share control geometry. Placeholder text uses muted gray, invalid inputs use a raspberry border plus an error message, and disabled fields use neutral disabled tokens. Keep the global focus outline; there is no separate hover color in the source. Native checkboxes use the primary teal accent and a label-sized click row.
+Persistent labels sit above raised fields; helper or error text sits below. Inputs and selects use input-border, control corners, and 0.5rem 0.75rem padding. Invalid input gets an error border plus explanatory text. Disabled fields use the disabled pair. Native checkboxes use primary teal and a label-sized click row.
 
 ### Navigation
 
-Tabs wrap and distinguish selection with a pale teal fill and dark teal text. The preview navigation demonstrates a neutral hover fill and near-white current location, with the same label typography and control radius. Current, selected, and keyboard focus states must remain distinguishable. Rail placement is preview-specific. The sidecar tab snippet records appearance; application code supplies keyboard tab behavior and panel switching.
+Tabs wrap with a 0.25rem gap. Hover uses secondary; selection uses the soft accent pair. Retain tab semantics, focus, and keyboard switching in the consuming application.
 
 ### Chips
 
-Status badges are compact pills, not action buttons. Neutral, success, warning, and error variants pair a soft fill with a darker foreground. Status icons and words preserve meaning without color. Badges have no invented hover state.
+Status badges are noninteractive pills using caption type and 0.25rem 0.5rem padding. Neutral, success, warning, and error pairs accompany explicit status text and inline SVG icons. Badges normally stay on one line; the landing supporting plane permits its descriptive badge to wrap within the available width.
 
 ### Cards / Containers
 
-Panels use a quiet surface, panel radius, one-pixel neutral border, and `space-6` padding. They have no default shadow or interactive hover treatment. Compose task-specific content inside them rather than inheriting the preview's specimen layout.
+Panels use surface fill, a 1px border, panel corners, and 1.5rem padding without a default shadow. Workspace shells clip overflow at panel corners. Resource choices have transparent resting fill, secondary hover, and a selected input-border plus soft-accent pair; selected metadata inherits the selected foreground.
 
 ### Notices
 
-Informational, warning, and error notices align an inline SVG with explanatory text on a soft semantic fill. Use the control radius and `space-4` padding. Name the issue and the recovery; choose live-region behavior only when the message changes dynamically. Static notices do not acquire button states.
+Notices align inline SVG with explanation and recovery text on a soft semantic fill. They use control corners and 1rem padding before the narrow-screen adjustment. Live-region behavior belongs to dynamic updates; static notices are not actions.
 
 ## Do's and Don'ts
 
-### Do:
-
-- Do start with cloud-gray canvas, near-white work areas, and deep-gray text.
-- Do give each task a clear primary action and support it with gray secondary controls.
-- Do pair status color with explanatory text and an appropriate inline SVG icon.
-- Do preserve visible focus, readable contrast, and reduced-motion preferences.
-- Do share the tokens across surfaces while adapting layout to each task.
-
-### Don't:
-
-- Don't use the bright accent as a substitute for the deeper primary-action or text colors.
-- Don't turn yellow and raspberry into unrelated decorative accents.
-- Don't put bubbles around every block or replace precise controls with oversized rounded shapes.
-- Don't promote the preview rail, specimen grids, or illustrative session data into global layout rules.
-- Don't treat the provisional cloud mark as approved brand artwork or imply official character colors.
+- Do preserve paired semantic foregrounds and backgrounds in both themes.
+- Do keep controls at their default 3rem minimum height and retain visible focus.
+- Do keep explicit resource status, unavailable explanations, and recovery guidance.
+- Don't use DynaPuff for headings, labels, data, or controls.
+- Don't use warning and error hues as unrelated action accents.
+- Don't promote reference chrome or simulated connections into product behavior.

@@ -1,38 +1,32 @@
-# Kumori aesthetics
+# Kumori Cirrus
 
-Cloudlight is the shared design system for the streaming client, front desk, and future landing page: cloud-gray light and graphite dark surfaces, a teal accent, yellow warnings, raspberry errors, and softly rounded headings.
+The shared design system for the streaming client, front desk, and future landing page. Cirrus combines open cloud-gray planes, Fredoka headings, Manrope body and controls, and a DynaPuff Kumori wordmark. Teal identifies actions; yellow and raspberry identify warnings and errors. Light and dark themes share the same components.
 
-## Preview
+## Preview and setup
 
-[Explore five ambitious alternatives](variants/index.html): Cirrus, Stratus, Nimbus, Current, and Cumulus. Each includes light/dark modes and working product examples; Cloudlight remains the baseline.
-
-Open `index.html` in a browser. No install or build is required. All fonts and assets are local, and the preview works offline.
-
-Use **Dark mode** at the top of the preview to switch themes. Light is the default; an explicit choice is remembered when browser storage is available. Add `?theme=dark` or `?theme=light` to preview either variant directly.
-
-Or serve this folder locally:
+Open `index.html` directly, or run this from the repository root:
 
 ```sh
 python3 -m http.server 4173 --directory aesthetics --bind 127.0.0.1
 ```
 
-Open [the local preview](http://127.0.0.1:4173). Run the command from the repository root. Only use this general-purpose server locally: it also exposes the reference documentation and development files.
+Open [the local preview](http://127.0.0.1:4173). No install or build is needed. Fonts are local. The interactive reference requires JavaScript.
 
-## Contents
+Switch among Front desk, Streaming client, Landing study, and Foundations. The **Dark mode** toggle remembers an explicit theme when browser storage is available. Deep links use `?theme=dark&context=stream`; contexts are `desk`, `stream`, `landing`, and `foundations`.
 
-- `tokens.css`: color primitives and semantic roles, fonts, type scale, spacing, shapes, and motion.
-- `components.css`: reusable `k-` buttons, fields, badges, notices, panels, and tabs, plus base styles.
-- `index.html`, `preview.css`, `preview.js`, `preview-theme.js`: responsive reference, theme switching, and examples for all three contexts with simulated connection, loading, error, and form states.
-- [DESIGN.md](DESIGN.md): design decisions and machine-readable reference tokens.
-- [Dark variant](DESIGN-dark.md): dark palette and theme-specific guidance.
-- [Usage guide](docs/usage.md): integration, state semantics, accessibility, and context-specific guidance.
-- [Product context](PRODUCT.md): source facts, confirmed scope, and open decisions.
-- `fonts/`: self-hosted Nunito and Manrope variable fonts, with their SIL Open Font Licenses.
+## Files
+
+- `tokens.css`: the sole token and font source, including dark overrides.
+- `components.css`: shared `k-` primitives and Cirrus workspace patterns.
+- `index.html`, `preview.css`, `preview.js`, `preview-theme.js`: the interactive reference.
+- [DESIGN.md](DESIGN.md) and [dark palette](DESIGN-dark.md): visual rules and resolved reference tokens.
+- [Usage](docs/usage.md), [verification](docs/verification.md), and [product context](PRODUCT.md).
+- `fonts/`: Manrope, Fredoka, and DynaPuff with their original SIL Open Font Licenses.
 
 ## Known limits
 
-These are framework-independent CSS foundations, not a React component package. The product modules have not been migrated to the system. The previews are illustrative and do not connect to services. Demo form preferences are not persisted; only the theme choice is remembered locally. The cloud mark is provisional. Font coverage is Latin, Cyrillic, Vietnamese, and, for Manrope, Greek; additional writing systems need a deliberate fallback and testing.
+This is a framework-independent CSS system and static reference, not a React package or production application integration. Resource and stream examples are illustrative; form values are not stored. Only the theme choice is remembered locally. Additional writing systems and production media behavior need their own verification.
 
-## Maintenance
+## History
 
-Treat `tokens.css` as the runtime source of truth. Update the design reference and preview when changing shared tokens. Keep preview-only layout out of product modules. See [verification notes](docs/verification.md) for the checks run on this version.
+Cirrus with the DynaPuff wordmark is the selected system. The earlier baseline and alternatives were removed from the working tree. Cloudlight is recoverable from commit `78da78b`; all five alternatives are recoverable from `3cc781f`.

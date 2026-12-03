@@ -2,6 +2,8 @@
 
 ## 2026-12-03
 
+- Selected Cirrus as the sole shared design system, using Cumulus’s DynaPuff only for the Kumori wordmark while retaining Fredoka headings, Manrope controls, and light/dark themes. Removed alternate systems, comparison infrastructure/exports, and unused fonts; refreshed canonical guidance and the component sidecar. Verified responsive layouts, enlarged text, accessibility, interaction states, local fonts, and direct-file theme fallback. Cloudlight and the alternatives remain recoverable in earlier design commits.
+
 - Added five reviewed design-system alternatives in `aesthetics/variants`: Cirrus, Stratus, Nimbus, Current, and Cumulus. Each has light/dark tokens, a distinct resource workspace, shared streaming/landing/foundation examples, local fonts, design guidance, and a working comparison. Preserved Cloudlight, cancelled the delayed run when the user asked to start, and verified 80 layout cases, 80 automated accessibility scans, all five interaction suites, and enlarged-text review fixes.
 
 - Verified the migrated viewer against an isolated real session API, runner, OpenArena agent, and coturn relay in Chrome and Firefox. Confirmed authentication/ownership enforcement, relay-to-relay media, fresh-credential retry, invalid/expired TURN rejection, settings/input, logout/game-stop teardown, responsive layout, and emulated touch fallback. Firefox required OpenH264 in its temporary profile. Recorded results and removed temporary accounts, database, browser profile, containers, save volume, and network; no application or predecessor source changes were needed.

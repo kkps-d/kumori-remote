@@ -1,12 +1,12 @@
 {
   "schemaVersion": 2,
-  "generatedAt": "2026-12-02T18:04:51.762913+00:00",
-  "title": "Design System: Kumori Cloudlight",
+  "generatedAt": "2026-12-03T03:33:09.531599Z",
+  "title": "Design System: Kumori Cirrus",
   "extensions": {
     "colorMeta": {
       "canvas": {
         "role": "neutral",
-        "displayName": "Canvas",
+        "displayName": "Cloud Canvas",
         "tonalRamp": [
           "#1f2929",
           "#293535",
@@ -23,7 +23,7 @@
       },
       "surface": {
         "role": "neutral",
-        "displayName": "Surface",
+        "displayName": "Cloud Working Plane",
         "tonalRamp": [
           "#1f2929",
           "#293535",
@@ -57,7 +57,7 @@
       },
       "surface-muted": {
         "role": "neutral",
-        "displayName": "Surface muted",
+        "displayName": "Muted Cloud Plane",
         "tonalRamp": [
           "#1f2929",
           "#293535",
@@ -544,208 +544,198 @@
       }
     },
     "typographyMeta": {
-      "hero": {
-        "displayName": "Hero",
-        "purpose": "Spacious landing display; not a default app heading."
+      "logo": {
+        "displayName": "Logo",
+        "purpose": "Kumori wordmark only."
       },
       "display": {
         "displayName": "Display",
-        "purpose": "Page titles."
+        "purpose": "Large landing heading."
       },
       "headline": {
         "displayName": "Headline",
-        "purpose": "Major app sections."
-      },
-      "title": {
-        "displayName": "Title",
-        "purpose": "Component and smaller section headings."
-      },
-      "lead": {
-        "displayName": "Lead",
-        "purpose": "Introductory body emphasis."
+        "purpose": "Workspace title."
       },
       "body": {
         "displayName": "Body",
-        "purpose": "Reading and field values."
+        "purpose": "Reading and operational text."
       },
       "label": {
         "displayName": "Label",
-        "purpose": "Controls, navigation, and helper text; buttons use a tighter line height."
+        "purpose": "Buttons and visible field labels; ordinary labels inherit body leading."
       },
       "caption": {
         "displayName": "Caption",
-        "purpose": "Metadata; badges use label weight and a tighter line height."
+        "purpose": "Compact status badges."
       }
     },
     "shadows": [
       {
-        "name": "shadow-floating",
+        "name": "floating-light",
         "value": "0 8px 28px rgb(31 41 41 / 12%)",
-        "purpose": "Available for floating layers; not used by the current flat primitives."
+        "purpose": "Available for genuinely floating layers; unused by current primitives."
+      },
+      {
+        "name": "floating-dark",
+        "value": "0 8px 28px rgb(0 0 0 / 32%)",
+        "purpose": "Dark companion of the available floating token."
       }
     ],
     "motion": [
       {
         "name": "duration-fast",
         "value": "120ms",
-        "purpose": "Button background state transitions; zero under reduced motion."
+        "purpose": "Shared duration; zero under reduced motion."
       },
       {
         "name": "duration-normal",
         "value": "200ms",
-        "purpose": "Available transition duration; zero under reduced motion."
+        "purpose": "Shared duration; zero under reduced motion."
       },
       {
         "name": "duration-enter",
         "value": "280ms",
-        "purpose": "Preview connection reveal; zero under reduced motion."
+        "purpose": "Shared duration; zero under reduced motion."
       },
       {
         "name": "ease-out",
         "value": "cubic-bezier(0.16, 1, 0.3, 1)",
-        "purpose": "State transition and preview reveal easing."
+        "purpose": "Shared state easing."
+      },
+      {
+        "name": "route-flow",
+        "value": "700ms linear infinite",
+        "purpose": "Connecting dashed route only; static under reduced motion."
       }
     ],
     "breakpoints": [
       {
-        "name": "preview-compact",
-        "value": "1100px"
+        "name": "compact",
+        "value": "1000px"
       },
       {
-        "name": "preview-stacked",
+        "name": "stacked",
         "value": "760px"
       },
       {
-        "name": "preview-narrow",
-        "value": "360px"
-      },
-      {
-        "name": "preview-wide",
-        "value": "1600px"
+        "name": "narrow",
+        "value": "440px"
       }
     ]
   },
   "components": [
     {
-      "name": "Primary button",
+      "name": "Primary Button",
       "kind": "button",
       "refersTo": "button-primary",
-      "description": "Main action; hover and press deepen the teal.",
-      "html": "<div class=\"ds-sample\"><button class=\"ds-button\" type=\"button\">Connect</button></div>",
-      "css": ".ds-sample { font-family: var(--font-body, \"Manrope\", system-ui, sans-serif); font-weight: var(--weight-body, 450); font-size: var(--text-body, 1rem); line-height: var(--leading-body, 1.6); color: var(--color-text, #293535); }\n.ds-sample button, .ds-sample input, .ds-sample select { font-family: var(--font-body, \"Manrope\", system-ui, sans-serif); font-weight: inherit; line-height: inherit; }\n.ds-button {\n  display: inline-flex;\n  align-items: center;\n  justify-content: center;\n  gap: var(--space-2, 0.5rem);\n  min-height: var(--control-height, 2.75rem);\n  max-width: 100%;\n  padding: var(--space-2, 0.5rem) var(--space-5, 1.25rem);\n  border: 1px solid transparent;\n  border-radius: var(--radius-control, 0.625rem);\n  background: var(--color-primary, #087f78);\n  color: var(--color-on-primary, #ffffff);\n  font-size: var(--text-label, 0.875rem);\n  font-weight: var(--weight-label, 650);\n  line-height: 1.4;\n  text-align: center;\n  text-decoration: none;\n  transition: background-color var(--duration-fast, 120ms) var(--ease-out, cubic-bezier(0.16, 1, 0.3, 1));\n}\n.ds-button:hover {\n  background: var(--color-primary-hover, #066b65);\n}\n.ds-button:active {\n  background: var(--color-primary-active, #085750);\n}\n.ds-button--secondary {\n  background: var(--color-secondary, #e2e6e6);\n  color: var(--color-on-secondary, #3d4a4a);\n}\n.ds-button--secondary:hover,\n.ds-button--secondary:active {\n  background: var(--color-secondary-hover, #ccd2d2);\n}\n.ds-button--quiet {\n  background: transparent;\n  color: var(--color-text-secondary, #526161);\n}\n.ds-button--quiet:hover,\n.ds-button--quiet:active {\n  background: var(--color-secondary, #e2e6e6);\n}\n.ds-button--danger {\n  background: var(--color-error, #b83255);\n  color: var(--color-on-error-fill, #ffffff);\n}\n.ds-button--danger:hover {\n  background: var(--color-error-hover, #9e2444);\n}\n.ds-button--danger:active {\n  background: var(--color-error-active, #801b38);\n}\n.ds-button:disabled,\n.ds-button[aria-disabled=\"true\"] {\n  background: var(--color-disabled, #e2e6e6);\n  color: var(--color-on-disabled, #526161);\n  cursor: not-allowed;\n}\n.ds-button[aria-busy=\"true\"] {\n  cursor: progress;\n}\n.ds-button:focus-visible { outline: 3px solid var(--color-focus, #066b65); outline-offset: 3px; }"
+      "description": "primary action; geometry and theme follow the shared tokens.",
+      "html": "<button class=\"ds-button-primary\">Connect</button>",
+      "css": ".ds-button-primary { display: inline-flex; align-items: center; justify-content: center; gap: var(--space-2); min-height: var(--control-height); max-width: 100%; padding: var(--space-2) var(--space-5); border: 1px solid transparent; border-radius: var(--radius-control); background: var(--color-primary); color: var(--color-on-primary); font: var(--weight-label) var(--text-label)/1.4 var(--font-body); text-align: center; cursor: pointer; transition: background-color var(--duration-fast) var(--ease-out); } .ds-button-primary:hover { background: var(--color-primary-hover); } .ds-button-primary:active { background: var(--color-primary-active); } .ds-button-primary:focus-visible { outline: 3px solid var(--color-focus); outline-offset: 3px; } .ds-button-primary:disabled, .ds-button-primary[aria-disabled=\"true\"] { background: var(--color-disabled); color: var(--color-on-disabled); cursor: not-allowed; } .ds-button-primary[aria-busy=\"true\"] { cursor: progress; } @media (max-width: 440px) { .ds-button-primary { padding-inline: 12px; } }"
     },
     {
-      "name": "Secondary button",
+      "name": "Secondary Button",
       "kind": "button",
       "refersTo": "button-secondary",
-      "description": "Supporting action; hover and press use the stronger neutral.",
-      "html": "<div class=\"ds-sample\"><button class=\"ds-button ds-button--secondary\" type=\"button\">View details</button></div>",
-      "css": ".ds-sample { font-family: var(--font-body, \"Manrope\", system-ui, sans-serif); font-weight: var(--weight-body, 450); font-size: var(--text-body, 1rem); line-height: var(--leading-body, 1.6); color: var(--color-text, #293535); }\n.ds-sample button, .ds-sample input, .ds-sample select { font-family: var(--font-body, \"Manrope\", system-ui, sans-serif); font-weight: inherit; line-height: inherit; }\n.ds-button {\n  display: inline-flex;\n  align-items: center;\n  justify-content: center;\n  gap: var(--space-2, 0.5rem);\n  min-height: var(--control-height, 2.75rem);\n  max-width: 100%;\n  padding: var(--space-2, 0.5rem) var(--space-5, 1.25rem);\n  border: 1px solid transparent;\n  border-radius: var(--radius-control, 0.625rem);\n  background: var(--color-primary, #087f78);\n  color: var(--color-on-primary, #ffffff);\n  font-size: var(--text-label, 0.875rem);\n  font-weight: var(--weight-label, 650);\n  line-height: 1.4;\n  text-align: center;\n  text-decoration: none;\n  transition: background-color var(--duration-fast, 120ms) var(--ease-out, cubic-bezier(0.16, 1, 0.3, 1));\n}\n.ds-button:hover {\n  background: var(--color-primary-hover, #066b65);\n}\n.ds-button:active {\n  background: var(--color-primary-active, #085750);\n}\n.ds-button--secondary {\n  background: var(--color-secondary, #e2e6e6);\n  color: var(--color-on-secondary, #3d4a4a);\n}\n.ds-button--secondary:hover,\n.ds-button--secondary:active {\n  background: var(--color-secondary-hover, #ccd2d2);\n}\n.ds-button--quiet {\n  background: transparent;\n  color: var(--color-text-secondary, #526161);\n}\n.ds-button--quiet:hover,\n.ds-button--quiet:active {\n  background: var(--color-secondary, #e2e6e6);\n}\n.ds-button--danger {\n  background: var(--color-error, #b83255);\n  color: var(--color-on-error-fill, #ffffff);\n}\n.ds-button--danger:hover {\n  background: var(--color-error-hover, #9e2444);\n}\n.ds-button--danger:active {\n  background: var(--color-error-active, #801b38);\n}\n.ds-button:disabled,\n.ds-button[aria-disabled=\"true\"] {\n  background: var(--color-disabled, #e2e6e6);\n  color: var(--color-on-disabled, #526161);\n  cursor: not-allowed;\n}\n.ds-button[aria-busy=\"true\"] {\n  cursor: progress;\n}\n.ds-button:focus-visible { outline: 3px solid var(--color-focus, #066b65); outline-offset: 3px; }"
+      "description": "secondary action; geometry and theme follow the shared tokens.",
+      "html": "<button class=\"ds-button-secondary\">Select source</button>",
+      "css": ".ds-button-secondary { display: inline-flex; align-items: center; justify-content: center; gap: var(--space-2); min-height: var(--control-height); max-width: 100%; padding: var(--space-2) var(--space-5); border: 1px solid transparent; border-radius: var(--radius-control); background: var(--color-secondary); color: var(--color-on-secondary); font: var(--weight-label) var(--text-label)/1.4 var(--font-body); text-align: center; cursor: pointer; transition: background-color var(--duration-fast) var(--ease-out); } .ds-button-secondary:hover { background: var(--color-secondary-hover); } .ds-button-secondary:active { background: var(--color-secondary-hover); } .ds-button-secondary:focus-visible { outline: 3px solid var(--color-focus); outline-offset: 3px; } .ds-button-secondary:disabled, .ds-button-secondary[aria-disabled=\"true\"] { background: var(--color-disabled); color: var(--color-on-disabled); cursor: not-allowed; } .ds-button-secondary[aria-busy=\"true\"] { cursor: progress; } @media (max-width: 440px) { .ds-button-secondary { padding-inline: 12px; } }"
     },
     {
-      "name": "Quiet button",
+      "name": "Quiet Button",
       "kind": "button",
       "refersTo": "button-quiet",
-      "description": "Low-emphasis action; a neutral fill appears on hover or press.",
-      "html": "<div class=\"ds-sample\"><button class=\"ds-button ds-button--quiet\" type=\"button\">View details</button></div>",
-      "css": ".ds-sample { font-family: var(--font-body, \"Manrope\", system-ui, sans-serif); font-weight: var(--weight-body, 450); font-size: var(--text-body, 1rem); line-height: var(--leading-body, 1.6); color: var(--color-text, #293535); }\n.ds-sample button, .ds-sample input, .ds-sample select { font-family: var(--font-body, \"Manrope\", system-ui, sans-serif); font-weight: inherit; line-height: inherit; }\n.ds-button {\n  display: inline-flex;\n  align-items: center;\n  justify-content: center;\n  gap: var(--space-2, 0.5rem);\n  min-height: var(--control-height, 2.75rem);\n  max-width: 100%;\n  padding: var(--space-2, 0.5rem) var(--space-5, 1.25rem);\n  border: 1px solid transparent;\n  border-radius: var(--radius-control, 0.625rem);\n  background: var(--color-primary, #087f78);\n  color: var(--color-on-primary, #ffffff);\n  font-size: var(--text-label, 0.875rem);\n  font-weight: var(--weight-label, 650);\n  line-height: 1.4;\n  text-align: center;\n  text-decoration: none;\n  transition: background-color var(--duration-fast, 120ms) var(--ease-out, cubic-bezier(0.16, 1, 0.3, 1));\n}\n.ds-button:hover {\n  background: var(--color-primary-hover, #066b65);\n}\n.ds-button:active {\n  background: var(--color-primary-active, #085750);\n}\n.ds-button--secondary {\n  background: var(--color-secondary, #e2e6e6);\n  color: var(--color-on-secondary, #3d4a4a);\n}\n.ds-button--secondary:hover,\n.ds-button--secondary:active {\n  background: var(--color-secondary-hover, #ccd2d2);\n}\n.ds-button--quiet {\n  background: transparent;\n  color: var(--color-text-secondary, #526161);\n}\n.ds-button--quiet:hover,\n.ds-button--quiet:active {\n  background: var(--color-secondary, #e2e6e6);\n}\n.ds-button--danger {\n  background: var(--color-error, #b83255);\n  color: var(--color-on-error-fill, #ffffff);\n}\n.ds-button--danger:hover {\n  background: var(--color-error-hover, #9e2444);\n}\n.ds-button--danger:active {\n  background: var(--color-error-active, #801b38);\n}\n.ds-button:disabled,\n.ds-button[aria-disabled=\"true\"] {\n  background: var(--color-disabled, #e2e6e6);\n  color: var(--color-on-disabled, #526161);\n  cursor: not-allowed;\n}\n.ds-button[aria-busy=\"true\"] {\n  cursor: progress;\n}\n.ds-button:focus-visible { outline: 3px solid var(--color-focus, #066b65); outline-offset: 3px; }"
+      "description": "quiet action; geometry and theme follow the shared tokens.",
+      "html": "<button class=\"ds-button-quiet\">Cancel</button>",
+      "css": ".ds-button-quiet { display: inline-flex; align-items: center; justify-content: center; gap: var(--space-2); min-height: var(--control-height); max-width: 100%; padding: var(--space-2) var(--space-5); border: 1px solid transparent; border-radius: var(--radius-control); background: transparent; color: var(--color-text-secondary); font: var(--weight-label) var(--text-label)/1.4 var(--font-body); text-align: center; cursor: pointer; transition: background-color var(--duration-fast) var(--ease-out); } .ds-button-quiet:hover { background: var(--color-secondary); } .ds-button-quiet:active { background: var(--color-secondary); } .ds-button-quiet:focus-visible { outline: 3px solid var(--color-focus); outline-offset: 3px; } .ds-button-quiet:disabled, .ds-button-quiet[aria-disabled=\"true\"] { background: var(--color-disabled); color: var(--color-on-disabled); cursor: not-allowed; } .ds-button-quiet[aria-busy=\"true\"] { cursor: progress; } @media (max-width: 440px) { .ds-button-quiet { padding-inline: 12px; } }"
     },
     {
-      "name": "Danger button",
+      "name": "Danger Button",
       "kind": "button",
       "refersTo": "button-danger",
-      "description": "Destructive action; hover and press deepen the raspberry.",
-      "html": "<div class=\"ds-sample\"><button class=\"ds-button ds-button--danger\" type=\"button\">Disconnect</button></div>",
-      "css": ".ds-sample { font-family: var(--font-body, \"Manrope\", system-ui, sans-serif); font-weight: var(--weight-body, 450); font-size: var(--text-body, 1rem); line-height: var(--leading-body, 1.6); color: var(--color-text, #293535); }\n.ds-sample button, .ds-sample input, .ds-sample select { font-family: var(--font-body, \"Manrope\", system-ui, sans-serif); font-weight: inherit; line-height: inherit; }\n.ds-button {\n  display: inline-flex;\n  align-items: center;\n  justify-content: center;\n  gap: var(--space-2, 0.5rem);\n  min-height: var(--control-height, 2.75rem);\n  max-width: 100%;\n  padding: var(--space-2, 0.5rem) var(--space-5, 1.25rem);\n  border: 1px solid transparent;\n  border-radius: var(--radius-control, 0.625rem);\n  background: var(--color-primary, #087f78);\n  color: var(--color-on-primary, #ffffff);\n  font-size: var(--text-label, 0.875rem);\n  font-weight: var(--weight-label, 650);\n  line-height: 1.4;\n  text-align: center;\n  text-decoration: none;\n  transition: background-color var(--duration-fast, 120ms) var(--ease-out, cubic-bezier(0.16, 1, 0.3, 1));\n}\n.ds-button:hover {\n  background: var(--color-primary-hover, #066b65);\n}\n.ds-button:active {\n  background: var(--color-primary-active, #085750);\n}\n.ds-button--secondary {\n  background: var(--color-secondary, #e2e6e6);\n  color: var(--color-on-secondary, #3d4a4a);\n}\n.ds-button--secondary:hover,\n.ds-button--secondary:active {\n  background: var(--color-secondary-hover, #ccd2d2);\n}\n.ds-button--quiet {\n  background: transparent;\n  color: var(--color-text-secondary, #526161);\n}\n.ds-button--quiet:hover,\n.ds-button--quiet:active {\n  background: var(--color-secondary, #e2e6e6);\n}\n.ds-button--danger {\n  background: var(--color-error, #b83255);\n  color: var(--color-on-error-fill, #ffffff);\n}\n.ds-button--danger:hover {\n  background: var(--color-error-hover, #9e2444);\n}\n.ds-button--danger:active {\n  background: var(--color-error-active, #801b38);\n}\n.ds-button:disabled,\n.ds-button[aria-disabled=\"true\"] {\n  background: var(--color-disabled, #e2e6e6);\n  color: var(--color-on-disabled, #526161);\n  cursor: not-allowed;\n}\n.ds-button[aria-busy=\"true\"] {\n  cursor: progress;\n}\n.ds-button:focus-visible { outline: 3px solid var(--color-focus, #066b65); outline-offset: 3px; }"
+      "description": "danger action; geometry and theme follow the shared tokens.",
+      "html": "<button class=\"ds-button-danger\">End session</button>",
+      "css": ".ds-button-danger { display: inline-flex; align-items: center; justify-content: center; gap: var(--space-2); min-height: var(--control-height); max-width: 100%; padding: var(--space-2) var(--space-5); border: 1px solid transparent; border-radius: var(--radius-control); background: var(--color-error); color: var(--color-on-error-fill); font: var(--weight-label) var(--text-label)/1.4 var(--font-body); text-align: center; cursor: pointer; transition: background-color var(--duration-fast) var(--ease-out); } .ds-button-danger:hover { background: var(--color-error-hover); } .ds-button-danger:active { background: var(--color-error-active); } .ds-button-danger:focus-visible { outline: 3px solid var(--color-focus); outline-offset: 3px; } .ds-button-danger:disabled, .ds-button-danger[aria-disabled=\"true\"] { background: var(--color-disabled); color: var(--color-on-disabled); cursor: not-allowed; } .ds-button-danger[aria-busy=\"true\"] { cursor: progress; } @media (max-width: 440px) { .ds-button-danger { padding-inline: 12px; } }"
     },
     {
-      "name": "Text field",
+      "name": "Named Field",
       "kind": "input",
-      "refersTo": "input",
-      "description": "Labeled field with helper text; includes invalid and disabled CSS states.",
-      "html": "<div class=\"ds-sample\"><div class=\"ds-field\"><label class=\"ds-label\" for=\"ds-name\">Display name</label><input class=\"ds-input\" id=\"ds-name\" placeholder=\"e.g. Cloud traveler\" aria-describedby=\"ds-name-help\"><span class=\"ds-help\" id=\"ds-name-help\">Shown to other people.</span></div></div>",
-      "css": ".ds-sample { font-family: var(--font-body, \"Manrope\", system-ui, sans-serif); font-weight: var(--weight-body, 450); font-size: var(--text-body, 1rem); line-height: var(--leading-body, 1.6); color: var(--color-text, #293535); }\n.ds-sample button, .ds-sample input, .ds-sample select { font-family: var(--font-body, \"Manrope\", system-ui, sans-serif); font-weight: inherit; line-height: inherit; }\n.ds-field {\n  display: grid;\n  gap: var(--space-2, 0.5rem);\n}\n.ds-label {\n  font-size: var(--text-label, 0.875rem);\n  font-weight: var(--weight-label, 650);\n}\n.ds-input,\n.ds-select {\n  width: 100%;\n  min-width: 0;\n  min-height: var(--control-height, 2.75rem);\n  padding: var(--space-2, 0.5rem) var(--space-3, 0.75rem);\n  border: 1px solid var(--color-input-border, #7f8d8d);\n  border-radius: var(--radius-control, 0.625rem);\n  background: var(--color-surface-raised, #ffffff);\n  color: var(--color-text, #293535);\n  caret-color: var(--color-primary, #087f78);\n  font-size: var(--text-body, 1rem);\n}\n.ds-input::placeholder {\n  color: var(--color-text-muted, #626e6e);\n  opacity: 1;\n}\n.ds-input[aria-invalid=\"true\"] {\n  border-color: var(--color-error, #b83255);\n}\n.ds-input:disabled,\n.ds-select:disabled {\n  background: var(--color-disabled, #e2e6e6);\n  color: var(--color-on-disabled, #526161);\n  cursor: not-allowed;\n}\n.ds-help {\n  color: var(--color-text-secondary, #526161);\n  font-size: var(--text-label, 0.875rem);\n}\n.ds-field-error {\n  color: var(--color-on-error, #9e2444);\n  font-size: var(--text-label, 0.875rem);\n}\n.ds-input:focus-visible, .ds-select:focus-visible { outline: 3px solid var(--color-focus, #066b65); outline-offset: 3px; }\n.ds-input, .ds-select { min-width: 0; box-sizing: border-box; }"
+      "description": "Raised editable field with visible label, helper text, and invalid state.",
+      "html": "<label class=\"ds-field\"><span class=\"ds-field-label\">Computer name</span><input class=\"ds-input\" placeholder=\"e.g. Studio desktop\" aria-describedby=\"ds-name-help\"><span class=\"ds-field-help\" id=\"ds-name-help\">Choose a name you recognize.</span></label>",
+      "css": ".ds-field { display: grid; gap: var(--space-2); color: var(--color-text); font-family: var(--font-body); } .ds-field-label { font-size: var(--text-label); font-weight: var(--weight-label); } .ds-input { box-sizing: border-box; min-width: 0; min-height: var(--control-height); padding: var(--space-2) var(--space-3); border: 1px solid var(--color-input-border); border-radius: var(--radius-control); background: var(--color-surface-raised); color: var(--color-text); caret-color: var(--color-primary); font: var(--weight-body) var(--text-body)/var(--leading-body) var(--font-body); } .ds-input::placeholder { color: var(--color-text-muted); opacity: 1; } .ds-input[aria-invalid=\"true\"] { border-color: var(--color-error); } .ds-input:disabled { background: var(--color-disabled); color: var(--color-on-disabled); cursor: not-allowed; } .ds-field-help { color: var(--color-text-secondary); font-size: var(--text-label); } .ds-input:focus-visible { outline: 3px solid var(--color-focus); outline-offset: 3px; }",
+      "refersTo": "input"
     },
     {
-      "name": "Navigation",
+      "name": "Context Navigation",
       "kind": "nav",
-      "refersTo": "navigation",
-      "description": "Neutral navigation appearance sampled from the preview; placement is surface-specific.",
-      "html": "<div class=\"ds-sample\"><nav aria-label=\"Example\"><a class=\"ds-nav-link\" href=\"#overview\" aria-current=\"location\">Overview</a><a class=\"ds-nav-link\" href=\"#settings\">Settings</a></nav></div>",
-      "css": ".ds-sample { font-family: var(--font-body, \"Manrope\", system-ui, sans-serif); font-weight: var(--weight-body, 450); font-size: var(--text-body, 1rem); line-height: var(--leading-body, 1.6); color: var(--color-text, #293535); }\n.ds-sample button, .ds-sample input, .ds-sample select { font-family: var(--font-body, \"Manrope\", system-ui, sans-serif); font-weight: inherit; line-height: inherit; }\n.ds-nav-link {\n  display: flex;\n  align-items: center;\n  gap: var(--space-3, 0.75rem);\n  min-height: var(--control-height, 2.75rem);\n  padding: var(--space-2, 0.5rem) var(--space-3, 0.75rem);\n  border-radius: var(--radius-control, 0.625rem);\n  color: var(--color-text-secondary, #526161);\n  font-size: var(--text-label, 0.875rem);\n  font-weight: var(--weight-label, 650);\n  text-decoration: none;\n}\n.ds-nav-link:hover {\n  background: var(--color-canvas, #eff1f1);\n}\n.ds-nav-link[aria-current=\"location\"] {\n  background: var(--color-surface, #f7f8f8);\n  color: var(--color-text, #293535);\n}\n.ds-nav-link {\n    gap: var(--space-2, 0.5rem);\n    padding-inline: var(--space-3, 0.75rem);\n  }\n.ds-nav-link:focus-visible { outline: 3px solid var(--color-focus, #066b65); outline-offset: 3px; }"
+      "description": "Wrapped tabs distinguish selected context with a soft teal fill.",
+      "html": "<div class=\"ds-tabs\" role=\"tablist\" aria-label=\"Workspace context\"><button class=\"ds-tab\" role=\"tab\" aria-selected=\"true\">Front desk</button><button class=\"ds-tab\" role=\"tab\" aria-selected=\"false\" tabindex=\"-1\">Stream</button></div>",
+      "css": ".ds-tabs { display: flex; flex-wrap: wrap; gap: var(--space-1); } .ds-tab { min-height: var(--control-height); padding: var(--space-2) var(--space-4); border: 0; border-radius: var(--radius-control); background: transparent; color: var(--color-text-secondary); font: var(--weight-label) var(--text-label)/var(--leading-body) var(--font-body); cursor: pointer; } .ds-tab:hover { background: var(--color-secondary); } .ds-tab[aria-selected=\"true\"] { background: var(--color-accent-soft); color: var(--color-on-accent-soft); } .ds-tab:focus-visible { outline: 3px solid var(--color-focus); outline-offset: 3px; }"
     },
     {
-      "name": "Tabs",
-      "kind": "nav",
-      "refersTo": "tab",
-      "description": "Selected and unselected tab appearance; host code supplies switching and arrow-key behavior.",
-      "html": "<div class=\"ds-sample\"><div class=\"ds-tablist\" role=\"tablist\" aria-label=\"Example contexts\"><button class=\"ds-tab\" type=\"button\" role=\"tab\" aria-selected=\"true\" tabindex=\"0\">Front desk</button><button class=\"ds-tab\" type=\"button\" role=\"tab\" aria-selected=\"false\" tabindex=\"-1\">Streaming client</button></div></div>",
-      "css": ".ds-sample { font-family: var(--font-body, \"Manrope\", system-ui, sans-serif); font-weight: var(--weight-body, 450); font-size: var(--text-body, 1rem); line-height: var(--leading-body, 1.6); color: var(--color-text, #293535); }\n.ds-sample button, .ds-sample input, .ds-sample select { font-family: var(--font-body, \"Manrope\", system-ui, sans-serif); font-weight: inherit; line-height: inherit; }\n.ds-tablist {\n  display: flex;\n  flex-wrap: wrap;\n  gap: var(--space-1, 0.25rem);\n}\n.ds-tab {\n  min-height: var(--control-height, 2.75rem);\n  padding: var(--space-2, 0.5rem) var(--space-4, 1rem);\n  border: 0;\n  border-radius: var(--radius-control, 0.625rem);\n  background: transparent;\n  color: var(--color-text-secondary, #526161);\n  font-size: var(--text-label, 0.875rem);\n  font-weight: var(--weight-label, 650);\n}\n.ds-tab:hover {\n  background: var(--color-secondary, #e2e6e6);\n}\n.ds-tab[aria-selected=\"true\"] {\n  background: var(--color-accent-soft, #e4f5f2);\n  color: var(--color-on-accent-soft, #083b38);\n}\n.ds-tab:focus-visible { outline: 3px solid var(--color-focus, #066b65); outline-offset: 3px; }"
-    },
-    {
-      "name": "Status badges",
+      "name": "Positive Status",
       "kind": "chip",
-      "refersTo": "badge",
-      "description": "Read-only status uses words, inline SVGs, and semantic colors.",
-      "html": "<div class=\"ds-sample\"><span class=\"ds-badge ds-badge--success\"><svg class=\"ds-icon\" viewBox=\"0 0 24 24\" aria-hidden=\"true\"><path d=\"m5 12 4 4L19 6\" /></svg>Connected</span> <span class=\"ds-badge ds-badge--warning\"><svg class=\"ds-icon\" viewBox=\"0 0 24 24\" aria-hidden=\"true\"><path\n          d=\"m10.3 4-8 14A2 2 0 0 0 4 21h16a2 2 0 0 0 1.7-3l-8-14a2 2 0 0 0-3.4 0Z M12 9v4m0 4h.01\"\n        /></svg>Unstable</span> <span class=\"ds-badge ds-badge--error\"><svg class=\"ds-icon\" viewBox=\"0 0 24 24\" aria-hidden=\"true\"><circle cx=\"12\" cy=\"12\" r=\"9\" />\n        <path d=\"m9 9 6 6m0-6-6 6\" /></svg>Failed</span> <span class=\"ds-badge\">Offline</span></div>",
-      "css": ".ds-sample { font-family: var(--font-body, \"Manrope\", system-ui, sans-serif); font-weight: var(--weight-body, 450); font-size: var(--text-body, 1rem); line-height: var(--leading-body, 1.6); color: var(--color-text, #293535); }\n.ds-sample button, .ds-sample input, .ds-sample select { font-family: var(--font-body, \"Manrope\", system-ui, sans-serif); font-weight: inherit; line-height: inherit; }\n.ds-badge {\n  display: inline-flex;\n  align-items: center;\n  gap: var(--space-1, 0.25rem);\n  padding: var(--space-1, 0.25rem) var(--space-2, 0.5rem);\n  border-radius: var(--radius-pill, 999px);\n  background: var(--color-secondary, #e2e6e6);\n  color: var(--color-on-secondary, #3d4a4a);\n  font-size: var(--text-caption, 0.75rem);\n  font-weight: var(--weight-label, 650);\n  line-height: 1.5;\n  white-space: nowrap;\n}\n.ds-badge .ds-icon {\n  width: 0.875rem;\n  height: 0.875rem;\n}\n.ds-icon {\n  width: 1.125rem;\n  height: 1.125rem;\n  flex: 0 0 auto;\n  fill: none;\n  stroke: currentColor;\n  stroke-width: 1.75;\n  stroke-linecap: round;\n  stroke-linejoin: round;\n}\n.ds-badge .ds-icon {\n  width: 0.875rem;\n  height: 0.875rem;\n}\n.ds-notice > .ds-icon {\n  margin-top: 0.15rem;\n}\n.ds-badge--success {\n  background: var(--color-success-soft, #e4f5f2);\n  color: var(--color-on-success, #085750);\n}\n.ds-badge--warning {\n  background: var(--color-warning-soft, #fff7d6);\n  color: var(--color-on-warning, #614600);\n}\n.ds-badge--error {\n  background: var(--color-error-soft, #fcecf0);\n  color: var(--color-on-error, #9e2444);\n}"
+      "description": "A noninteractive pill combines positive teal with an explicit status label.",
+      "html": "<span class=\"ds-status\"><svg class=\"ds-status-icon\" width=\"14\" height=\"14\" viewBox=\"0 0 24 24\" aria-hidden=\"true\"><path d=\"m5 12 4 4L19 6\"/></svg>Available</span>",
+      "css": ".ds-status { display: inline-flex; align-items: center; gap: var(--space-1); padding: var(--space-1) var(--space-2); border-radius: var(--radius-pill); background: var(--color-success-soft); color: var(--color-on-success); font: var(--weight-label) var(--text-caption)/1.5 var(--font-body); white-space: nowrap; } .ds-status-icon { fill: none; stroke: currentColor; stroke-width: 1.75; stroke-linecap: round; stroke-linejoin: round; }",
+      "refersTo": "badge"
     },
     {
-      "name": "Panel",
+      "name": "Working Panel",
       "kind": "card",
-      "refersTo": "panel",
-      "description": "Flat bordered container with generous shared padding.",
-      "html": "<div class=\"ds-sample\"><section class=\"ds-panel\"><h3 class=\"ds-panel-title\">Studio desktop</h3><p class=\"ds-panel-copy\">Ready when you are.</p></section></div>",
-      "css": ".ds-sample { font-family: var(--font-body, \"Manrope\", system-ui, sans-serif); font-weight: var(--weight-body, 450); font-size: var(--text-body, 1rem); line-height: var(--leading-body, 1.6); color: var(--color-text, #293535); }\n.ds-sample button, .ds-sample input, .ds-sample select { font-family: var(--font-body, \"Manrope\", system-ui, sans-serif); font-weight: inherit; line-height: inherit; }\n.ds-panel {\n  padding: var(--space-6, 1.5rem);\n  border: 1px solid var(--color-border, #ccd2d2);\n  border-radius: var(--radius-panel, 1rem);\n  background: var(--color-surface, #f7f8f8);\n}\n.ds-panel-title { margin: 0; font-family: var(--font-heading, \"Nunito\", \"Manrope\", system-ui, sans-serif); font-size: var(--text-title, 1.5rem); font-weight: var(--weight-heading, 800); line-height: var(--leading-heading, 1.15); letter-spacing: var(--tracking-heading, -0.025em); } .ds-panel-copy { margin: var(--space-2, 0.5rem) 0 0; color: var(--color-text-secondary, #526161); }"
+      "description": "Bordered working plane uses Cirrus surface and panel geometry.",
+      "html": "<section class=\"ds-panel\"><h3 class=\"ds-panel-title\">Connection details</h3><p class=\"ds-panel-copy\">Your selected computer streams to this browser.</p></section>",
+      "css": ".ds-panel { padding: var(--space-6); border: 1px solid var(--color-border); border-radius: var(--radius-panel); background: var(--color-surface); color: var(--color-text); font: var(--weight-body) var(--text-body)/var(--leading-body) var(--font-body); } .ds-panel-title { margin: 0 0 var(--space-2); font: 700 1.125rem/1.4 var(--font-body); } .ds-panel-copy { margin: 0; max-width: var(--reading-width); color: var(--color-text-secondary); }",
+      "refersTo": "panel"
     },
     {
-      "name": "Warning notice",
+      "name": "Kumori Wordmark",
       "kind": "custom",
-      "refersTo": "notice",
-      "description": "Static warning explains the condition and recovery; CSS also includes information and error variants.",
-      "html": "<div class=\"ds-sample\"><div class=\"ds-notice ds-notice--warning\"><svg class=\"ds-icon\" viewBox=\"0 0 24 24\" aria-hidden=\"true\"><path\n          d=\"m10.3 4-8 14A2 2 0 0 0 4 21h16a2 2 0 0 0 1.7-3l-8-14a2 2 0 0 0-3.4 0Z M12 9v4m0 4h.01\"\n        /></svg><p class=\"ds-notice-copy\"><strong>Connection is unstable.</strong><br>Try a lower streaming quality if the picture stutters.</p></div></div>",
-      "css": ".ds-sample { font-family: var(--font-body, \"Manrope\", system-ui, sans-serif); font-weight: var(--weight-body, 450); font-size: var(--text-body, 1rem); line-height: var(--leading-body, 1.6); color: var(--color-text, #293535); }\n.ds-sample button, .ds-sample input, .ds-sample select { font-family: var(--font-body, \"Manrope\", system-ui, sans-serif); font-weight: inherit; line-height: inherit; }\n.ds-notice {\n  display: flex;\n  align-items: flex-start;\n  gap: var(--space-3, 0.75rem);\n  padding: var(--space-4, 1rem);\n  border-radius: var(--radius-control, 0.625rem);\n  background: var(--color-accent-soft, #e4f5f2);\n  color: var(--color-on-accent-soft, #083b38);\n  font-size: var(--text-label, 0.875rem);\n}\n.ds-notice > .ds-icon {\n  margin-top: 0.15rem;\n}\n.ds-icon {\n  width: 1.125rem;\n  height: 1.125rem;\n  flex: 0 0 auto;\n  fill: none;\n  stroke: currentColor;\n  stroke-width: 1.75;\n  stroke-linecap: round;\n  stroke-linejoin: round;\n}\n.ds-badge .ds-icon {\n  width: 0.875rem;\n  height: 0.875rem;\n}\n.ds-notice > .ds-icon {\n  margin-top: 0.15rem;\n}\n.ds-notice-copy { margin: 0; max-width: var(--reading-width, 68ch); }\n.ds-notice--warning {\n  background: var(--color-warning-soft, #fff7d6);\n  color: var(--color-on-warning, #614600);\n}\n.ds-notice--error {\n  background: var(--color-error-soft, #fcecf0);\n  color: var(--color-on-error, #9e2444);\n}"
+      "description": "DynaPuff is reserved for the Kumori wordmark; this is the product branding treatment.",
+      "html": "<span class=\"ds-brand\"><svg class=\"ds-brand-icon\" width=\"28\" height=\"28\" viewBox=\"0 0 24 24\" aria-hidden=\"true\"><path d=\"M6.5 18h11a4.5 4.5 0 0 0 .8-8.9 6.5 6.5 0 0 0-12.4-1A5 5 0 0 0 6.5 18Z\"/></svg>kumori</span>",
+      "css": ".ds-brand { display: inline-flex; align-items: center; gap: 0.5rem; color: var(--color-text); font-family: var(--font-logo); font-size: 1.5rem; font-weight: var(--weight-logo); line-height: var(--leading-body); letter-spacing: -0.03em; } .ds-brand-icon { width: 1.75rem; height: 1.75rem; color: var(--color-primary); fill: none; stroke: currentColor; stroke-width: 1.75; stroke-linecap: round; stroke-linejoin: round; }"
+    },
+    {
+      "name": "Warning Notice",
+      "kind": "custom",
+      "description": "A static warning pairs an icon with explanation and recovery guidance.",
+      "html": "<div class=\"ds-notice\"><svg class=\"ds-notice-icon\" width=\"18\" height=\"18\" viewBox=\"0 0 24 24\" aria-hidden=\"true\"><path d=\"m10.3 4-8 14A2 2 0 0 0 4 21h16a2 2 0 0 0 1.7-3l-8-14a2 2 0 0 0-3.4 0ZM12 9v4m0 4h.01\"/></svg><p class=\"ds-notice-copy\"><strong>Connection is unstable.</strong><br>Try a lower quality if the picture stutters.</p></div>",
+      "css": ".ds-notice { display: flex; align-items: flex-start; gap: var(--space-3); padding: var(--space-4); border-radius: var(--radius-control); background: var(--color-warning-soft); color: var(--color-on-warning); font: var(--weight-body) var(--text-label)/var(--leading-body) var(--font-body); } .ds-notice-copy { margin: 0; max-width: var(--reading-width); } .ds-notice-icon { flex: 0 0 auto; margin-top: 0.15rem; fill: none; stroke: currentColor; stroke-width: 1.75; stroke-linecap: round; stroke-linejoin: round; } @media (max-width: 440px) { .ds-notice { padding: 12px; gap: 8px; } }"
     }
   ],
   "narrative": {
-    "northStar": "Cloudlight",
-    "overview": "Cloudlight makes a technical streaming product approachable through cloud-gray structure, soft headings, and precise controls. It is shared by the streaming client, front desk, and future landing page; each surface chooses its own composition and density.\n\nLight neutral surfaces carry the work. Teal points toward action, while yellow and raspberry explain meaningful states. Rounded typography provides personality without turning every container into a bubble. The cloud symbol is provisional; no final logo, character artwork, or raster assets are established.\n\nThis frontmatter records the default light variant. [DESIGN-dark.md](DESIGN-dark.md) records the companion dark palette. Set `data-theme=\"dark\"` on the document root; typography, spacing, geometry, and component semantics stay shared.",
+    "northStar": "Open planes",
+    "overview": "Cirrus makes Kumori approachable through open cloud-gray planes, generous rounded headings, and precise controls. It serves the front desk, streaming client, and future landing page with one coherent visual language.\n\nFredoka gives major headings a soft presence; Manrope keeps operation readable. DynaPuff adds character only to the Kumori wordmark. Teal directs action, while yellow and raspberry explain meaningful states.",
     "keyCharacteristics": [
-      "Light cloud-gray canvas and quiet gray secondary controls.",
-      "Nunito headings paired with readable Manrope body text and labels.",
-      "Teal actions, yellow warnings, and raspberry errors supported by words and icons.",
-      "Visible keyboard focus and reduced-motion support."
+      "Open planes and generous heading space.",
+      "Fredoka headings, Manrope operation, and a DynaPuff-only wordmark.",
+      "Semantic accents, paired dark colors, and visible keyboard focus."
     ],
     "rules": [
       {
-        "name": "The Color Has a Job Rule",
-        "body": "Let neutrals own the surface. Use teal for action and positive states; reserve yellow and raspberry for warnings and errors, with an icon and label carrying the meaning.",
+        "name": "The Semantic Accent Rule",
+        "body": "Use teal for action and positive states, yellow for warnings, and raspberry for errors; preserve words and icons alongside color.",
         "section": "colors"
       },
       {
-        "name": "The Soft Voice, Clear Controls Rule",
-        "body": "Keep rounded Nunito in headings and Manrope in body text, labels, navigation, and data. The provisional wordmark is not a heading-weight exception for product screens.",
+        "name": "The Wordmark Only Rule",
+        "body": "Use DynaPuff only for the Kumori wordmark. Keep Fredoka for major headings and Manrope for operation.",
         "section": "typography"
       },
       {
-        "name": "The Tonal Ground Rule",
-        "body": "Separate ordinary surfaces with neutral tone and a quiet border. Reserve the floating shadow token for a genuinely floating layer; the current primitives stay flat.",
+        "name": "The Open Planes Rule",
+        "body": "Separate the selected resource from the library through space and neutral tone rather than enclosing every block in a card.",
         "section": "elevation"
       }
     ],
     "dos": [
-      "Do start with cloud-gray canvas, near-white work areas, and deep-gray text.",
-      "Do give each task a clear primary action and support it with gray secondary controls.",
-      "Do pair status color with explanatory text and an appropriate inline SVG icon.",
-      "Do preserve visible focus, readable contrast, and reduced-motion preferences.",
-      "Do share the tokens across surfaces while adapting layout to each task."
+      "Do preserve paired semantic foregrounds and backgrounds in both themes.",
+      "Do keep controls at their default 3rem minimum height and retain visible focus.",
+      "Do keep explicit resource status, unavailable explanations, and recovery guidance."
     ],
     "donts": [
-      "Don't use the bright accent as a substitute for the deeper primary-action or text colors.",
-      "Don't turn yellow and raspberry into unrelated decorative accents.",
-      "Don't put bubbles around every block or replace precise controls with oversized rounded shapes.",
-      "Don't promote the preview rail, specimen grids, or illustrative session data into global layout rules.",
-      "Don't treat the provisional cloud mark as approved brand artwork or imply official character colors."
+      "Don't use DynaPuff for headings, labels, data, or controls.",
+      "Don't use warning and error hues as unrelated action accents.",
+      "Don't promote reference chrome or simulated connections into product behavior."
     ]
   }
 }

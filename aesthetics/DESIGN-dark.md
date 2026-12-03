@@ -1,11 +1,11 @@
 ---
-name: Kumori Cloudlight — Dark
-description: Graphite cloud surfaces with soft gray text and clear semantic accents.
+name: Kumori Cirrus Dark
+description: Graphite cloud planes with paired semantic accents.
 colors:
-  canvas: "#1c2022"
-  surface: "#252a2c"
+  canvas: "#1d2524"
+  surface: "#26312e"
   surface-raised: "#2d3335"
-  surface-muted: "#222729"
+  surface-muted: "#303e39"
   text: "#e7ebeb"
   text-secondary: "#b4bebe"
   text-muted: "#a3afaf"
@@ -39,50 +39,41 @@ colors:
   on-disabled: "#a3afaf"
 ---
 
-# Cloudlight dark variant
+# Design System: Kumori Cirrus Dark
 
 ## Overview
 
-Graphite cloud layers suit dim rooms and longer streaming sessions. This is a theme of [Cloudlight](DESIGN.md), sharing its type, layout, shapes, and components. Light remains the default. The runtime source is the `:root[data-theme="dark"]` block in [tokens.css](tokens.css); this frontmatter records resolved semantic colors, including inherited ones.
+Graphite cloud planes support dim rooms while retaining Cirrus's open composition. This companion to [DESIGN.md](DESIGN.md) records every resolved semantic color, including unchanged inherited roles. Light remains the default; use `data-theme="dark"` on the document root.
 
 ## Colors
 
-Charcoal surfaces step gently upward in brightness. Soft gray text avoids stark white. Teal, yellow, and raspberry retain their meanings; bright fills use dark labels, while tinted notices use pale foregrounds.
+The source is the dark selector in [tokens.css](tokens.css). Canvas, working surface, and muted supporting regions retain separate tones. Primary fills become pale teal with dark labels. Secondary controls use graphite with light text. Yellow warnings and raspberry errors keep their semantic meanings.
 
-- **Primary:** pale Miku-inspired teal, with dark teal labels. Hover lightens the fill; pressing returns to the brighter base accent.
-- **Secondary:** graphite controls with light gray labels.
-- **Warning:** Neru-inspired yellow remains the reference hue; dark ochre notices use pale yellow text.
-- **Error:** Teto-inspired raspberry lightens for filled destructive actions; muted wine notices use pale raspberry text.
-- **Neutral:** canvas, surfaces, readable gray text, structural dividers, and stronger input outlines retain distinct roles.
-
-**The Paired Foregrounds Rule.** Use `on-accent` on the bright accent, `on-accent-soft` on the tinted accent, `on-error-fill` on filled destructive actions, and `on-error` on tinted error notices. Never swap these foregrounds between surfaces.
+**The Paired Foregrounds Rule.** Use on-accent on bright accent, on-accent-soft on tinted accent, on-error-fill on filled destructive actions, and on-error on soft error notices.
 
 ## Typography
 
-Inherit Nunito headings and Manrope body and controls from Cloudlight. The same weights and sizes work in both themes. Use semantic text colors instead of dimming text with opacity.
+Inherit Fredoka headings, Manrope operation, and the DynaPuff-only Kumori wordmark from the main guide. Font weights, sizes, and reading measures remain shared. Use semantic text roles rather than reduced opacity.
 
 ## Layout
 
-Keep the same spacing, responsive behavior, reading measure, and control sizes. All three product contexts can use the theme; a video frame's pixels remain independent of surrounding interface chrome.
+Preserve the same open planes, wrapping behavior, responsive stacking, and 3rem control minimum. Interface theme does not recolor streamed media.
 
 ## Elevation & Depth
 
-Use tonal layers and borders. The floating shadow changes to `0 8px 28px rgb(0 0 0 / 32%)` for genuinely floating content; ordinary controls and panels stay flat. Avoid luminous halos around panels.
+Keep ordinary components flat and separate regions with neutral tone and borders. The available floating shadow becomes `0 8px 28px rgb(0 0 0 / 32%)`; it is not applied to current primitives. Motion and reduced-motion behavior remain shared.
 
 ## Shapes
 
-Inherit Cloudlight's control and panel corners, badge pills, and consistent SVG strokes.
+Inherit 12px control corners, 16px panel corners, badge pills, and the same inline SVG geometry.
 
 ## Components
 
-The existing `k-` components adapt automatically through semantic tokens. Inputs use raised graphite surfaces and the native dark color scheme. Focus uses pale teal. Disabled controls retain readable gray labels. Selection keeps dark teal text on pale teal. Loading, validation, hover, and pressed states retain their existing behavior.
-
-Use the preview's **Dark mode** toggle, or open `index.html?theme=dark`. The explicit preview choice is remembered when storage is available. Product applications own their preference control and apply `data-theme` before first paint when restoring it.
+Existing controls adapt through semantic tokens. Fields use raised graphite fill; focus becomes pale teal. Disabled controls retain readable text. Hover, pressed, validation, recovery, and selected-resource states preserve their behavior. The reference toggle demonstrates theme switching; applications own saved preference policy.
 
 ## Do's and Don'ts
 
-- Do use semantic foreground/background pairs in both themes.
-- Do keep warnings and failures identifiable through text and icons.
-- Do preserve the same hierarchy and task layout when switching themes.
-- Don't invert the rendered page or alter media colors.
-- Don't add neon glows or reduce text opacity to suggest dark mode.
+- Do preserve semantic foreground/background pairs.
+- Do retain explicit status and recovery text with icons.
+- Don't invert the page or alter media colors.
+- Don't extend the logo face to headings or controls.
