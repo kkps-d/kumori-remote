@@ -1,0 +1,142 @@
+import { connectToAgent, type AgentConnection } from "./agent-connection.ts"
+
+export type StreamClientState =
+  | { status: "idle" }
+  | { status: "ended" }
+  | { status: "connecting"; address: string; connection?: AgentConnection }
+  | { status: "connected"; address: string; connection: AgentConnection }
+  | { status: "reconnecting"; address: string; connection: AgentConnection }
+  | { status: "failed"; address: string; error: string }
+
+export type OpenConnection = (target: string, signal: AbortSignal) => Promise<AgentConnection>
+
+/** Owns one connection at a time. Targets are interpreted by the supplied connector. */
+export function createStreamClient({
+  openConnection = connectToAgent,
+}: { openConnection?: OpenConnection } = {}) {
+  let state: StreamClientState = { status: "idle" }
+  let connection: AgentConnection | undefined
+  let attempt: AbortController | undefined
+  let disposed = false
+  const listeners = new Set<() => void>()
+
+  function update(next: StreamClientState) {
+    state = next
+    for (const listener of listeners) listener()
+  }
+
+  function closeConnection() {
+    attempt?.abort()
+    attempt = undefined
+    const previous = connection
+    connection = undefined
+    previous?.close()
+  }
+
+  async function connect(address: string) {
+    if (disposed) throw new Error("The stream client has been disposed.")
+    closeConnection()
+    const current = new AbortController()
+    attempt = current
+    update({ status: "connecting", address })
+    let opened: AgentConnection
+    try {
+      current.signal.throwIfAborted()
+      opened = await openConnection(address, current.signal)
+    } catch (error) {
+      if (current.signal.aborted) return
+      closeConnection()
+      update({
+        status: "failed",
+        address,
+        error: error instanceof Error ? error.message : String(error),
+      })
+      return
+    }
+    if (current.signal.aborted) {
+      opened.close()
+      return
+    }
+    connection = opened
+    const { peerConnection } = opened
+    let reconnectTimeout: ReturnType<typeof setTimeout> | undefined
+    let statusTimer: ReturnType<typeof setTimeout> | undefined
+    const fail = () => {
+      if (current.signal.aborted) return
+      closeConnection()
+      update({
+        status: "failed",
+        address,
+        error: "The connection to the agent was lost. Try again.",
+      })
+    }
+    const updateConnectionState = () => {
+      if (current.signal.aborted) return
+      clearTimeout(reconnectTimeout)
+      switch (peerConnection.connectionState) {
+        case "connected":
+          update({ status: "connected", address, connection: opened })
+          break
+        case "disconnected":
+          update({ status: "reconnecting", address, connection: opened })
+          if (opened.isAvailable) reconnectTimeout = setTimeout(fail, 8000)
+          break
+        case "failed":
+        case "closed":
+          fail()
+          break
+        default:
+          update({ status: "connecting", address, connection: opened })
+      }
+    }
+    peerConnection.addEventListener("connectionstatechange", updateConnectionState)
+    current.signal.addEventListener(
+      "abort",
+      () => {
+        clearTimeout(reconnectTimeout)
+        clearTimeout(statusTimer)
+        peerConnection.removeEventListener("connectionstatechange", updateConnectionState)
+      },
+      { once: true },
+    )
+    updateConnectionState()
+
+    async function checkStatus() {
+      const available = await opened.isAvailable!(current.signal).catch(() => true)
+      if (current.signal.aborted) return
+      if (!available) {
+        closeConnection()
+        update({ status: "ended" })
+      } else {
+        statusTimer = setTimeout(checkStatus, 1500)
+      }
+    }
+    if (opened.isAvailable && !current.signal.aborted) statusTimer = setTimeout(checkStatus, 1500)
+  }
+
+  function disconnect() {
+    closeConnection()
+    update({ status: "idle" })
+  }
+
+  return {
+    connect,
+    disconnect,
+    getSnapshot: () => state,
+    subscribe(listener: () => void) {
+      if (disposed) return () => {}
+      listeners.add(listener)
+      return () => {
+        listeners.delete(listener)
+      }
+    },
+    dispose() {
+      if (disposed) return
+      disposed = true
+      disconnect()
+      listeners.clear()
+    },
+  }
+}
+
+export type StreamClient = ReturnType<typeof createStreamClient>

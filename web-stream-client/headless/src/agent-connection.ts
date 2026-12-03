@@ -1,0 +1,304 @@
+// WebRTC connection to an agent. Plain TypeScript, kept outside React's render cycle.
+
+import { receiveGamingMouseState, type GamingMouse } from "./gaming-mouse.ts"
+
+const DEFAULT_AGENT_PORT = 8080
+const ICE_GATHERING_TIMEOUT_MS = 5000
+const RELAY_GATHERING_TIMEOUT_MS = 10000
+
+export class RelayConnectionError extends Error {}
+
+export interface AgentConnection {
+  peerConnection: RTCPeerConnection
+  /** Receives the remote desktop video track once media starts flowing. */
+  stream: MediaStream
+  /** Reliable, ordered channel for mouse and keyboard input (see `input-sender.ts`). */
+  input: RTCDataChannel
+  gamingMouse: GamingMouse
+  /** Fetches the source resolution and current stream settings. */
+  getStreamInfo: () => Promise<StreamInfo>
+  getEncodingStats: (signal?: AbortSignal) => Promise<EncodingStats>
+  reportTelemetry?: (sample: ViewerTelemetry, signal: AbortSignal) => Promise<void>
+  /** Changes stream settings while streaming; omitted fields keep their value. */
+  updateStreamSettings: (update: Partial<StreamSettings>) => Promise<StreamInfo>
+  /** Closes the connection and tells the agent to stop streaming. */
+  close: () => void
+  /** Optional application liveness check; enables the existing relayed recovery deadline. */
+  isAvailable?: (signal: AbortSignal) => Promise<boolean>
+}
+
+export interface Resolution {
+  width: number
+  height: number
+}
+
+/** The source scaled to the given height, keeping its aspect ratio. */
+export function scaleToHeight(source: Resolution, height: number): Resolution {
+  // The encoder needs even dimensions.
+  return { width: Math.round((height * source.width) / source.height / 2) * 2, height }
+}
+
+export interface ViewerTelemetry {
+  fps?: number
+  droppedFrames?: number
+  rttMs?: number
+  lossPercent?: number
+}
+
+export interface EncodingStats {
+  totalEncodeTimeMs: number
+  framesEncoded: number
+}
+
+export interface StreamSettings extends Resolution {
+  framerate: number
+  bitrateKbps: number
+  /** Id of an encoder from `StreamInfo.encoders`. */
+  encoder: string
+}
+
+/** An H.264 encoder on the agent; unavailable ones can't run on that computer. */
+export interface EncoderOption {
+  id: string
+  label: string
+  available: boolean
+  unavailableReason?: string | null
+}
+
+export interface StreamInfo {
+  source: Resolution
+  settings: StreamSettings
+  encoders: EncoderOption[]
+  limits: StreamLimits
+  /** Why the stream has no audio, or null if it has. */
+  audioUnavailableReason: string | null
+  inputUnavailableReason?: string | null
+  touchSupported?: boolean
+}
+
+/** The most the agent allows. `resolution` is the source, or scaled down to the agent's limit. */
+export interface StreamLimits {
+  resolution: Resolution
+  framerate: number
+  bitrateKbps: number
+}
+
+/** Turns user input like "192.168.1.20" or "pc.local:9000" into the agent's base URL. */
+export function parseAgentAddress(address: string): URL {
+  const trimmed = address.trim()
+  const withScheme = /^https?:\/\//.test(trimmed) ? trimmed : `http://${trimmed}`
+  const url = new URL(withScheme)
+  // URL drops a port equal to the scheme's default (":80" for http), so check what was typed.
+  const authority = withScheme.replace(/^https?:\/\//, "").split(/[/?#]/)[0]
+  if (!/:\d+$/.test(authority)) url.port = String(DEFAULT_AGENT_PORT)
+  return url
+}
+
+/**
+ * Connects to the agent with WHEP-style signaling: one POST with the complete offer
+ * (non-trickle ICE), answered with the agent's SDP and a session URL for ending it.
+ * Aborting `signal` cancels the attempt and ends any session it already started.
+ */
+export async function connectToAgent(
+  address: string,
+  signal: AbortSignal,
+): Promise<AgentConnection> {
+  return connectHttpSession(new URL("/offer", parseAgentAddress(address)), signal)
+}
+
+export async function connectHttpSession(
+  offerUrl: URL,
+  signal: AbortSignal,
+  configuration?: RTCConfiguration,
+  options: { telemetryUrl?: (sessionUrl: URL | null, response: Response) => URL | undefined } = {},
+): Promise<AgentConnection> {
+  const relayOnly = configuration?.iceTransportPolicy === "relay"
+  const peerConnection = new RTCPeerConnection(configuration)
+  const stream = new MediaStream()
+  let sessionUrl: URL | null = null
+  let closed = false
+  let sessionEnded = false
+  const lifetime = new AbortController()
+  const close = () => {
+    if (!closed) {
+      closed = true
+      signal.removeEventListener("abort", close)
+      lifetime.abort()
+      // Release before closing the channel; the agent also releases input on teardown.
+      try {
+        if (input.readyState === "open") input.send(JSON.stringify({ type: "releaseAll" }))
+      } catch {
+        // A channel can close between checking its state and sending.
+      }
+      gamingMouse.dispose()
+      peerConnection.ontrack = null
+      peerConnection.close()
+      stream.getTracks().forEach((track) => track.stop())
+    }
+    // An offer already sent may return a session URL after cancellation.
+    if (sessionUrl && !sessionEnded) {
+      sessionEnded = true
+      endSession(sessionUrl)
+    }
+  }
+
+  peerConnection.addTransceiver("video", { direction: "recvonly" })
+  // Audio follows video to match the agent's webrtcbin pad ordering.
+  peerConnection.addTransceiver("audio", { direction: "recvonly" })
+  peerConnection.ontrack = (event) => stream.addTrack(event.track)
+  // Created before the offer so the SDP negotiates the data channel along with the video.
+  const input = peerConnection.createDataChannel("input")
+  const gamingMouse = receiveGamingMouseState(input)
+  signal.addEventListener("abort", close, { once: true })
+
+  try {
+    signal.throwIfAborted()
+    await peerConnection.setLocalDescription(await peerConnection.createOffer())
+    await waitForIceGathering(
+      peerConnection,
+      relayOnly ? RELAY_GATHERING_TIMEOUT_MS : ICE_GATHERING_TIMEOUT_MS,
+      signal,
+    )
+    // A new session would replace whichever viewer the agent has now, so don't start one if cancelled.
+    signal.throwIfAborted()
+
+    const offer = peerConnection.localDescription!.sdp
+    if (relayOnly && !/^a=candidate:[^\r\n]+ typ relay(?=\s|$)/m.test(offer)) {
+      throw new RelayConnectionError(
+        "Couldn't get a TURN relay candidate. Try opening the stream again.",
+      )
+    }
+
+    const response = await postOffer(offerUrl, offer).catch((error) => {
+      if (relayOnly) throw new RelayConnectionError(error.message)
+      throw error
+    })
+    if (response.ok) {
+      const location = response.headers.get("Location")
+      sessionUrl = location ? new URL(location, offerUrl) : null
+    }
+    signal.throwIfAborted()
+    const answer = await response.text()
+    if (!response.ok) {
+      if (relayOnly && response.status >= 502 && response.status <= 504) {
+        throw new RelayConnectionError("The agent couldn't set up the stream. Try again.")
+      }
+      throw new Error(answer || `The agent responded with ${response.status}.`)
+    }
+
+    const telemetryUrl = options.telemetryUrl?.(sessionUrl, response)
+    await peerConnection.setRemoteDescription({ type: "answer", sdp: answer })
+    signal.throwIfAborted()
+
+    // Concurrent requests can reach the agent and resolve out of order, so an older reply could
+    // overwrite a newer setting. Sending one at a time keeps both in the order the user chose.
+    let lastRequest: Promise<unknown> = Promise.resolve()
+    const queuedSessionRequest = (init: RequestInit) => {
+      const request = lastRequest.then(() => {
+        lifetime.signal.throwIfAborted()
+        return sessionRequest(sessionUrl, { ...init, signal: lifetime.signal })
+      })
+      lastRequest = request.catch(() => {})
+      return request
+    }
+
+    return {
+      peerConnection,
+      stream,
+      input,
+      gamingMouse,
+      getStreamInfo: () => queuedSessionRequest({ method: "GET" }),
+      reportTelemetry:
+        telemetryUrl &&
+        (async (sample, signal) => {
+          await fetch(telemetryUrl, {
+            method: "POST",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify(sample),
+            signal: AbortSignal.any([signal, lifetime.signal, AbortSignal.timeout(750)]),
+          })
+        }),
+      getEncodingStats: (signal) =>
+        sessionRequest<EncodingStats>(sessionUrl ? new URL(`${sessionUrl.href}/stats`) : null, {
+          signal: signal ? AbortSignal.any([signal, lifetime.signal]) : lifetime.signal,
+        }),
+      updateStreamSettings: (update) =>
+        queuedSessionRequest({
+          method: "PATCH",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify(update),
+        }),
+      close,
+    }
+  } catch (error) {
+    close()
+    signal.throwIfAborted()
+    throw error
+  }
+}
+
+async function sessionRequest<T = StreamInfo>(
+  sessionUrl: URL | null,
+  init: RequestInit,
+): Promise<T> {
+  if (!sessionUrl) throw new Error("The agent didn't return a session URL.")
+  let response: Response
+  try {
+    response = await fetch(sessionUrl, init)
+  } catch {
+    throw new Error("Couldn't reach the agent.")
+  }
+  if (response.status === 404) throw new Error("The stream session has ended.")
+  if (!response.ok)
+    throw new Error((await response.text()) || `The agent responded with ${response.status}.`)
+  return response.json()
+}
+
+function endSession(sessionUrl: URL | null) {
+  // keepalive lets the request finish even when the page is being closed.
+  if (sessionUrl) fetch(sessionUrl, { method: "DELETE", keepalive: true }).catch(() => {})
+}
+
+async function postOffer(offerUrl: URL, sdp: string): Promise<Response> {
+  try {
+    return await fetch(offerUrl, {
+      method: "POST",
+      headers: { "Content-Type": "application/sdp" },
+      body: sdp,
+    })
+  } catch {
+    throw new Error(
+      `Couldn't reach the agent at ${offerUrl.host}. Check the address and that the agent is running.`,
+    )
+  }
+}
+
+function waitForIceGathering(
+  peerConnection: RTCPeerConnection,
+  timeoutMs: number,
+  signal: AbortSignal,
+): Promise<void> {
+  signal.throwIfAborted()
+  return new Promise((resolve, reject) => {
+    if (peerConnection.iceGatheringState === "complete") return resolve()
+
+    const timeout = setTimeout(done, timeoutMs)
+    function onChange() {
+      if (peerConnection.iceGatheringState === "complete") done()
+    }
+    peerConnection.addEventListener("icegatheringstatechange", onChange)
+    const onAbort = () => {
+      clearTimeout(timeout)
+      peerConnection.removeEventListener("icegatheringstatechange", onChange)
+      reject(signal.reason)
+    }
+    signal.addEventListener("abort", onAbort, { once: true })
+
+    function done() {
+      clearTimeout(timeout)
+      signal.removeEventListener("abort", onAbort)
+      peerConnection.removeEventListener("icegatheringstatechange", onChange)
+      resolve()
+    }
+  })
+}

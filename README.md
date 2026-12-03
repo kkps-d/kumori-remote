@@ -14,7 +14,7 @@ Below is an overview of the mulitple modules this repository has. Each module ha
 A Rust program that captures, encodes, and streams video and audio, and receives client input over WebRTC. Supports direct HTTP signaling from `web-stream-client` or an outbound WebSocket connection to `front-desk` for authenticated signaling behind a NAT. Its signaling connection to `front-desk` is independent of node management in both standalone and managed modes. Runs inside our app/game containers or on Ubuntu GNOME and Windows hosts.
 
 ## 2. `web-stream-client`
-A React client that connects to the `streamer-agent` over WebRTC to receive the video stream from the agent, and sends inputs to the agent. 
+Two npm packages: a headless TypeScript browser client that receives video/audio from `streamer-agent` and sends input over WebRTC, and a full React viewer that uses it. See [web-stream-client](web-stream-client/README.md) for setup and package boundaries.
 
 ## 3. `node-agent`
 A Go program that is installed to a node - a physical machine. This agent monitors and reports the node's health and available resources, and orchestrates docker containers running on the node. In standalone mode, it connects outbound to `front-desk`. In managed mode, it connects outbound to `node-plexus` and receives all workload commands and reports node state exclusively through that connection. This module also manages user data based on the identity provided by the `front-desk` in standalone mode.
