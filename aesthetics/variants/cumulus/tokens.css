@@ -1,0 +1,18 @@
+:root[data-variant="cumulus"] {
+  --font-heading: "DynaPuff", "Nunito", sans-serif;
+  --weight-heading: 500;
+  --tracking-heading: -0.025em;
+  --app-title-size: clamp(2rem, 4vw, 3.5rem);
+  --app-padding: 2.5rem;
+  --radius-control: 999px;
+  --radius-panel: 1rem;
+  --color-canvas: #e5e8e6;
+  --color-surface: #f3f6f3;
+  --color-surface-muted: #d9e0da;
+}
+
+:root[data-variant="cumulus"][data-theme="dark"] {
+  --color-canvas: #252923;
+  --color-surface: #2e362c;
+  --color-surface-muted: #3b4638;
+}

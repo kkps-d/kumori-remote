@@ -1,0 +1,291 @@
+html {
+  scroll-padding-top: 1.5rem;
+}
+.icon-definitions {
+  position: absolute;
+  width: 0;
+  height: 0;
+}
+.skip-link {
+  position: fixed;
+  top: 1rem;
+  left: 1rem;
+  z-index: 10;
+  padding: 0.75rem;
+  border-radius: 0.5rem;
+  background: var(--color-surface-raised);
+  transform: translateY(-180%);
+}
+.skip-link:focus {
+  transform: none;
+}
+.comparison-header {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 1rem;
+  padding: 1.25rem max(24px, calc((100vw - 1360px) / 2));
+  border-bottom: 1px solid var(--color-border);
+  background: var(--color-gallery);
+}
+.comparison-brand {
+  display: flex;
+  align-items: center;
+  gap: 0.75rem;
+  color: var(--color-text);
+  font:
+    800 1.25rem / 1.4 "Nunito",
+    sans-serif;
+  text-decoration: none;
+}
+.comparison-brand > .k-icon {
+  width: 2rem;
+  height: 2rem;
+  color: var(--color-primary);
+}
+.brand-divider {
+  margin-inline: 0.5rem;
+  color: var(--color-text-secondary);
+  font-weight: 450;
+}
+.brand-context {
+  font: 550 0.875rem / 1.4 var(--font-gallery);
+}
+.comparison-actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 1.5rem;
+}
+.baseline-link {
+  color: var(--color-text-secondary);
+  font-size: 0.8125rem;
+}
+.comparison-actions .k-button {
+  min-height: 2.75rem;
+  border-radius: 0.5rem;
+}
+.direction-nav {
+  display: grid;
+  grid-template-columns: repeat(5, minmax(0, 1fr));
+  gap: 0.5rem;
+  max-width: 1408px;
+  margin: 0 auto;
+  padding: 1.25rem 24px 0;
+}
+.direction-nav a {
+  display: grid;
+  gap: 0.25rem;
+  min-height: 4.5rem;
+  padding: 0.875rem 1rem;
+  border: 1px solid transparent;
+  border-radius: 0.5rem;
+  color: var(--color-text);
+  font-family: var(--font-gallery);
+  text-decoration: none;
+}
+.direction-nav strong {
+  font-size: 0.9375rem;
+}
+.direction-nav a > span {
+  color: var(--color-text-secondary);
+  font-size: 0.75rem;
+}
+.direction-nav a:hover {
+  background: var(--color-secondary);
+}
+.direction-nav [aria-current="page"] {
+  border-color: var(--color-input-border);
+  background: var(--color-surface);
+}
+main {
+  max-width: 1408px;
+  margin: 0 auto;
+  padding: 0 24px 2rem;
+}
+.direction-intro {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  gap: 2rem;
+  align-items: center;
+  padding: 2rem 0 1.75rem;
+}
+.direction-intro h1 {
+  font-size: 2.5rem;
+}
+.direction-intro p {
+  max-width: 64ch;
+  margin-top: 0.5rem;
+  color: var(--color-text-secondary);
+  font-size: 0.9375rem;
+}
+.direction-details {
+  display: grid;
+  justify-items: end;
+  gap: 0.5rem;
+  max-width: 24rem;
+  font: 450 0.75rem / 1.5 var(--font-gallery);
+  color: var(--color-text-secondary);
+  text-align: right;
+}
+.direction-details a {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.5rem;
+  min-height: 2.75rem;
+  font-weight: 650;
+}
+.direction-details .k-icon {
+  width: 1rem;
+  height: 1rem;
+}
+.context-row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.75rem;
+  margin-bottom: 1rem;
+}
+.context-row .k-tab {
+  padding-inline: 1rem;
+  border-radius: 0.5rem;
+}
+.context-row > p {
+  color: var(--color-text-secondary);
+  font: 450 0.75rem / 1.5 var(--font-gallery);
+}
+.direction-rationale {
+  display: grid;
+  grid-template-columns: minmax(0, 0.7fr) minmax(0, 1.3fr);
+  gap: 3rem;
+  margin-top: 2.5rem;
+  padding-top: 1.5rem;
+  border-top: 1px solid var(--color-border);
+}
+.direction-rationale h2 {
+  max-width: 17ch;
+  font:
+    700 1.5rem / 1.25 "Nunito",
+    sans-serif;
+  letter-spacing: -0.02em;
+}
+.direction-rationale dl {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 1.5rem;
+  margin: 0;
+}
+.direction-rationale dt {
+  margin-bottom: 0.5rem;
+  font: 700 0.875rem / 1.4 var(--font-gallery);
+}
+.direction-rationale dd {
+  margin: 0;
+  color: var(--color-text-secondary);
+  font: 450 0.8125rem / 1.6 var(--font-gallery);
+}
+.comparison-footer {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  gap: 1rem;
+  margin-top: 2.5rem;
+  padding-top: 1rem;
+  border-top: 1px solid var(--color-border);
+  color: var(--color-text-secondary);
+  font: 450 0.75rem / 1.6 var(--font-gallery);
+}
+
+@media (max-width: 1000px) {
+  .direction-intro {
+    grid-template-columns: minmax(0, 1fr) minmax(0, 0.45fr);
+    gap: 1.5rem;
+  }
+  .direction-rationale {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 1.25rem;
+  }
+}
+
+@media (max-width: 760px) {
+  .comparison-header {
+    padding: 1rem 20px;
+  }
+  .brand-context,
+  .brand-divider,
+  .baseline-link {
+    display: none;
+  }
+  .comparison-actions {
+    gap: 0.75rem;
+  }
+  .comparison-header .k-button {
+    padding-inline: 0.75rem;
+  }
+  .direction-nav {
+    display: flex;
+    gap: 0.5rem;
+    overflow-x: auto;
+    padding: 0.875rem 20px;
+    scrollbar-width: thin;
+  }
+  .direction-nav a {
+    flex: 0 0 8.5rem;
+    min-height: 4rem;
+    padding: 0.75rem;
+  }
+  main {
+    padding-inline: 20px;
+  }
+  .direction-intro {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 0.5rem;
+    padding: 0.75rem 0 1.25rem;
+  }
+  .direction-intro h1 {
+    font-size: 2rem;
+  }
+  .direction-intro p {
+    font-size: 0.875rem;
+  }
+  .direction-details {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-items: start;
+    gap: 0.25rem 1rem;
+    max-width: none;
+    text-align: left;
+  }
+  .direction-details a {
+    min-height: 2rem;
+  }
+  .context-row {
+    gap: 0.75rem;
+  }
+  .context-row .k-tab {
+    padding-inline: 0.75rem;
+  }
+  .direction-rationale dl {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 1rem;
+  }
+  .direction-rationale h2 {
+    max-width: none;
+  }
+}
+
+@media (max-width: 360px) {
+  main,
+  .comparison-header {
+    padding-inline: 16px;
+  }
+  .direction-nav {
+    padding-inline: 16px;
+  }
+  .brand-context {
+    display: none;
+  }
+}

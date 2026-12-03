@@ -1,0 +1,20 @@
+:root[data-variant="nimbus"] {
+  --font-heading: "Baloo 2", "Nunito", sans-serif;
+  --weight-heading: 650;
+  --tracking-heading: -0.025em;
+  --app-title-size: clamp(2.25rem, 4vw, 3.5rem);
+  --app-padding: 2rem;
+  --radius-control: 0.75rem;
+  --radius-panel: 1rem;
+  --color-canvas: #e7e9ec;
+  --color-surface: #f7f8fa;
+  --color-surface-muted: #dce0e5;
+  --color-secondary: #dce0e5;
+}
+
+:root[data-variant="nimbus"][data-theme="dark"] {
+  --color-canvas: #22252b;
+  --color-surface: #2b3038;
+  --color-surface-muted: #353d48;
+  --color-secondary: #3b444f;
+}

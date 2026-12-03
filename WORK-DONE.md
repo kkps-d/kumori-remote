@@ -2,6 +2,8 @@
 
 ## 2026-12-03
 
+- Added five reviewed design-system alternatives in `aesthetics/variants`: Cirrus, Stratus, Nimbus, Current, and Cumulus. Each has light/dark tokens, a distinct resource workspace, shared streaming/landing/foundation examples, local fonts, design guidance, and a working comparison. Preserved Cloudlight, cancelled the delayed run when the user asked to start, and verified 80 layout cases, 80 automated accessibility scans, all five interaction suites, and enlarged-text review fixes.
+
 - Verified the migrated viewer against an isolated real session API, runner, OpenArena agent, and coturn relay in Chrome and Firefox. Confirmed authentication/ownership enforcement, relay-to-relay media, fresh-credential retry, invalid/expired TURN rejection, settings/input, logout/game-stop teardown, responsive layout, and emulated touch fallback. Firefox required OpenH264 in its temporary profile. Recorded results and removed temporary accounts, database, browser profile, containers, save volume, and network; no application or predecessor source changes were needed.
 
 - Migrated the full streaming viewer into the `web-stream-client` npm workspace with a React-free headless ESM/declarations package and a full React UI consumer. Preserved direct and legacy game launches, protocols, and styling; excluded the compact viewer. Added lifecycle, binding cleanup, cancellation, and adapter tests. Verified format/lint/tests, both production base paths, standalone import safety, and real OpenArena streaming/controls/responsive behavior; documented existing advisories. Left predecessor repositories unchanged and removed temporary runtime test resources.

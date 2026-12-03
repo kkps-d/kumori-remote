@@ -1,0 +1,70 @@
+@import url("../tokens.css");
+@import url("./cirrus/tokens.css");
+@import url("./stratus/tokens.css");
+@import url("./nimbus/tokens.css");
+@import url("./current/tokens.css");
+@import url("./cumulus/tokens.css");
+
+@font-face {
+  font-family: "Fredoka";
+  src: url("./fonts/fredoka-variable.ttf") format("truetype");
+  font-style: normal;
+  font-weight: 300 700;
+  font-display: swap;
+}
+
+@font-face {
+  font-family: "Baloo 2";
+  src: url("./fonts/baloo2-variable.ttf") format("truetype");
+  font-style: normal;
+  font-weight: 400 800;
+  font-display: swap;
+}
+
+@font-face {
+  font-family: "Comfortaa";
+  src: url("./fonts/comfortaa-variable.ttf") format("truetype");
+  font-style: normal;
+  font-weight: 300 700;
+  font-display: swap;
+}
+
+@font-face {
+  font-family: "DynaPuff";
+  src: url("./fonts/dynapuff-variable.ttf") format("truetype");
+  font-style: normal;
+  font-weight: 400 700;
+  font-display: swap;
+}
+
+:root {
+  --control-height: 3rem;
+}
+
+:root[data-variant] {
+  --font-gallery: "Manrope", system-ui, sans-serif;
+  --font-body: "Manrope", system-ui, sans-serif;
+  --weight-body: 450;
+  --weight-label: 650;
+  --color-primary: #076e68;
+  --color-primary-hover: #085750;
+  --color-primary-active: #083b38;
+  --color-on-primary: #ffffff;
+  --color-text-muted: #526161;
+  --color-strong: #293535;
+  --color-on-strong: #f7f8f8;
+  --color-gallery: #e7eaea;
+  --scene-gap: 1.5rem;
+  --reading-width: 66ch;
+}
+
+:root[data-variant][data-theme="dark"] {
+  --color-primary: #74d6ca;
+  --color-primary-hover: #c5eae4;
+  --color-primary-active: #39c5bb;
+  --color-on-primary: #083b38;
+  --color-text-muted: #a3afaf;
+  --color-strong: #d9e5e1;
+  --color-on-strong: #20332f;
+  --color-gallery: #252b2d;
+}

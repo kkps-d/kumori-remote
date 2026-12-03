@@ -4,6 +4,8 @@ Cloudlight is the shared design system for the streaming client, front desk, and
 
 ## Preview
 
+[Explore five ambitious alternatives](variants/index.html): Cirrus, Stratus, Nimbus, Current, and Cumulus. Each includes light/dark modes and working product examples; Cloudlight remains the baseline.
+
 Open `index.html` in a browser. No install or build is required. All fonts and assets are local, and the preview works offline.
 
 Use **Dark mode** at the top of the preview to switch themes. Light is the default; an explicit choice is remembered when browser storage is available. Add `?theme=dark` or `?theme=light` to preview either variant directly.
