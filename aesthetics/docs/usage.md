@@ -1,67 +1,33 @@
 # Using Cirrus
 
-## Load the system
-
-Load tokens before components. Preserve `fonts/` beside `tokens.css` so the self-hosted font URLs resolve correctly.
-
-```html
-<html data-theme="light">
-  <head>
-    <link rel="stylesheet" href="/aesthetics/tokens.css" />
-    <link rel="stylesheet" href="/aesthetics/components.css" />
-  </head>
-</html>
-```
-
-React applications can import those CSS files in the same order and use the same classes through `className`. The component file includes global box sizing, body, heading, link, focus, selection, and code styles. Review these base rules when adopting an existing application. Load only `tokens.css` when mapping an existing component library to Cirrus.
-
-Do not ship `preview.css`, `preview.js`, or `preview-theme.js` as application behavior. The consuming application owns resources, permissions, validation, connection lifecycle, and theme policy.
+Import `tokens.css` before `components.css`, keeping their relative `fonts/` directory intact. Set `data-theme="dark"` on the document root before paint when restoring dark mode. Without it, the light theme applies.
 
 ## Typography
 
-| Role                | Token                                | Face and weight |
-| ------------------- | ------------------------------------ | --------------- |
-| Major headings      | `--font-heading`, `--weight-heading` | Fredoka 500     |
-| Body                | `--font-body`, `--weight-body`       | Manrope 450     |
-| Labels and controls | `--font-body`, `--weight-label`      | Manrope 650     |
-| Kumori wordmark     | `--font-logo`, `--weight-logo`       | DynaPuff 500    |
+| Role                 | Family   | Weight                |
+| -------------------- | -------- | --------------------- |
+| Major headings       | Fredoka  | 500                   |
+| Reading and controls | Manrope  | 450 body / 650 labels |
+| Kumori wordmark only | DynaPuff | 500                   |
 
-Use DynaPuff only for the wordmark. Preserve Cirrus's Fredoka heading voice and Manrope operation. The reusable `.app-brand` pattern applies the wordmark role; its cloud SVG is the reference symbol.
+Keep the wordmark face out of headings and controls. Font families and weights have dedicated tokens.
 
-## Theme and color roles
+## Color and surfaces
 
-Light is the default. Set `data-theme="dark"` on `<html>` to enable the graphite palette. Restore the chosen attribute before first paint. Native controls follow `color-scheme`. A product may implement system-theme preference separately; the reference uses an explicit toggle and optional browser storage.
+Use neutral canvas, surface, raised, and muted roles for page and supporting planes in both themes. The page and top bar share a continuous ground without a divider or enclosing workspace frame. Use ordinary quiet and secondary buttons in the header, with the same component state rules as other controls.
 
-| Surface or action      | Foreground pair          |
-| ---------------------- | ------------------------ |
-| `--color-primary`      | `--color-on-primary`     |
-| `--color-secondary`    | `--color-on-secondary`   |
-| `--color-accent`       | `--color-on-accent`      |
-| `--color-accent-soft`  | `--color-on-accent-soft` |
-| `--color-warning-soft` | `--color-on-warning`     |
-| `--color-error-soft`   | `--color-on-error`       |
-| Filled `--color-error` | `--color-on-error-fill`  |
+Primary buttons use Fjord blue with paired on-primary text, hover, and active roles. Brand, heading, and icon roles are explicit. The selected resource uses the accent-soft/on-accent-soft pair with selected-border; its full blue field is deliberate emphasis rather than a page tint. Readiness stays neutral and labeled. Keep warning/error messages paired with their semantic foregrounds, icons, and recovery text.
 
-Use semantic variables in components. Teal supports action and explicitly labeled positive states. Yellow warns; raspberry explains failures or destructive actions. The bright character-inspired swatches are interpretations rather than official character specifications. Text and icons carry status independently of hue.
+Use complete foreground/background pairs; primitive colors are not interchangeable semantic roles. Preserve visible keyboard focus and the root color-scheme in each theme.
 
-Use `--color-input-border` for control boundaries and the lighter `--color-border` for structural dividers. Keep body and supporting text on their intended neutral surfaces; primitive ramps are not interchangeable foreground/background pairs.
+## Layout and behavior
 
-## Components and layout
+The front desk uses an open 1.15:0.85 selected-resource/library grid and stacks at 760px. Product controls retain 48px minimum height, 12px corners, and wrapping labels. The top bar wraps at 1000px; the wordmark stays on one line. At 440px the page shell narrows its padding, actions expand, and the connection route becomes vertical. See the canonical guide for exact component values.
 
-The `k-` button, field, select, checkbox, badge, notice, panel, and tab classes form the primitives. Primary, secondary, quiet, and danger buttons share 48px minimum height and 12px corners. Panels use 16px corners; pills belong to compact badges.
+The reference hides the duplicate specimen app bar because its page header already owns branding and navigation. This preview-only arrangement does not remove the reusable app-bar pattern.
 
-Cirrus's front desk separates a selected source from a searchable library in an open 1.15:0.85 grid. At 760px, split layouts stack. Interior padding reduces from 40px to 20px, then to 16px at 440px. Narrow button and notice padding is capped to preserve readable enlarged text. The streaming context keeps media prominent; the landing study uses a larger Fredoka display scale with the same wordmark and controls.
+Preserve semantic tab roles, keyboard arrows/Home/End, control labels, status text, and the persistent live region when adapting the examples. Reduced motion removes the animated connection route. Do not communicate selection, availability, warning, or failure through color alone.
 
-`.resource-choice` is a native button with pressed state. The source-to-browser `.connection-route` appears in the streaming example; it stacks vertically on narrow screens. Its connecting line is the only authored motion and becomes static for reduced motion.
+## Integration boundary
 
-## Accessibility and behavior
-
-- Keep the 3px focus outline and 3px offset visible.
-- Normal text and placeholders require 4.5:1 contrast; large text and meaningful control boundaries require 3:1.
-- Pair input errors with a label, `aria-invalid`, and `aria-describedby`; focus the first invalid input on submission.
-- Context tabs use roving tabindex and arrow, Home, and End navigation. The reference preserves search focus and caret while results change.
-- Loading actions prevent duplicate activation and expose busy state. A persistent status region announces changes and recovery.
-- An unavailable source explains why connection is disabled. Error text names the problem and a recovery action.
-- Honor reduced motion and use tabular numerals for changing measurements. Reserve monospace for code and raw technical values.
-
-The reference's form, connection, audio, settings, and recovery flows are simulated. Production applications implement these behaviors against their own services.
+`preview.js` is a dependency-free example renderer. Its connection, interruption/retry, settings, search, filtering, and form states are simulated. Replace them with owned application behavior at integration time. Real streamed video retains its original pixels; the design system styles the surrounding controls and empty playback area.

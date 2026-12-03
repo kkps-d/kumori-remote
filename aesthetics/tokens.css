@@ -25,7 +25,7 @@
 :root {
   color-scheme: light;
 
-  /* Character-inspired hues are references, not official character colors. */
+  /* Primitive ramps remain available; semantic roles define the selected palette. */
   --gray-0: #ffffff;
   --gray-50: #f7f8f8;
   --gray-100: #eff1f1;
@@ -65,43 +65,51 @@
   --rose-800: #801b38;
   --rose-900: #551c2e;
 
-  --color-canvas: #edf0ef;
-  --color-surface: #fafbfa;
-  --color-surface-raised: var(--gray-0);
-  --color-surface-muted: #e0e6e3;
-  --color-text: var(--gray-800);
-  --color-text-secondary: var(--gray-600);
-  --color-text-muted: var(--gray-600);
-  --color-border: var(--gray-300);
-  --color-input-border: var(--gray-400);
+  --color-canvas: #f3f3f3;
+  --color-surface: #f3f3f3;
+  --color-surface-raised: #ffffff;
+  --color-surface-muted: #e7e7e7;
+  --color-text: #293b45;
+  --color-text-secondary: #596166;
+  --color-text-muted: #596166;
+  --color-border: #c7c7c7;
+  --color-input-border: #808080;
 
-  --color-primary: #076e68;
-  --color-primary-hover: var(--teal-800);
-  --color-primary-active: var(--teal-900);
-  --color-on-primary: var(--gray-0);
-  --color-accent: var(--teal-400);
-  --color-accent-soft: var(--teal-50);
-  --color-on-accent: var(--teal-900);
-  --color-on-accent-soft: var(--teal-900);
-  --color-secondary: var(--gray-200);
-  --color-secondary-hover: var(--gray-300);
-  --color-on-secondary: var(--gray-700);
-  --color-warning: var(--yellow-400);
-  --color-warning-soft: var(--yellow-50);
-  --color-on-warning: var(--yellow-800);
-  --color-error: var(--rose-600);
-  --color-error-hover: var(--rose-700);
-  --color-error-active: var(--rose-800);
-  --color-on-error-fill: var(--gray-0);
-  --color-error-soft: var(--rose-50);
-  --color-on-error: var(--rose-700);
-  /* Positive state shares teal; an icon and label distinguish it from action. */
-  --color-success-soft: var(--teal-50);
-  --color-on-success: var(--teal-800);
-  --color-focus: var(--teal-700);
-  --color-selection: var(--teal-100);
-  --color-disabled: var(--gray-200);
-  --color-on-disabled: var(--gray-600);
+  --color-primary: #1b6877;
+  --color-primary-hover: #124f5d;
+  --color-primary-active: #103e49;
+  --color-on-primary: #ffffff;
+  --color-accent: #1b6877;
+  --color-accent-soft: #193e50;
+  --color-on-accent: #143e4b;
+  --color-on-accent-soft: #f0f7fb;
+  --color-secondary: #e2e2e2;
+  --color-secondary-hover: #d2d2d2;
+  --color-on-secondary: #394550;
+  --color-warning: #eed286;
+  --color-warning-soft: #fbf1d3;
+  --color-on-warning: #60460c;
+  --color-error: #ad3540;
+  --color-error-hover: #8f2731;
+  --color-error-active: #74212b;
+  --color-on-error-fill: #ffffff;
+  --color-error-soft: #f9e8e8;
+  --color-on-error: #8d2530;
+  /* Readiness stays neutral; an icon and label carry its meaning. */
+  --color-success-soft: #e2e2e2;
+  --color-on-success: #394550;
+  --color-focus: #1b6877;
+  --color-selection: #cde5ed;
+  --color-disabled: #e2e2e2;
+  --color-on-disabled: #596166;
+
+  --color-brand: #193e50;
+
+  --color-heading: #193e50;
+
+  --color-icon: #1b6877;
+
+  --color-selected-border: #193e50;
 
   --font-body: "Manrope", system-ui, sans-serif;
   --font-heading: "Fredoka", "Manrope", system-ui, sans-serif;
@@ -143,7 +151,7 @@
   --control-height: 3rem;
   --app-title-size: clamp(2.25rem, 4.2vw, 3.75rem);
   --app-padding: 2.5rem;
-  --color-reference: #e7eaea;
+  --color-reference: #f3f3f3;
   --content-max: 75rem;
   --reading-width: 66ch;
   --shadow-floating: 0 8px 28px rgb(31 41 41 / 12%);
@@ -157,39 +165,47 @@
   color-scheme: dark;
 
   /* Primitives stay stable; semantic surfaces and foreground pairs adapt. */
-  --color-canvas: #1d2524;
-  --color-surface: #26312e;
-  --color-surface-raised: #2d3335;
-  --color-surface-muted: #303e39;
-  --color-reference: #252b2d;
-  --color-text: #e7ebeb;
-  --color-text-secondary: #b4bebe;
-  --color-text-muted: #a3afaf;
-  --color-border: #465052;
-  --color-input-border: var(--gray-400);
+  --color-canvas: #242424;
+  --color-surface: #242424;
+  --color-surface-raised: #303030;
+  --color-surface-muted: #303030;
+  --color-reference: #242424;
+  --color-text: #e8ecef;
+  --color-text-secondary: #bbc3c8;
+  --color-text-muted: #bbc3c8;
+  --color-border: #565656;
+  --color-input-border: #969696;
 
-  --color-primary: var(--teal-300);
-  --color-primary-hover: var(--teal-100);
-  --color-primary-active: var(--teal-400);
-  --color-on-primary: var(--teal-900);
-  --color-accent-soft: #203b37;
-  --color-on-accent-soft: var(--teal-100);
-  --color-secondary: #343d3f;
-  --color-secondary-hover: #445052;
-  --color-on-secondary: var(--gray-200);
-  --color-warning-soft: #3a3220;
-  --color-on-warning: var(--yellow-100);
-  --color-error: var(--rose-300);
-  --color-error-hover: var(--rose-100);
-  --color-error-active: var(--rose-400);
-  --color-on-error-fill: var(--gray-900);
-  --color-error-soft: #3c2730;
-  --color-on-error: var(--rose-100);
-  --color-success-soft: #203b37;
-  --color-on-success: var(--teal-100);
-  --color-focus: var(--teal-300);
-  --color-disabled: #2d3335;
-  --color-on-disabled: #a3afaf;
+  --color-primary: #a3ceda;
+  --color-primary-hover: #c3e2ea;
+  --color-primary-active: #8bbaca;
+  --color-on-primary: #163540;
+  --color-accent-soft: #315566;
+  --color-on-accent-soft: #e8f2f7;
+  --color-secondary: #3b3b3b;
+  --color-secondary-hover: #4b4b4b;
+  --color-on-secondary: #e6edf2;
+  --color-warning-soft: #403721;
+  --color-on-warning: #f5df9e;
+  --color-error: #f4aba7;
+  --color-error-hover: #ffd1cc;
+  --color-error-active: #e89694;
+  --color-on-error-fill: #391f24;
+  --color-error-soft: #422b31;
+  --color-on-error: #ffd0cc;
+  --color-success-soft: #3b3b3b;
+  --color-on-success: #e6edf2;
+  --color-focus: #a3ceda;
+  --color-disabled: #3b3b3b;
+  --color-on-disabled: #bbc3c8;
+  --color-selection: #345d70;
+  --color-on-accent: #e0f0f7;
+  --color-accent: #a3ceda;
+  --color-warning: #eed286;
+  --color-brand: #c8dce7;
+  --color-heading: #c8dce7;
+  --color-icon: #a3ceda;
+  --color-selected-border: #9ab7c4;
   --shadow-floating: 0 8px 28px rgb(0 0 0 / 32%);
 }
 

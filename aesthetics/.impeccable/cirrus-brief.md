@@ -1,17 +1,17 @@
-# Cirrus reference
+# Cirrus selected reference
 
-Mode: Read for design guidance; Operate for interactive product examples.
+Mode: Operate for the app mockups; Read for the design guide and screenshot gallery.
 
 ## Direction contract
 
-THESIS: One selected Cirrus system replaces the six-way exploration. Open planes and clear controls serve the task; a DynaPuff wordmark adds the chosen cloud character.
+THESIS: Keep the selected combined version as the sole system, with neutral page grounds, a continuous top bar, and blue identity, primary actions, and bold resource selection.
 
-OWN-WORLD: Fredoka 500 major headings, Manrope 450 body and 650 labels, DynaPuff 500 only for the Kumori wordmark. Pale cloud-gray surfaces with graphite companions, teal actions, yellow warnings, and raspberry errors. Controls retain Cirrus's 12px corners and 48px minimum height.
+OWN-WORLD: Fredoka 500 headings, Manrope 450 body/650 controls, DynaPuff 500 wordmark. Equal-channel gray surfaces in both themes; Fjord blue buttons and selected-resource emphasis. Warning and error remain labeled semantic states.
 
-STORY: Inspect the selected system across front desk, streaming, landing typography, and foundations. Search, select a source, and exercise simulated connection, settings, validation, and recovery. Theme switching applies to all contexts.
+STORY: Inspect the front desk, streaming client, landing study, and foundations. Exercise search, selection, connection, recovery, settings, and validation. Review high-resolution captures of every tab in both themes.
 
-FIRST VIEWPORT: A compact wordmark header and selected-system introduction precede four context tabs. The front desk keeps its open selected-resource plane beside the library, stacking on mobile. No direction chooser remains.
+FIRST VIEWPORT: Wordmark and ordinary quiet/secondary controls share the page ground without a divider or enclosing frame. The front desk retains the open selected-resource/library composition. On narrow screens the header wraps and the library stacks.
 
-FORM: seed: none (pinned). Explicit user selection: "I like cirrus, plus the cumulus font for the logo. Let's remove all the others." Preserve Cirrus's composition and styling, changing only the logo face and removing comparison infrastructure. The session's engine-unavailable direct-context fallback remains in force.
+FORM: seed: none (pinned). User: "Let's keep the combined version, revert the orange button. Discard the other two. Send me screenshots for all tab mockups". Preserve the accepted neutral ground and blended header, restore Fjord blue primary buttons, remove both alternatives, and promote the result to the canonical reference. The user subsequently approved this as the new design system and asked to save it; this supersedes the earlier no-commit instruction. Engine-unavailable direct-context fallback continues.
 
-FINISH: Verify source cleanup, fonts, both themes, responsive renders, enlarged text, keyboard operation, and existing interactive states. Refresh the canonical design reference and sidecar. Historical systems remain recoverable in Git.
+FINISH: Verify both themes, primary-button states, neutral surfaces, responsive/enlarged text, shared interactions, and all eight tab captures. Refresh canonical design documentation and sidecar. Save the approved canonical system with a `design:` commit.

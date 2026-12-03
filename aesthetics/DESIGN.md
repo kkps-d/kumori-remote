@@ -1,48 +1,53 @@
 ---
 name: Kumori Cirrus
-description: Open cloud-gray planes, clear controls, and a distinctive Kumori wordmark.
+description: Neutral gray planes, Fjord blue actions, and a continuous Kumori header.
 colors:
-  canvas: "#edf0ef"
-  surface: "#fafbfa"
+  canvas: "#f3f3f3"
+  surface: "#f3f3f3"
   surface-raised: "#ffffff"
-  surface-muted: "#e0e6e3"
-  text: "#293535"
-  text-secondary: "#526161"
-  text-muted: "#526161"
-  border: "#ccd2d2"
-  input-border: "#7f8d8d"
-  primary: "#076e68"
-  primary-hover: "#085750"
-  primary-active: "#083b38"
+  surface-muted: "#e7e7e7"
+  text: "#293b45"
+  text-secondary: "#596166"
+  text-muted: "#596166"
+  border: "#c7c7c7"
+  input-border: "#808080"
+  primary: "#1b6877"
+  primary-hover: "#124f5d"
+  primary-active: "#103e49"
   on-primary: "#ffffff"
-  accent: "#39c5bb"
-  accent-soft: "#e4f5f2"
-  on-accent: "#083b38"
-  on-accent-soft: "#083b38"
-  secondary: "#e2e6e6"
-  secondary-hover: "#ccd2d2"
-  on-secondary: "#3d4a4a"
-  warning: "#f2c744"
-  warning-soft: "#fff7d6"
-  on-warning: "#614600"
-  error: "#b83255"
-  error-hover: "#9e2444"
-  error-active: "#801b38"
+  accent: "#1b6877"
+  accent-soft: "#193e50"
+  on-accent: "#143e4b"
+  on-accent-soft: "#f0f7fb"
+  secondary: "#e2e2e2"
+  secondary-hover: "#d2d2d2"
+  on-secondary: "#394550"
+  warning: "#eed286"
+  warning-soft: "#fbf1d3"
+  on-warning: "#60460c"
+  error: "#ad3540"
+  error-hover: "#8f2731"
+  error-active: "#74212b"
   on-error-fill: "#ffffff"
-  error-soft: "#fcecf0"
-  on-error: "#9e2444"
-  success-soft: "#e4f5f2"
-  on-success: "#085750"
-  focus: "#066b65"
-  selection: "#c5eae4"
-  disabled: "#e2e6e6"
-  on-disabled: "#526161"
+  error-soft: "#f9e8e8"
+  on-error: "#8d2530"
+  success-soft: "#e2e2e2"
+  on-success: "#394550"
+  focus: "#1b6877"
+  selection: "#cde5ed"
+  disabled: "#e2e2e2"
+  on-disabled: "#596166"
+  brand: "#193e50"
+  heading: "#193e50"
+  icon: "#1b6877"
+  selected-border: "#193e50"
+  reference: "#f3f3f3"
 typography:
   logo:
     fontFamily: '"DynaPuff", "Manrope", system-ui, sans-serif'
     fontSize: "1.5rem"
     fontWeight: 500
-    lineHeight: 1.4
+    lineHeight: 1.6
     letterSpacing: "-0.03em"
   display:
     fontFamily: '"Fredoka", "Manrope", system-ui, sans-serif'
@@ -140,43 +145,43 @@ components:
 
 **Creative North Star: "Open planes"**
 
-Cirrus makes Kumori approachable through open cloud-gray planes, generous rounded headings, and precise controls. It serves the front desk, streaming client, and future landing page with one coherent visual language.
+Cirrus makes Kumori approachable through neutral gray planes, generous rounded headings, and precise controls. A continuous top bar shares the page ground, while blue identity, actions, and bold resource selection create a clear hierarchy. It serves the front desk, streaming client, and future landing page with one coherent visual language.
 
-Fredoka gives major headings a soft presence; Manrope keeps operation readable. DynaPuff adds character only to the Kumori wordmark. Teal directs action, while yellow and raspberry explain meaningful states.
+Fredoka gives major headings a soft presence; Manrope keeps operation readable. DynaPuff adds character only to the Kumori wordmark. Fjord blue directs action and selection; readiness remains neutral, while yellow and red explain warnings and errors.
 
 This frontmatter records the default light theme. [DESIGN-dark.md](DESIGN-dark.md) records resolved dark colors. Runtime truth is [tokens.css](tokens.css) and [components.css](components.css); the sidecar extends this guide with stateful component snippets. Color, radius, and spacing keys map to their corresponding CSS custom properties. Component heights describe minimums, not fixed heights.
 
 **Key Characteristics:**
 
-- Open planes and generous heading space.
+- Neutral gray open planes, a continuous header, and generous heading space.
 - Fredoka headings, Manrope operation, and a DynaPuff-only wordmark.
-- Semantic accents, paired dark colors, and visible keyboard focus.
+- Blue actions and bold resource selection, paired dark colors, and visible keyboard focus.
 
 ## Colors
 
-Cloud gray supplies structure. Character-inspired accent families describe useful signals, not official character palettes.
+Equal-channel gray supplies the page ground and supporting surfaces. Fjord blue carries identity, action, and selected-resource emphasis in both themes.
 
 ### Primary
 
-Primary teal fills connection and save actions, with deeper hover and active roles. Soft teal identifies selected controls and positive states; a label and icon distinguish their meanings. Bright accent and text selection have dedicated foregrounds.
+Fjord blue fills connection and save actions, with dedicated hover, active, and on-primary roles. Navy fills selected resources and reusable selected tabs through the accent-soft/on-accent-soft pair; the token name does not imply a pale tint. Selected resources also use selected-border. Brand, heading, and icon have explicit semantic roles. Text selection has its own foreground/background pair.
 
 ### Secondary
 
-Neutral secondary fills support quieter actions without competing with the primary task.
+Neutral secondary fills support quieter actions without competing with the primary task. Readiness uses neutral success-soft/on-success with a check icon and explicit label.
 
 ### Tertiary
 
-Yellow warns about unavailable or unstable connections. Raspberry identifies validation failures, recovery notices, and destructive actions. Filled destructive actions use on-error-fill; soft errors use on-error.
+Yellow warns about unavailable or unstable connections. Red identifies validation failures, recovery notices, and destructive actions. Filled destructive actions use on-error-fill; soft errors use on-error.
 
 ### Neutral
 
-Canvas, surface, raised surface, and muted surface separate the ground, working plane, fields, and supporting regions. Text roles separate reading, supporting information, and placeholders. Border, input-border, focus, and disabled pairs retain distinct jobs.
+Canvas and working surface share the same neutral gray; raised fields and muted supporting regions provide local contrast. The header has no bottom divider, and the selected reference has no enclosing workspace frame. Text roles separate reading, supporting information, and placeholders. Border, input-border, focus, and disabled pairs retain distinct jobs.
 
-**The Semantic Accent Rule.** Use teal for action and positive states, yellow for warnings, and raspberry for errors; preserve words and icons alongside color.
+**The Semantic Accent Rule.** Use Fjord blue for identity, action, and selection; keep readiness neutral, yellow for warnings, and red for errors. Preserve words and icons alongside color.
 
 ## Typography
 
-The frontmatter distinguishes logo, landing display, workspace headline, body, button label, and badge caption roles. All three families are local variable fonts. The logo role records the reference wordmark's 1.4 leading; the product wordmark inherits body leading. Both wordmarks use the logo family and weight tokens.
+The frontmatter distinguishes logo, landing display, workspace headline, body, button label, and badge caption roles. All three families are local variable fonts. The wordmark inherits body leading and uses the logo family and weight tokens.
 
 Global headings use Fredoka (500), 1.15 leading, and -0.025em tracking. Workspace and landing titles use the more specific frontmatter roles. Selected-resource titles use `clamp(2rem, 3.5vw, 3rem)`; ordinary section headings use 2rem or 1.5rem. Operational collection headings override the display face with Manrope (700) at 1.125rem/1.35. Resource-list names use 0.875rem/700, metadata 0.75rem, and facts 0.875rem/650. Body measure is 66ch; the landing introduction is 38ch. Technical values use the monospace stack at 0.8rem/1.5.
 
@@ -188,13 +193,13 @@ Load standalone `tokens.css` before standalone `components.css`; keep the local 
 
 The front desk balances an open selected-resource plane and library in a 1.15:0.85 grid with a 2.5rem gap. Interior padding is 2.5rem. At 1000px the gap becomes 1.5rem; at 760px product splits stack, padding becomes 1.25rem, and the desk gap becomes 2rem. At 440px padding is 16px, selected actions take full width, and workspace button horizontal padding is 12px. Notices then use 12px padding and an 8px gap. The landing supporting plane uses 16px padding and a 1.5rem title at that width.
 
-Controls use a 3rem minimum height. Resource choices wrap and retain a 5rem minimum height. Streaming and landing compositions share the same primitives; media pixels remain independent of interface theme. At 440px source-to-browser routes stack vertically with a rotated 3rem connector. The reference page's header and specimen arrangement are not application layout requirements.
+Controls use a 3rem minimum height. Resource choices wrap and retain a 5rem minimum height. Streaming and landing compositions share the same primitives; media pixels remain independent of interface theme. At 440px source-to-browser routes stack vertically with a rotated 3rem connector. The reference uses a centered 1440px shell with 24px horizontal padding, reduced to 8px at 440px. Its borderless header shares the canvas, wraps navigation onto a new row at 1000px, and keeps the wordmark on one line. It hides the renderer's duplicate app bar and removes the workspace shell border, corner clipping, and fill so the page reads as one continuous plane. The reusable app bar remains available without a bottom divider.
 
 ## Elevation & Depth
 
 Ordinary components are flat. Neutral planes, restrained borders, and clear text hierarchy provide depth. The floating-shadow token remains available (`0 8px 28px rgb(31 41 41 / 12%)` in light); no current primitive applies it.
 
-**The Open Planes Rule.** Separate the selected resource from the library through space and neutral tone rather than enclosing every block in a card.
+**The Open Planes Rule.** Keep the header continuous with the page ground, and separate the selected-resource details from the library through space. Reserve the bold navy field for selected resource rows rather than enclosing every block in a card.
 
 Background state transitions use 120ms and `cubic-bezier(0.16, 1, 0.3, 1)`. Normal and entrance durations remain available at 200ms and 280ms. Reduced motion zeroes those duration tokens. Only the connecting route has authored continuous movement: a 700ms linear dashed path that becomes static under reduced motion.
 
@@ -206,7 +211,7 @@ Controls have measured 12px corners, panels 16px corners, and compact status bad
 
 ### Wordmark
 
-The Kumori wordmark alone uses the logo family and weight. Product branding pairs it with a 1.75rem teal cloud icon; reference chrome uses a 2rem icon. Both wordmarks are 1.5rem with -0.03em tracking.
+The Kumori wordmark alone uses the logo family and weight. Product branding pairs it with a 1.75rem cloud icon in the brand color. The reference shares this geometry and uses the matching heading role. Wordmarks are 1.5rem with -0.03em tracking.
 
 ### Buttons
 
@@ -214,11 +219,11 @@ Primary, secondary, quiet, and danger actions share control geometry and label t
 
 ### Inputs / Fields
 
-Persistent labels sit above raised fields; helper or error text sits below. Inputs and selects use input-border, control corners, and 0.5rem 0.75rem padding. Invalid input gets an error border plus explanatory text. Disabled fields use the disabled pair. Native checkboxes use primary teal and a label-sized click row.
+Persistent labels sit above raised fields; helper or error text sits below. Inputs and selects use input-border, control corners, and 0.5rem 0.75rem padding. Invalid input gets an error border plus explanatory text. Disabled fields use the disabled pair. Native checkboxes use primary blue and a label-sized click row.
 
 ### Navigation
 
-Tabs wrap with a 0.25rem gap. Hover uses secondary; selection uses the soft accent pair. Retain tab semantics, focus, and keyboard switching in the consuming application.
+Reusable filled tabs wrap with a 0.25rem gap; hover uses secondary and selection uses the navy accent pair. The reference header instead uses ordinary quiet buttons: selected context gets heading color and weight 800, while the theme control uses the ordinary secondary button. These header controls retain shared hover, active, disabled, and focus rules. Preserve tab semantics, focus, and keyboard switching in the consuming application.
 
 ### Chips
 
@@ -226,7 +231,7 @@ Status badges are noninteractive pills using caption type and 0.25rem 0.5rem pad
 
 ### Cards / Containers
 
-Panels use surface fill, a 1px border, panel corners, and 1.5rem padding without a default shadow. Workspace shells clip overflow at panel corners. Resource choices have transparent resting fill, secondary hover, and a selected input-border plus soft-accent pair; selected metadata inherits the selected foreground.
+Panels use surface fill, a 1px border, panel corners, and 1.5rem padding without a default shadow. Reusable workspace shells clip overflow at panel corners; the selected reference removes that enclosing frame. Resource choices have transparent resting fill, secondary hover, and a visible selected-border with a bold navy accent pair; selected metadata inherits the selected foreground.
 
 ### Notices
 
@@ -237,6 +242,7 @@ Notices align inline SVG with explanation and recovery text on a soft semantic f
 - Do preserve paired semantic foregrounds and backgrounds in both themes.
 - Do keep controls at their default 3rem minimum height and retain visible focus.
 - Do keep explicit resource status, unavailable explanations, and recovery guidance.
+- Do keep the header continuous with the neutral page and reserve the navy field for selected resources.
 - Don't use DynaPuff for headings, labels, data, or controls.
 - Don't use warning and error hues as unrelated action accents.
 - Don't promote reference chrome or simulated connections into product behavior.

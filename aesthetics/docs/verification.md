@@ -1,32 +1,29 @@
 # Verification
 
-Checked on 2026-12-03 using headless Google Chrome, Playwright, and axe-core. Cirrus is a standalone HTML/CSS/JavaScript reference; no application build is required.
+Checked on 2026-12-03 in headless Google Chrome with Playwright and axe-core. The selected combined design is now the sole reference in `aesthetics`. Primary buttons use Fjord blue again; the two remaining color alternatives and comparison code are removed.
 
-## Selected system
+## Browser coverage
 
-- Both themes load all three self-hosted fonts. Eight context/theme checks confirm DynaPuff for the Kumori wordmark, Fredoka for headings, and Manrope for controls. The foundations context has no product wordmark.
-- The four contexts are front desk, streaming client, landing study, and foundations. The direction chooser, alternate systems, comparison exports, and unused fonts were removed.
-- Cloudlight remains in commit `78da78b`; the five alternatives remain in `3cc781f`.
+- 16 axe-core scans pass with zero WCAG 2 A/AA and 2.1 A/AA rule violations: all four tabs in both themes, at desktop and 320px.
+- 16 layout cases pass: front desk at 1440, 768, 390, and 320px in both themes, plus all four contexts at 320px with 200% root text. No document-level horizontal overflow.
+- 34 explicit contrast pairs pass their 4.5:1 text or 3:1 input/focus thresholds, including primary hover/pressed states, secondary controls, destructive states, semantic notices, supporting/placeholder text, input boundaries, and focus. Minimum tested text ratio: 5.11:1. Arbitrary primitive-color pairings are not covered.
+- Search/empty/clear, type filter, offline disabling, resource selection, busy/connected/ended states, audio, settings/quality, simulated interruption/retry, form validation/safe text, keyboard tabs/focus, theme persistence, and reduced motion pass.
+- All three local fonts load; no browser script or asset errors occurred.
 
-## Browser checks
+## Screenshot evidence
 
-- Sixteen layout cases pass: front desk at 1440, 768, 390, and 320px in both themes, plus all four contexts at 320px with root text enlarged to 200% in both themes.
-- Search, empty results, clearing filters, type filtering, resource selection, and offline connection disabling work.
-- The simulated connection covers busy, connected, ended, interrupted, and retry states. Audio toggling, settings disclosure, and quality selection work.
-- The example form validates an empty name and displays valid text safely. It does not save or send data.
-- Context tabs support arrows, Home, and End. Keyboard focus has a visible 3px outline. Reduced motion removes the connection-route animation.
-- Theme choice survives reload. Direct-file loading and theme switching work with storage blocked. The head script applies the saved or query-selected theme before rendering; no-JavaScript users retain the light reference shell and explanatory message.
-- No script or asset-loading errors occurred in the main browser suite.
+Eight fresh captures cover front desk, streaming client, landing study, and foundations in both light and dark themes. Each loads its context through a fresh URL, waits for fonts, moves the pointer out of the controls, and captures the complete reference shell from the top at 1440px and 2× density. The originals are 2880px wide.
 
-## Accessibility and appearance
+Four 3600px-wide light/dark pairs and an all-tabs overview are rendered from those originals. Every image decodes successfully; the gallery's automated accessibility scan passes. The parent visually inspected all four paired comparisons, confirming correct context/theme, visible blue primary buttons, loaded fonts, and complete content. Each original remains available separately and in the screenshot archive.
 
-Sixteen axe-core scans using WCAG 2 A/AA and 2.1 A/AA rules reported zero violations: all four contexts, both themes, at desktop and 320px. This automated result does not establish complete WCAG conformance.
+Neutral gray page grounds and the continuous header preserve the selected combined treatment. The native document has one page-level heading; visible context headings retain their existing type scale. The duplicate specimen bar is hidden because the page header already owns branding and navigation. Controls retain the shared quiet/secondary styling.
 
-Desktop, mobile, narrow, and enlarged-text captures were produced. An independent finish review confirmed the selected composition, wordmark isolation, typography, palette, and removal of competing systems. It found a clipped landing-study label and fragmented category words at 200% text. The correction allows that label to wrap, reduces narrow-screen panel padding, and uses a smaller heading role within the landing panel. The same capture matrix was repeated for verification and review. The reviewer scored all three requested fixes resolved and returned `ship` for those fixes.
+## Independent finish review
 
-## Source checks and limits
+The reviewer inspected all eight originals plus mobile and enlarged-text evidence. It confirmed the named tabs/themes, complete content and footer, neutral grounds, continuous header, restored blue button pairs, resource-selection emphasis, typography, and removal of the alternatives. It returned `ship` for this selected-system consolidation with no material fixes.
 
-- JavaScript syntax, Prettier formatting, and Git whitespace checks pass; original font licenses retain their upstream whitespace.
-- The Impeccable engine was unavailable because its context launcher could not install into its cache. The skill's direct-context fallback was used. Its catalog seed, detector, and screenshot launcher could not run; Chrome captures and independent finish review supplied evidence.
-- Product integration, live WebRTC behavior, service requests, and production application builds are outside this reference task.
-- Safari, Firefox, screen readers, forced-colors mode, and additional writing systems have not been tested.
+## Tooling and limits
+
+JavaScript syntax, Prettier formatting, and Git whitespace checks pass. The first final Chrome attempt was delayed by an automatic approval-review usage-limit failure; after the user resumed, approval succeeded and all checks/captures completed.
+
+The Impeccable engine remains unavailable, so its direct-context fallback uses Chrome captures in place of the detector and screenshot launcher. Product builds, live WebRTC/service behavior, Safari, Firefox, screen readers, forced-colors, and additional writing systems are outside this verification. Automated checks do not establish complete WCAG conformance.

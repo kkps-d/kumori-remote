@@ -6,12 +6,12 @@
     <meta name="theme-color" content="#edf0ef" />
     <meta
       name="description"
-      content="Cirrus: the shared Kumori design system, with Fredoka headings, a DynaPuff wordmark, and light and dark themes."
+      content="Kumori Cirrus: neutral pages, blue identity and actions, and a continuous top bar in light and dark."
     />
     <title>Kumori · Cirrus design system</title>
     <link
       rel="icon"
-      href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Cpath d='M9 24h15a6 6 0 0 0 0-12 9 9 0 0 0-17-2 7 7 0 0 0 2 14Z' fill='%23076e68'/%3E%3C/svg%3E"
+      href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Cpath d='M9 24h15a6 6 0 0 0 0-12 9 9 0 0 0-17-2 7 7 0 0 0 2 14Z' fill='%23193e50'/%3E%3C/svg%3E"
     />
     <script src="./preview-theme.js"></script>
     <link rel="stylesheet" href="./tokens.css" />
@@ -19,8 +19,8 @@
     <link rel="stylesheet" href="./preview.css" />
     <script src="./preview.js" defer></script>
   </head>
-  <body>
-    <a class="skip-link" href="#main">Skip to the design preview</a>
+  <body class="preview-page">
+    <a class="skip-link" href="#main">Skip to your space</a>
     <svg
       xmlns="http://www.w3.org/2000/svg"
       class="icon-definitions"
@@ -77,43 +77,19 @@
         <circle cx="9" cy="17" r="2" />
       </symbol>
     </svg>
-    <header class="reference-header">
-      <a class="reference-brand" href="#main"
-        ><svg class="k-icon" aria-hidden="true"><use href="#cloud" /></svg
-        ><span class="wordmark">kumori</span
-        ><span class="brand-context">Cirrus design system</span></a
-      >
-      <div class="reference-actions">
-        <a href="./DESIGN.md">Design guide</a
-        ><button
-          class="k-button k-button--secondary"
-          id="theme-toggle"
-          aria-pressed="false"
+    <div class="preview-shell">
+      <header class="preview-header">
+        <a class="app-brand" href="./index.html" aria-label="Kumori home"
+          ><svg class="k-icon" aria-hidden="true"><use href="#cloud" /></svg
+          >kumori</a
         >
-          <svg class="k-icon" aria-hidden="true"><use href="#moon" /></svg>Dark
-          mode
-        </button>
-      </div>
-    </header>
-    <main id="main" tabindex="-1">
-      <section class="reference-intro" aria-labelledby="page-title">
-        <div>
-          <h1 id="page-title">Cirrus</h1>
-          <p>
-            Open planes, generous headings, and a softer wordmark. One shared
-            language for the front desk, streaming client, and future landing
-            page.
-          </p>
-        </div>
-        <p class="type-summary">
-          Fredoka headings<br />Manrope body &amp; controls<br />DynaPuff
-          wordmark
-        </p>
-      </section>
-      <div class="context-row">
-        <div class="k-tablist" role="tablist" aria-label="Product context">
+        <div
+          class="preview-navigation"
+          role="tablist"
+          aria-label="Product context"
+        >
           <button
-            class="k-tab"
+            class="k-button k-button--quiet"
             id="tab-desk"
             role="tab"
             aria-controls="context-panel"
@@ -124,7 +100,7 @@
             Front desk
           </button>
           <button
-            class="k-tab"
+            class="k-button k-button--quiet"
             id="tab-stream"
             role="tab"
             aria-controls="context-panel"
@@ -135,7 +111,7 @@
             Streaming client
           </button>
           <button
-            class="k-tab"
+            class="k-button k-button--quiet"
             id="tab-landing"
             role="tab"
             aria-controls="context-panel"
@@ -146,7 +122,7 @@
             Landing study
           </button>
           <button
-            class="k-tab"
+            class="k-button k-button--quiet"
             id="tab-foundations"
             role="tab"
             aria-controls="context-panel"
@@ -157,48 +133,35 @@
             Foundations
           </button>
         </div>
+        <button
+          class="k-button k-button--secondary"
+          id="theme-toggle"
+          aria-pressed="false"
+        >
+          <svg class="k-icon" aria-hidden="true"><use href="#moon" /></svg>Dark
+          mode
+        </button>
+      </header>
+      <main id="main" tabindex="-1">
+        <h1 class="k-sr-only">Kumori design reference</h1>
+        <div
+          id="context-panel"
+          role="tabpanel"
+          aria-labelledby="tab-desk"
+          tabindex="0"
+        ></div>
+        <p class="k-sr-only" id="reference-status" role="status"></p>
+      </main>
+      <footer class="preview-footer">
         <p>Illustrative data · No live connections</p>
-      </div>
-      <div
-        id="context-panel"
-        role="tabpanel"
-        aria-labelledby="tab-desk"
-        tabindex="0"
-      ></div>
-      <p class="k-sr-only" id="reference-status" role="status"></p>
-      <section class="principles" aria-labelledby="principles-title">
-        <h2 id="principles-title">The Cirrus approach.</h2>
-        <dl>
-          <div>
-            <dt>Presence</dt>
-            <dd>
-              One generous heading leads. Supporting content stays quiet and
-              aligned.
-            </dd>
-          </div>
-          <div>
-            <dt>Open planes</dt>
-            <dd>Space separates the selected computer from the library.</dd>
-          </div>
-          <div>
-            <dt>Measured character</dt>
-            <dd>
-              Fredoka gives headings a soft voice. DynaPuff belongs to the
-              wordmark; Manrope owns operation.
-            </dd>
-          </div>
-        </dl>
-      </section>
-      <footer class="reference-footer">
-        <span>Kumori · Cirrus</span
-        ><a href="./docs/usage.md">Usage &amp; integration</a>
+        <a href="./exports/index.html">All tab screenshots</a>
       </footer>
-      <noscript
-        ><p>
-          The interactive reference requires JavaScript.
-          <a href="./DESIGN.md">Read the design guide.</a>
-        </p></noscript
-      >
-    </main>
+    </div>
+    <noscript
+      ><p>
+        The interactive reference requires JavaScript.
+        <a href="./README.md">Read the design notes.</a>
+      </p></noscript
+    >
   </body>
 </html>

@@ -24,7 +24,7 @@ People connect to apps, games, and computers through the streaming client and fr
 ## Brand Commitments
 
 - The shared design system covers the streaming client, front desk, and future landing page, as confirmed by the user.
-- Primarily light gray, inspired by clouds and the name Kumori, with limited color accents inspired by Miku, Neru, and Teto.
+- Neutral gray page backgrounds, inspired by clouds and the name Kumori. The selected palette uses Fjord blue for identity, actions, and bold resource selection. The character-inspired palette requirement is suspended.
 - An optional dark variant shares the same identity and component system; light remains the default.
 - Modern, readable sans serif body type with restrained, rounded, puffy sans serif headings.
 - Cirrus is the selected system. Use Fredoka headings, Manrope body/controls, and the Cumulus DynaPuff font only for the Kumori wordmark.
@@ -34,4 +34,4 @@ People connect to apps, games, and computers through the streaming client and fr
 
 - `../README.md`: product architecture and module responsibilities.
 - The user's brief and scope confirmation: visual constraints and shared surfaces.
-- The user selected Cirrus and the DynaPuff wordmark. The preview retains its geometric cloud reference symbol; no character artwork was supplied.
+- The user selected Cirrus, the DynaPuff wordmark, and the combined color treatment with neutral backgrounds and blue primary buttons. The preview retains its geometric cloud reference symbol; no character artwork was supplied.

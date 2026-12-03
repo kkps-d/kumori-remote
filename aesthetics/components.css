@@ -344,7 +344,6 @@ code {
   gap: 1rem;
   min-height: 4.25rem;
   padding: 1rem var(--app-padding);
-  border-bottom: 1px solid var(--color-border);
 }
 
 .app-brand {
@@ -355,12 +354,13 @@ code {
   font-size: 1.5rem;
   font-weight: var(--weight-logo);
   letter-spacing: -0.03em;
+  color: var(--color-brand);
 }
 
 .app-brand .k-icon {
   width: 1.75rem;
   height: 1.75rem;
-  color: var(--color-primary);
+  color: var(--color-brand);
 }
 
 .app-bar-label {
@@ -385,6 +385,7 @@ code {
 }
 
 .app-heading h2 {
+  color: var(--color-heading);
   font-size: var(--app-title-size);
   line-height: 1.08;
 }
@@ -481,7 +482,7 @@ code {
 }
 
 .resource-choice[aria-pressed="true"] {
-  border-color: var(--color-input-border);
+  border-color: var(--color-selected-border);
   background: var(--color-accent-soft);
   color: var(--color-on-accent-soft);
 }
@@ -530,7 +531,7 @@ code {
   align-items: center;
   height: 5rem;
   margin-bottom: 1.5rem;
-  color: var(--color-primary);
+  color: var(--color-icon);
 }
 
 .large-resource-symbol .k-icon {
@@ -547,6 +548,7 @@ code {
 }
 
 .selected-title-row h3 {
+  color: var(--color-heading);
   max-width: 18ch;
   font-size: clamp(2rem, 3.5vw, 3rem);
 }
@@ -636,7 +638,7 @@ code {
   width: 2rem;
   height: 2rem;
   margin-bottom: 0.25rem;
-  color: var(--color-primary);
+  color: var(--color-icon);
 }
 
 .route-node strong {
@@ -693,7 +695,7 @@ code {
   width: 3.5rem;
   height: 3.5rem;
   margin-bottom: 0.75rem;
-  color: var(--color-primary);
+  color: var(--color-icon);
 }
 
 .stream-placeholder h2 {
@@ -762,6 +764,7 @@ code {
 }
 
 .landing-title {
+  color: var(--color-heading);
   margin: 1rem 0 1.5rem;
   font-size: clamp(2.5rem, 5.5vw, 4.5rem);
   line-height: 1.05;

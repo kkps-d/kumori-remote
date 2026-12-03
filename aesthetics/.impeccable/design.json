@@ -1,545 +1,567 @@
 {
   "schemaVersion": 2,
-  "generatedAt": "2026-12-03T03:33:09.531599Z",
+  "generatedAt": "2026-12-03T07:41:49.916844Z",
   "title": "Design System: Kumori Cirrus",
   "extensions": {
     "colorMeta": {
       "canvas": {
         "role": "neutral",
-        "displayName": "Cloud Canvas",
+        "displayName": "Neutral Page Ground",
         "tonalRamp": [
-          "#1f2929",
-          "#293535",
-          "#3d4a4a",
-          "#526161",
-          "#626e6e",
-          "#7f8d8d",
-          "#ccd2d2",
-          "#e2e6e6",
-          "#eff1f1",
-          "#f7f8f8",
-          "#ffffff"
+          "oklch(15% 0.0000 0.00)",
+          "oklch(27% 0.0000 0.00)",
+          "oklch(39% 0.0000 0.00)",
+          "oklch(51% 0.0000 0.00)",
+          "oklch(63% 0.0000 0.00)",
+          "oklch(75% 0.0000 0.00)",
+          "oklch(87% 0.0000 0.00)",
+          "oklch(95% 0.0000 0.00)"
         ]
       },
       "surface": {
         "role": "neutral",
-        "displayName": "Cloud Working Plane",
+        "displayName": "Continuous Working Plane",
         "tonalRamp": [
-          "#1f2929",
-          "#293535",
-          "#3d4a4a",
-          "#526161",
-          "#626e6e",
-          "#7f8d8d",
-          "#ccd2d2",
-          "#e2e6e6",
-          "#eff1f1",
-          "#f7f8f8",
-          "#ffffff"
+          "oklch(15% 0.0000 0.00)",
+          "oklch(27% 0.0000 0.00)",
+          "oklch(39% 0.0000 0.00)",
+          "oklch(51% 0.0000 0.00)",
+          "oklch(63% 0.0000 0.00)",
+          "oklch(75% 0.0000 0.00)",
+          "oklch(87% 0.0000 0.00)",
+          "oklch(95% 0.0000 0.00)"
         ]
       },
       "surface-raised": {
         "role": "neutral",
-        "displayName": "Surface raised",
+        "displayName": "Raised Field",
         "tonalRamp": [
-          "#1f2929",
-          "#293535",
-          "#3d4a4a",
-          "#526161",
-          "#626e6e",
-          "#7f8d8d",
-          "#ccd2d2",
-          "#e2e6e6",
-          "#eff1f1",
-          "#f7f8f8",
-          "#ffffff"
+          "oklch(15% 0.0000 0.00)",
+          "oklch(27% 0.0000 0.00)",
+          "oklch(39% 0.0000 0.00)",
+          "oklch(51% 0.0000 0.00)",
+          "oklch(63% 0.0000 0.00)",
+          "oklch(75% 0.0000 0.00)",
+          "oklch(87% 0.0000 0.00)",
+          "oklch(95% 0.0000 0.00)"
         ]
       },
       "surface-muted": {
         "role": "neutral",
-        "displayName": "Muted Cloud Plane",
+        "displayName": "Muted Supporting Plane",
         "tonalRamp": [
-          "#1f2929",
-          "#293535",
-          "#3d4a4a",
-          "#526161",
-          "#626e6e",
-          "#7f8d8d",
-          "#ccd2d2",
-          "#e2e6e6",
-          "#eff1f1",
-          "#f7f8f8",
-          "#ffffff"
+          "oklch(15% 0.0000 0.00)",
+          "oklch(27% 0.0000 0.00)",
+          "oklch(39% 0.0000 0.00)",
+          "oklch(51% 0.0000 0.00)",
+          "oklch(63% 0.0000 0.00)",
+          "oklch(75% 0.0000 0.00)",
+          "oklch(87% 0.0000 0.00)",
+          "oklch(95% 0.0000 0.00)"
         ]
       },
       "text": {
         "role": "neutral",
         "displayName": "Text",
         "tonalRamp": [
-          "#1f2929",
-          "#293535",
-          "#3d4a4a",
-          "#526161",
-          "#626e6e",
-          "#7f8d8d",
-          "#ccd2d2",
-          "#e2e6e6",
-          "#eff1f1",
-          "#f7f8f8",
-          "#ffffff"
+          "oklch(15% 0.0102 233.05)",
+          "oklch(27% 0.0189 233.05)",
+          "oklch(39% 0.0247 233.05)",
+          "oklch(51% 0.0291 233.05)",
+          "oklch(63% 0.0291 233.05)",
+          "oklch(75% 0.0247 233.05)",
+          "oklch(87% 0.0146 233.05)",
+          "oklch(95% 0.0058 233.05)"
         ]
       },
       "text-secondary": {
         "role": "neutral",
         "displayName": "Text secondary",
         "tonalRamp": [
-          "#1f2929",
-          "#293535",
-          "#3d4a4a",
-          "#526161",
-          "#626e6e",
-          "#7f8d8d",
-          "#ccd2d2",
-          "#e2e6e6",
-          "#eff1f1",
-          "#f7f8f8",
-          "#ffffff"
+          "oklch(15% 0.0045 235.05)",
+          "oklch(27% 0.0083 235.05)",
+          "oklch(39% 0.0109 235.05)",
+          "oklch(51% 0.0128 235.05)",
+          "oklch(63% 0.0128 235.05)",
+          "oklch(75% 0.0109 235.05)",
+          "oklch(87% 0.0064 235.05)",
+          "oklch(95% 0.0026 235.05)"
         ]
       },
       "text-muted": {
         "role": "neutral",
         "displayName": "Text muted",
         "tonalRamp": [
-          "#1f2929",
-          "#293535",
-          "#3d4a4a",
-          "#526161",
-          "#626e6e",
-          "#7f8d8d",
-          "#ccd2d2",
-          "#e2e6e6",
-          "#eff1f1",
-          "#f7f8f8",
-          "#ffffff"
+          "oklch(15% 0.0045 235.05)",
+          "oklch(27% 0.0083 235.05)",
+          "oklch(39% 0.0109 235.05)",
+          "oklch(51% 0.0128 235.05)",
+          "oklch(63% 0.0128 235.05)",
+          "oklch(75% 0.0109 235.05)",
+          "oklch(87% 0.0064 235.05)",
+          "oklch(95% 0.0026 235.05)"
         ]
       },
       "border": {
         "role": "neutral",
         "displayName": "Border",
         "tonalRamp": [
-          "#1f2929",
-          "#293535",
-          "#3d4a4a",
-          "#526161",
-          "#626e6e",
-          "#7f8d8d",
-          "#ccd2d2",
-          "#e2e6e6",
-          "#eff1f1",
-          "#f7f8f8",
-          "#ffffff"
+          "oklch(15% 0.0000 0.00)",
+          "oklch(27% 0.0000 0.00)",
+          "oklch(39% 0.0000 0.00)",
+          "oklch(51% 0.0000 0.00)",
+          "oklch(63% 0.0000 0.00)",
+          "oklch(75% 0.0000 0.00)",
+          "oklch(87% 0.0000 0.00)",
+          "oklch(95% 0.0000 0.00)"
         ]
       },
       "input-border": {
         "role": "neutral",
         "displayName": "Input border",
         "tonalRamp": [
-          "#1f2929",
-          "#293535",
-          "#3d4a4a",
-          "#526161",
-          "#626e6e",
-          "#7f8d8d",
-          "#ccd2d2",
-          "#e2e6e6",
-          "#eff1f1",
-          "#f7f8f8",
-          "#ffffff"
+          "oklch(15% 0.0000 0.00)",
+          "oklch(27% 0.0000 0.00)",
+          "oklch(39% 0.0000 0.00)",
+          "oklch(51% 0.0000 0.00)",
+          "oklch(63% 0.0000 0.00)",
+          "oklch(75% 0.0000 0.00)",
+          "oklch(87% 0.0000 0.00)",
+          "oklch(95% 0.0000 0.00)"
         ]
       },
       "primary": {
         "role": "primary",
-        "displayName": "Primary",
+        "displayName": "Fjord Blue Action",
         "tonalRamp": [
-          "#083b38",
-          "#085750",
-          "#066b65",
-          "#087f78",
-          "#39c5bb",
-          "#74d6ca",
-          "#c5eae4",
-          "#e4f5f2"
+          "oklch(15% 0.0263 213.84)",
+          "oklch(27% 0.0488 213.84)",
+          "oklch(39% 0.0638 213.84)",
+          "oklch(51% 0.0751 213.84)",
+          "oklch(63% 0.0751 213.84)",
+          "oklch(75% 0.0638 213.84)",
+          "oklch(87% 0.0375 213.84)",
+          "oklch(95% 0.0150 213.84)"
         ]
       },
       "primary-hover": {
         "role": "primary",
         "displayName": "Primary hover",
         "tonalRamp": [
-          "#083b38",
-          "#085750",
-          "#066b65",
-          "#087f78",
-          "#39c5bb",
-          "#74d6ca",
-          "#c5eae4",
-          "#e4f5f2"
+          "oklch(15% 0.0222 216.95)",
+          "oklch(27% 0.0412 216.95)",
+          "oklch(39% 0.0539 216.95)",
+          "oklch(51% 0.0634 216.95)",
+          "oklch(63% 0.0634 216.95)",
+          "oklch(75% 0.0539 216.95)",
+          "oklch(87% 0.0317 216.95)",
+          "oklch(95% 0.0127 216.95)"
         ]
       },
       "primary-active": {
         "role": "primary",
         "displayName": "Primary active",
         "tonalRamp": [
-          "#083b38",
-          "#085750",
-          "#066b65",
-          "#087f78",
-          "#39c5bb",
-          "#74d6ca",
-          "#c5eae4",
-          "#e4f5f2"
+          "oklch(15% 0.0181 217.06)",
+          "oklch(27% 0.0337 217.06)",
+          "oklch(39% 0.0440 217.06)",
+          "oklch(51% 0.0518 217.06)",
+          "oklch(63% 0.0518 217.06)",
+          "oklch(75% 0.0440 217.06)",
+          "oklch(87% 0.0259 217.06)",
+          "oklch(95% 0.0104 217.06)"
         ]
       },
       "on-primary": {
-        "role": "neutral",
+        "role": "primary",
         "displayName": "On primary",
         "tonalRamp": [
-          "#1f2929",
-          "#293535",
-          "#3d4a4a",
-          "#526161",
-          "#626e6e",
-          "#7f8d8d",
-          "#ccd2d2",
-          "#e2e6e6",
-          "#eff1f1",
-          "#f7f8f8",
-          "#ffffff"
+          "oklch(15% 0.0000 0.00)",
+          "oklch(27% 0.0000 0.00)",
+          "oklch(39% 0.0000 0.00)",
+          "oklch(51% 0.0000 0.00)",
+          "oklch(63% 0.0000 0.00)",
+          "oklch(75% 0.0000 0.00)",
+          "oklch(87% 0.0000 0.00)",
+          "oklch(95% 0.0000 0.00)"
         ]
       },
       "accent": {
         "role": "primary",
         "displayName": "Accent",
         "tonalRamp": [
-          "#083b38",
-          "#085750",
-          "#066b65",
-          "#087f78",
-          "#39c5bb",
-          "#74d6ca",
-          "#c5eae4",
-          "#e4f5f2"
+          "oklch(15% 0.0263 213.84)",
+          "oklch(27% 0.0488 213.84)",
+          "oklch(39% 0.0638 213.84)",
+          "oklch(51% 0.0751 213.84)",
+          "oklch(63% 0.0751 213.84)",
+          "oklch(75% 0.0638 213.84)",
+          "oklch(87% 0.0375 213.84)",
+          "oklch(95% 0.0150 213.84)"
         ]
       },
       "accent-soft": {
         "role": "primary",
-        "displayName": "Accent soft",
+        "displayName": "Navy Selected Field",
         "tonalRamp": [
-          "#083b38",
-          "#085750",
-          "#066b65",
-          "#087f78",
-          "#39c5bb",
-          "#74d6ca",
-          "#c5eae4",
-          "#e4f5f2"
+          "oklch(15% 0.0184 232.22)",
+          "oklch(27% 0.0341 232.22)",
+          "oklch(39% 0.0446 232.22)",
+          "oklch(51% 0.0525 232.22)",
+          "oklch(63% 0.0525 232.22)",
+          "oklch(75% 0.0446 232.22)",
+          "oklch(87% 0.0262 232.22)",
+          "oklch(95% 0.0105 232.22)"
         ]
       },
       "on-accent": {
         "role": "primary",
         "displayName": "On accent",
         "tonalRamp": [
-          "#083b38",
-          "#085750",
-          "#066b65",
-          "#087f78",
-          "#39c5bb",
-          "#74d6ca",
-          "#c5eae4",
-          "#e4f5f2"
+          "oklch(15% 0.0178 221.86)",
+          "oklch(27% 0.0331 221.86)",
+          "oklch(39% 0.0433 221.86)",
+          "oklch(51% 0.0509 221.86)",
+          "oklch(63% 0.0509 221.86)",
+          "oklch(75% 0.0433 221.86)",
+          "oklch(87% 0.0255 221.86)",
+          "oklch(95% 0.0102 221.86)"
+        ]
+      },
+      "on-accent-soft": {
+        "role": "primary",
+        "displayName": "On accent soft",
+        "tonalRamp": [
+          "oklch(15% 0.0032 232.36)",
+          "oklch(27% 0.0060 232.36)",
+          "oklch(39% 0.0078 232.36)",
+          "oklch(51% 0.0092 232.36)",
+          "oklch(63% 0.0092 232.36)",
+          "oklch(75% 0.0078 232.36)",
+          "oklch(87% 0.0046 232.36)",
+          "oklch(95% 0.0018 232.36)"
         ]
       },
       "secondary": {
-        "role": "secondary",
+        "role": "neutral",
         "displayName": "Secondary",
         "tonalRamp": [
-          "#1f2929",
-          "#293535",
-          "#3d4a4a",
-          "#526161",
-          "#626e6e",
-          "#7f8d8d",
-          "#ccd2d2",
-          "#e2e6e6",
-          "#eff1f1",
-          "#f7f8f8",
-          "#ffffff"
+          "oklch(15% 0.0000 0.00)",
+          "oklch(27% 0.0000 0.00)",
+          "oklch(39% 0.0000 0.00)",
+          "oklch(51% 0.0000 0.00)",
+          "oklch(63% 0.0000 0.00)",
+          "oklch(75% 0.0000 0.00)",
+          "oklch(87% 0.0000 0.00)",
+          "oklch(95% 0.0000 0.00)"
         ]
       },
       "secondary-hover": {
-        "role": "secondary",
+        "role": "neutral",
         "displayName": "Secondary hover",
         "tonalRamp": [
-          "#1f2929",
-          "#293535",
-          "#3d4a4a",
-          "#526161",
-          "#626e6e",
-          "#7f8d8d",
-          "#ccd2d2",
-          "#e2e6e6",
-          "#eff1f1",
-          "#f7f8f8",
-          "#ffffff"
+          "oklch(15% 0.0000 0.00)",
+          "oklch(27% 0.0000 0.00)",
+          "oklch(39% 0.0000 0.00)",
+          "oklch(51% 0.0000 0.00)",
+          "oklch(63% 0.0000 0.00)",
+          "oklch(75% 0.0000 0.00)",
+          "oklch(87% 0.0000 0.00)",
+          "oklch(95% 0.0000 0.00)"
         ]
       },
       "on-secondary": {
-        "role": "secondary",
+        "role": "neutral",
         "displayName": "On secondary",
         "tonalRamp": [
-          "#1f2929",
-          "#293535",
-          "#3d4a4a",
-          "#526161",
-          "#626e6e",
-          "#7f8d8d",
-          "#ccd2d2",
-          "#e2e6e6",
-          "#eff1f1",
-          "#f7f8f8",
-          "#ffffff"
+          "oklch(15% 0.0086 246.15)",
+          "oklch(27% 0.0159 246.15)",
+          "oklch(39% 0.0208 246.15)",
+          "oklch(51% 0.0244 246.15)",
+          "oklch(63% 0.0244 246.15)",
+          "oklch(75% 0.0208 246.15)",
+          "oklch(87% 0.0122 246.15)",
+          "oklch(95% 0.0049 246.15)"
         ]
       },
       "warning": {
         "role": "tertiary",
         "displayName": "Warning",
         "tonalRamp": [
-          "#443300",
-          "#614600",
-          "#7a5900",
-          "#9b7300",
-          "#f2c744",
-          "#f5d76e",
-          "#ffecaa",
-          "#fff7d6"
+          "oklch(15% 0.0351 89.98)",
+          "oklch(27% 0.0651 89.98)",
+          "oklch(39% 0.0852 89.98)",
+          "oklch(51% 0.1002 89.98)",
+          "oklch(63% 0.1002 89.98)",
+          "oklch(75% 0.0852 89.98)",
+          "oklch(87% 0.0501 89.98)",
+          "oklch(95% 0.0200 89.98)"
         ]
       },
       "warning-soft": {
         "role": "tertiary",
         "displayName": "Warning soft",
         "tonalRamp": [
-          "#443300",
-          "#614600",
-          "#7a5900",
-          "#9b7300",
-          "#f2c744",
-          "#f5d76e",
-          "#ffecaa",
-          "#fff7d6"
+          "oklch(15% 0.0142 91.72)",
+          "oklch(27% 0.0264 91.72)",
+          "oklch(39% 0.0346 91.72)",
+          "oklch(51% 0.0407 91.72)",
+          "oklch(63% 0.0407 91.72)",
+          "oklch(75% 0.0346 91.72)",
+          "oklch(87% 0.0203 91.72)",
+          "oklch(95% 0.0081 91.72)"
         ]
       },
       "on-warning": {
         "role": "tertiary",
         "displayName": "On warning",
         "tonalRamp": [
-          "#443300",
-          "#614600",
-          "#7a5900",
-          "#9b7300",
-          "#f2c744",
-          "#f5d76e",
-          "#ffecaa",
-          "#fff7d6"
+          "oklch(15% 0.0275 82.09)",
+          "oklch(27% 0.0512 82.09)",
+          "oklch(39% 0.0669 82.09)",
+          "oklch(51% 0.0787 82.09)",
+          "oklch(63% 0.0787 82.09)",
+          "oklch(75% 0.0669 82.09)",
+          "oklch(87% 0.0393 82.09)",
+          "oklch(95% 0.0157 82.09)"
         ]
       },
       "error": {
         "role": "tertiary",
         "displayName": "Error",
         "tonalRamp": [
-          "#551c2e",
-          "#801b38",
-          "#9e2444",
-          "#b83255",
-          "#e56b87",
-          "#e98ba4",
-          "#f7d2dd",
-          "#fcecf0"
+          "oklch(15% 0.0544 19.53)",
+          "oklch(27% 0.1010 19.53)",
+          "oklch(39% 0.1320 19.53)",
+          "oklch(51% 0.1553 19.53)",
+          "oklch(63% 0.1553 19.53)",
+          "oklch(75% 0.1320 19.53)",
+          "oklch(87% 0.0777 19.53)",
+          "oklch(95% 0.0311 19.53)"
         ]
       },
       "error-hover": {
         "role": "tertiary",
         "displayName": "Error hover",
         "tonalRamp": [
-          "#551c2e",
-          "#801b38",
-          "#9e2444",
-          "#b83255",
-          "#e56b87",
-          "#e98ba4",
-          "#f7d2dd",
-          "#fcecf0"
+          "oklch(15% 0.0485 19.81)",
+          "oklch(27% 0.0901 19.81)",
+          "oklch(39% 0.1179 19.81)",
+          "oklch(51% 0.1387 19.81)",
+          "oklch(63% 0.1387 19.81)",
+          "oklch(75% 0.1179 19.81)",
+          "oklch(87% 0.0693 19.81)",
+          "oklch(95% 0.0277 19.81)"
         ]
       },
       "error-active": {
         "role": "tertiary",
         "displayName": "Error active",
         "tonalRamp": [
-          "#551c2e",
-          "#801b38",
-          "#9e2444",
-          "#b83255",
-          "#e56b87",
-          "#e98ba4",
-          "#f7d2dd",
-          "#fcecf0"
+          "oklch(15% 0.0404 17.73)",
+          "oklch(27% 0.0751 17.73)",
+          "oklch(39% 0.0982 17.73)",
+          "oklch(51% 0.1156 17.73)",
+          "oklch(63% 0.1156 17.73)",
+          "oklch(75% 0.0982 17.73)",
+          "oklch(87% 0.0578 17.73)",
+          "oklch(95% 0.0231 17.73)"
+        ]
+      },
+      "on-error-fill": {
+        "role": "tertiary",
+        "displayName": "On error fill",
+        "tonalRamp": [
+          "oklch(15% 0.0000 0.00)",
+          "oklch(27% 0.0000 0.00)",
+          "oklch(39% 0.0000 0.00)",
+          "oklch(51% 0.0000 0.00)",
+          "oklch(63% 0.0000 0.00)",
+          "oklch(75% 0.0000 0.00)",
+          "oklch(87% 0.0000 0.00)",
+          "oklch(95% 0.0000 0.00)"
         ]
       },
       "error-soft": {
         "role": "tertiary",
         "displayName": "Error soft",
         "tonalRamp": [
-          "#551c2e",
-          "#801b38",
-          "#9e2444",
-          "#b83255",
-          "#e56b87",
-          "#e98ba4",
-          "#f7d2dd",
-          "#fcecf0"
+          "oklch(15% 0.0065 17.49)",
+          "oklch(27% 0.0121 17.49)",
+          "oklch(39% 0.0158 17.49)",
+          "oklch(51% 0.0185 17.49)",
+          "oklch(63% 0.0185 17.49)",
+          "oklch(75% 0.0158 17.49)",
+          "oklch(87% 0.0093 17.49)",
+          "oklch(95% 0.0037 17.49)"
         ]
       },
       "on-error": {
         "role": "tertiary",
         "displayName": "On error",
         "tonalRamp": [
-          "#551c2e",
-          "#801b38",
-          "#9e2444",
-          "#b83255",
-          "#e56b87",
-          "#e98ba4",
-          "#f7d2dd",
-          "#fcecf0"
+          "oklch(15% 0.0485 19.48)",
+          "oklch(27% 0.0901 19.48)",
+          "oklch(39% 0.1178 19.48)",
+          "oklch(51% 0.1386 19.48)",
+          "oklch(63% 0.1386 19.48)",
+          "oklch(75% 0.1178 19.48)",
+          "oklch(87% 0.0693 19.48)",
+          "oklch(95% 0.0277 19.48)"
         ]
       },
       "success-soft": {
-        "role": "primary",
-        "displayName": "Success soft",
+        "role": "neutral",
+        "displayName": "Neutral Readiness",
         "tonalRamp": [
-          "#083b38",
-          "#085750",
-          "#066b65",
-          "#087f78",
-          "#39c5bb",
-          "#74d6ca",
-          "#c5eae4",
-          "#e4f5f2"
+          "oklch(15% 0.0000 0.00)",
+          "oklch(27% 0.0000 0.00)",
+          "oklch(39% 0.0000 0.00)",
+          "oklch(51% 0.0000 0.00)",
+          "oklch(63% 0.0000 0.00)",
+          "oklch(75% 0.0000 0.00)",
+          "oklch(87% 0.0000 0.00)",
+          "oklch(95% 0.0000 0.00)"
         ]
       },
       "on-success": {
-        "role": "primary",
-        "displayName": "On success",
+        "role": "neutral",
+        "displayName": "Readiness Foreground",
         "tonalRamp": [
-          "#083b38",
-          "#085750",
-          "#066b65",
-          "#087f78",
-          "#39c5bb",
-          "#74d6ca",
-          "#c5eae4",
-          "#e4f5f2"
+          "oklch(15% 0.0086 246.15)",
+          "oklch(27% 0.0159 246.15)",
+          "oklch(39% 0.0208 246.15)",
+          "oklch(51% 0.0244 246.15)",
+          "oklch(63% 0.0244 246.15)",
+          "oklch(75% 0.0208 246.15)",
+          "oklch(87% 0.0122 246.15)",
+          "oklch(95% 0.0049 246.15)"
         ]
       },
       "focus": {
         "role": "primary",
         "displayName": "Focus",
         "tonalRamp": [
-          "#083b38",
-          "#085750",
-          "#066b65",
-          "#087f78",
-          "#39c5bb",
-          "#74d6ca",
-          "#c5eae4",
-          "#e4f5f2"
+          "oklch(15% 0.0263 213.84)",
+          "oklch(27% 0.0488 213.84)",
+          "oklch(39% 0.0638 213.84)",
+          "oklch(51% 0.0751 213.84)",
+          "oklch(63% 0.0751 213.84)",
+          "oklch(75% 0.0638 213.84)",
+          "oklch(87% 0.0375 213.84)",
+          "oklch(95% 0.0150 213.84)"
         ]
       },
       "selection": {
         "role": "primary",
         "displayName": "Selection",
         "tonalRamp": [
-          "#083b38",
-          "#085750",
-          "#066b65",
-          "#087f78",
-          "#39c5bb",
-          "#74d6ca",
-          "#c5eae4",
-          "#e4f5f2"
+          "oklch(15% 0.0097 219.78)",
+          "oklch(27% 0.0180 219.78)",
+          "oklch(39% 0.0236 219.78)",
+          "oklch(51% 0.0277 219.78)",
+          "oklch(63% 0.0277 219.78)",
+          "oklch(75% 0.0236 219.78)",
+          "oklch(87% 0.0139 219.78)",
+          "oklch(95% 0.0055 219.78)"
         ]
       },
       "disabled": {
         "role": "neutral",
         "displayName": "Disabled",
         "tonalRamp": [
-          "#1f2929",
-          "#293535",
-          "#3d4a4a",
-          "#526161",
-          "#626e6e",
-          "#7f8d8d",
-          "#ccd2d2",
-          "#e2e6e6",
-          "#eff1f1",
-          "#f7f8f8",
-          "#ffffff"
+          "oklch(15% 0.0000 0.00)",
+          "oklch(27% 0.0000 0.00)",
+          "oklch(39% 0.0000 0.00)",
+          "oklch(51% 0.0000 0.00)",
+          "oklch(63% 0.0000 0.00)",
+          "oklch(75% 0.0000 0.00)",
+          "oklch(87% 0.0000 0.00)",
+          "oklch(95% 0.0000 0.00)"
         ]
       },
       "on-disabled": {
         "role": "neutral",
         "displayName": "On disabled",
         "tonalRamp": [
-          "#1f2929",
-          "#293535",
-          "#3d4a4a",
-          "#526161",
-          "#626e6e",
-          "#7f8d8d",
-          "#ccd2d2",
-          "#e2e6e6",
-          "#eff1f1",
-          "#f7f8f8",
-          "#ffffff"
+          "oklch(15% 0.0045 235.05)",
+          "oklch(27% 0.0083 235.05)",
+          "oklch(39% 0.0109 235.05)",
+          "oklch(51% 0.0128 235.05)",
+          "oklch(63% 0.0128 235.05)",
+          "oklch(75% 0.0109 235.05)",
+          "oklch(87% 0.0064 235.05)",
+          "oklch(95% 0.0026 235.05)"
         ]
       },
-      "on-accent-soft": {
+      "brand": {
         "role": "primary",
-        "displayName": "Soft accent foreground",
+        "displayName": "Kumori Brand",
         "tonalRamp": [
-          "#083b38",
-          "#085750",
-          "#066b65",
-          "#087f78",
-          "#39c5bb",
-          "#74d6ca",
-          "#c5eae4",
-          "#e4f5f2"
+          "oklch(15% 0.0184 232.22)",
+          "oklch(27% 0.0341 232.22)",
+          "oklch(39% 0.0446 232.22)",
+          "oklch(51% 0.0525 232.22)",
+          "oklch(63% 0.0525 232.22)",
+          "oklch(75% 0.0446 232.22)",
+          "oklch(87% 0.0262 232.22)",
+          "oklch(95% 0.0105 232.22)"
         ]
       },
-      "on-error-fill": {
-        "role": "error",
-        "displayName": "Filled error foreground",
+      "heading": {
+        "role": "primary",
+        "displayName": "Blue Heading",
         "tonalRamp": [
-          "#1f2929",
-          "#293535",
-          "#3d4a4a",
-          "#526161",
-          "#626e6e",
-          "#7f8d8d",
-          "#ccd2d2",
-          "#e2e6e6",
-          "#eff1f1",
-          "#f7f8f8",
-          "#ffffff"
+          "oklch(15% 0.0184 232.22)",
+          "oklch(27% 0.0341 232.22)",
+          "oklch(39% 0.0446 232.22)",
+          "oklch(51% 0.0525 232.22)",
+          "oklch(63% 0.0525 232.22)",
+          "oklch(75% 0.0446 232.22)",
+          "oklch(87% 0.0262 232.22)",
+          "oklch(95% 0.0105 232.22)"
+        ]
+      },
+      "icon": {
+        "role": "primary",
+        "displayName": "Blue Icon",
+        "tonalRamp": [
+          "oklch(15% 0.0263 213.84)",
+          "oklch(27% 0.0488 213.84)",
+          "oklch(39% 0.0638 213.84)",
+          "oklch(51% 0.0751 213.84)",
+          "oklch(63% 0.0751 213.84)",
+          "oklch(75% 0.0638 213.84)",
+          "oklch(87% 0.0375 213.84)",
+          "oklch(95% 0.0150 213.84)"
+        ]
+      },
+      "selected-border": {
+        "role": "primary",
+        "displayName": "Selected Resource Border",
+        "tonalRamp": [
+          "oklch(15% 0.0184 232.22)",
+          "oklch(27% 0.0341 232.22)",
+          "oklch(39% 0.0446 232.22)",
+          "oklch(51% 0.0525 232.22)",
+          "oklch(63% 0.0525 232.22)",
+          "oklch(75% 0.0446 232.22)",
+          "oklch(87% 0.0262 232.22)",
+          "oklch(95% 0.0105 232.22)"
+        ]
+      },
+      "reference": {
+        "role": "neutral",
+        "displayName": "Reference",
+        "tonalRamp": [
+          "oklch(15% 0.0000 0.00)",
+          "oklch(27% 0.0000 0.00)",
+          "oklch(39% 0.0000 0.00)",
+          "oklch(51% 0.0000 0.00)",
+          "oklch(63% 0.0000 0.00)",
+          "oklch(75% 0.0000 0.00)",
+          "oklch(87% 0.0000 0.00)",
+          "oklch(95% 0.0000 0.00)"
         ]
       }
     },
@@ -661,20 +683,20 @@
       "kind": "input",
       "description": "Raised editable field with visible label, helper text, and invalid state.",
       "html": "<label class=\"ds-field\"><span class=\"ds-field-label\">Computer name</span><input class=\"ds-input\" placeholder=\"e.g. Studio desktop\" aria-describedby=\"ds-name-help\"><span class=\"ds-field-help\" id=\"ds-name-help\">Choose a name you recognize.</span></label>",
-      "css": ".ds-field { display: grid; gap: var(--space-2); color: var(--color-text); font-family: var(--font-body); } .ds-field-label { font-size: var(--text-label); font-weight: var(--weight-label); } .ds-input { box-sizing: border-box; min-width: 0; min-height: var(--control-height); padding: var(--space-2) var(--space-3); border: 1px solid var(--color-input-border); border-radius: var(--radius-control); background: var(--color-surface-raised); color: var(--color-text); caret-color: var(--color-primary); font: var(--weight-body) var(--text-body)/var(--leading-body) var(--font-body); } .ds-input::placeholder { color: var(--color-text-muted); opacity: 1; } .ds-input[aria-invalid=\"true\"] { border-color: var(--color-error); } .ds-input:disabled { background: var(--color-disabled); color: var(--color-on-disabled); cursor: not-allowed; } .ds-field-help { color: var(--color-text-secondary); font-size: var(--text-label); } .ds-input:focus-visible { outline: 3px solid var(--color-focus); outline-offset: 3px; }",
+      "css": ".ds-field { display: grid; gap: var(--space-2); color: var(--color-text); font-family: var(--font-body); } .ds-field-label { font-size: var(--text-label); font-weight: var(--weight-label); } .ds-input { min-width: 0; min-height: var(--control-height); padding: var(--space-2) var(--space-3); border: 1px solid var(--color-input-border); border-radius: var(--radius-control); background: var(--color-surface-raised); color: var(--color-text); caret-color: var(--color-primary); font: var(--weight-body) var(--text-body)/var(--leading-body) var(--font-body); } .ds-input::placeholder { color: var(--color-text-muted); opacity: 1; } .ds-input[aria-invalid=\"true\"] { border-color: var(--color-error); } .ds-input:disabled { background: var(--color-disabled); color: var(--color-on-disabled); cursor: not-allowed; } .ds-field-help { color: var(--color-text-secondary); font-size: var(--text-label); } .ds-input:focus-visible { outline: 3px solid var(--color-focus); outline-offset: 3px; }",
       "refersTo": "input"
     },
     {
       "name": "Context Navigation",
       "kind": "nav",
-      "description": "Wrapped tabs distinguish selected context with a soft teal fill.",
+      "description": "Continuous-header tabs use ordinary quiet controls and selected heading text.",
       "html": "<div class=\"ds-tabs\" role=\"tablist\" aria-label=\"Workspace context\"><button class=\"ds-tab\" role=\"tab\" aria-selected=\"true\">Front desk</button><button class=\"ds-tab\" role=\"tab\" aria-selected=\"false\" tabindex=\"-1\">Stream</button></div>",
-      "css": ".ds-tabs { display: flex; flex-wrap: wrap; gap: var(--space-1); } .ds-tab { min-height: var(--control-height); padding: var(--space-2) var(--space-4); border: 0; border-radius: var(--radius-control); background: transparent; color: var(--color-text-secondary); font: var(--weight-label) var(--text-label)/var(--leading-body) var(--font-body); cursor: pointer; } .ds-tab:hover { background: var(--color-secondary); } .ds-tab[aria-selected=\"true\"] { background: var(--color-accent-soft); color: var(--color-on-accent-soft); } .ds-tab:focus-visible { outline: 3px solid var(--color-focus); outline-offset: 3px; }"
+      "css": ".ds-tabs { display: flex; flex-wrap: wrap; gap: var(--space-1); } .ds-tab { min-height: var(--control-height); padding: var(--space-2) var(--space-5); border: 1px solid transparent; border-radius: var(--radius-control); background: transparent; color: var(--color-text-secondary); font: var(--weight-label) var(--text-label)/1.4 var(--font-body); cursor: pointer; transition: background-color var(--duration-fast) var(--ease-out); } .ds-tab:hover, .ds-tab:active { background: var(--color-secondary); } .ds-tab[aria-selected=\"true\"] { color: var(--color-heading); font-weight: 800; } .ds-tab:focus-visible { outline: 3px solid var(--color-focus); outline-offset: 3px; } .ds-tab:disabled, .ds-tab[aria-disabled=\"true\"] { background: var(--color-disabled); color: var(--color-on-disabled); cursor: not-allowed; }"
     },
     {
       "name": "Positive Status",
       "kind": "chip",
-      "description": "A noninteractive pill combines positive teal with an explicit status label.",
+      "description": "A neutral noninteractive pill combines a check icon with an explicit readiness label.",
       "html": "<span class=\"ds-status\"><svg class=\"ds-status-icon\" width=\"14\" height=\"14\" viewBox=\"0 0 24 24\" aria-hidden=\"true\"><path d=\"m5 12 4 4L19 6\"/></svg>Available</span>",
       "css": ".ds-status { display: inline-flex; align-items: center; gap: var(--space-1); padding: var(--space-1) var(--space-2); border-radius: var(--radius-pill); background: var(--color-success-soft); color: var(--color-on-success); font: var(--weight-label) var(--text-caption)/1.5 var(--font-body); white-space: nowrap; } .ds-status-icon { fill: none; stroke: currentColor; stroke-width: 1.75; stroke-linecap: round; stroke-linejoin: round; }",
       "refersTo": "badge"
@@ -692,28 +714,28 @@
       "kind": "custom",
       "description": "DynaPuff is reserved for the Kumori wordmark; this is the product branding treatment.",
       "html": "<span class=\"ds-brand\"><svg class=\"ds-brand-icon\" width=\"28\" height=\"28\" viewBox=\"0 0 24 24\" aria-hidden=\"true\"><path d=\"M6.5 18h11a4.5 4.5 0 0 0 .8-8.9 6.5 6.5 0 0 0-12.4-1A5 5 0 0 0 6.5 18Z\"/></svg>kumori</span>",
-      "css": ".ds-brand { display: inline-flex; align-items: center; gap: 0.5rem; color: var(--color-text); font-family: var(--font-logo); font-size: 1.5rem; font-weight: var(--weight-logo); line-height: var(--leading-body); letter-spacing: -0.03em; } .ds-brand-icon { width: 1.75rem; height: 1.75rem; color: var(--color-primary); fill: none; stroke: currentColor; stroke-width: 1.75; stroke-linecap: round; stroke-linejoin: round; }"
+      "css": ".ds-brand { display: inline-flex; align-items: center; gap: 0.5rem; color: var(--color-brand); font-family: var(--font-logo); font-size: 1.5rem; font-weight: var(--weight-logo); line-height: var(--leading-body); letter-spacing: -0.03em; } .ds-brand-icon { width: 1.75rem; height: 1.75rem; color: var(--color-brand); fill: none; stroke: currentColor; stroke-width: 1.75; stroke-linecap: round; stroke-linejoin: round; }"
     },
     {
-      "name": "Warning Notice",
+      "name": "Selected Resource",
       "kind": "custom",
-      "description": "A static warning pairs an icon with explanation and recovery guidance.",
-      "html": "<div class=\"ds-notice\"><svg class=\"ds-notice-icon\" width=\"18\" height=\"18\" viewBox=\"0 0 24 24\" aria-hidden=\"true\"><path d=\"m10.3 4-8 14A2 2 0 0 0 4 21h16a2 2 0 0 0 1.7-3l-8-14a2 2 0 0 0-3.4 0ZM12 9v4m0 4h.01\"/></svg><p class=\"ds-notice-copy\"><strong>Connection is unstable.</strong><br>Try a lower quality if the picture stutters.</p></div>",
-      "css": ".ds-notice { display: flex; align-items: flex-start; gap: var(--space-3); padding: var(--space-4); border-radius: var(--radius-control); background: var(--color-warning-soft); color: var(--color-on-warning); font: var(--weight-body) var(--text-label)/var(--leading-body) var(--font-body); } .ds-notice-copy { margin: 0; max-width: var(--reading-width); } .ds-notice-icon { flex: 0 0 auto; margin-top: 0.15rem; fill: none; stroke: currentColor; stroke-width: 1.75; stroke-linecap: round; stroke-linejoin: round; } @media (max-width: 440px) { .ds-notice { padding: 12px; gap: 8px; } }"
+      "description": "A bold navy field and visible selected border identify the chosen resource; metadata inherits the paired foreground.",
+      "html": "<button class=\"ds-resource\" aria-pressed=\"true\"><svg class=\"ds-resource-icon\" width=\"24\" height=\"24\" viewBox=\"0 0 24 24\" aria-hidden=\"true\"><rect x=\"3\" y=\"4\" width=\"18\" height=\"12\" rx=\"2\"/><path d=\"M8 21h8m-4-5v5\"/></svg><span class=\"ds-resource-copy\"><strong>Studio desktop</strong><span>Ubuntu \u00b7 Physical computer</span></span></button>",
+      "css": ".ds-resource { display: flex; flex-wrap: wrap; align-items: center; gap: 0.875rem; width: 100%; min-height: 5rem; padding: 0.875rem; border: 1px solid transparent; border-radius: var(--radius-control); background: transparent; color: var(--color-text); font: var(--weight-body) var(--text-body)/var(--leading-body) var(--font-body); text-align: left; cursor: pointer; transition: background-color var(--duration-fast) var(--ease-out); } .ds-resource:hover, .ds-resource:active { background: var(--color-secondary); } .ds-resource[aria-pressed=\"true\"] { border-color: var(--color-selected-border); background: var(--color-accent-soft); color: var(--color-on-accent-soft); } .ds-resource-copy { display: grid; flex: 1 1 10rem; gap: 0.3rem; min-width: 0; } .ds-resource-copy strong { font-size: var(--text-label); font-weight: 700; line-height: 1.4; } .ds-resource-copy > span { color: var(--color-text-secondary); font-size: var(--text-caption); line-height: 1.5; } .ds-resource[aria-pressed=\"true\"] .ds-resource-copy > span { color: inherit; } .ds-resource-icon { flex: 0 0 2rem; fill: none; stroke: currentColor; stroke-width: 1.75; stroke-linecap: round; stroke-linejoin: round; } .ds-resource:focus-visible { outline: 3px solid var(--color-focus); outline-offset: 3px; }"
     }
   ],
   "narrative": {
     "northStar": "Open planes",
-    "overview": "Cirrus makes Kumori approachable through open cloud-gray planes, generous rounded headings, and precise controls. It serves the front desk, streaming client, and future landing page with one coherent visual language.\n\nFredoka gives major headings a soft presence; Manrope keeps operation readable. DynaPuff adds character only to the Kumori wordmark. Teal directs action, while yellow and raspberry explain meaningful states.",
+    "overview": "Cirrus makes Kumori approachable through neutral gray planes, generous rounded headings, and precise controls. A continuous top bar shares the page ground, while blue identity, actions, and bold resource selection create a clear hierarchy. It serves the front desk, streaming client, and future landing page with one coherent visual language.\n\nFredoka gives major headings a soft presence; Manrope keeps operation readable. DynaPuff adds character only to the Kumori wordmark. Fjord blue directs action and selection; readiness remains neutral, while yellow and red explain warnings and errors.",
     "keyCharacteristics": [
-      "Open planes and generous heading space.",
+      "Neutral gray open planes, a continuous header, and generous heading space.",
       "Fredoka headings, Manrope operation, and a DynaPuff-only wordmark.",
-      "Semantic accents, paired dark colors, and visible keyboard focus."
+      "Blue actions and bold resource selection, paired dark colors, and visible keyboard focus."
     ],
     "rules": [
       {
         "name": "The Semantic Accent Rule",
-        "body": "Use teal for action and positive states, yellow for warnings, and raspberry for errors; preserve words and icons alongside color.",
+        "body": "Use Fjord blue for identity, action, and selection; keep readiness neutral, yellow for warnings, and red for errors. Preserve words and icons alongside color.",
         "section": "colors"
       },
       {
@@ -723,14 +745,15 @@
       },
       {
         "name": "The Open Planes Rule",
-        "body": "Separate the selected resource from the library through space and neutral tone rather than enclosing every block in a card.",
+        "body": "Keep the header continuous with the page ground, and separate the selected-resource details from the library through space. Reserve the bold navy field for selected resource rows rather than enclosing every block in a card.",
         "section": "elevation"
       }
     ],
     "dos": [
       "Do preserve paired semantic foregrounds and backgrounds in both themes.",
       "Do keep controls at their default 3rem minimum height and retain visible focus.",
-      "Do keep explicit resource status, unavailable explanations, and recovery guidance."
+      "Do keep explicit resource status, unavailable explanations, and recovery guidance.",
+      "Do keep the header continuous with the neutral page and reserve the navy field for selected resources."
     ],
     "donts": [
       "Don't use DynaPuff for headings, labels, data, or controls.",

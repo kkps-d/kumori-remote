@@ -2,6 +2,8 @@
 
 ## 2026-12-03
 
+- Established the approved combined Cirrus design as the sole shared design system after comparing five color strategies. Preserved neutral gray light/dark grounds, a continuous borderless top bar, bold blue resource selection, Fredoka headings, Manrope operation, and the DynaPuff wordmark; restored Fjord blue primary buttons and discarded all color alternatives. Refreshed canonical guides and component metadata, saved all eight tab screenshots with high-resolution comparisons and an archive, and verified browser interactions, responsive/enlarged text, accessibility, contrast, and independent visual review.
+
 - Selected Cirrus as the sole shared design system, using Cumulus’s DynaPuff only for the Kumori wordmark while retaining Fredoka headings, Manrope controls, and light/dark themes. Removed alternate systems, comparison infrastructure/exports, and unused fonts; refreshed canonical guidance and the component sidecar. Verified responsive layouts, enlarged text, accessibility, interaction states, local fonts, and direct-file theme fallback. Cloudlight and the alternatives remain recoverable in earlier design commits.
 
 - Added five reviewed design-system alternatives in `aesthetics/variants`: Cirrus, Stratus, Nimbus, Current, and Cumulus. Each has light/dark tokens, a distinct resource workspace, shared streaming/landing/foundation examples, local fonts, design guidance, and a working comparison. Preserved Cloudlight, cancelled the delayed run when the user asked to start, and verified 80 layout cases, 80 automated accessibility scans, all five interaction suites, and enlarged-text review fixes.
