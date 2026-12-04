@@ -6,7 +6,7 @@ Kumori supports streaming from on-premises hosts behind NAT or CGNAT without req
 
 This README describes the target architecture for consolidating the three predecessor repositories describe towards the end of the document; migration is in progress.
 
-This project consists of multiple modules, which can be deployed in a variety of configurations, which are documented in [docs/Configurations.md]().
+This project consists of multiple modules, which can be deployed in a variety of configurations, which are documented in the [configuration summary](docs/configurations/SUMMARY.md).
 
 Below is an overview of the mulitple modules this repository has. Each module has their own README.md containing build, deployment and development environment setup instructions. 
 
