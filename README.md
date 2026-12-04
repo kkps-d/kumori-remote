@@ -11,7 +11,7 @@ This project consists of multiple modules, which can be deployed in a variety of
 Below is an overview of the mulitple modules this repository has. Each module has their own README.md containing build, deployment and development environment setup instructions. 
 
 ## 1. `streamer-agent`
-A Rust program that captures, encodes, and streams video and audio, and receives client input over WebRTC. Supports direct HTTP signaling from `web-stream-client` or an outbound WebSocket connection to `front-desk` for authenticated signaling behind a NAT. Its signaling connection to `front-desk` is independent of node management in both standalone and managed modes. Runs inside our app/game containers or on Ubuntu GNOME and Windows hosts.
+A [Rust program](streamer-agent/README.md) that captures, encodes, and streams video and audio, and receives client input over WebRTC. Supports direct HTTP signaling from `web-stream-client` or an outbound WebSocket connection to `front-desk` for authenticated signaling behind a NAT. Its signaling connection to `front-desk` is independent of node management in both standalone and managed modes. Runs inside our app/game containers or on Ubuntu GNOME and Windows hosts.
 
 ## 2. `web-stream-client`
 Two npm packages: a headless TypeScript browser client that receives video/audio from `streamer-agent` and sends input over WebRTC, and a full React viewer that uses it. See [web-stream-client](web-stream-client/README.md) for setup and package boundaries.

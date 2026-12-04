@@ -1,0 +1,68 @@
+# Streamer agent
+
+Rust/GStreamer agent for Windows desktops, GNOME Wayland desktops, and named
+PipeWire sources such as gamescope. It streams H.264 video and Opus audio to
+the [web viewer](../web-stream-client/README.md) and injects browser input.
+
+## Setup
+
+Install Rust and the platform dependencies in [Linux setup](docs/linux.md) or
+[Windows setup](docs/windows.md). From the repository root:
+
+```sh
+cargo run --release --locked --manifest-path streamer-agent/Cargo.toml
+```
+
+The binary remains named `agent`. It listens on port 8080 by default. Run it in
+the logged-in desktop session; GNOME asks for screen-sharing permission when
+the first viewer connects. Open the HTTP viewer and enter the agent's address.
+
+To configure capture, connection modes, and stream defaults/limits, copy
+[agent.example.toml](agent.example.toml) to an ignored local `agent.toml` and pass
+its path explicitly:
+
+```sh
+cargo run --release --locked --manifest-path streamer-agent/Cargo.toml -- --config streamer-agent/agent.toml
+```
+
+Without `--config`, the agent looks beside the executable. `--port 9000`
+overrides the configured port and enables direct connections. Set `RUST_LOG=debug`
+for detailed logs.
+
+## Features and limits
+
+- Direct HTTP offer/answer signaling, one viewer at a time, live stream settings,
+  and encoding statistics.
+- Keyboard, pointer, touch, and gamescope EIS input where the platform permits.
+- Named PipeWire video/audio capture and the existing authenticated outbound
+  game-service WS/WSS integration.
+- The source, lockfile, binary name, configuration, and GNOME restore-token path
+  are preserved from `web-remote-desktop`. The original repository is unchanged.
+- Configuration A's [protocol specification](../docs/configurations/A/README.md)
+  defines the next implementation step. Startup capability probing, the shared
+  capability endpoint, SSE events, and terminal-state retention are not part of
+  this migration. The `[orchprox]` setting is still a stub.
+
+See [known issues](docs/known-issues.md) for platform and encoder limitations.
+
+## Development
+
+From the repository root:
+
+```sh
+cargo fmt --manifest-path streamer-agent/Cargo.toml
+cargo fmt --check --manifest-path streamer-agent/Cargo.toml
+cargo test --locked --manifest-path streamer-agent/Cargo.toml
+cargo clippy --locked --manifest-path streamer-agent/Cargo.toml --all-targets -- -D warnings
+cargo build --release --locked --manifest-path streamer-agent/Cargo.toml
+```
+
+The GStreamer runtime test is opt-in:
+
+```sh
+cargo test --locked --manifest-path streamer-agent/Cargo.toml changes_live_caps_with_a_frame_at_videorate_output -- --ignored
+```
+
+Keep platform-specific code under `src/platform/` and blocking pipeline work off
+Tokio workers. See [architecture](docs/architecture.md), [encoders](docs/encoders.md),
+and [migration verification](docs/verification.md).

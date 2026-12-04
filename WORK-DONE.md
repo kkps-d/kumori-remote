@@ -2,10 +2,16 @@
 
 ## 2026-12-05
 
+- Revalidated the migrated agent on the native GNOME host after correcting a sandbox-only device-access assumption. Confirmed RTX 5080 NVENC desktop streaming, live settings and encoder switches, Opus packets, uinput device creation, portal approval/restoration across sessions and agent restart, replacement, and teardown. No runtime source changes were needed.
+- Migrated all 35 Rust agent files and locked dependencies into streamer-agent unchanged, with module setup/architecture/encoder docs and diagnostics. Formatting, Linux Clippy/release build, 89 regular tests, four GStreamer tests, and existing client checks pass. Verified decoded video, live settings, replacement, and teardown against the migrated viewer in Chrome. Windows and native device checks remain documented; predecessor repositories are unchanged.
 - Refined A's protocol prose with a shorter connection narrative, consistent client and lifecycle terminology, and a session-field table. Moved reporting before disconnection handling while preserving the protocol contract.
+- Smoothed configuration A's protocol prose using connected sentences and explicit subjects, following the user's startup paragraph example without changing the wire contract.
+- Shortened configuration A's protocol specification by consolidating lifecycle rules and capability fields and removing repeated explanations.
+- Defined configuration A's startup capability probing, nonfatal authorization timeouts, lifetime cache, temporary capture resources, and retries for unknown values. Unified agent/session capability fields with explicit unknown versus unavailable states.
 
 ## 2026-12-04
 
+- Defined configuration A's protocol specification in A/README.md: HTTP signaling/control, SSE lifecycle events, 60-second terminal retention, an 8-second reconnect deadline, pre-connection capabilities, WebRTC media/input messages, and encoding statistics. Added a summary link.
 - Trimmed configuration C's summary to its differences from B, moved the detailed diagram into C's design, consolidated LAN requirements, and replaced repeated WORK.md decisions with documentation links. Left the root README unchanged.
 - Required local LAN connectivity for configuration C's node management and telemetry. Moved telemetry-server into the on-premises diagram and routed VPS viewer/session telemetry through the existing plexus WSS connection; removed the VPN/tunnel alternative for cluster connections.
 - Adopted the selected Fold cloud symbol across the shared React brand, static reference, documented component snippet, and browser favicon, preserving the DynaPuff wordmark. Added canonical vector assets and provenance; retained the proposal study as the selection record. Refreshed landing/reference/theme captures, comparisons, archive, and animated preview. Build/type checking, formatting, nine browser tests, and 40 accessibility scans pass; selected/canonical/favicon paths and transforms match exactly. Fresh finish review returned ship with no material findings. Prepared the approved branding for the requested design commit.

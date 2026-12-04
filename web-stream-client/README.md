@@ -16,6 +16,8 @@ npm run dev
 
 The viewer runs at `http://localhost:5173`. Enter a direct agent address, or use `?localAgent=127.0.0.1:8080`, `?agentPort=8080`, or the legacy same-origin game launch `?instance=<UUID>`.
 
+Build and run the companion agent using [streamer-agent](../streamer-agent/README.md).
+
 ## Build and checks
 
 ```sh

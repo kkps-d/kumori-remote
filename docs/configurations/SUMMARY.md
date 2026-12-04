@@ -29,6 +29,8 @@ The user enters the agent's address to connect. The web client is hosted
 separately, and both HTTP signaling and WebRTC must be directly reachable.
 No other Kumori modules are required, therefore there are no relays nor authentication.
 
+See [A's protocols](A/README.md) for signaling, session control, and input formats.
+
 ## B: Front desk + Single node
 
 This is the minimum configuration for multi-user game streaming, with separate
