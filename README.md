@@ -34,6 +34,10 @@ A Docker Compose that consists of Prometheus and Grafana that ingests data from 
 ## 8. `turn-relay`
 A Docker Compose deployment of coturn that relays WebRTC video, audio, and input between `web-stream-client` and `streamer-agent` when direct connections are unavailable or relay-only connections are configured. `front-desk` authorizes sessions and issues temporary TURN credentials.
 
+## Web presentation
+
+[`landing`](landing/README.md) is the React landing page. It uses the shared Base UI components in [`packages/ui`](packages/ui/README.md), styled with the canonical [Cirrus design system](aesthetics/README.md). Run its web workspace from the repository root; the streaming client retains its separate workspace.
+
 <small>
 Note: This repository supersedes the following repos:
 

@@ -1,0 +1,21 @@
+# Landing implementation
+
+The page introduces Kumori, demonstrates the resource categories, explains host/browser streaming, and leads to direct-streaming setup. Copy is authored for this page; architectural claims follow the root README and configuration summary. Product examples are labeled illustrative.
+
+`/gaming/` is a separate gaming-only variant. `GamingApp.tsx` owns its narrative, FAQ, and closing action. `CloudGamingScene.tsx` owns the animated hero. It reuses the shared setup composition with gaming copy. `pages.ts` maps both paths to their component and metadata, and the prerender writes an `index.html` for each route. Direct links to `/gaming/` work on a static server with directory-index support; no client router is needed.
+
+The gaming hero uses public gameplay GIFs for Cyberpunk 2077, Elden Ring, Black Myth: Wukong, Helldivers 2, Forza Horizon 5, and Minecraft. Local silent VP9 WebM loops are 320×180 at 15fps, up to six seconds; 640×360 posters cover reduced motion and autoplay restrictions. Together the six loops weigh about 629 KiB. Cyberpunk’s neon street drive and Forza’s modern Supra drift have no HUD overlays. Minecraft uses the selected first-person mining clip with a visible crosshair. `public/gaming/network/provenance.json` records source pages and GIF URLs; each poster embeds its source in XMP. Clips illustrate the concept, rather than a bundled catalog or compatibility guarantee. `GamingHardware.tsx` contains original geometric SVG drawings of the proxy and gaming PCs, styled with shared theme tokens. No generated hardware raster assets remain.
+
+`src/App.tsx` owns page content, compositions, and clipboard feedback. Reusable controls come from `@kumori/ui`; page layout lives in `src/styles.css`. No streaming-client source is imported.
+
+Vite builds client assets, then builds `src/prerender.tsx` for Node. The second step renders the same React tree into `dist/index.html`; the browser hydrates it. Static hosting needs only the resulting `dist` folder. No application server is required.
+
+The head script restores `kumori-theme` before paint. The shared provider synchronizes after hydration, preserving identical server/client initial markup. Light is the default. If storage is unavailable, toggling still works for the current page.
+
+The compact gaming diagram leads the hero, with centered copy and action beneath it. Equal desktop side tracks flank a dedicated proxy track, keeping the server on the page’s center axis. The 18.5rem gameplay group and larger, outward-staggered computers balance the colorful footage against the neutral hardware; mobile retains the stacked composition. A ResizeObserver attaches curved SVG paths to real matrix, proxy, and host bounds. At 640px and below the diagram stacks vertically and recomputes its endpoints. Twelve particles travel in opposite directions, taking 1.2–1.75 seconds per journey; CSS activity lights pulse more slowly. Motion follows the live OS/browser reduced-motion preference, without a playback control. IntersectionObserver and document visibility pause video, SVG clocks, and lights offscreen or in a hidden tab. Reduced motion avoids video requests and uses static posters, paths, and lights. The supporting host-to-browser route also becomes static. Fonts and footage are local at runtime; no third-party embeds or remote font services are required. Source links stay in project files rather than the page.
+
+Browser checks cover prerendered content without JavaScript, independent tab groups and keyboard navigation, disclosures, persisted theme choice, clipboard failure/recovery, overflow from 320–1440 CSS pixels, and axe checks in both themes. Automated accessibility checks supplement visual and keyboard inspection.
+
+Regenerate screenshots with `npm run screenshots` from the root. Captures use the production build, loaded local fonts, reduced motion, and 2× pixel density. `exports/index.html` is a local gallery.
+
+Animated export: `KUMORI_FFMPEG_PATH=/path/to/ffmpeg npm run screenshots -- --gaming --motion`. Playwright’s recording binary must also be installed (`npx playwright install ffmpeg`). The export records real browser playback, then produces a short GIF and MP4 using the supplied converter. This tooling does not run in the shipped page.

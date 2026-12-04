@@ -1,0 +1,54 @@
+{
+  "hardware": {
+    "method": "Original geometric SVG authored in React. No raster images, generated photos, or external illustration assets.",
+    "source": "landing/src/GamingHardware.tsx"
+  },
+  "gameplay": [
+    {
+      "file": "cyberpunk-2077",
+      "title": "Cyberpunk 2077",
+      "page": "https://tenor.com/view/night-drive-cyberpunk2077-admiring-the-city-city-night-lights-driving-in-the-night-gif-26942916",
+      "original": "https://media1.tenor.com/m/_pPiz8C9brAAAAAC/night-drive-cyberpunk2077.gif",
+      "posterTime": 0.7,
+      "description": "HUD-free street-level drive through neon Night City."
+    },
+    {
+      "file": "elden-ring",
+      "title": "Elden Ring",
+      "page": "https://tenor.com/view/elden-ring-gif-12405524734802997121",
+      "original": "https://media1.tenor.com/m/rClHBN5BL4EAAAAC/elden-ring.gif",
+      "posterTime": 1.5
+    },
+    {
+      "file": "black-myth-wukong",
+      "title": "Black Myth: Wukong",
+      "page": "https://tenor.com/view/black-myth-wukong-bear-monkey-king-gae-video-game-gif-22812900",
+      "original": "https://media1.tenor.com/m/FYakqKG64bAAAAAC/black-myth-wukong-bear.gif",
+      "posterTime": 0.7
+    },
+    {
+      "file": "helldivers-2",
+      "title": "Helldivers 2",
+      "page": "https://tenor.com/view/helldivers-2-gif-1756410990692739514",
+      "original": "https://media1.tenor.com/m/GGAGfXvVKboAAAAC/helldivers-2.gif",
+      "posterTime": 0.5
+    },
+    {
+      "file": "forza-horizon-5",
+      "title": "Forza Horizon 5",
+      "page": "https://tenor.com/view/forza-horizon-5-formula-drift-toyota-gr-supra-drift-drifting-gif-14126828418878465124",
+      "original": "https://media1.tenor.com/m/xAyTmY4k5GQAAAAC/forza-horizon-5-formula-drift.gif",
+      "posterTime": 0.5,
+      "description": "HUD-free Toyota GR Supra drift on a mountain road."
+    },
+    {
+      "file": "minecraft",
+      "title": "Minecraft",
+      "page": "https://tenor.com/view/mining-minecraft-said65446666-minecraft-gif-5302662357379419179",
+      "original": "https://media1.tenor.com/m/SZbXUb9vjCsAAAAC/mining-minecraft-said65446666.gif",
+      "posterTime": 0,
+      "description": "First-person Minecraft mining with a diamond pickaxe; crosshair visible."
+    }
+  ],
+  "conversion": "Published gameplay GIFs transcoded to silent local VP9 WebM loops, up to 6 seconds at 15 fps and 320x180. Uniform center crops preserve aspect ratio. 640x360 WebP posters carry XMP source metadata. Footage illustrates the concept, not a bundled catalog or compatibility guarantee."
+}

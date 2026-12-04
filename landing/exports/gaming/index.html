@@ -1,0 +1,119 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <title>Kumori gaming variant screenshots</title>
+    <style>
+      body {
+        margin: 0 auto;
+        max-width: 1200px;
+        padding: 32px 20px;
+        background: #f3f3f3;
+        color: #293b45;
+        font:
+          16px/1.6 system-ui,
+          sans-serif;
+      }
+      a {
+        color: #1b6877;
+      }
+      .grid {
+        display: grid;
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+        gap: 24px;
+        align-items: start;
+      }
+      img {
+        width: 100%;
+        height: auto;
+        display: block;
+      }
+      figure {
+        margin: 0;
+      }
+      figcaption {
+        margin-bottom: 8px;
+      }
+      @media (max-width: 700px) {
+        .grid {
+          grid-template-columns: 1fr;
+        }
+      }
+    </style>
+  </head>
+  <body>
+    <h1>Kumori gaming variant</h1>
+    <p>
+      Production screenshots at 2× resolution. <a href="../index.html">Original landing page</a>
+    </p>
+    <figure>
+      <figcaption>Animated hero · actual browser recording</figcaption>
+      <video
+        controls
+        muted
+        loop
+        playsinline
+        preload="metadata"
+        poster="hero-light.png"
+        style="display: block; width: 100%; height: auto"
+      >
+        <source src="hero-motion.mp4" type="video/mp4" />
+      </video>
+      <p><a href="hero-motion.gif">Animated GIF</a> · <a href="hero-motion.mp4">MP4 preview</a></p>
+    </figure>
+    <div class="grid">
+      <figure>
+        <figcaption>Light · hero</figcaption>
+        <a href="hero-light.png"
+          ><img src="hero-light.png" alt="Gaming landing hero in light mode"
+        /></a>
+      </figure>
+      <figure>
+        <figcaption>Dark · hero</figcaption>
+        <a href="hero-dark.png"
+          ><img src="hero-dark.png" alt="Gaming landing hero in dark mode"
+        /></a>
+      </figure>
+      <figure>
+        <figcaption>Light · mobile hero</figcaption>
+        <a href="hero-mobile-light.png"
+          ><img src="hero-mobile-light.png" alt="Mobile gaming hero in light mode" loading="lazy"
+        /></a>
+      </figure>
+      <figure>
+        <figcaption>Dark · mobile hero</figcaption>
+        <a href="hero-mobile-dark.png"
+          ><img src="hero-mobile-dark.png" alt="Mobile gaming hero in dark mode" loading="lazy"
+        /></a>
+      </figure>
+      <figure>
+        <figcaption>Light · desktop</figcaption>
+        <a href="desktop-light.png"
+          ><img src="desktop-light.png" alt="Full gaming landing page in light mode" loading="lazy"
+        /></a>
+      </figure>
+      <figure>
+        <figcaption>Dark · desktop</figcaption>
+        <a href="desktop-dark.png"
+          ><img src="desktop-dark.png" alt="Full gaming landing page in dark mode" loading="lazy"
+        /></a>
+      </figure>
+      <figure>
+        <figcaption>Light · mobile</figcaption>
+        <a href="mobile-light.png"
+          ><img
+            src="mobile-light.png"
+            alt="Mobile gaming landing page in light mode"
+            loading="lazy"
+        /></a>
+      </figure>
+      <figure>
+        <figcaption>Dark · mobile</figcaption>
+        <a href="mobile-dark.png"
+          ><img src="mobile-dark.png" alt="Mobile gaming landing page in dark mode" loading="lazy"
+        /></a>
+      </figure>
+    </div>
+  </body>
+</html>

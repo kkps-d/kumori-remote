@@ -1,0 +1,231 @@
+.animated-gaming-hero {
+  padding: 2.5rem 0 4.5rem;
+}
+.cloud-scene {
+  width: min(100%, 60rem);
+  margin: 0 auto;
+}
+.cloud-stage {
+  position: relative;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) clamp(8rem, 15vw, 11rem) minmax(0, 1fr);
+  column-gap: clamp(2rem, 4.5vw, 4rem);
+  min-height: 340px;
+  align-items: center;
+}
+.cloud-stage .cloud-network {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  overflow: visible;
+  pointer-events: none;
+}
+.network-wire {
+  fill: none;
+  stroke: var(--color-input-border);
+  stroke-width: 1.2px;
+  stroke-opacity: 0.5;
+  stroke-linecap: round;
+}
+.packet-out {
+  fill: var(--color-primary);
+}
+.packet-back {
+  fill: var(--color-heading);
+  opacity: 0.65;
+}
+.streams-zone,
+.proxy-zone,
+.hosts-zone {
+  position: relative;
+  z-index: 1;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 0;
+}
+.stream-matrix {
+  max-width: 18.5rem;
+  display: flex;
+  flex-direction: column;
+  gap: 0.625rem;
+  width: 100%;
+}
+.stream-row {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 0.625rem;
+}
+.stream-tile {
+  min-width: 0;
+}
+.stream-tile video {
+  display: block;
+  width: 100%;
+  height: auto;
+  aspect-ratio: 16 / 9;
+  object-fit: cover;
+  border-radius: 0.5rem;
+  background: var(--color-surface-muted);
+}
+.proxy-visual {
+  width: 100%;
+  max-width: 11rem;
+  aspect-ratio: 176 / 166;
+}
+.host-cluster {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-end;
+  gap: 0.125rem;
+  width: 100%;
+  max-width: 18.5rem;
+}
+.host-visual {
+  width: 6.25rem;
+  max-width: 100%;
+  aspect-ratio: 100 / 112;
+}
+.host-visual:nth-child(2) {
+  align-self: flex-start;
+}
+.cloud-stage .hardware-drawing {
+  display: block;
+  width: 100%;
+  height: 100%;
+  overflow: visible;
+}
+.hardware-shell,
+.hardware-panel,
+.hardware-foot {
+  stroke: var(--color-input-border);
+  stroke-width: 1.5;
+}
+.hardware-shell {
+  fill: var(--color-surface-muted);
+}
+.hardware-panel {
+  fill: var(--color-canvas);
+}
+.hardware-foot {
+  fill: var(--color-surface-muted);
+  stroke-linejoin: round;
+}
+.hardware-detail {
+  stroke: var(--color-text-secondary);
+  stroke-width: 2;
+  stroke-linecap: round;
+  opacity: 0.65;
+}
+.hardware-status {
+  fill: var(--color-primary);
+}
+.hardware-fan-ring {
+  fill: none;
+  stroke: var(--color-primary);
+  stroke-width: 1.25;
+}
+.hardware-fan-blade {
+  fill: var(--color-primary);
+  opacity: 0.28;
+}
+.activity-light {
+  fill: var(--color-primary);
+  animation: activity-pulse 2.3s ease-in-out infinite;
+}
+@keyframes activity-pulse {
+  0%,
+  35%,
+  100% {
+    opacity: 0.3;
+  }
+  45%,
+  65% {
+    opacity: 1;
+  }
+}
+.cloud-scene[data-playing="false"] .activity-light {
+  animation-play-state: paused;
+}
+.animated-hero-heading {
+  margin-top: 2.5rem;
+  text-align: center;
+}
+.animated-hero-heading h1 {
+  font-size: clamp(2.5rem, 4.4vw, 4rem);
+  line-height: 1.05;
+}
+.animated-hero-heading p {
+  margin: 1rem auto 1.5rem;
+  max-width: 48ch;
+  color: var(--color-text-secondary);
+  font-size: 1.0625rem;
+}
+@media (max-width: 1000px) {
+  .cloud-stage {
+    column-gap: 2rem;
+    min-height: 300px;
+  }
+  .host-visual {
+    width: 5.5rem;
+  }
+}
+@media (max-width: 640px) {
+  .animated-gaming-hero {
+    padding: 1.5rem 0 3.5rem;
+  }
+  .cloud-scene {
+    max-width: 25rem;
+  }
+  .cloud-stage {
+    grid-template-columns: 1fr;
+    gap: 2rem;
+    min-height: 0;
+  }
+  .stream-matrix {
+    max-width: 100%;
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 0.5rem;
+  }
+  .stream-row {
+    display: contents;
+  }
+  .proxy-visual {
+    width: 7.5rem;
+  }
+  .host-cluster {
+    flex-direction: row;
+    align-items: center;
+    justify-content: space-around;
+    max-width: 100%;
+    gap: 1rem;
+  }
+  .host-visual {
+    width: 4rem;
+  }
+  .host-visual:nth-child(2) {
+    align-self: auto;
+  }
+  .animated-hero-heading {
+    margin-top: 2rem;
+  }
+  .animated-hero-heading h1 {
+    max-width: 14ch;
+    margin-inline: auto;
+  }
+  .animated-hero-heading p {
+    max-width: 32ch;
+    font-size: 1rem;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .activity-light {
+    animation: none;
+    opacity: 0.8;
+  }
+  .network-particles {
+    display: none;
+  }
+}

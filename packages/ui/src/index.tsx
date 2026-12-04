@@ -1,0 +1,171 @@
+import {
+  createContext,
+  useContext,
+  useEffect,
+  useState,
+  type AnchorHTMLAttributes,
+  type HTMLAttributes,
+  type ReactNode,
+} from "react";
+import { Button as BaseButton } from "@base-ui/react/button";
+import { Tabs as BaseTabs } from "@base-ui/react/tabs";
+import { Accordion as BaseAccordion } from "@base-ui/react/accordion";
+import { ChevronDown, Cloud, Moon, Sun } from "lucide-react";
+
+type ButtonVariant = "primary" | "secondary" | "quiet" | "danger";
+
+function classes(...values: (string | undefined)[]) {
+  return values.filter(Boolean).join(" ");
+}
+
+export function Button({
+  variant = "primary",
+  className,
+  ...props
+}: BaseButton.Props & { variant?: ButtonVariant }) {
+  return (
+    <BaseButton
+      {...props}
+      className={(state) =>
+        classes(
+          "k-button",
+          `k-button--${variant}`,
+          typeof className === "function" ? className(state) : className,
+        )
+      }
+    />
+  );
+}
+
+export function LinkButton({
+  variant = "primary",
+  className,
+  ...props
+}: AnchorHTMLAttributes<HTMLAnchorElement> & { variant?: Exclude<ButtonVariant, "danger"> }) {
+  return <a {...props} className={classes("k-button", `k-button--${variant}`, className)} />;
+}
+
+export function Brand({ className, ...props }: AnchorHTMLAttributes<HTMLAnchorElement>) {
+  return (
+    <a aria-label="Kumori home" href="/" {...props} className={classes("k-brand", className)}>
+      <Cloud aria-hidden="true" />
+      <span>kumori</span>
+    </a>
+  );
+}
+
+export function Container({ className, ...props }: HTMLAttributes<HTMLDivElement>) {
+  return <div {...props} className={classes("k-container", className)} />;
+}
+
+export function Badge({ className, ...props }: HTMLAttributes<HTMLSpanElement>) {
+  return <span {...props} className={classes("k-badge", className)} />;
+}
+
+type Theme = "light" | "dark";
+const ThemeContext = createContext<{ theme: Theme; toggleTheme: () => void } | null>(null);
+
+export function ThemeProvider({ children }: { children: ReactNode }) {
+  const [theme, setTheme] = useState<Theme>("light");
+
+  useEffect(() => {
+    setTheme(document.documentElement.dataset.theme === "dark" ? "dark" : "light");
+  }, []);
+
+  function toggleTheme() {
+    const nextTheme = theme === "light" ? "dark" : "light";
+    setTheme(nextTheme);
+    document.documentElement.dataset.theme = nextTheme;
+    // The toggle still works when browser privacy settings block storage.
+    try {
+      localStorage.setItem("kumori-theme", nextTheme);
+    } catch {
+      return;
+    }
+  }
+
+  return <ThemeContext.Provider value={{ theme, toggleTheme }}>{children}</ThemeContext.Provider>;
+}
+
+export function ThemeToggle() {
+  const context = useContext(ThemeContext);
+  if (!context) throw new Error("ThemeToggle must be inside ThemeProvider");
+  const dark = context.theme === "dark";
+  const Icon = dark ? Sun : Moon;
+  return (
+    <Button
+      variant="quiet"
+      onClick={context.toggleTheme}
+      aria-label={dark ? "Switch to light mode" : "Switch to dark mode"}
+    >
+      <Icon aria-hidden="true" />
+      <span>{dark ? "Light mode" : "Dark mode"}</span>
+    </Button>
+  );
+}
+
+export function Tabs(props: BaseTabs.Root.Props) {
+  return <BaseTabs.Root {...props} />;
+}
+
+export function TabsList({ className, ...props }: BaseTabs.List.Props) {
+  return (
+    <BaseTabs.List
+      activateOnFocus
+      {...props}
+      className={(state) =>
+        classes("k-tabs-list", typeof className === "function" ? className(state) : className)
+      }
+    />
+  );
+}
+
+export function Tab({ className, ...props }: BaseTabs.Tab.Props) {
+  return (
+    <BaseTabs.Tab
+      {...props}
+      className={(state) =>
+        classes("k-tab", typeof className === "function" ? className(state) : className)
+      }
+    />
+  );
+}
+
+export function TabPanel({ className, ...props }: BaseTabs.Panel.Props) {
+  return (
+    <BaseTabs.Panel
+      {...props}
+      className={(state) =>
+        classes("k-tab-panel", typeof className === "function" ? className(state) : className)
+      }
+    />
+  );
+}
+
+export function DisclosureGroup(props: BaseAccordion.Root.Props<string>) {
+  return <BaseAccordion.Root {...props} className="k-disclosures" />;
+}
+
+export function Disclosure({
+  title,
+  children,
+  value,
+}: {
+  title: string;
+  children: ReactNode;
+  value: string;
+}) {
+  return (
+    <BaseAccordion.Item className="k-disclosure" value={value}>
+      <BaseAccordion.Header className="k-disclosure-heading">
+        <BaseAccordion.Trigger className="k-disclosure-trigger">
+          {title}
+          <ChevronDown aria-hidden="true" />
+        </BaseAccordion.Trigger>
+      </BaseAccordion.Header>
+      <BaseAccordion.Panel className="k-disclosure-panel" keepMounted>
+        <div className="k-disclosure-content">{children}</div>
+      </BaseAccordion.Panel>
+    </BaseAccordion.Item>
+  );
+}

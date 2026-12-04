@@ -1,0 +1,32 @@
+{
+  "name": "kumori-web",
+  "private": true,
+  "workspaces": [
+    "packages/ui",
+    "landing"
+  ],
+  "type": "module",
+  "scripts": {
+    "dev": "npm run dev -w @kumori/landing --",
+    "build": "npm run typecheck && npm run build -w @kumori/landing",
+    "typecheck": "tsc --noEmit",
+    "test": "npm run build && node --test landing/tests/*.test.mjs",
+    "screenshots": "npm run build && node landing/scripts/capture.mjs",
+    "format": "oxfmt package.json tsconfig.json packages/ui landing",
+    "format:check": "oxfmt --check package.json tsconfig.json packages/ui landing"
+  },
+  "devDependencies": {
+    "@axe-core/playwright": "^4.14.1",
+    "@types/node": "^24.19.2",
+    "@types/react": "^19.3.0",
+    "@types/react-dom": "^19.3.0",
+    "@vitejs/plugin-react": "^6.1.2",
+    "oxfmt": "^0.79.0",
+    "playwright": "^1.65.2",
+    "typescript": "~7.0.2",
+    "vite": "^8.3.6"
+  },
+  "engines": {
+    "node": ">=24"
+  }
+}

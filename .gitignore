@@ -1,0 +1,4 @@
+node_modules/
+landing/dist/
+landing/.prerender/
+landing/.impeccable/review/
