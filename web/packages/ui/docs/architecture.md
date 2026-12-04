@@ -8,4 +8,4 @@ Keep application data, routing, authentication, streaming, and business behavior
 
 Add components when a real consuming screen needs them. Define appearance and variants centrally, verify both themes and interaction states, then expose the API. Integration tests live with the landing page until more consumers exist; avoid creating a second copy of components per app.
 
-The root web workspace owns dependencies for `landing` and this package. `web-stream-client` remains an independent workspace with its own lockfile. No migration of its current UI is included.
+The `web/` workspace owns dependencies for `landing` and this package. `web-stream-client` remains an independent workspace with its own lockfile. No migration of its current UI is included.

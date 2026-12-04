@@ -2,6 +2,8 @@
 
 ## 2026-12-04
 
+- Moved aesthetics, landing, the shared UI package, installed Node dependencies, package manifests/lockfile, TypeScript config, and web ignore rules into `web/`. Updated workspace setup docs, root links, and screenshot commands; added web module/structure guides. All 102 original tracked web files are present at their new paths, with interface/media bytes unchanged. Build/type checking, formatting, nine browser tests, 32 accessibility scans, npm workspace links, local documentation links, and ignore rules pass. Restored the live preview on port 5173 and verified fonts/assets without runtime errors. Root has no Node manifests, config, or node_modules.
+
 - Finalized the shared React/Base UI library and both prerendered landing pages for the requested design commit, including the centered gaming topology, selected footage, light/dark themes, source records, high-resolution previews, and module documentation. Final full build/type checking, formatting, nine browser tests, and 32 accessibility scans pass. Unrelated configuration-document changes remain separate.
 
 - Centered the gaming hero’s proxy on the page axis using equal side tracks, reduced gameplay tile sizes, and larger outward-staggered PCs. Preserved selected footage and mobile composition. Build/type checking, formatting, two relevant browser tests, and ten accessibility scans pass. Measured center alignment at eight widths plus enlarged text with no overflow; independent final layout review returned ship with no material findings. Refreshed high-resolution stills and motion exports; no commit.

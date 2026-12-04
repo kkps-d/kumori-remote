@@ -60,3 +60,11 @@ The Impeccable CLI remains unavailable; isolated layout assessment, direct CSS/g
 ## Commit verification (2026-12-04)
 
 Final `npm test` passes all nine browser tests, production/static builds, and TypeScript checking. All 32 accessibility scans pass. Formatting passes. The approved design work is ready for the requested commit; publishing remains outside scope.
+
+## Web workspace relocation (2026-12-04)
+
+Presentation modules and tooling now live under `web/`. Ran `npm --prefix web run format:check` and `npm --prefix web test` from the repository root: formatting, TypeScript checking, both prerendered builds, all nine browser tests, and all 32 accessibility scans pass. npm workspace links resolve to `web/landing` and `web/packages/ui`; moved package/lock/config files need no dependency reinstall. Local Markdown links and output/dependency ignore rules pass.
+
+Compared all 102 originally tracked web files with their relocated counterparts. No source interface, CSS, HTML, or media bytes changed; only workspace documentation, capture instructions, and the source-path manifest changed. The production asset hashes match the prior build. Root Node manifests/config/dependencies are absent.
+
+Restarted the development server from `web/` on port 5173. A live browser check confirms the gaming route, all three local font families, no horizontal overflow, no failed asset responses, and no runtime errors. The separate streaming-client workspace remains untouched.

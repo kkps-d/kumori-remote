@@ -16,6 +16,6 @@ The compact gaming diagram leads the hero, with centered copy and action beneath
 
 Browser checks cover prerendered content without JavaScript, independent tab groups and keyboard navigation, disclosures, persisted theme choice, clipboard failure/recovery, overflow from 320–1440 CSS pixels, and axe checks in both themes. Automated accessibility checks supplement visual and keyboard inspection.
 
-Regenerate screenshots with `npm run screenshots` from the root. Captures use the production build, loaded local fonts, reduced motion, and 2× pixel density. `exports/index.html` is a local gallery.
+Regenerate screenshots with `npm run screenshots` from `web/`. Captures use the production build, loaded local fonts, reduced motion, and 2× pixel density. `exports/index.html` is a local gallery.
 
 Animated export: `KUMORI_FFMPEG_PATH=/path/to/ffmpeg npm run screenshots -- --gaming --motion`. Playwright’s recording binary must also be installed (`npx playwright install ffmpeg`). The export records real browser playback, then produces a short GIF and MP4 using the supplied converter. This tooling does not run in the shipped page.

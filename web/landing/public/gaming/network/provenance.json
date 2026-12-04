@@ -1,7 +1,7 @@
 {
   "hardware": {
     "method": "Original geometric SVG authored in React. No raster images, generated photos, or external illustration assets.",
-    "source": "landing/src/GamingHardware.tsx"
+    "source": "web/landing/src/GamingHardware.tsx"
   },
   "gameplay": [
     {

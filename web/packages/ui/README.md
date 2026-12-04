@@ -4,7 +4,7 @@ Shared React components for Kumori web interfaces, styled with [Cirrus](../../ae
 
 ## Setup
 
-This private source package is part of the root npm workspace. Run `npm ci` at the repository root. Consumers need React 19 and a bundler that handles TypeScript and CSS.
+This private source package is part of the `web/` npm workspace. Run `npm ci` from `web/`. Consumers need React 19 and a bundler that handles TypeScript and CSS.
 
 ```tsx
 import { LinkButton, ThemeProvider, ThemeToggle } from "@kumori/ui";

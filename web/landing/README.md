@@ -7,6 +7,7 @@ A React landing page using the shared [`@kumori/ui`](../packages/ui/README.md) l
 From the repository root, with Node.js 24 or newer:
 
 ```sh
+cd web
 npm ci
 npm run dev
 ```
@@ -16,6 +17,8 @@ Open the URL Vite prints. The streaming client has its own workspace and is unch
 The original page lives at `/`. A gaming-focused variant lives at `/gaming/`, with an animated gameplay/proxy/game-host scene and gaming-specific copy. Both routes are prerendered and share the same Cirrus components. Generate its screenshots with `npm run screenshots -- --gaming`.
 
 ## Build and verify
+
+Run these commands from `web/`:
 
 ```sh
 npm run format:check

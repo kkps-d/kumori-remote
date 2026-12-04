@@ -36,7 +36,7 @@ A Docker Compose deployment of coturn that relays WebRTC video, audio, and input
 
 ## Web presentation
 
-[`landing`](landing/README.md) is the React landing page. It uses the shared Base UI components in [`packages/ui`](packages/ui/README.md), styled with the canonical [Cirrus design system](aesthetics/README.md). Run its web workspace from the repository root; the streaming client retains its separate workspace.
+[`web`](web/README.md) contains the [React landing pages](web/landing/README.md), [shared Base UI library](web/packages/ui/README.md), and canonical [Cirrus design system](web/aesthetics/README.md). Its package files, dependencies, and tooling live inside `web/`. Run `npm --prefix web run dev` from the repository root; the streaming client retains its separate workspace.
 
 <small>
 Note: This repository supersedes the following repos:

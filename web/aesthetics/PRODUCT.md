@@ -28,10 +28,10 @@ People connect to apps, games, and computers through the streaming client and fr
 - An optional dark variant shares the same identity and component system; light remains the default.
 - Modern, readable sans serif body type with restrained, rounded, puffy sans serif headings.
 - Cirrus is the selected system. Use Fredoka headings, Manrope body/controls, and the Cumulus DynaPuff font only for the Kumori wordmark.
-- Keep this design-system work inside `aesthetics`, apart from required root work tracking.
+- Keep this design-system work inside `web/aesthetics`, apart from required root work tracking.
 
 ## Evidence on Hand
 
-- `../README.md`: product architecture and module responsibilities.
+- `../../README.md`: product architecture and module responsibilities.
 - The user's brief and scope confirmation: visual constraints and shared surfaces.
 - The user selected Cirrus, the DynaPuff wordmark, and the combined color treatment with neutral backgrounds and blue primary buttons. The preview retains its geometric cloud reference symbol; no character artwork was supplied.

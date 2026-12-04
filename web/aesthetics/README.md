@@ -2,7 +2,7 @@
 
 The selected shared design system for the streaming client, front desk, and future landing page. Neutral gray light/dark backgrounds and a continuous top bar support blue identity, actions, and bold resource selection. Fredoka carries headings, Manrope reading and controls, and DynaPuff only the Kumori wordmark.
 
-Open [index.html](./index.html) directly, or run `python3 -m http.server 4174 --directory aesthetics` from the repository root. The four tabs demonstrate front desk, streaming, landing typography, and foundations. [All tab screenshots](./exports/index.html) pair light/dark captures for remote review.
+Open [index.html](./index.html) directly, or run `python3 -m http.server 4174 --directory web/aesthetics` from the repository root. The four tabs demonstrate front desk, streaming, landing typography, and foundations. [All tab screenshots](./exports/index.html) pair light/dark captures for remote review.
 
 ## Files
 
