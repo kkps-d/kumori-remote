@@ -34,13 +34,48 @@ Streaming-agent signaling remains independent of this arrangement. Each
 `streamer-agent` connects outbound to `front-desk`, and WebRTC traffic uses
 `turn-relay`. Shared storage remains a separate responsibility.
 
+## Deployment and connections
+
+```mermaid
+flowchart TB
+    Client["front-desk UI<br/>embedded web-stream-client"]
+    subgraph VPS["VPS"]
+        Desk["front-desk backend"]
+        Relay["turn-relay"]
+    end
+    subgraph OnPremises["On-premises: local LAN"]
+        Plexus["node-plexus"]
+        SwarmManager["Single Swarm manager<br/>alongside node-plexus (proposed)"]
+        Telemetry["telemetry-server<br/>Prometheus and Grafana"]
+        Storage["Shared user storage"]
+        subgraph Nodes["Multiple managed nodes"]
+            NodeAgents["node-agent on each node"]
+            Containers["Game containers<br/>one streamer-agent per container"]
+        end
+    end
+    Client <-->|"HTTPS: authentication and signaling"| Desk
+    Plexus -->|"Outbound WSS: workloads, cluster state and viewer telemetry"| Desk
+    NodeAgents -->|"LAN WSS: workload commands and node state"| Plexus
+    NodeAgents -->|"Starts and stops"| Containers
+    Plexus -->|"Creates and removes lobby overlays"| SwarmManager
+    Plexus -->|"Allocates storage and mounts"| Storage
+    Containers <-->|"Saves and settings"| Storage
+    Containers -->|"Outbound WSS: agent signaling"| Desk
+    Client <-->|"Relayed WebRTC"| Relay
+    Relay <-->|"Relayed WebRTC"| Containers
+    NodeAgents -.->|"Node and workload metrics over LAN"| Telemetry
+    Plexus -.->|"Viewer and session metrics over LAN"| Telemetry
+```
+
 ## Local network requirement
 
 `node-plexus`, the Swarm manager, all managed nodes, and `telemetry-server` must
 be on the same on-premises LAN. Use LAN addresses for node-agent connections to
 the plexus and for node metrics endpoints. Swarm control, overlay traffic, and
-shared-storage access also use the local network. Cross-site, VPN, and tunneled
-cluster or node-metrics connections are outside configuration C's scope.
+shared-storage access also use the local network, with Swarm's required ports
+allowed between hosts. Cross-site, VPN, and tunneled cluster or node-metrics
+connections are outside configuration C's scope.
+[Overlay network requirements](https://docs.docker.com/engine/network/drivers/overlay/#requirements)
 
 `front-desk` and `turn-relay` remain on the VPS. The plexus maintains its outbound
 WSS connection to `front-desk`; viewer and session telemetry returns over that
@@ -57,10 +92,6 @@ existing containers can continue running, while network changes that require
 the manager must wait for its return. Manager restoration and network-state
 reconciliation remain necessary even without game-session recovery.
 [Docker manager documentation](https://docs.docker.com/engine/swarm/admin_guide/#maintain-the-quorum-of-managers)
-
-Participating hosts must allow Swarm control and overlay traffic over the local
-LAN. The outbound signaling and TURN paths still provide internet streaming.
-[Overlay network requirements](https://docs.docker.com/engine/network/drivers/overlay/#requirements)
 
 ## Deferred prototype
 

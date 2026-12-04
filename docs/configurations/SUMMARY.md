@@ -70,12 +70,10 @@ covering node health, workloads, and streaming performance.
 
 ## C: Front desk + Node plexus + Multiple nodes
 
-The full stack extends configuration B with `node-plexus` and multiple managed
-nodes. `front-desk` handles user access, the game library, and lobbies, while
-`node-plexus` selects nodes for workloads, coordinates cross-node lobby networks
-using proposed Swarm attachable overlays, and manages shared user storage and
-network mounts. Each node's `node-agent` executes local workload commands and
-reports its health and state exclusively through `node-plexus`.
+Extends configuration B with multiple managed nodes, shared user storage,
+cross-node lobby networks, and `telemetry-server`. `node-plexus` selects nodes
+using Kumori's metrics and coordinates storage and networking. Node agents
+execute workload commands and report state exclusively through the plexus.
 
 ```mermaid
 flowchart TB
@@ -86,51 +84,27 @@ flowchart TB
     end
     subgraph OnPremises["On-premises: local LAN"]
         Plexus["node-plexus"]
-        SwarmManager["Single Swarm manager<br/>alongside node-plexus (proposed)"]
         Telemetry["telemetry-server<br/>Prometheus and Grafana"]
-        Storage["Shared user storage"]
         subgraph Nodes["Multiple managed nodes"]
             NodeAgents["node-agent on each node"]
             Containers["Game containers<br/>one streamer-agent per container"]
         end
     end
     Client <-->|"HTTPS: authentication and signaling"| Desk
-    Plexus -->|"Outbound WSS: workloads, cluster state and viewer telemetry"| Desk
-    NodeAgents -->|"LAN WSS: workload commands and node state"| Plexus
+    Plexus -->|"Outbound WSS"| Desk
+    NodeAgents -->|"LAN WSS"| Plexus
     NodeAgents -->|"Starts and stops"| Containers
-    Plexus -->|"Creates and removes lobby overlays"| SwarmManager
-    Plexus -->|"Allocates storage and mounts"| Storage
-    Containers <-->|"Saves and settings"| Storage
     Containers -->|"Outbound WSS: agent signaling"| Desk
     Client <-->|"Relayed WebRTC"| Relay
     Relay <-->|"Relayed WebRTC"| Containers
-    NodeAgents -.->|"Node and workload metrics over LAN"| Telemetry
-    Plexus -.->|"Viewer and session metrics over LAN"| Telemetry
 ```
 
-When a user launches a game, `front-desk` authorizes the request and sends it to
-`node-plexus`. The plexus selects a node and passes the command and shared-storage
-mounts to its `node-agent`, using the game manifest maintained in `images`.
-Node agents initiate connections to the plexus over the local LAN. The plexus
-maintains the cluster's outbound connection to `front-desk`. Streaming agents connect directly
-to `front-desk` for signaling, independently of node management. `front-desk`
-issues temporary TURN credentials; video, audio, and input travel exclusively
-through `turn-relay`, supporting hosts behind NAT or CGNAT without inbound
-internet port forwarding.
-
-This configuration includes `telemetry-server` for node, workload, and streaming
-metrics. `node-plexus`, managed nodes, and `telemetry-server` must share an
-on-premises LAN. Node management, Swarm networking, and node metrics collection
-use local LAN connectivity. `front-desk` forwards viewer and session telemetry
-over the existing plexus WSS connection, and the plexus exports it locally for
-`telemetry-server`. Shared storage is also reached over the local network.
-
-The proposed networking design uses a single Swarm manager alongside
-`node-plexus`, with ordinary game containers attached to Swarm overlay networks.
-Kumori retains metrics-based placement and container lifecycle control; automatic
-game-session recovery is not required. Cross-node lobby discovery and isolation
-still need a prototype. See [C's networking design](C/Design.md) for the decision
-and deferred checks.
+`node-plexus`, managed nodes, and `telemetry-server` must share an on-premises
+LAN. Streaming retains B's outbound signaling and TURN-only WebRTC paths.
+Swarm attachable overlays are proposed and await a prototype; Kumori retains
+placement and container lifecycle control, with no automatic game-session
+recovery required. See [C's design](C/Design.md) for network, storage, and
+telemetry flows and the deferred checks.
 
 ## Planned: Lightweight remote desktop streaming
 

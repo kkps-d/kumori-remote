@@ -2,6 +2,7 @@
 
 ## 2026-12-04
 
+- Trimmed configuration C's summary to its differences from B, moved the detailed diagram into C's design, consolidated LAN requirements, and replaced repeated WORK.md decisions with documentation links. Left the root README unchanged.
 - Required local LAN connectivity for configuration C's node management and telemetry. Moved telemetry-server into the on-premises diagram and routed VPS viewer/session telemetry through the existing plexus WSS connection; removed the VPN/tunnel alternative for cluster connections.
 - Adopted the selected Fold cloud symbol across the shared React brand, static reference, documented component snippet, and browser favicon, preserving the DynaPuff wordmark. Added canonical vector assets and provenance; retained the proposal study as the selection record. Refreshed landing/reference/theme captures, comparisons, archive, and animated preview. Build/type checking, formatting, nine browser tests, and 40 accessibility scans pass; selected/canonical/favicon paths and transforms match exactly. Fresh finish review returned ship with no material findings. Prepared the approved branding for the requested design commit.
 
