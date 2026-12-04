@@ -1,0 +1,7 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" role="img" aria-labelledby="title">
+  <title id="title">Kumori Tandem cloud symbol</title>
+  <g id="mark" fill="currentColor" transform="translate(0 -1)">
+    <path d="M13 31C7 31 4 27 4 22C4 17 7 14 12 14C14 7 21 5 26 8C30 10 32 13 33 17C39 16 44 20 44 25C44 29 41 32 36 32H13Z"/>
+    <path d="M29 59C22 59 18 55 18 50C18 45 22 41 27 41C29 35 36 33 42 36C46 38 48 42 48 46C55 43 61 47 61 52C61 57 57 60 51 60H29Z"/>
+  </g>
+</svg>

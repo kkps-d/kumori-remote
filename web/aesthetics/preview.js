@@ -63,8 +63,7 @@ function selectedResource() {
 
 function filteredResources() {
   return resources.filter((resource) => {
-    const matchesKind =
-      resourceKind === "all" || resource.kind === resourceKind;
+    const matchesKind = resourceKind === "all" || resource.kind === resourceKind;
     const matchesSearch = `${resource.name} ${resource.system}`
       .toLowerCase()
       .includes(searchQuery.toLowerCase());
@@ -99,7 +98,7 @@ function feedback() {
 }
 
 function brand() {
-  return `<span class="app-brand">${icon("cloud")}kumori</span>`;
+  return `<span class="app-brand"><span class="app-brand-mark" aria-hidden="true"></span>kumori</span>`;
 }
 
 function appBar(label = "Your space") {
@@ -183,10 +182,7 @@ function renderPanel() {
   const replacement = focusedId ? document.getElementById(focusedId) : null;
   if (replacement) {
     replacement.focus({ preventScroll: true });
-    if (
-      typeof selectionStart === "number" &&
-      ["text", "search"].includes(replacement.type)
-    )
+    if (typeof selectionStart === "number" && ["text", "search"].includes(replacement.type))
       replacement.setSelectionRange(selectionStart, selectionEnd);
   }
 }
@@ -204,9 +200,7 @@ function updateAddress() {
 }
 
 function updateTheme() {
-  document.querySelector('meta[name="theme-color"]').content = getComputedStyle(
-    root,
-  )
+  document.querySelector('meta[name="theme-color"]').content = getComputedStyle(root)
     .getPropertyValue("--color-canvas")
     .trim();
   document
@@ -304,9 +298,7 @@ panel.addEventListener("click", (event) => {
     clearTimeout(connectionTimer);
     connectionState = "error";
     renderPanel();
-    announce(
-      "Simulated interruption. Check the computer and retry the connection.",
-    );
+    announce("Simulated interruption. Check the computer and retry the connection.");
   }
 });
 

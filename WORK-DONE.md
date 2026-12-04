@@ -2,6 +2,10 @@
 
 ## 2026-12-04
 
+- Adopted the selected Fold cloud symbol across the shared React brand, static reference, documented component snippet, and browser favicon, preserving the DynaPuff wordmark. Added canonical vector assets and provenance; retained the proposal study as the selection record. Refreshed landing/reference/theme captures, comparisons, archive, and animated preview. Build/type checking, formatting, nine browser tests, and 40 accessibility scans pass; selected/canonical/favicon paths and transforms match exactly. Fresh finish review returned ship with no material findings. Prepared the approved branding for the requested design commit.
+
+- Created five simple cloud SVG logo proposals (Cloudlet, Breeze, Fold, Tandem, Cloud K) beside the unchanged DynaPuff wordmark. Added a live HTML light/dark comparison with 16/24/32px samples, downloadable SVGs, source records, and high-resolution captures. Four viewport/accessibility checks and enlarged-text reflow pass, with loaded fonts/SVGs and working downloads. Fresh independent review returned ship for the proposal study. Current application branding and canonical design tokens remain unchanged; selection is pending and no commit was made.
+
 - Moved aesthetics, landing, the shared UI package, installed Node dependencies, package manifests/lockfile, TypeScript config, and web ignore rules into `web/`. Updated workspace setup docs, root links, and screenshot commands; added web module/structure guides. All 102 original tracked web files are present at their new paths, with interface/media bytes unchanged. Build/type checking, formatting, nine browser tests, 32 accessibility scans, npm workspace links, local documentation links, and ignore rules pass. Restored the live preview on port 5173 and verified fonts/assets without runtime errors. Root has no Node manifests, config, or node_modules.
 
 - Removed configuration B's direct WebRTC path and updated its summary to require TURN-relayed streaming.

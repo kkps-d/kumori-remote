@@ -1,0 +1,44 @@
+{
+  "method": "Original geometric SVG paths authored for Kumori. No external logo assets or raster generation.",
+  "wordmark": "Existing DynaPuff variable font, weight 500, unchanged.",
+  "status": "C — Fold selected and adopted in shared branding.",
+  "options": [
+    {
+      "id": "a-cloudlet",
+      "letter": "A",
+      "name": "Cloudlet",
+      "description": "Full, soft, and quietly asymmetrical.",
+      "detail": "The closest match to the wordmark’s puffy shapes."
+    },
+    {
+      "id": "b-breeze",
+      "letter": "B",
+      "name": "Breeze",
+      "description": "One cloud, one continuous curl.",
+      "detail": "An airy outline with a distinctive inward turn."
+    },
+    {
+      "id": "c-fold",
+      "letter": "C",
+      "name": "Fold",
+      "description": "A single sweep of negative space.",
+      "detail": "A compact cloud with a soft, folded lower edge."
+    },
+    {
+      "id": "d-tandem",
+      "letter": "D",
+      "name": "Tandem",
+      "description": "Two little clouds, moving together.",
+      "detail": "A layered symbol with a taller, compact silhouette."
+    },
+    {
+      "id": "e-cloud-k",
+      "letter": "E",
+      "name": "Cloud K",
+      "description": "Kumori’s initial, tucked inside.",
+      "detail": "The most explicit identity; the K reads best at 24px and up."
+    }
+  ],
+  "selectedOption": "c-fold",
+  "canonicalAsset": "web/aesthetics/brand/fold.svg"
+}

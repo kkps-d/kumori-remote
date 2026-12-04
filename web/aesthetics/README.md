@@ -4,6 +4,10 @@ The selected shared design system for the streaming client, front desk, and futu
 
 Open [index.html](./index.html) directly, or run `python3 -m http.server 4174 --directory web/aesthetics` from the repository root. The four tabs demonstrate front desk, streaming, landing typography, and foundations. [All tab screenshots](./exports/index.html) pair light/dark captures for remote review.
 
+## Logo
+
+[Fold](brand/fold.svg) is the selected cloud symbol, paired with the unchanged DynaPuff wordmark. [Brand assets](brand/README.md) document the SVG and shared favicon. The [logo study](logo-study/README.md) preserves the five proposals and selection record.
+
 ## Files
 
 - `tokens.css`: semantic colors, type, spacing, geometry, and both themes.

@@ -1,0 +1,46 @@
+[
+  {
+    "width": 1440,
+    "overflow": false,
+    "font": true,
+    "options": 5,
+    "uses": 40,
+    "axe": 0,
+    "errors": [],
+    "failures": []
+  },
+  {
+    "width": 1024,
+    "overflow": false,
+    "font": true,
+    "options": 5,
+    "uses": 40,
+    "axe": 0,
+    "errors": [],
+    "failures": []
+  },
+  {
+    "width": 390,
+    "overflow": false,
+    "font": true,
+    "options": 5,
+    "uses": 40,
+    "axe": 0,
+    "errors": [],
+    "failures": []
+  },
+  {
+    "enlargedTextWidth": 320,
+    "overflow": false
+  },
+  {
+    "width": 320,
+    "overflow": false,
+    "font": true,
+    "options": 5,
+    "uses": 40,
+    "axe": 0,
+    "errors": [],
+    "failures": []
+  }
+]

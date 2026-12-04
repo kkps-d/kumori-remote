@@ -205,13 +205,13 @@ Background state transitions use 120ms and `cubic-bezier(0.16, 1, 0.3, 1)`. Norm
 
 ## Shapes
 
-Controls have measured 12px corners, panels 16px corners, and compact status badges pill corners. Resource choices share the control corner. Fields and panels use 1px borders. Focus is a 3px outline with a 3px offset. Inline SVG icons use rounded caps and joins with a typical 1.125rem size and 1.75 stroke width; badge icons are 0.875rem. The cloud reference symbol is geometric; no character artwork is established.
+Controls have measured 12px corners, panels 16px corners, and compact status badges pill corners. Resource choices share the control corner. Fields and panels use 1px borders. Focus is a 3px outline with a 3px offset. Inline SVG icons use rounded caps and joins with a typical 1.125rem size and 1.75 stroke width; badge icons are 0.875rem. The approved Fold symbol is a one-color geometric cloud with a curved negative-space fold; no character artwork is established.
 
 ## Components
 
 ### Wordmark
 
-The Kumori wordmark alone uses the logo family and weight. Product branding pairs it with a 1.75rem cloud icon in the brand color. The reference shares this geometry and uses the matching heading role. Wordmarks are 1.5rem with -0.03em tracking.
+The Kumori wordmark alone uses the logo family and weight. Product branding pairs it with the approved 1.75rem Fold cloud symbol in the brand color. `brand/fold.svg` is the canonical geometry; its negative space stays transparent. Use its filled silhouette without an outline. The shared React brand and reference use this SVG as a CSS mask so it inherits the theme’s brand ink. `brand/favicon.svg` uses the same geometry with light/dark browser inks. The reference shares this geometry and uses the matching heading role. Wordmarks are 1.5rem with -0.03em tracking.
 
 ### Buttons
 

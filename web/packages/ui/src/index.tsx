@@ -10,7 +10,7 @@ import {
 import { Button as BaseButton } from "@base-ui/react/button";
 import { Tabs as BaseTabs } from "@base-ui/react/tabs";
 import { Accordion as BaseAccordion } from "@base-ui/react/accordion";
-import { ChevronDown, Cloud, Moon, Sun } from "lucide-react";
+import { ChevronDown, Moon, Sun } from "lucide-react";
 
 type ButtonVariant = "primary" | "secondary" | "quiet" | "danger";
 
@@ -48,7 +48,7 @@ export function LinkButton({
 export function Brand({ className, ...props }: AnchorHTMLAttributes<HTMLAnchorElement>) {
   return (
     <a aria-label="Kumori home" href="/" {...props} className={classes("k-brand", className)}>
-      <Cloud aria-hidden="true" />
+      <span className="k-brand-mark" aria-hidden="true" />
       <span>kumori</span>
     </a>
   );

@@ -9,8 +9,7 @@ body {
   margin: 0;
   background: var(--color-canvas);
   color: var(--color-text);
-  font: var(--weight-body) var(--text-body) / var(--leading-body)
-    var(--font-body);
+  font: var(--weight-body) var(--text-body) / var(--leading-body) var(--font-body);
   -webkit-font-smoothing: antialiased;
   overflow-wrap: anywhere;
   scrollbar-color: var(--gray-400) var(--color-canvas);
@@ -1061,4 +1060,14 @@ code {
   .connection-route[data-state="connecting"] .route-line path {
     animation: none;
   }
+}
+
+.app-brand-mark {
+  display: block;
+  flex-shrink: 0;
+  width: 1.75rem;
+  height: 1.75rem;
+  background: currentColor;
+  -webkit-mask: url("./brand/fold.svg") center / contain no-repeat;
+  mask: url("./brand/fold.svg") center / contain no-repeat;
 }

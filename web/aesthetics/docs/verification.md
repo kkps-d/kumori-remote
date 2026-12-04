@@ -27,3 +27,7 @@ The reviewer inspected all eight originals plus mobile and enlarged-text evidenc
 JavaScript syntax, Prettier formatting, and Git whitespace checks pass. The first final Chrome attempt was delayed by an automatic approval-review usage-limit failure; after the user resumed, approval succeeded and all checks/captures completed.
 
 The Impeccable engine remains unavailable, so its direct-context fallback uses Chrome captures in place of the detector and screenshot launcher. Product builds, live WebRTC/service behavior, Safari, Firefox, screen readers, forced-colors, and additional writing systems are outside this verification. Automated checks do not establish complete WCAG conformance.
+
+## Fold branding — 2026-12-04
+
+The user selected C — Fold. Canonical `brand/fold.svg`, `brand/favicon.svg`, shared React/static-reference branding, and the component sidecar now agree. The wordmark and color/type tokens are unchanged. All eight reference tab/theme combinations pass axe checks and load the mask/favicon without runtime errors. Updated the eight originals, paired/overview comparisons, and PNG archive. Both landing routes pass nine browser tests and 32 additional axe scans; all associated exports are refreshed. The selected, canonical, and favicon geometries match exactly. Independent finish review: **ship**, no material findings.

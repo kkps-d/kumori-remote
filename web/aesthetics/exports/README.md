@@ -13,14 +13,14 @@ Open `index.html` for the gallery, click any image for its original, or use `kum
 
 ## Capture origin
 
-Generated on 2026-12-03 from the canonical local `aesthetics/index.html`, with a fresh URL per tab/theme. Chrome viewport 1440px; device pixel ratio 2; local fonts ready; pointer outside controls; no focus or hover decoration; illustrative resting state. The complete reference shell includes navigation, content, and footer.
+Refreshed on 2026-12-04 with the selected Fold logo from the canonical local `web/aesthetics/index.html`, with a fresh URL per tab/theme. Chrome viewport 1440px; device pixel ratio 2; local fonts ready; pointer outside controls; no focus or hover decoration; illustrative resting state. The complete reference shell includes navigation, content, and footer.
 
 The gallery renders original PNGs at a 1800px viewport and 2× density to produce 3600px-wide pairs and overview. These are repository HTML/CSS browser captures; no generated UI illustration or pixel editing was used.
 
 | Image                      | Pixels      |
 | -------------------------- | ----------- |
 | all-tabs-comparison.png    | 3600 × 5610 |
-| desk-comparison.png        | 3600 × 1838 |
+| desk-comparison.png        | 3600 × 1836 |
 | desk-dark.png              | 2880 × 1542 |
 | desk-light.png             | 2880 × 1542 |
 | foundations-comparison.png | 3600 × 2030 |
@@ -29,6 +29,6 @@ The gallery renders original PNGs at a 1800px viewport and 2× density to produc
 | landing-comparison.png     | 3600 × 1656 |
 | landing-dark.png           | 2880 × 1234 |
 | landing-light.png          | 2880 × 1234 |
-| stream-comparison.png      | 3600 × 1670 |
+| stream-comparison.png      | 3600 × 1668 |
 | stream-dark.png            | 2880 × 1256 |
 | stream-light.png           | 2880 × 1256 |

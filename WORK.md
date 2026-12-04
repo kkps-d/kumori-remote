@@ -2,6 +2,8 @@
 
 ## Shared web interfaces
 
+- Use the selected Fold cloud symbol and unchanged DynaPuff wordmark for shared branding.
+
 - Retain the general landing page at `/` and the gaming-focused variant at `/gaming/` until a direction is selected. Both use Cirrus/shared components; the streaming UI remains separate.
 
 - Use `@kumori/ui` in `web/packages/ui` and canonical Cirrus tokens for new React interfaces. The landing page is the first consumer; front-desk and streaming UI adoption remain deferred.

@@ -135,9 +135,14 @@ h3 {
   white-space: nowrap;
   text-decoration: none;
 }
-.k-brand svg {
+.k-brand-mark {
+  display: block;
+  flex-shrink: 0;
   width: 1.75rem;
   height: 1.75rem;
+  background: currentColor;
+  -webkit-mask: url("../../../aesthetics/brand/fold.svg") center / contain no-repeat;
+  mask: url("../../../aesthetics/brand/fold.svg") center / contain no-repeat;
 }
 .k-badge {
   display: inline-flex;

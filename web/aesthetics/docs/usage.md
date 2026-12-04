@@ -12,6 +12,10 @@ Import `tokens.css` before `components.css`, keeping their relative `fonts/` dir
 
 Keep the wordmark face out of headings and controls. Font families and weights have dedicated tokens.
 
+## Branding
+
+Use `brand/fold.svg` for the selected cloud symbol and keep the DynaPuff 500 wordmark unchanged. The filled cloud has transparent negative space; do not add an outline or fill its fold. Shared `Brand` and `.app-brand-mark` render the canonical SVG as a mask in `--color-brand`. The 28px mark remains paired with the 24px wordmark. Use `brand/favicon.svg` for browser icons; it shares the same geometry and adapts its ink to the browser’s light/dark preference.
+
 ## Color and surfaces
 
 Use neutral canvas, surface, raised, and muted roles for page and supporting planes in both themes. The page and top bar share a continuous ground without a divider or enclosing workspace frame. Use ordinary quiet and secondary buttons in the header, with the same component state rules as other controls.

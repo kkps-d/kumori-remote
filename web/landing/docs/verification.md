@@ -68,3 +68,7 @@ Presentation modules and tooling now live under `web/`. Ran `npm --prefix web ru
 Compared all 102 originally tracked web files with their relocated counterparts. No source interface, CSS, HTML, or media bytes changed; only workspace documentation, capture instructions, and the source-path manifest changed. The production asset hashes match the prior build. Root Node manifests/config/dependencies are absent.
 
 Restarted the development server from `web/` on port 5173. A live browser check confirms the gaming route, all three local font families, no horizontal overflow, no failed asset responses, and no runtime errors. The separate streaming-client workspace remains untouched.
+
+## Fold branding (2026-12-04)
+
+Adopted the selected canonical Fold SVG through the shared brand component and favicon pipeline, with unchanged wordmark typography. Build/type checking and all nine browser tests/32 accessibility scans pass. Header/footer light/dark/mobile captures and the animated preview are refreshed; the shared static reference contributes eight more passing accessibility scans. The emitted favicon is fetched successfully from the production build, and its path/transform matches both the selected proposal and canonical SVG. Fresh finish review: **ship** for the adoption, no material findings. Browser coverage remains Chrome.

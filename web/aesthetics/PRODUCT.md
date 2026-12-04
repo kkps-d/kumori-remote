@@ -34,4 +34,4 @@ People connect to apps, games, and computers through the streaming client and fr
 
 - `../../README.md`: product architecture and module responsibilities.
 - The user's brief and scope confirmation: visual constraints and shared surfaces.
-- The user selected Cirrus, the DynaPuff wordmark, and the combined color treatment with neutral backgrounds and blue primary buttons. The preview retains its geometric cloud reference symbol; no character artwork was supplied.
+- The user selected Cirrus, the DynaPuff wordmark, and the combined color treatment with neutral backgrounds and blue primary buttons. The user selected the Fold cloud symbol with its curved negative-space cut, keeping the DynaPuff wordmark. No character artwork was supplied.
