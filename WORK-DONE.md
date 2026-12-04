@@ -1,5 +1,9 @@
 # Completed work
 
+## 2026-12-05
+
+- Refined A's protocol prose with a shorter connection narrative, consistent client and lifecycle terminology, and a session-field table. Moved reporting before disconnection handling while preserving the protocol contract.
+
 ## 2026-12-04
 
 - Trimmed configuration C's summary to its differences from B, moved the detailed diagram into C's design, consolidated LAN requirements, and replaced repeated WORK.md decisions with documentation links. Left the root README unchanged.
