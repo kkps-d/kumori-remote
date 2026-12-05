@@ -4,6 +4,7 @@
 Stream containerized apps, games, or entire desktops to a browser. Kumori is a self-hostable platform with support for Ubuntu GNOME and Windows 11 hosts.
 
 <br>
+<br>  
 
 > _Jippity, make me a cloud game streaming platform. Make no mistakes._  
 > <small>Disclaimer: AI was used extensively for this project, namely ChatGPT 6.1 Sol, but most of the architectural and questionable decisions is still proudly human.</small>
