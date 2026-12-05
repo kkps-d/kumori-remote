@@ -43,7 +43,7 @@ Popup surfaces use a visible input-border edge in both themes, including nested 
 
 ## Motion
 
-Shared popups fade and scale from their trigger; dialogs fade and settle into place. Disclosures expand with their chevrons, tab selection moves between controls, and choice indicators, theme icons, and new notices transition briefly. Regular buttons retain background hover feedback only.
+Shared popups fade and scale from their trigger; dialogs fade and settle into place. Disclosures expand with their chevrons, tab selection moves between controls, and choice indicators, theme icons, and new notices transition briefly. Regular buttons retain background hover feedback only. Theme changes use a 200ms page crossfade through the View Transition API. Repeated toggles replace the previous transition; reduced motion and unsupported browsers switch immediately. Theme choices are persisted before snapshot capture so immediate reloads retain them.
 
 Motion uses the canonical 120ms/200ms durations and easing. Reduced motion applies state changes immediately; touch popups fade at full size to preserve target dimensions. Notice height transitions use intrinsic-size interpolation where supported, with a fade fallback. Selected tabs retain their fill before JavaScript measures the moving indicator.
 

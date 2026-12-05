@@ -177,3 +177,22 @@
     transform: none;
   }
 }
+
+:root[data-theme-transition]::view-transition-old(root) {
+  animation: none;
+  mix-blend-mode: normal;
+}
+:root[data-theme-transition]::view-transition-new(root) {
+  animation: k-content-appear var(--duration-normal) var(--ease-out) both;
+  mix-blend-mode: normal;
+}
+:root[data-theme-transition]::view-transition {
+  pointer-events: none;
+}
+
+:root[data-theme-transition]::view-transition-group(root) {
+  animation-duration: var(--duration-normal);
+}
+:root[data-theme-transition] :is(.k-button, .k-tab, .k-theme-icon svg) {
+  transition: none;
+}

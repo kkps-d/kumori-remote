@@ -265,8 +265,10 @@ test("disclosures expose state and theme choice survives a reload", async () => 
     await page.getByRole("button", { name: "Switch to dark mode", exact: true }).click();
     await page.reload();
     await page.getByRole("button", { name: "Switch to light mode", exact: true }).waitFor();
+    await page.waitForFunction(() => document.documentElement.dataset.theme === "dark");
     assert.equal(await page.locator("html").getAttribute("data-theme"), "dark");
     await page.getByRole("button", { name: "Switch to light mode", exact: true }).click();
+    await page.waitForFunction(() => document.documentElement.dataset.theme === "light");
     assert.equal(await page.locator("html").getAttribute("data-theme"), "light");
   } finally {
     await context.close();
@@ -323,8 +325,10 @@ test("theme controls work when browser storage is unavailable", async () => {
     const page = await context.newPage();
     await page.goto(preview.url);
     await page.getByRole("button", { name: "Switch to dark mode", exact: true }).click();
+    await page.waitForFunction(() => document.documentElement.dataset.theme === "dark");
     assert.equal(await page.locator("html").getAttribute("data-theme"), "dark");
     await page.getByRole("button", { name: "Switch to light mode", exact: true }).click();
+    await page.waitForFunction(() => document.documentElement.dataset.theme === "light");
     assert.equal(await page.locator("html").getAttribute("data-theme"), "light");
   } finally {
     await context.close();

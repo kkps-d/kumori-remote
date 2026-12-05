@@ -627,3 +627,53 @@ test("component motion preserves selection, popup dismissal and single Connect a
     }
   }
 })
+
+test("theme view transitions preserve rapid toggles and immediate fallbacks", async () => {
+  for (const mode of ["normal", "reduced", "unsupported"]) {
+    const context = await browser.newContext({
+      reducedMotion: mode === "reduced" ? "reduce" : "no-preference",
+    })
+    const page = await context.newPage()
+    const errors = []
+    page.on("pageerror", (error) => errors.push(error.message))
+    try {
+      await page.goto(`${url}/tests/fixtures/motion.html`)
+      await page.evaluate((mode) => {
+        const nativeTransition = document.startViewTransition.bind(document)
+        window.themeTransitionCount = 0
+        document.startViewTransition =
+          mode === "unsupported"
+            ? undefined
+            : (...args) => {
+                window.themeTransitionCount++
+                return nativeTransition(...args)
+              }
+      }, mode)
+      await page.getByRole("button", { name: "Switch to dark mode" }).first().click()
+      await page.waitForFunction(() => document.documentElement.dataset.theme === "dark")
+      await page.waitForFunction(
+        () => !document.documentElement.hasAttribute("data-theme-transition"),
+      )
+      assert.equal(
+        await page.evaluate(() => window.themeTransitionCount),
+        mode === "normal" ? 1 : 0,
+      )
+      await page.evaluate(() => {
+        const toggle = document.querySelector('[aria-label="Switch to light mode"]')
+        toggle.click()
+        toggle.click()
+        toggle.click()
+      })
+      await page.waitForFunction(
+        () =>
+          document.documentElement.dataset.theme === "light" &&
+          !document.documentElement.hasAttribute("data-theme-transition"),
+      )
+      assert.equal(await page.evaluate(() => localStorage.getItem("kumori-theme")), "light")
+      assert.equal(await page.getByRole("button", { name: "Switch to dark mode" }).count(), 2)
+      assert.deepEqual(errors, [])
+    } finally {
+      await context.close()
+    }
+  }
+})

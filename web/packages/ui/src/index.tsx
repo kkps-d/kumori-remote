@@ -2,11 +2,13 @@ import {
   createContext,
   useContext,
   useEffect,
+  useRef,
   useState,
   type AnchorHTMLAttributes,
   type HTMLAttributes,
   type ReactNode,
 } from "react";
+import { flushSync } from "react-dom";
 import { Button as BaseButton } from "@base-ui/react/button";
 import { Tabs as BaseTabs } from "@base-ui/react/tabs";
 import { Accordion as BaseAccordion } from "@base-ui/react/accordion";
@@ -80,21 +82,49 @@ const ThemeContext = createContext<{ theme: Theme; toggleTheme: () => void } | n
 
 export function ThemeProvider({ children }: { children: ReactNode }) {
   const [theme, setTheme] = useState<Theme>("light");
+  const requestedTheme = useRef<Theme>("light");
+  const activeTransition = useRef<ViewTransition | null>(null);
 
   useEffect(() => {
-    setTheme(document.documentElement.dataset.theme === "dark" ? "dark" : "light");
+    requestedTheme.current = document.documentElement.dataset.theme === "dark" ? "dark" : "light";
+    setTheme(requestedTheme.current);
+    return () => activeTransition.current?.skipTransition();
   }, []);
 
   function toggleTheme() {
-    const nextTheme = theme === "light" ? "dark" : "light";
-    setTheme(nextTheme);
-    document.documentElement.dataset.theme = nextTheme;
-    // The toggle still works when browser privacy settings block storage.
+    requestedTheme.current = requestedTheme.current === "light" ? "dark" : "light";
+    activeTransition.current?.skipTransition();
+    // Persist the choice before snapshot capture so an immediate reload keeps it.
     try {
-      localStorage.setItem("kumori-theme", nextTheme);
+      localStorage.setItem("kumori-theme", requestedTheme.current);
     } catch {
+      // The toggle still works when browser privacy settings block storage.
+    }
+
+    function applyTheme() {
+      const nextTheme = requestedTheme.current;
+      // Capture the icon, accessible label, and page colors in the same new view.
+      flushSync(() => setTheme(nextTheme));
+      document.documentElement.dataset.theme = nextTheme;
+    }
+
+    const reducedMotion = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+    if (!document.startViewTransition || reducedMotion) {
+      applyTheme();
       return;
     }
+
+    const transition = document.startViewTransition(applyTheme);
+    activeTransition.current = transition;
+    document.documentElement.dataset.themeTransition = "";
+    // A rapid second toggle intentionally skips the previous snapshot animation.
+    void transition.ready.catch(() => {});
+    void transition.finished.then(() => {
+      if (activeTransition.current === transition) {
+        activeTransition.current = null;
+        delete document.documentElement.dataset.themeTransition;
+      }
+    });
   }
 
   return <ThemeContext.Provider value={{ theme, toggleTheme }}>{children}</ThemeContext.Provider>;
