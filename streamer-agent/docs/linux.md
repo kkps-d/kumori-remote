@@ -2,8 +2,7 @@
 
 Use a logged-in GNOME Wayland session with PipeWire, or the PipeWire session of
 a gamescope compositor. Native desktop and device checks need that session;
-an SSH shell alone is insufficient. The predecessor was tested on Ubuntu 26.04
-with GStreamer 1.28.2.
+an SSH shell alone is insufficient.
 
 ## Dependencies
 
@@ -38,8 +37,7 @@ For gamescope, configure `[capture]` using [streamer-agent.example.toml](../stre
 Run the agent in the compositor's PipeWire session and install `libei1` 1.4 or
 later for EIS keyboard/pointer input. Set `pipewire_audio_sink` to the game's
 audio sink. Native touch is unavailable in this path; the viewer uses mouse
-emulation. Game images and gamescope patches remain in `containerz` until their
-separate migration.
+emulation.
 
 ## Hardware encoders
 

@@ -34,7 +34,7 @@ The build creates `headless/dist/` and the static site in `ui/dist/`. For hostin
 npm run build -- --base /viewer/
 ```
 
-The full viewer is then served at `/viewer/`; `/play/` is intentionally excluded. See [development](docs/development.md), [architecture](docs/architecture.md), and [verification](docs/verification.md).
+The full viewer is then served at `/viewer/`; `/play/` is intentionally excluded. See [development](docs/development.md) and [architecture](docs/architecture.md).
 
 ## Known limits
 

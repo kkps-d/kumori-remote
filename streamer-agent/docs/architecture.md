@@ -38,8 +38,7 @@ HTTP connections. Settings changes still need no SDP renegotiation.
 Video uses `d3d11screencapturesrc`, H.264 encoding, RTP, and `webrtcbin`.
 Audio uses WASAPI process loopback, excluding the agent's process tree, and Opus.
 The audio source does not provide the pipeline clock, which prevents output
-device changes from stalling video. Historical measurements are in the
-[audio spike](spikes/audio.md).
+device changes from stalling video.
 
 ## Linux capture
 

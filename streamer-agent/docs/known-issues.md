@@ -17,13 +17,12 @@ Each issue is tagged with the platform it affects.
 
 - **Viewing on the agent's own computer echoes when unmuted** (all). The agent captures everything the computer plays, including the client's playback. Sessions with an agent on `localhost` start muted; a LAN address of the same computer doesn't. Linux has no equivalent of Windows' process-loopback exclusion, so the agent's own output is captured too.
 - **No audio on Windows builds before 20348** (Windows). Process loopback needs Windows 10 build 20348 or later (e.g. Windows 11); older builds stream video only.
-- **Process loopback adds about 40 ms** (Windows). The spike measured 135–138 ms against 96 ms for loopback of the default output device, which stops for good when the output device switches. See the [audio spike](spikes/audio.md).
 - **The host's volume and mute don't apply** (all). Capture happens before them, so the viewer hears full volume while the host is muted, and the host's speakers keep playing.
 
 ## Encoders
 
 - **Media Foundation can break NVENC until the agent restarts** (Windows). After NVENC has run, using a Media Foundation encoder in the same process makes later NVENC sessions fail with `NV_ENC_ERR_INVALID_VERSION`. Reproduced with GStreamer 1.28.8 and NVIDIA driver 610.88. The agent disables the Media Foundation encoders when NVENC is available.
-- **AMF was slow on the tested Radeon iGPU** (Windows). About 17 ms per frame at 1080p60, close to the full frame budget. A discrete Radeon card is unverified. See the [encoder benchmarks](encoders.md#results).
+- **AMF was slow on the tested Radeon iGPU** (Windows). About 17 ms per frame at 1080p60, close to the full frame budget. A discrete Radeon card is unverified.
 
 ## Input
 

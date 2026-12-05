@@ -19,6 +19,11 @@
 - Write configuration A's deployment instructions; its [direct protocol](docs/configurations/A/README.md) is implemented.
 - The user will run the agent's Windows build and native runtime checks. Native input/touch, gamescope EIS, audible audio, and AMD VA-API validation are complete.
 
+## Web stream client follow-ups
+
+- Recheck and address the previously reported viewer accessibility findings: missing main landmark and level-one heading.
+- Validate streaming and controls in Safari/WebKit.
+
 ## Configuration C networking prototype
 
 - Complete the [deferred prototype](docs/configurations/C/Design.md#deferred-prototype) before adopting Swarm networking. Validation remains pending.

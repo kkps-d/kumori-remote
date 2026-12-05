@@ -38,15 +38,10 @@ Set `RUST_LOG=debug` for detailed logs.
 - Startup capability discovery, cached `/capabilities`, SSE lifecycle events,
   and ended-session records retained for 60 seconds.
 - Keyboard, pointer, touch, and gamescope EIS input where the platform permits.
-- Named PipeWire video/audio capture and the existing authenticated outbound
+- Named PipeWire video/audio capture and authenticated outbound
   [game-service WS/WSS signaling](docs/game-signaling.md) with session-end events.
-- Native input devices use Kumori names; the EIS client identifies itself as
-  `kumori-streamer-agent`.
-- Existing game-service registration, telemetry variables, and container socket
-  names remain supported until their launchers migrate.
 - Direct clients follow configuration A's [protocol specification](../docs/configurations/A/README.md).
-  Deploy the updated direct client and streamer agent together. Front-desk
-  signaling is separate work.
+  Front-desk signaling is separate work.
 
 A confirmed NVIDIA driver/library mismatch on Linux prints a specific diagnosis
 and terminates the agent with exit status 1. Reboot the host after the driver
@@ -73,5 +68,4 @@ cargo test --locked --manifest-path streamer-agent/Cargo.toml changes_live_caps_
 ```
 
 Keep platform-specific code under `src/platform/` and blocking pipeline work off
-Tokio workers. See [architecture](docs/architecture.md), [encoders](docs/encoders.md),
-and [migration verification](docs/verification.md).
+Tokio workers. See [architecture](docs/architecture.md) and [encoders](docs/encoders.md).

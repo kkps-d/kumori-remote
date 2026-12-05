@@ -60,16 +60,3 @@ Run these PowerShell examples from `streamer-agent/`.
 - If execution policy blocks the script: `powershell -ExecutionPolicy Bypass -File .\scripts\test-encoder.ps1 ...`
 
 To check viewer-side decoding (smart TVs), pick the encoder in the client's stream settings popover; it switches live. The agent's Windows definitions are in `src/platform/windows/mod.rs`. There, CPU encoders get `d3d11download` and `d3d12h264enc` gets `d3d12upload`, which takes D3D11 frames directly.
-
-### Results
-
-Baseline machine: RTX 5080, Ryzen 7 7800X3D with Radeon iGPU, GStreamer 1.28.8. Measured at 1080p60 on a synthetic test pattern; CPU numbers are optimistic.
-
-| Machine | Encoder | Works | Mean | p95 | Notes |
-|---|---|---|---|---|---|
-| RTX 5080 | `nvd3d11h264enc` | ✅ | 2.2 ms | 2.9 ms | |
-| RTX 5080 | `mfh264enc` | ✅ | 2.5 ms | 3.1 ms | |
-| RTX 5080 | `d3d12h264enc` | ✅ | 2.4 ms | 2.9 ms | |
-| Radeon iGPU (Raphael) | `amfh264enc` | ✅ | 17 ms | 18 ms | About one frame of delay |
-| Ryzen 7 7800X3D | `x264enc` | ✅ | 1.2 ms | 1.4 ms | 1.5 ms on noise |
-| Ryzen 7 7800X3D | Microsoft MFT | ✅ | 1.7 ms | 1.8 ms | |
