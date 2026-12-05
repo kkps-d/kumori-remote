@@ -2,6 +2,12 @@
 
 ## 2026-12-05
 
+- Removed the README banner tagline, enlarged the foreground logo and wordmark by about 29%, and optically aligned the cloud with the lettering.
+
+- Replaced the root README logo exports with a hand-authored, full-width SVG banner using the Fold geometry and outlined local DynaPuff/Manrope lettering. Retained the AI disclaimer and reorganized the overview into connection modes, a module table, web setup, and project lineage.
+
+- Added the Fold logo and DynaPuff wordmark to the root README with transparent light/dark exports, followed by a cheeky AI disclaimer. Checked the exported branding and local image paths.
+
 - Renamed the remaining `containerz/images/streamer/agent.toml` to `streamer-agent.toml` in the sibling checkout and updated its image/runtime paths. The local image build, renamed-config parsing smoke check, and startup shell syntax check pass. No backwards-compatibility migration is retained.
 - Renamed the Rust package/binary, config/example, client public types/helpers, connection module, viewer hook, native input devices, and EIS identity to Kumori terminology. Removed the unused connection stub while preserving real game-service registration with direct HTTP disabled. GNOME authorization uses only the Kumori state path, without compatibility migration. Updated active styling references to Cirrus and preserved historical records and launcher interfaces. Formatting, Clippy, release builds, 108 Rust unit tests, one CLI test, four GStreamer tests, all 17 client test files, and paired browser streaming/settings/SSE/teardown checks pass.
 

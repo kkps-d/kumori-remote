@@ -21,6 +21,7 @@
 
 ## Web stream client follow-ups
 
+- Review the Cirrus UI mockup in `web-stream-client/ui/mockups/cirrus-viewer.html` before migrating the viewer to shared components.
 - Recheck and address the previously reported viewer accessibility findings: missing main landmark and level-one heading.
 - Validate streaming and controls in Safari/WebKit.
 

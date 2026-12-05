@@ -1,0 +1,1292 @@
+<link
+  rel="stylesheet"
+  href="https://fonts.googleapis.com/css2?family=DynaPuff:wght@500&family=Fredoka:wght@400;500&family=Manrope:wght@400;450;500;650;700&display=swap"
+/>
+<div id="cirrus-stream-mockup">
+  <div class="review-bar" aria-label="Mockup preview controls">
+    <div class="review-screens" aria-label="Preview screen">
+      <button data-scene="viewer" aria-pressed="true">Viewer</button>
+      <button data-scene="connect" aria-pressed="false">Connect</button>
+      <button data-scene="recovery" aria-pressed="false">Recovery</button>
+    </div>
+    <button class="phone-preview" aria-pressed="false">
+      <i data-lucide="smartphone" aria-hidden="true"></i><span>Mobile</span>
+    </button>
+    <span class="review-note">Interactive mockup · sample session</span>
+  </div>
+  <div class="product-wrap">
+    <div class="product" aria-label="Cirrus streaming client">
+      <header class="app-header">
+        <div class="brand" aria-label="Kumori">
+          <svg viewBox="0 0 64 64" aria-hidden="true">
+            <g fill="currentColor" fill-rule="evenodd" transform="translate(0 2.5)">
+              <path
+                d="M19 49C10 49 5 44 5 37C5 30 10 25 17 25C18 15 25 9 34 10C42 10 48 15 49 23C56 23 61 28 61 35C61 43 55 49 47 49Z M18 49C18 38 28 30 43 30C36 35 32 42 32 49Z"
+              />
+            </g></svg
+          ><span>kumori</span>
+        </div>
+        <span class="app-name">Remote desktop</span>
+        <button class="k-button quiet theme-toggle" aria-label="Switch to dark mode">
+          <i data-lucide="moon" aria-hidden="true"></i><span>Dark mode</span>
+        </button>
+      </header>
+
+      <main class="connect-screen" hidden>
+        <div class="connect-intro">
+          <h1>Your computer.<br />Within reach.</h1>
+          <p>Connect to a streamer agent on your network.</p>
+        </div>
+        <div class="connect-columns">
+          <form class="connection-form" novalidate>
+            <h2>Connect directly</h2>
+            <div class="field">
+              <label for="cirrus-address">Streamer agent address</label
+              ><input
+                id="cirrus-address"
+                value="192.168.1.20:8080"
+                placeholder="192.168.1.20:8080"
+                aria-describedby="cirrus-address-help"
+                spellcheck="false"
+              />
+              <p id="cirrus-address-help" class="help">
+                Enter a host name or IP address. Port defaults to 8080.
+              </p>
+            </div>
+            <p class="form-error" role="alert" hidden>
+              Enter a host name or IP address to continue.
+            </p>
+            <button class="k-button primary connect-action" type="submit">
+              Connect<i data-lucide="arrow-right" aria-hidden="true"></i>
+            </button>
+            <p class="small muted">Your agent needs to be running before you connect.</p>
+          </form>
+          <section class="recent-devices" aria-labelledby="cirrus-recent-heading">
+            <h2 id="cirrus-recent-heading">Recent devices</h2>
+            <div class="device-row">
+              <div class="device-thumbnail"><i data-lucide="monitor" aria-hidden="true"></i></div>
+              <button class="device-connect" data-address="192.168.1.20:8080">
+                <strong>192.168.1.20:8080</strong><span>Last connected today</span></button
+              ><button
+                class="k-button quiet icon-only forget-device"
+                aria-label="Forget 192.168.1.20:8080"
+              >
+                <i data-lucide="x" aria-hidden="true"></i>
+              </button>
+            </div>
+            <div class="device-row">
+              <div class="device-thumbnail muted-thumbnail">
+                <i data-lucide="laptop" aria-hidden="true"></i>
+              </div>
+              <button class="device-connect" data-address="192.168.1.34:8080">
+                <strong>192.168.1.34:8080</strong><span>Last connected yesterday</span></button
+              ><button
+                class="k-button quiet icon-only forget-device"
+                aria-label="Forget 192.168.1.34:8080"
+              >
+                <i data-lucide="x" aria-hidden="true"></i>
+              </button>
+            </div>
+            <p class="small muted">Recent devices are saved in this browser.</p>
+          </section>
+        </div>
+      </main>
+
+      <main class="viewer-screen">
+        <div class="session-heading">
+          <div class="session-identity">
+            <h1>Remote desktop</h1>
+            <span class="host-address">192.168.1.20:8080</span>
+          </div>
+          <span class="status-badge"
+            ><i data-lucide="check" aria-hidden="true"></i><span>Connected</span></span
+          ><button class="k-button secondary disconnect-action">
+            <i data-lucide="unplug" aria-hidden="true"></i><span>Disconnect</span>
+          </button>
+        </div>
+        <div class="viewer-toolbar" aria-label="Stream controls">
+          <button class="k-button quiet toolbar-control" data-panel="input" aria-expanded="false">
+            <i data-lucide="mouse-pointer-2" aria-hidden="true"></i><span>Input</span
+            ><i data-lucide="chevron-down" aria-hidden="true" class="chevron"></i>
+          </button>
+          <button
+            class="k-button quiet toolbar-control shortcut-control"
+            data-panel="shortcuts"
+            aria-expanded="false"
+          >
+            <i data-lucide="keyboard" aria-hidden="true"></i><span>Shortcuts</span>
+          </button>
+          <button class="k-button quiet toolbar-control" data-panel="settings" aria-expanded="true">
+            <i data-lucide="sliders-horizontal" aria-hidden="true"></i><span>Stream</span>
+          </button>
+          <button class="k-button quiet toolbar-control stats-control" aria-pressed="false">
+            <i data-lucide="chart-no-axes-combined" aria-hidden="true"></i><span>Stats</span>
+          </button>
+          <span class="toolbar-spacer"></span>
+          <button class="k-button quiet toolbar-control mute-control" aria-pressed="false">
+            <i data-lucide="volume-2" aria-hidden="true"></i><span>Mute</span>
+          </button>
+          <button class="k-button quiet toolbar-control expand-control" aria-pressed="false">
+            <i data-lucide="maximize" aria-hidden="true"></i><span>Expand</span>
+          </button>
+          <button
+            class="k-button quiet icon-only more-control"
+            data-panel="more"
+            aria-label="More stream controls"
+            aria-expanded="false"
+          >
+            <i data-lucide="ellipsis" aria-hidden="true"></i>
+          </button>
+        </div>
+        <div class="viewer-layout">
+          <section class="stream-stage" aria-label="Illustrative remote desktop">
+            <div class="remote-desktop">
+              <div class="remote-top">
+                <span>Activities</span><span>Dec 5 · 10:24</span
+                ><i data-lucide="wifi" aria-hidden="true"></i>
+              </div>
+              <div class="remote-window">
+                <div class="remote-window-header">
+                  <i data-lucide="folder" aria-hidden="true"></i><span>Home</span
+                  ><span class="remote-window-actions">− &nbsp; □ &nbsp; ×</span>
+                </div>
+                <div class="remote-files">
+                  <div class="remote-sidebar">
+                    <span class="remote-selected"
+                      ><i data-lucide="house" aria-hidden="true"></i>Home</span
+                    ><span><i data-lucide="download" aria-hidden="true"></i>Downloads</span
+                    ><span><i data-lucide="file-text" aria-hidden="true"></i>Documents</span
+                    ><span><i data-lucide="image" aria-hidden="true"></i>Pictures</span>
+                  </div>
+                  <div class="folder-grid">
+                    <div><i data-lucide="folder" aria-hidden="true"></i>Documents</div>
+                    <div><i data-lucide="folder" aria-hidden="true"></i>Downloads</div>
+                    <div><i data-lucide="folder" aria-hidden="true"></i>Projects</div>
+                    <div><i data-lucide="folder" aria-hidden="true"></i>Pictures</div>
+                    <div><i data-lucide="folder" aria-hidden="true"></i>Videos</div>
+                    <div><i data-lucide="folder" aria-hidden="true"></i>Music</div>
+                  </div>
+                </div>
+                <div class="remote-window-footer">6 folders</div>
+              </div>
+              <div class="remote-dock">
+                <i data-lucide="globe" aria-hidden="true"></i
+                ><i data-lucide="folder" aria-hidden="true"></i
+                ><i data-lucide="terminal" aria-hidden="true"></i
+                ><i data-lucide="settings" aria-hidden="true"></i>
+              </div>
+              <div class="stats-overlay" hidden>
+                <span>1920 × 1080</span><span>60 fps · 18.4 Mb/s</span
+                ><span>RTT 12 ms · H.264</span>
+              </div>
+              <span class="sample-label">Illustrative stream</span>
+              <div class="recovery-overlay" hidden>
+                <i data-lucide="wifi-off" aria-hidden="true"></i>
+                <h2>Connection interrupted</h2>
+                <p>Reconnecting to your computer…</p>
+                <button class="k-button secondary recovery-back">Back to connections</button>
+              </div>
+            </div>
+          </section>
+          <aside class="settings-panel" aria-label="Stream settings">
+            <div class="panel-heading">
+              <h2>Stream settings</h2>
+              <button
+                class="k-button quiet icon-only close-panel"
+                aria-label="Close stream settings"
+              >
+                <i data-lucide="x" aria-hidden="true"></i>
+              </button>
+            </div>
+            <p class="small muted">Adjust the stream for this connection.</p>
+            <div class="field">
+              <label for="cirrus-resolution">Resolution</label
+              ><select id="cirrus-resolution">
+                <option>1920 × 1080</option>
+                <option>1600 × 900</option>
+                <option>1280 × 720</option>
+              </select>
+            </div>
+            <div class="field">
+              <label for="cirrus-fps">Frame rate</label
+              ><select id="cirrus-fps">
+                <option>60 fps</option>
+                <option>30 fps</option>
+              </select>
+            </div>
+            <div class="field">
+              <label for="cirrus-bitrate">Bitrate</label
+              ><select id="cirrus-bitrate">
+                <option>20 Mb/s</option>
+                <option>10 Mb/s</option>
+                <option>5 Mb/s</option>
+              </select>
+              <p class="help">Lower the bitrate if the picture stutters.</p>
+            </div>
+            <div class="codec-row"><span>Video codec</span><span>H.264</span></div>
+            <p class="setting-feedback small muted" role="status">
+              Sample settings · changes are previewed here.
+            </p>
+          </aside>
+          <aside class="aux-panel" aria-label="Additional controls" hidden></aside>
+        </div>
+        <footer class="viewer-footer">
+          <span class="keyboard-hint"
+            ><i data-lucide="keyboard" aria-hidden="true"></i>Keyboard and mouse go to the remote
+            computer.</span
+          ><span>Release input: <kbd>Ctrl</kbd> + <kbd>Alt</kbd> + <kbd>Home</kbd></span>
+        </footer>
+        <p class="action-feedback" role="status" hidden></p>
+      </main>
+    </div>
+  </div>
+</div>
+<style>
+  #cirrus-stream-mockup {
+    --c-canvas: light-dark(#f3f3f3, #242424);
+    --c-raised: light-dark(#fff, #303030);
+    --c-muted: light-dark(#e7e7e7, #303030);
+    --c-text: light-dark(#293b45, #e8ecef);
+    --c-secondary-text: light-dark(#596166, #bbc3c8);
+    --c-border: light-dark(#c7c7c7, #565656);
+    --c-input-border: light-dark(#808080, #969696);
+    --c-primary: light-dark(#1b6877, #a3ceda);
+    --c-on-primary: light-dark(#fff, #163540);
+    --c-hover: light-dark(#124f5d, #c3e2ea);
+    --c-secondary: light-dark(#e2e2e2, #3b3b3b);
+    --c-on-secondary: light-dark(#394550, #e6edf2);
+    --c-heading: light-dark(#193e50, #c8dce7);
+    --c-selected: light-dark(#193e50, #315566);
+    --c-on-selected: light-dark(#f0f7fb, #e8f2f7);
+    --c-error: light-dark(#8d2530, #ffd0cc);
+    font-family: "Manrope", system-ui, sans-serif;
+    color: var(--c-text);
+    font-size: 14px;
+    line-height: 1.55;
+  }
+  #cirrus-stream-mockup *,
+  #cirrus-stream-mockup *::before,
+  #cirrus-stream-mockup *::after {
+    box-sizing: border-box;
+  }
+  #cirrus-stream-mockup [hidden] {
+    display: none !important;
+  }
+  #cirrus-stream-mockup h1,
+  #cirrus-stream-mockup h2,
+  #cirrus-stream-mockup p {
+    margin: 0;
+  }
+  #cirrus-stream-mockup button,
+  #cirrus-stream-mockup input,
+  #cirrus-stream-mockup select {
+    font: inherit;
+  }
+  #cirrus-stream-mockup button {
+    cursor: pointer;
+  }
+  #cirrus-stream-mockup button:focus-visible,
+  #cirrus-stream-mockup input:focus-visible,
+  #cirrus-stream-mockup select:focus-visible {
+    outline: 3px solid var(--c-primary);
+    outline-offset: 3px;
+  }
+  #cirrus-stream-mockup ::selection {
+    background: light-dark(#cde5ed, #345d70);
+    color: var(--c-text);
+  }
+  #cirrus-stream-mockup svg,
+  #cirrus-stream-mockup i[data-lucide] {
+    width: 19px;
+    height: 19px;
+    flex-shrink: 0;
+    stroke-width: 1.75;
+  }
+  #cirrus-stream-mockup .review-bar {
+    display: flex;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: 12px;
+    padding: 0 0 16px;
+  }
+  #cirrus-stream-mockup .review-screens {
+    display: flex;
+    gap: 4px;
+    flex-wrap: wrap;
+  }
+  #cirrus-stream-mockup .review-bar button {
+    border: 0;
+    background: transparent;
+    color: var(--c-secondary-text);
+    padding: 9px 12px;
+    border-radius: 8px;
+    font-size: 13px;
+    min-height: 40px;
+  }
+  #cirrus-stream-mockup .review-bar button[aria-pressed="true"] {
+    background: var(--c-secondary);
+    color: var(--c-text);
+  }
+  #cirrus-stream-mockup .phone-preview {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+  }
+  #cirrus-stream-mockup .review-note {
+    font-size: 11px;
+    color: var(--c-secondary-text);
+  }
+  #cirrus-stream-mockup .product {
+    color: var(--c-text);
+    background: var(--c-canvas);
+    padding: 0 24px 16px;
+    width: 100%;
+    min-height: 650px;
+    container-type: inline-size;
+  }
+  #cirrus-stream-mockup .product-wrap {
+    width: 100%;
+    margin: auto;
+  }
+  #cirrus-stream-mockup[data-phone="true"] .product-wrap {
+    max-width: 390px;
+  }
+  #cirrus-stream-mockup .app-header {
+    min-height: 82px;
+    display: flex;
+    align-items: center;
+    gap: 24px;
+  }
+  #cirrus-stream-mockup .brand {
+    display: flex;
+    align-items: center;
+    gap: 9px;
+    color: var(--c-heading);
+    font:
+      500 25px/1.5 "DynaPuff",
+      sans-serif;
+    letter-spacing: -0.03em;
+  }
+  #cirrus-stream-mockup .brand svg {
+    width: 31px;
+    height: 31px;
+  }
+  #cirrus-stream-mockup .app-name {
+    color: var(--c-secondary-text);
+    font-size: 13px;
+  }
+  #cirrus-stream-mockup .theme-toggle {
+    margin-left: auto;
+  }
+  #cirrus-stream-mockup .k-button {
+    border: 1px solid transparent;
+    display: inline-flex;
+    justify-content: center;
+    align-items: center;
+    gap: 8px;
+    min-height: 48px;
+    padding: 10px 16px;
+    border-radius: 12px;
+    font-size: 13px;
+    font-weight: 650;
+    line-height: 1.4;
+    white-space: nowrap;
+    color: var(--c-text);
+    background: transparent;
+    transition: background 120ms ease-out;
+  }
+  #cirrus-stream-mockup .k-button.primary {
+    background: var(--c-primary);
+    color: var(--c-on-primary);
+  }
+  #cirrus-stream-mockup .k-button.primary:hover {
+    background: var(--c-hover);
+  }
+  #cirrus-stream-mockup .k-button.secondary {
+    background: var(--c-secondary);
+    color: var(--c-on-secondary);
+  }
+  #cirrus-stream-mockup .k-button.quiet {
+    color: var(--c-secondary-text);
+  }
+  #cirrus-stream-mockup .k-button.quiet:hover,
+  #cirrus-stream-mockup .k-button.secondary:hover {
+    background: var(--c-muted);
+    color: var(--c-text);
+  }
+  #cirrus-stream-mockup .k-button[aria-expanded="true"],
+  #cirrus-stream-mockup .k-button[aria-pressed="true"] {
+    background: var(--c-selected);
+    color: var(--c-on-selected);
+  }
+  #cirrus-stream-mockup .k-button.icon-only {
+    width: 48px;
+    padding: 10px;
+  }
+  #cirrus-stream-mockup .small,
+  #cirrus-stream-mockup .help {
+    font-size: 12px;
+  }
+  #cirrus-stream-mockup .muted,
+  #cirrus-stream-mockup .help {
+    color: var(--c-secondary-text);
+  }
+  #cirrus-stream-mockup .field {
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+    min-width: 0;
+  }
+  #cirrus-stream-mockup .field label {
+    color: var(--c-text);
+    font-weight: 650;
+    font-size: 13px;
+  }
+  #cirrus-stream-mockup .field input,
+  #cirrus-stream-mockup .field select {
+    background: var(--c-raised);
+    color: var(--c-text);
+    min-height: 48px;
+    border: 1px solid var(--c-input-border);
+    border-radius: 12px;
+    padding: 10px 12px;
+    width: 100%;
+    min-width: 0;
+    font-size: 14px;
+  }
+  #cirrus-stream-mockup .field input {
+    caret-color: var(--c-primary);
+  }
+  #cirrus-stream-mockup .field input[aria-invalid="true"] {
+    border-color: var(--c-error);
+  }
+  #cirrus-stream-mockup .session-heading {
+    display: flex;
+    align-items: center;
+    gap: 14px;
+    padding: 8px 0 18px;
+  }
+  #cirrus-stream-mockup .session-identity {
+    display: flex;
+    align-items: baseline;
+    flex-wrap: wrap;
+    gap: 6px 16px;
+    min-width: 0;
+  }
+  #cirrus-stream-mockup .session-heading h1 {
+    font:
+      500 26px/1.2 "Fredoka",
+      sans-serif;
+    letter-spacing: -0.025em;
+    color: var(--c-heading);
+  }
+  #cirrus-stream-mockup .host-address {
+    font-size: 12px;
+    color: var(--c-secondary-text);
+    overflow-wrap: anywhere;
+  }
+  #cirrus-stream-mockup .status-badge {
+    display: inline-flex;
+    align-items: center;
+    gap: 5px;
+    color: var(--c-on-secondary);
+    background: var(--c-secondary);
+    font-size: 11px;
+    font-weight: 650;
+    border-radius: 999px;
+    padding: 5px 9px;
+    margin-left: auto;
+    white-space: nowrap;
+  }
+  #cirrus-stream-mockup .status-badge svg {
+    width: 14px;
+    height: 14px;
+  }
+  #cirrus-stream-mockup .viewer-toolbar {
+    display: flex;
+    gap: 4px;
+    padding-bottom: 12px;
+    align-items: center;
+    flex-wrap: wrap;
+  }
+  #cirrus-stream-mockup .toolbar-control {
+    padding-inline: 12px;
+  }
+  #cirrus-stream-mockup .toolbar-control .chevron {
+    width: 12px;
+    height: 12px;
+  }
+  #cirrus-stream-mockup .toolbar-spacer {
+    flex: 1;
+  }
+  #cirrus-stream-mockup .more-control {
+    display: none;
+  }
+  #cirrus-stream-mockup .viewer-layout {
+    display: flex;
+    gap: 20px;
+    align-items: stretch;
+  }
+  #cirrus-stream-mockup .stream-stage {
+    flex: 1;
+    min-width: 0;
+    background: #16212b;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    min-height: 370px;
+  }
+  #cirrus-stream-mockup .remote-desktop {
+    position: relative;
+    width: 100%;
+    aspect-ratio: 16/10;
+    min-height: 330px;
+    overflow: hidden;
+    background: #375765;
+    color: #f0f5f7;
+    font:
+      400 11px/1.4 system-ui,
+      sans-serif;
+  }
+  #cirrus-stream-mockup .remote-top {
+    background: #19252e;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding: 7px 12px;
+    font-size: 10px;
+  }
+  #cirrus-stream-mockup .remote-top svg {
+    width: 12px;
+    height: 12px;
+  }
+  #cirrus-stream-mockup .remote-window {
+    position: absolute;
+    top: 18%;
+    left: 9%;
+    width: 82%;
+    background: #f4f5f6;
+    color: #35424b;
+    border-radius: 9px;
+    overflow: hidden;
+    box-shadow: 0 14px 32px #14252e40;
+  }
+  #cirrus-stream-mockup .remote-window-header {
+    display: flex;
+    align-items: center;
+    gap: 7px;
+    background: #e3e6e8;
+    padding: 10px 12px;
+    font-weight: 600;
+  }
+  #cirrus-stream-mockup .remote-window-header svg {
+    width: 14px;
+    height: 14px;
+  }
+  #cirrus-stream-mockup .remote-window-actions {
+    margin-left: auto;
+    font-size: 12px;
+  }
+  #cirrus-stream-mockup .remote-files {
+    display: flex;
+    min-height: 155px;
+  }
+  #cirrus-stream-mockup .remote-sidebar {
+    display: flex;
+    flex-direction: column;
+    gap: 3px;
+    background: #e9edef;
+    padding: 10px 6px;
+    width: 29%;
+    font-size: 10px;
+  }
+  #cirrus-stream-mockup .remote-sidebar span {
+    display: flex;
+    align-items: center;
+    gap: 5px;
+    padding: 7px 5px;
+  }
+  #cirrus-stream-mockup .remote-sidebar svg {
+    width: 12px;
+    height: 12px;
+  }
+  #cirrus-stream-mockup .remote-selected {
+    background: #ccdce4;
+    border-radius: 5px;
+  }
+  #cirrus-stream-mockup .folder-grid {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    width: 71%;
+    padding: 15px 7px;
+    gap: 14px 4px;
+    font-size: 9px;
+  }
+  #cirrus-stream-mockup .folder-grid div {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 5px;
+  }
+  #cirrus-stream-mockup .folder-grid svg {
+    width: 29px;
+    height: 29px;
+    color: #446f86;
+    fill: #c4d9e3;
+    stroke-width: 1.5;
+  }
+  #cirrus-stream-mockup .remote-window-footer {
+    padding: 6px 12px;
+    font-size: 9px;
+    background: #e9edef;
+  }
+  #cirrus-stream-mockup .remote-dock {
+    position: absolute;
+    display: flex;
+    gap: 18px;
+    background: #223944;
+    padding: 11px 17px;
+    border-radius: 12px;
+    bottom: 29px;
+    left: 50%;
+    transform: translateX(-50%);
+  }
+  #cirrus-stream-mockup .remote-dock svg {
+    width: 23px;
+    height: 23px;
+  }
+  #cirrus-stream-mockup .sample-label {
+    background: #19252e;
+    padding: 2px 5px;
+    position: absolute;
+    bottom: 8px;
+    right: 10px;
+    font-size: 10px;
+    color: #e2ebef;
+  }
+  #cirrus-stream-mockup .settings-panel,
+  #cirrus-stream-mockup .aux-panel {
+    flex: 0 0 248px;
+    min-width: 0;
+    display: flex;
+    flex-direction: column;
+    gap: 18px;
+    padding: 0 0 6px;
+  }
+  #cirrus-stream-mockup .panel-heading {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+  }
+  #cirrus-stream-mockup .panel-heading h2 {
+    color: var(--c-text);
+    font:
+      700 16px/1.4 "Manrope",
+      sans-serif;
+  }
+  #cirrus-stream-mockup .panel-heading + p {
+    margin-top: -12px;
+  }
+  #cirrus-stream-mockup .codec-row {
+    display: flex;
+    justify-content: space-between;
+    font-size: 12px;
+    padding-top: 10px;
+    border-top: 1px solid var(--c-border);
+    color: var(--c-secondary-text);
+  }
+  #cirrus-stream-mockup .codec-row span:last-child {
+    color: var(--c-text);
+  }
+  #cirrus-stream-mockup .viewer-footer {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 10px;
+    padding-top: 16px;
+    font-size: 10px;
+    color: var(--c-secondary-text);
+  }
+  #cirrus-stream-mockup .keyboard-hint {
+    display: flex;
+    align-items: center;
+    gap: 7px;
+  }
+  #cirrus-stream-mockup .keyboard-hint svg {
+    width: 15px;
+    height: 15px;
+  }
+  #cirrus-stream-mockup kbd {
+    font: inherit;
+    background: var(--c-secondary);
+    color: var(--c-on-secondary);
+    border-radius: 4px;
+    padding: 3px 5px;
+  }
+  #cirrus-stream-mockup .stats-overlay {
+    position: absolute;
+    top: 38px;
+    left: 10px;
+    display: flex;
+    flex-direction: column;
+    gap: 3px;
+    padding: 9px;
+    background: #19252e;
+    color: #f0f5f7;
+    border-radius: 6px;
+    font:
+      11px/1.5 ui-monospace,
+      monospace;
+  }
+  #cirrus-stream-mockup .recovery-overlay {
+    position: absolute;
+    inset: 0;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    text-align: center;
+    gap: 12px;
+    padding: 20px;
+    background: #14212eef;
+    color: #f0f5f7;
+  }
+  #cirrus-stream-mockup .recovery-overlay > svg {
+    width: 26px;
+    height: 26px;
+  }
+  #cirrus-stream-mockup .recovery-overlay h2 {
+    font:
+      500 25px/1.2 "Fredoka",
+      sans-serif;
+  }
+  #cirrus-stream-mockup .recovery-overlay p {
+    font:
+      13px/1.5 "Manrope",
+      sans-serif;
+    color: #d0dce2;
+  }
+  #cirrus-stream-mockup .recovery-overlay button {
+    margin-top: 8px;
+  }
+  #cirrus-stream-mockup .connect-screen {
+    padding: 42px 20px 70px;
+  }
+  #cirrus-stream-mockup .connect-intro h1 {
+    color: var(--c-heading);
+    font:
+      500 50px/1.07 "Fredoka",
+      sans-serif;
+    letter-spacing: -0.025em;
+  }
+  #cirrus-stream-mockup .connect-intro p {
+    margin-top: 16px;
+    color: var(--c-secondary-text);
+    font-size: 15px;
+  }
+  #cirrus-stream-mockup .connect-columns {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 64px;
+    margin-top: 40px;
+  }
+  #cirrus-stream-mockup .connection-form,
+  #cirrus-stream-mockup .recent-devices {
+    display: flex;
+    flex-direction: column;
+    gap: 22px;
+    min-width: 0;
+  }
+  #cirrus-stream-mockup .connect-columns h2 {
+    font:
+      700 17px/1.4 "Manrope",
+      sans-serif;
+  }
+  #cirrus-stream-mockup .connect-action {
+    align-self: flex-start;
+    min-width: 145px;
+  }
+  #cirrus-stream-mockup .device-row {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+  }
+  #cirrus-stream-mockup .device-thumbnail {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    width: 66px;
+    height: 52px;
+    background: var(--c-selected);
+    color: var(--c-on-selected);
+    border-radius: 8px;
+    flex-shrink: 0;
+  }
+  #cirrus-stream-mockup .muted-thumbnail {
+    background: var(--c-secondary);
+    color: var(--c-on-secondary);
+  }
+  #cirrus-stream-mockup .device-thumbnail svg {
+    width: 23px;
+    height: 23px;
+  }
+  #cirrus-stream-mockup .device-connect {
+    display: flex;
+    flex: 1;
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 4px;
+    padding: 8px 0;
+    border: 0;
+    background: transparent;
+    color: var(--c-text);
+    min-width: 0;
+    text-align: left;
+  }
+  #cirrus-stream-mockup .device-connect strong {
+    font-size: 12px;
+    overflow-wrap: anywhere;
+  }
+  #cirrus-stream-mockup .device-connect span {
+    font-size: 11px;
+    color: var(--c-secondary-text);
+  }
+  #cirrus-stream-mockup .form-error {
+    color: var(--c-error);
+    font-size: 13px;
+  }
+  #cirrus-stream-mockup .action-feedback {
+    margin-top: 12px;
+    font-size: 12px;
+    color: var(--c-secondary-text);
+  }
+  #cirrus-stream-mockup .aux-panel button {
+    justify-content: flex-start;
+    white-space: normal;
+    text-align: left;
+  }
+  #cirrus-stream-mockup .native-check {
+    display: flex;
+    align-items: center;
+    gap: 9px;
+    min-height: 44px;
+  }
+  #cirrus-stream-mockup .native-check input {
+    accent-color: var(--c-primary);
+    width: 18px;
+    height: 18px;
+  }
+  #cirrus-stream-mockup[data-expanded="true"] .app-header,
+  #cirrus-stream-mockup[data-expanded="true"] .session-heading {
+    display: none;
+  }
+  #cirrus-stream-mockup[data-expanded="true"] .product {
+    padding-top: 14px;
+  }
+  @container (max-width:720px) {
+    #cirrus-stream-mockup .app-name {
+      display: none;
+    }
+    #cirrus-stream-mockup .session-identity {
+      flex-direction: column;
+      gap: 4px;
+    }
+    #cirrus-stream-mockup .session-heading h1 {
+      font-size: 23px;
+    }
+    #cirrus-stream-mockup .toolbar-control {
+      padding-inline: 10px;
+    }
+    #cirrus-stream-mockup .toolbar-control > span {
+      display: none;
+    }
+    #cirrus-stream-mockup .viewer-layout {
+      flex-direction: column;
+      gap: 20px;
+    }
+    #cirrus-stream-mockup .settings-panel,
+    #cirrus-stream-mockup .aux-panel {
+      flex-basis: auto;
+      background: var(--c-raised);
+      padding: 16px;
+      border-radius: 16px;
+    }
+    #cirrus-stream-mockup .settings-panel {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+    }
+    #cirrus-stream-mockup .settings-panel > .panel-heading,
+    #cirrus-stream-mockup .settings-panel > p,
+    #cirrus-stream-mockup .settings-panel > .codec-row {
+      grid-column: 1/-1;
+    }
+    #cirrus-stream-mockup .stream-stage {
+      min-height: 280px;
+    }
+    #cirrus-stream-mockup .remote-desktop {
+      min-height: 280px;
+    }
+    #cirrus-stream-mockup .connect-columns {
+      gap: 28px;
+    }
+    #cirrus-stream-mockup .connect-screen {
+      padding-inline: 0;
+    }
+    #cirrus-stream-mockup .connect-intro h1 {
+      font-size: 42px;
+    }
+  }
+  @container (max-width:450px) {
+    #cirrus-stream-mockup .theme-toggle span {
+      display: none;
+    }
+    #cirrus-stream-mockup .theme-toggle {
+      width: 48px;
+      padding: 10px;
+    }
+    #cirrus-stream-mockup .app-header {
+      min-height: 74px;
+    }
+    #cirrus-stream-mockup .session-heading {
+      gap: 8px;
+      flex-wrap: wrap;
+    }
+    #cirrus-stream-mockup .session-identity {
+      flex: 1;
+    }
+    #cirrus-stream-mockup .disconnect-action {
+      width: 48px;
+      padding: 10px;
+    }
+    #cirrus-stream-mockup .disconnect-action span {
+      display: none;
+    }
+    #cirrus-stream-mockup .status-badge {
+      margin-left: 0;
+      font-size: 10px;
+    }
+    #cirrus-stream-mockup .viewer-toolbar {
+      gap: 0;
+      justify-content: space-between;
+    }
+    #cirrus-stream-mockup .toolbar-control {
+      width: 48px;
+      padding: 10px;
+    }
+    #cirrus-stream-mockup .toolbar-control .chevron,
+    #cirrus-stream-mockup .shortcut-control,
+    #cirrus-stream-mockup .stats-control,
+    #cirrus-stream-mockup .toolbar-spacer {
+      display: none;
+    }
+    #cirrus-stream-mockup .more-control {
+      display: inline-flex;
+    }
+    #cirrus-stream-mockup .stream-stage,
+    #cirrus-stream-mockup .remote-desktop {
+      min-height: 240px;
+    }
+    #cirrus-stream-mockup .remote-window {
+      top: 22%;
+      left: 4%;
+      width: 92%;
+    }
+    #cirrus-stream-mockup .remote-files {
+      min-height: 120px;
+    }
+    #cirrus-stream-mockup .remote-dock {
+      bottom: 23px;
+      padding: 7px 12px;
+      gap: 14px;
+    }
+    #cirrus-stream-mockup .remote-dock svg {
+      width: 19px;
+      height: 19px;
+    }
+    #cirrus-stream-mockup .remote-sidebar {
+      font-size: 8px;
+    }
+    #cirrus-stream-mockup .folder-grid {
+      padding-block: 10px;
+      gap: 10px 3px;
+      font-size: 8px;
+    }
+    #cirrus-stream-mockup .folder-grid svg {
+      width: 23px;
+      height: 23px;
+    }
+    #cirrus-stream-mockup .remote-window-footer {
+      display: none;
+    }
+    #cirrus-stream-mockup .viewer-footer {
+      font-size: 11px;
+    }
+    #cirrus-stream-mockup .keyboard-hint {
+      display: none;
+    }
+    #cirrus-stream-mockup .settings-panel {
+      display: flex;
+    }
+    #cirrus-stream-mockup .connect-columns {
+      grid-template-columns: 1fr;
+      gap: 40px;
+    }
+    #cirrus-stream-mockup .connect-screen {
+      padding-top: 26px;
+      padding-bottom: 32px;
+    }
+    #cirrus-stream-mockup .connect-intro h1 {
+      font-size: 37px;
+    }
+    #cirrus-stream-mockup .connect-intro p {
+      font-size: 14px;
+    }
+    #cirrus-stream-mockup .connect-action {
+      width: 100%;
+    }
+    #cirrus-stream-mockup .connect-columns {
+      margin-top: 30px;
+    }
+  }
+  @media (max-width: 500px) {
+    #cirrus-stream-mockup .product {
+      padding-inline: 14px;
+    }
+    #cirrus-stream-mockup .review-note {
+      flex-basis: 100%;
+    }
+  }
+  @media (prefers-reduced-motion: reduce) {
+    #cirrus-stream-mockup * {
+      transition: none !important;
+    }
+  }
+</style>
+<script>
+  ;(() => {
+    const root = document.getElementById("cirrus-stream-mockup")
+    const product = root.querySelector(".product")
+    const saved = window.openai?.widgetState?.modelContent || {}
+    const state = {
+      scene: "viewer",
+      panel: "settings",
+      theme: "auto",
+      phone: false,
+      muted: false,
+      stats: false,
+      expanded: false,
+      labels: true,
+      ...saved,
+    }
+    const query = (selector) => root.querySelector(selector)
+    const feedback = (message) => {
+      query(".action-feedback").textContent = message
+      query(".action-feedback").hidden = false
+    }
+    const save = () => {
+      if (window.openai?.setWidgetState)
+        window.openai.setWidgetState({ modelContent: { ...state } }).catch(() => {})
+    }
+    const icon = (name) => `<i data-lucide="${name}" aria-hidden="true"></i>`
+    const panelHeading = (title) =>
+      `<div class="panel-heading"><h2>${title}</h2><button class="k-button quiet icon-only close-aux" aria-label="Close ${title}">${icon("x")}</button></div>`
+    function render() {
+      root.dataset.phone = String(state.phone)
+      root.dataset.expanded = String(state.expanded)
+      product.style.colorScheme = state.theme === "auto" ? "light dark" : state.theme
+      const dark =
+        state.theme === "dark" ||
+        (state.theme === "auto" && matchMedia("(prefers-color-scheme:dark)").matches)
+      query(".theme-toggle").innerHTML =
+        `${icon(dark ? "sun" : "moon")}<span>${dark ? "Light mode" : "Dark mode"}</span>`
+      query(".theme-toggle").setAttribute(
+        "aria-label",
+        dark ? "Switch to light mode" : "Switch to dark mode",
+      )
+      query(".connect-screen").hidden = state.scene !== "connect"
+      query(".viewer-screen").hidden = state.scene === "connect"
+      query(".phone-preview").setAttribute("aria-pressed", String(state.phone))
+      root
+        .querySelectorAll("[data-scene]")
+        .forEach((button) =>
+          button.setAttribute("aria-pressed", String(button.dataset.scene === state.scene)),
+        )
+      query(".settings-panel").hidden = state.panel !== "settings"
+      root
+        .querySelectorAll("[data-panel]")
+        .forEach((button) =>
+          button.setAttribute("aria-expanded", String(button.dataset.panel === state.panel)),
+        )
+      query(".recovery-overlay").hidden = state.scene !== "recovery"
+      query(".status-badge span").textContent =
+        state.scene === "recovery" ? "Reconnecting" : "Connected"
+      query(".mute-control").innerHTML =
+        `${icon(state.muted ? "volume-x" : "volume-2")}<span>${state.muted ? "Unmute" : "Mute"}</span>`
+      query(".mute-control").setAttribute("aria-label", state.muted ? "Unmute audio" : "Mute audio")
+      query(".mute-control").setAttribute("aria-pressed", String(state.muted))
+      query(".expand-control").innerHTML =
+        `${icon(state.expanded ? "minimize" : "maximize")}<span>${state.expanded ? "Restore" : "Expand"}</span>`
+      query(".expand-control").setAttribute(
+        "aria-label",
+        state.expanded ? "Restore preview" : "Expand preview",
+      )
+      query(".expand-control").setAttribute("aria-pressed", String(state.expanded))
+      query(".stats-control").setAttribute("aria-pressed", String(state.stats))
+      query(".stats-overlay").hidden = !state.stats
+      root
+        .querySelectorAll(".toolbar-control")
+        .forEach((button) => button.setAttribute("aria-label", button.textContent.trim()))
+      const aux = query(".aux-panel")
+      aux.hidden = !["input", "shortcuts", "more"].includes(state.panel)
+      if (state.panel === "input")
+        aux.innerHTML = `${panelHeading("Input")}<div class="field"><label for="cirrus-mouse">Mouse mode</label><select id="cirrus-mouse"><option>Absolute</option><option>Relative</option><option>Gaming</option></select></div><div class="field"><label for="cirrus-touch">Touch mode</label><select id="cirrus-touch"><option>Direct</option><option>Trackpad</option><option>Touchscreen</option></select></div><div class="field"><label for="cirrus-rate">Input rate</label><select id="cirrus-rate"><option>120 Hz</option><option>60 Hz</option><option>240 Hz</option></select></div><p class="small muted">Preview only. No input is sent.</p>`
+      if (state.panel === "shortcuts")
+        aux.innerHTML = `${panelHeading("Keyboard shortcuts")}<button class="k-button secondary preview-shortcut">Ctrl + Alt + Delete</button><button class="k-button quiet preview-shortcut">Super key</button><button class="k-button quiet preview-shortcut">Alt + Tab</button><p class="small muted">Preview only. No keys are sent.</p>`
+      if (state.panel === "more")
+        aux.innerHTML = `${panelHeading("More controls")}<button class="k-button quiet mobile-shortcuts">${icon("keyboard")}Keyboard shortcuts</button><label class="native-check"><input type="checkbox" class="mobile-stats" ${state.stats ? "checked" : ""}>Show stream statistics</label>`
+      aux.querySelector(".close-aux")?.addEventListener("click", () => {
+        state.panel = ""
+        render()
+        save()
+      })
+      aux.querySelector(".mobile-shortcuts")?.addEventListener("click", () => {
+        state.panel = "shortcuts"
+        render()
+        save()
+      })
+      aux.querySelector(".mobile-stats")?.addEventListener("change", (event) => {
+        state.stats = event.target.checked
+        render()
+        save()
+      })
+      aux
+        .querySelectorAll(".preview-shortcut")
+        .forEach((button) =>
+          button.addEventListener("click", () =>
+            feedback(`${button.textContent} selected in preview. No keys were sent.`),
+          ),
+        )
+      if (globalThis.lucide) lucide.createIcons()
+    }
+    root.querySelectorAll("[data-scene]").forEach((button) =>
+      button.addEventListener("click", () => {
+        state.scene = button.dataset.scene
+        state.expanded = false
+        render()
+        save()
+      }),
+    )
+    root.querySelectorAll("[data-panel]").forEach((button) =>
+      button.addEventListener("click", () => {
+        state.panel = state.panel === button.dataset.panel ? "" : button.dataset.panel
+        render()
+        save()
+      }),
+    )
+    query(".close-panel").addEventListener("click", () => {
+      state.panel = ""
+      render()
+      save()
+    })
+    query(".theme-toggle").addEventListener("click", () => {
+      const dark =
+        getComputedStyle(product).colorScheme === "dark" ||
+        (state.theme === "auto" && matchMedia("(prefers-color-scheme:dark)").matches)
+      state.theme = dark ? "light" : "dark"
+      render()
+      save()
+    })
+    query(".phone-preview").addEventListener("click", () => {
+      state.phone = !state.phone
+      render()
+      save()
+    })
+    query(".mute-control").addEventListener("click", () => {
+      state.muted = !state.muted
+      render()
+      save()
+    })
+    query(".stats-control").addEventListener("click", () => {
+      state.stats = !state.stats
+      render()
+      save()
+    })
+    query(".expand-control").addEventListener("click", () => {
+      state.expanded = !state.expanded
+      state.panel = ""
+      render()
+      save()
+    })
+    ;[query(".disconnect-action"), query(".recovery-back")].forEach((button) =>
+      button.addEventListener("click", () => {
+        state.scene = "connect"
+        state.expanded = false
+        render()
+        save()
+      }),
+    )
+    function connectPreview(event) {
+      event.preventDefault()
+      const address = query("#cirrus-address").value.trim()
+      query(".form-error").hidden = !!address
+      query("#cirrus-address").setAttribute("aria-invalid", String(!address))
+      if (!address) return
+      query(".host-address").textContent = address
+      state.scene = "viewer"
+      state.panel = ""
+      render()
+      save()
+    }
+    query(".connection-form").addEventListener("submit", connectPreview)
+    query(".connect-action").addEventListener("click", connectPreview)
+    root.querySelectorAll(".device-connect").forEach((button) =>
+      button.addEventListener("click", () => {
+        query("#cirrus-address").value = button.dataset.address
+        query(".host-address").textContent = button.dataset.address
+        state.scene = "viewer"
+        state.panel = ""
+        render()
+        save()
+      }),
+    )
+    root
+      .querySelectorAll(".forget-device")
+      .forEach((button) =>
+        button.addEventListener("click", () => button.closest(".device-row").remove()),
+      )
+    query(".settings-panel").addEventListener("change", () => {
+      const resolution = query("#cirrus-resolution").value
+      const fps = query("#cirrus-fps").value
+      const bitrate = query("#cirrus-bitrate").value
+      query(".setting-feedback").textContent = `Preview: ${resolution} · ${fps} · ${bitrate}.`
+    })
+    window.addEventListener("openai:set_globals", (event) => {
+      const next = event.detail?.globals?.widgetState?.modelContent
+      if (next) {
+        Object.assign(state, next)
+        render()
+      }
+    })
+    render()
+    if (globalThis.Tweak) {
+      const tweak = new Tweak({
+        container: product,
+        onChange: () => {
+          render()
+          save()
+        },
+      })
+      tweak.addSelect(state, "theme", {
+        label: "Appearance",
+        options: [
+          { label: "Follow device", value: "auto" },
+          { label: "Light", value: "light" },
+          { label: "Dark", value: "dark" },
+        ],
+      })
+      tweak.addToggle(state, "phone", { label: "Mobile layout" })
+    }
+  })()
+</script>

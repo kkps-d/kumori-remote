@@ -4,6 +4,7 @@ Fold is the approved Kumori cloud symbol: one filled silhouette with a curved ne
 
 - `fold.svg` is the canonical, transparent, single-color 64×64 symbol.
 - `favicon.svg` shares its geometry and sets readable light/dark browser inks.
+- `readme-banner.svg` is the full-width root README banner. It combines the canonical Fold geometry, DynaPuff 500 wordmark on a fixed light Cirrus canvas. The wordmark is outlined from the local font using HarfBuzz, so it renders without installed fonts, external resources, or raster images. The foreground symbol and 144px wordmark are optically aligned, with the symbol centered against the visual weight of the lettering. The 1280×360 viewBox scales to the README width; the enlarged tonal Fold is decorative. Preserve the accessible title/description when editing.
 - The prior candidates remain in `../logo-study/` as the decision record; Fold was option C.
 
 Use the symbol in `--color-brand`, without an outline or a background inside the cutout. Both the shared React `Brand` and static reference use the SVG as a CSS mask; this preserves one geometry source while inheriting the current theme’s ink. An inline SVG or external SVG reference can also use `currentColor`.

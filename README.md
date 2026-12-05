@@ -1,47 +1,47 @@
-# kumori-remote - Stream containerized apps, games or computers to a web based interface
+<img src="web/aesthetics/brand/readme-banner.svg" alt="Kumori — Fold cloud logo and wordmark" width="100%">  
 
-`kumori-remote` is a self-hostable platform that can be set up to stream containerized apps and games, or entire desktops from physical computers (Ubuntu GNOME and Windows 11 currently supported).
+<br>
+Stream containerized apps, games, or entire desktops to a browser. Kumori is a self-hostable platform with support for Ubuntu GNOME and Windows 11 hosts.
 
-Kumori supports streaming from on-premises hosts behind NAT or CGNAT without requiring inbound port forwarding on those hosts. Streaming agents establish outbound WebSocket connections to a publicly reachable `front-desk` for signaling, while TURN relays provide a WebRTC path when direct connections are unavailable or relay-only connections are configured. In managed mode, node agents connect outbound to `node-plexus`, which maintains the cluster's outbound connection to `front-desk`.
+<br>
 
-This README describes the target architecture for consolidating the three predecessor repositories describe towards the end of the document; migration is in progress.
+> _Jippity, make me a cloud game streaming platform. Make no mistakes._  
+> <small>Disclaimer: AI was used extensively for this project, namely ChatGPT 6.1 Sol, but most of the architectural and questionable decisions is still proudly human.</small>
 
-This project consists of multiple modules, which can be deployed in a variety of configurations, which are documented in the [configuration summary](docs/configurations/SUMMARY.md).
+# kumori-remote
 
-Below is an overview of the mulitple modules this repository has. Each module has their own README.md containing build, deployment and development environment setup instructions. 
+[Deployment configurations](docs/configurations/SUMMARY.md) · [Streaming agent](streamer-agent/README.md) · [Browser client](web-stream-client/README.md) · [Web & design system](web/README.md)
 
-## 1. `streamer-agent`
-A [Rust program](streamer-agent/README.md) that captures, encodes, and streams video and audio, and receives client input over WebRTC. Supports direct HTTP signaling from `web-stream-client` or an outbound WebSocket connection to `front-desk` for authenticated signaling behind a NAT. Its signaling connection to `front-desk` is independent of node management in both standalone and managed modes. Runs inside our app/game containers or on Ubuntu GNOME and Windows hosts.
+**Migration in progress.** This repository brings together three predecessor projects. The overview below describes the target architecture; see each module's documentation for its current implementation and setup.
 
-## 2. `web-stream-client`
-Two npm packages: a headless TypeScript browser client that receives video/audio from `streamer-agent` and sends input over WebRTC, and a full React viewer that uses it. See [web-stream-client](web-stream-client/README.md) for setup and package boundaries.
+## How it connects
 
-## 3. `node-agent`
-A Go program that is installed to a node - a physical machine. This agent monitors and reports the node's health and available resources, and orchestrates docker containers running on the node. In standalone mode, it connects outbound to `front-desk`. In managed mode, it connects outbound to `node-plexus` and receives all workload commands and reports node state exclusively through that connection. This module also manages user data based on the identity provided by the `front-desk` in standalone mode.
+Kumori streams video and audio over WebRTC and sends client input back to the host. On-premises hosts can sit behind NAT or CGNAT without inbound port forwarding: streaming agents establish outbound WebSocket connections to a publicly reachable `front-desk` for signaling. TURN relays carry media and input when direct connections are unavailable or relay-only connections are configured.
 
-## 4. `images`
-A collection of Docker definitions (Dockerfiles) and patches for specific games, and the layers the games are built on. Maintains the game image manifest and its schema, which the `node-agent` can pull directly in standalone mode, or through the `node-plexus` in managed mode.
+Node management runs in two modes:
 
-## 5. `node-plexus`
-A Go program that manages nodes. `node-agent`s are discovered and/or enrolled to this module. It maintains the cluster's outbound WebSocket connection to `front-desk`, receives workload requests, and forwards node state. This module manages and monitors each node via their `node-agent`s and manages cross node workloads such as selecting nodes to create containers in, managing cross node virtual networking with VXLAN, and allocating network mounts. This module also manages user data based on the identity provided by the `front-desk` in managed mode using shared storage across the nodes instead of having the `node-agent` do it.
+- **Standalone:** `node-agent` connects outbound to `front-desk` and manages workloads and user data on its host.
+- **Managed:** node agents connect outbound to `node-plexus`, which maintains the cluster's outbound connection to `front-desk` and coordinates workloads and shared user data across nodes.
 
-## 6. `front-desk`
-A React/Go full-stack application that authenticates the user, authorizes them to determine resources/games available to them, authorizes streaming sessions, forwards signaling between web-stream-client and streamer-agent, and issues temporary TURN credentials, and deploys user workloads through `node-plexus` in managed mode or directly through `node-agent` in standalone mode. The `front-desk` provides the user's identity so `node-agent` or `node-plexus` can manage user persistent data (saves, settings, etc.), and also manages lobbies (which utilize virtual networks on the `node-plexus` or `node-agent` to network containers together for LAN play)
+The streaming agent's signaling connection to `front-desk` is independent of node management in both modes. It also supports direct HTTP signaling from `web-stream-client`.
 
-## 7. `telemetry-server`
-A Docker Compose that consists of Prometheus and Grafana that ingests data from all nodes via the `node-agent` and all web clients via the `front-desk`, and provides a queryable interface and dashboard for this ingested data.
+See the [configuration summary](docs/configurations/SUMMARY.md) for deployment options and module ownership.
 
-## 8. `turn-relay`
-A Docker Compose deployment of coturn that relays WebRTC video, audio, and input between `web-stream-client` and `streamer-agent` when direct connections are unavailable or relay-only connections are configured. `front-desk` authorizes sessions and issues temporary TURN credentials.
+## Modules
 
-## Web presentation
+| Module                                             | Responsibility                                                                                                                                                                                                                              |
+| -------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| [`streamer-agent`](streamer-agent/README.md)       | Rust capture, encoding, video/audio streaming, and client input over WebRTC. Runs in app/game containers or on Ubuntu GNOME and Windows hosts.                                                                                              |
+| [`web-stream-client`](web-stream-client/README.md) | A headless TypeScript browser client and a React viewer for receiving streams and sending input.                                                                                                                                            |
+| `node-agent`                                       | Go host agent for health and resource reporting, Docker workloads, and local user data in standalone mode. Managed nodes receive commands and report state exclusively through `node-plexus`.                                               |
+| `images`                                           | Dockerfiles, game-specific patches, image layers, and a game image manifest/schema. Nodes pull the manifest directly or through `node-plexus`.                                                                                              |
+| `node-plexus`                                      | Go cluster manager for node discovery/enrollment, workload placement, shared user data, network mounts, and cross-node VXLAN networking. Forwards workload requests and node state between the cluster and `front-desk`.                    |
+| `front-desk`                                       | React/Go application for authentication, resource and session authorization, signaling, temporary TURN credentials, workload requests, and lobbies. Supplies user identity for persistent data and uses node virtual networks for LAN play. |
+| `telemetry-server`                                 | Prometheus and Grafana deployment for metrics from nodes through `node-agent` and web clients through `front-desk`.                                                                                                                         |
+| `turn-relay`                                       | coturn deployment for relaying WebRTC video, audio, and input. Sessions and temporary credentials are authorized by `front-desk`.                                                                                                           |
 
-[`web`](web/README.md) contains the [React landing pages](web/landing/README.md), [shared Base UI library](web/packages/ui/README.md), and canonical [Cirrus design system](web/aesthetics/README.md). Its package files, dependencies, and tooling live inside `web/`. Run `npm --prefix web run dev` from the repository root; the streaming client retains its separate workspace.
+<br>
+___
 
-<small>
-Note: This repository supersedes the following repos:
-
-\- kkps-d/web-remote-desktop  
-\- kkps-d/containerz  
-\- kkps-d/game-stream-service  
-</small>
+_**Note:**
+Kumori supersedes `kkps-d/web-remote-desktop`, `kkps-d/containerz`, and `kkps-d/game-stream-service`._
