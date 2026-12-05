@@ -20,6 +20,12 @@ pub use os::{
 #[cfg(target_os = "linux")]
 pub use os::{EisConnection, open_pipewire_socket};
 
+/// Linux driver updates can leave user-space libraries incompatible with the loaded kernel module.
+pub fn exit_on_driver_mismatch() {
+    #[cfg(target_os = "linux")]
+    os::exit_on_driver_mismatch();
+}
+
 /// An encoder this OS can use, if it is installed.
 pub struct EncoderDefinition {
     pub id: &'static str,

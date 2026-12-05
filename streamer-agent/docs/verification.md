@@ -126,20 +126,45 @@ a read-only bind mount. Only the AMD DRM devices were exposed to those container
 Desktop input/touch used x264 in this run. NVENC's startup probe failed, and an
 independent GStreamer probe reproduced the failure. `nvidia-smi` reported a
 driver/library mismatch: loaded kernel module 595.99.02 versus NVML library
-595.112. This host issue requires a separate NVENC recheck after driver/library
-versions are aligned. Running the predecessor's unchanged `pipeline::probe_encoder`
+595.112. Running the predecessor's unchanged `pipeline::probe_encoder`
 alongside Kumori's probe reproduced the same NVENC failure in both; x264 passed
-in both. The mismatch therefore also affects the old project on this host.
+in both. The mismatch affected both projects during that check; the reboot
+resolved it, as verified below.
 
 The tests closed the GTK target, native agent, browser processes, LAN viewer,
 and both AMD containers. Both containers exited with status 0. Temporary files
-and detailed results are under `/tmp/kumori-platform-checks/`; the validation
-ports 18080–18082 were closed afterward. These were short functional checks,
+and detailed results used `/tmp/kumori-platform-checks/` (cleared by the later
+reboot); the validation ports 18080–18082 were closed afterward. These were short functional checks,
 not prolonged load or network-impairment tests.
+
+## NVIDIA recheck after reboot
+
+On 2026-12-05, the loaded kernel driver, NVENC library, and NVML library all
+reported 595.112.07, and `nvidia-smi` succeeded. The predecessor's unchanged
+encoder probe and Kumori's probe both passed NVENC initialization.
+
+A continuous live-source NVENC pipeline encoded 1280×720 at 30 FPS and 3000 kbps.
+Parsing its output confirmed all 120 H.264 access units. The driver/library
+mismatch is resolved; no agent code change was needed.
+
+## Fatal NVIDIA mismatch diagnosis
+
+The Linux agent now checks NVML before GStreamer startup, around encoder probes,
+and after media failures. Only NVML's explicit driver/library mismatch result
+triggers the fatal policy: a clear diagnosis on stderr and exit status 1.
+Missing NVML, driver absence, permission errors, and other failures retain their
+existing behavior.
+
+Formatting, all-target Clippy, release build, 105 unit tests, one CLI integration
+test, and four opt-in GStreamer tests pass. The CLI test loads a temporary NVML
+shim to verify the real executable exits before opening capture or serving HTTP.
+Additional release-binary checks simulated a mismatch appearing during a later
+capability request and verified process-wide termination. Healthy NVML, unrelated
+errors, and unavailable symbols passed their nonfatal checks; the real healthy
+post-reboot host also passed.
 
 ## Remaining platform checks
 
-Windows build and native runtime checks are deferred to the user. Recheck NVENC
-after resolving the host's NVIDIA driver/library mismatch. Native keyboard,
-pointer, physical multitouch, gamescope EIS, audible audio, and AMD VA-API checks
-are complete.
+Windows build and native runtime checks are deferred to the user. Native keyboard,
+pointer, physical multitouch, gamescope EIS, audible audio, AMD VA-API, and the
+post-reboot NVENC checks are complete.

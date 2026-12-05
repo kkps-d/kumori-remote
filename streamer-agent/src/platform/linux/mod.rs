@@ -6,6 +6,7 @@ mod eis;
 mod gpu;
 mod input;
 mod key_codes;
+mod nvidia;
 mod touch;
 mod wayland_gpu;
 
@@ -13,6 +14,7 @@ pub use capture::Capture;
 pub use eis::EisConnection;
 pub use gpu::{DisplayGpu, runs_on};
 pub use input::InputInjector;
+pub use nvidia::exit_on_driver_mismatch;
 pub use touch::TouchInjector;
 
 use std::os::fd::OwnedFd;
@@ -142,5 +144,10 @@ pub fn probe_encoder(
     size: Resolution,
     framerate: i32,
 ) -> Result<(), String> {
-    crate::pipeline::probe_encoder(encoder, size, framerate)
+    exit_on_driver_mismatch();
+    let result = crate::pipeline::probe_encoder(encoder, size, framerate);
+    if result.is_err() {
+        exit_on_driver_mismatch();
+    }
+    result
 }

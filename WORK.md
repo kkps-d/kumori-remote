@@ -12,11 +12,10 @@
 ## Repository consolidation
 
 - Follow the [configuration summary](docs/configurations/SUMMARY.md) and [C's design](docs/configurations/C/Design.md) for deployment requirements and ownership decisions. Add deployment guides under `docs/configurations/<Config Letter>/` as they are written.
-- Consolidate the three predecessor repositories into the modules described in README.md. Migration is in progress.
+- Continue consolidating `containerz` and `game-stream-service` into the modules described in README.md. The configuration A client/agent migration and protocol implementation are complete.
 - Build the future front-desk viewer directly on `@kumori/web-stream-client`; front-desk UI/WSS signaling and Cirrus adoption remain deferred.
 - Write configuration A's deployment instructions; its [direct protocol](docs/configurations/A/README.md) is implemented.
 - The user will run the agent's Windows build and native runtime checks. Native input/touch, gamescope EIS, audible audio, and AMD VA-API validation are complete.
-- Resolve the host's NVIDIA driver/library mismatch (loaded module 595.99.02; NVML 595.112) and recheck NVENC. See [platform verification](streamer-agent/docs/verification.md#native-input-touch-audio-and-amd-checks).
 
 ## Configuration C networking prototype
 

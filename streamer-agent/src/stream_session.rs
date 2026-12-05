@@ -453,6 +453,7 @@ impl StreamSession {
         };
         // The old encoder is gone, so there's nothing to fall back to.
         error!("Session {}: {failure}", self.id);
+        platform::exit_on_driver_mismatch();
         self.end(EndReason::CaptureFailed);
         Err(UpdateError::Failed(failure))
     }
@@ -733,6 +734,7 @@ impl StreamSession {
                 true
             }
             gst::MessageView::Error(pipeline_error) => {
+                platform::exit_on_driver_mismatch();
                 let error = pipeline_error.error();
                 if let Some(audio) = self.named_audio.lock().unwrap().as_mut()
                     && message.src().is_some_and(|source| audio.owns(source))

@@ -55,6 +55,7 @@ async fn main() {
         );
     }
 
+    platform::exit_on_driver_mismatch();
     if let Err(error) = gstreamer::init() {
         eprintln!("Could not initialize GStreamer: {error}");
         std::process::exit(1);

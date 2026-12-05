@@ -43,6 +43,13 @@ device changes from stalling video. Historical measurements are in the
 
 ## Linux capture
 
+`platform/linux/nvidia.rs` checks NVML's explicit driver/library mismatch result
+before GStreamer initialization, during encoder probes, and after media failures.
+A confirmed mismatch prints a host-reboot diagnosis and terminates the process
+with status 1. NVML is optional; missing libraries and unrelated NVML errors do
+not trigger this policy.
+
+
 Video comes from a portal-authorized or named PipeWire source. The processing
 chain handles frame-rate limits and scaling downstream of capture. Reconfigure
 events are filtered before they reach PipeWire so live settings changes do not

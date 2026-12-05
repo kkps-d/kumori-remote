@@ -4,6 +4,8 @@ Each issue is tagged with the platform it affects.
 
 ## Streaming
 
+- **NVIDIA driver/library mismatch terminates the agent** (Linux). A driver update can replace user-space libraries while the old kernel module remains loaded. When NVML confirms this mismatch, the agent prints a specific diagnosis and exits with status 1 instead of falling back to another encoder. Reboot the host and restart the agent; containers require the host reboot too.
+
 - **Framerate can exceed the selected rate** (Windows). At 120 fps, the Android overlay reached 144 fps and the agent averaged 132 encoded fps over 12 seconds. The agent sets the requested rate in the capture caps and relies on the capture source for pacing. A fresh session held near 120 fps, so the trigger is still unknown.
 - **NVENC bitrate can exceed the selected rate** (Windows). At 8 Mbps, a fullscreen motion test peaked at 14.9 Mbps in the overlay. The setting is an average target for variable bitrate encoding, with the peak left to NVENC. The overlay shows the receive rate over roughly one second.
 - **Named PipeWire capture needs a configured audio sink** (Linux). Set `pipewire_audio_sink` to stream its monitor. Gamescope keyboard and mouse input requires the EIS socket. The viewer can use touch to emulate a mouse.

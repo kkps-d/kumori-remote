@@ -45,6 +45,10 @@ for detailed logs.
   Deploy the updated direct client and agent together. The `[orchprox]` setting
   remains a stub.
 
+A confirmed NVIDIA driver/library mismatch on Linux prints a specific diagnosis
+and terminates the agent with exit status 1. Reboot the host after the driver
+update, then restart the agent.
+
 See [known issues](docs/known-issues.md) for platform and encoder limitations.
 
 ## Development

@@ -52,7 +52,11 @@ gst-inspect-1.0 | rg 'va(renderD[0-9]+)?h264(lp)?enc|nvh264(device[0-9]+)?enc'
 ```
 
 The agent matches hardware encoders to the capture GPU and probes startup.
-Ambiguous GPU identity falls back to x264. See [encoder selection](encoders.md).
+Ambiguous GPU identity falls back to x264. A confirmed NVIDIA driver/library
+version mismatch is fatal: the agent prints a reboot diagnosis and exits with
+status 1, including when detected during later encoder checks or media failures.
+Reboot the host after updating NVIDIA drivers, then restart the agent. Other
+encoder failures keep their existing fallback behavior. See [encoder selection](encoders.md).
 
 Direct viewers must reach the signaling address and WebRTC UDP ports over the
 LAN or VPN. Serve the viewer over HTTP for a plain HTTP agent.
