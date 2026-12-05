@@ -37,14 +37,14 @@ enum Operation {
 
 #[derive(Serialize)]
 #[serde(rename_all = "camelCase")]
-struct Reply {
+pub struct Reply {
     request_id: String,
     status: u16,
     body: String,
-    session_id: Option<String>,
+    pub session_id: Option<String>,
 }
 
-pub async fn respond(sessions: Arc<ViewerSessions>, text: &str) -> Option<String> {
+pub async fn respond(sessions: Arc<ViewerSessions>, text: &str) -> Option<Reply> {
     let Request {
         request_id,
         operation,
@@ -75,11 +75,10 @@ pub async fn respond(sessions: Arc<ViewerSessions>, text: &str) -> Option<String
         .and_then(|location| location.to_str().ok()?.strip_prefix("/sessions/"))
         .map(str::to_owned);
     let body = to_bytes(body, 64 * 1024).await.ok()?;
-    serde_json::to_string(&Reply {
+    Some(Reply {
         request_id,
         status: parts.status.as_u16(),
         body: String::from_utf8(body.to_vec()).ok()?,
         session_id,
     })
-    .ok()
 }

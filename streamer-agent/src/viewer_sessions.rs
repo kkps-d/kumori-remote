@@ -47,6 +47,7 @@ pub struct ViewerSessions {
     state: Mutex<SessionState>,
     capabilities: CapabilityService,
     shutting_down: std::sync::atomic::AtomicBool,
+    shutdown_complete: tokio::sync::watch::Sender<bool>,
 }
 
 #[derive(Default)]
@@ -77,6 +78,7 @@ impl ViewerSessions {
             teardown: Mutex::new(()),
             state: Mutex::new(SessionState::default()),
             shutting_down: std::sync::atomic::AtomicBool::new(false),
+            shutdown_complete: tokio::sync::watch::channel(false).0,
         })
     }
 
@@ -168,16 +170,7 @@ impl ViewerSessions {
         true
     }
 
-    pub fn info(&self, id: &str) -> Option<StreamInfo> {
-        let state = lock(&self.state);
-        state
-            .current
-            .as_ref()
-            .filter(|session| session.id() == id)
-            .map(|session| self.info_of(session))
-    }
-
-    pub fn direct_info(&self, id: &str) -> Option<SessionInfo> {
+    pub fn info(&self, id: &str) -> Option<SessionInfo> {
         let mut state = lock(&self.state);
         if let Some(session) = state.current.as_ref().filter(|session| session.id() == id) {
             return Some(SessionInfo::Active(Box::new(self.info_of(session))));
@@ -190,6 +183,10 @@ impl ViewerSessions {
         id: &str,
     ) -> Option<tokio::sync::watch::Receiver<Option<EndedSession>>> {
         lock(&self.state).records.subscribe(id)
+    }
+
+    pub fn subscribe_shutdown(&self) -> tokio::sync::watch::Receiver<bool> {
+        self.shutdown_complete.subscribe()
     }
 
     #[cfg(test)]
@@ -316,6 +313,7 @@ impl ViewerSessions {
         if let Some(id) = id {
             self.finish(&id, EndReason::AgentShutdown);
         }
+        self.shutdown_complete.send_replace(true);
     }
 }
 
@@ -380,7 +378,7 @@ mod tests {
         barrier.wait();
         assert!(sessions.capability_snapshot().input_available.is_none());
         assert!(!sessions.has_active_viewer());
-        assert!(sessions.direct_info("missing").is_none());
+        assert!(sessions.info("missing").is_none());
         sessions.discover_with(|| {
             calls.fetch_add(1, Ordering::SeqCst);
         });

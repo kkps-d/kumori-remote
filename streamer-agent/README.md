@@ -39,7 +39,7 @@ Set `RUST_LOG=debug` for detailed logs.
   and ended-session records retained for 60 seconds.
 - Keyboard, pointer, touch, and gamescope EIS input where the platform permits.
 - Named PipeWire video/audio capture and the existing authenticated outbound
-  game-service WS/WSS integration.
+  [game-service WS/WSS signaling](docs/game-signaling.md) with session-end events.
 - Native input devices use Kumori names; the EIS client identifies itself as
   `kumori-streamer-agent`.
 - Existing game-service registration, telemetry variables, and container socket

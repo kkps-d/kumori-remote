@@ -36,10 +36,7 @@ pub fn router(sessions: Arc<ViewerSessions>) -> Router {
         .route("/capabilities", get(capabilities))
         .route("/sessions/{id}/events", get(events))
         .route("/offer", post(offer))
-        .route(
-            "/sessions/{id}",
-            get(direct_info).patch(update).delete(stop),
-        )
+        .route("/sessions/{id}", get(info).patch(update).delete(stop))
         .route("/sessions/{id}/stats", get(stats))
         .layer(cors)
         .with_state(sessions)
@@ -53,11 +50,11 @@ async fn capabilities(State(sessions): State<Arc<ViewerSessions>>) -> Response {
     Json(snapshot).into_response()
 }
 
-async fn direct_info(
+pub(crate) async fn info(
     State(sessions): State<Arc<ViewerSessions>>,
     Path(id): Path<String>,
 ) -> Response {
-    match sessions.direct_info(&id) {
+    match sessions.info(&id) {
         Some(info) => Json(info).into_response(),
         None => StatusCode::NOT_FOUND.into_response(),
     }
@@ -136,18 +133,6 @@ pub(crate) async fn start_stream(
             let message = format!("Could not start the stream: {message}");
             (StatusCode::INTERNAL_SERVER_ERROR, message).into_response()
         }
-    }
-}
-
-// The source resolution, current stream settings (resolution, frame rate, bitrate, encoder)
-// and the encoders this computer can use.
-pub(crate) async fn info(
-    State(sessions): State<Arc<ViewerSessions>>,
-    Path(id): Path<String>,
-) -> Response {
-    match sessions.info(&id) {
-        Some(info) => Json(info).into_response(),
-        None => StatusCode::NOT_FOUND.into_response(),
     }
 }
 
@@ -335,15 +320,19 @@ mod tests {
     }
 
     #[tokio::test]
-    async fn game_signaling_keeps_ended_session_lookups_as_not_found() {
+    async fn game_signaling_returns_the_same_terminal_record_as_http() {
         let response = crate::game_signaling::respond(
             sessions(),
             r#"{"requestId":"test", "operation":"info", "sessionId":"old"}"#,
         )
         .await
         .unwrap();
-        let response: serde_json::Value = serde_json::from_str(&response).unwrap();
-        assert_eq!(response["status"], 404);
+        let response = serde_json::to_value(response).unwrap();
+        assert_eq!(response["status"], 200);
         assert_eq!(response["requestId"], "test");
+        assert_eq!(
+            serde_json::from_str::<serde_json::Value>(response["body"].as_str().unwrap()).unwrap(),
+            serde_json::json!({"sessionId":"old", "state":"ended", "reason":"replaced"})
+        );
     }
 }

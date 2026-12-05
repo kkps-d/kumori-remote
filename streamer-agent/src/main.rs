@@ -73,9 +73,8 @@ async fn main() {
         .expect("startup capability check panicked");
 
     telemetry::start(sessions.clone());
-    if let Some(request) = registration {
-        tokio::spawn(game_registration::run(request, sessions.clone()));
-    }
+    let registration =
+        registration.map(|request| tokio::spawn(game_registration::run(request, sessions.clone())));
 
     let shutdown_sessions = sessions.clone();
     let shutdown = async move {
@@ -125,4 +124,11 @@ async fn main() {
         shutdown.await;
     }
     sessions.shutdown();
+    if let Some(mut task) = registration
+        && tokio::time::timeout(std::time::Duration::from_secs(2), &mut task)
+            .await
+            .is_err()
+    {
+        task.abort();
+    }
 }

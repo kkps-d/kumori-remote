@@ -59,8 +59,10 @@ configured named sink; named audio errors stay local so video/input can continue
 
 Direct HTTP follows configuration A's [protocol specification](../../docs/configurations/A/README.md).
 Active session information shares the capability schema; ended sessions return a
-small terminal record. Game-service signaling keeps its existing operations and
-returns 404 for ended session lookups rather than adding SSE or new operations.
+small terminal record retained for 60 seconds. The outbound [game-service WebSocket](game-signaling.md)
+pushes `sessionEnded` for sessions created through that connection, using the same
+records and end reasons as SSE. Its `info` operation returns the same active or
+terminal session information as HTTP.
 
 The package and executable are `streamer-agent`, with `streamer-agent.toml` as
 the default configuration. Kumori owns the input-device names and EIS identity.
