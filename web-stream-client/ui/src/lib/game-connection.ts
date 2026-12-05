@@ -1,7 +1,7 @@
 import {
   connectHttpSession,
   RelayConnectionError,
-  type AgentConnection,
+  type StreamerAgentConnection,
 } from "@kumori/web-stream-client"
 
 const GAME_CONNECTION_TIMEOUT_MS = 12000
@@ -9,7 +9,7 @@ const GAME_CONNECTION_TIMEOUT_MS = 12000
 export async function connectToGame(
   instanceId: string,
   signal: AbortSignal,
-): Promise<AgentConnection> {
+): Promise<StreamerAgentConnection> {
   const base = new URL(
     `/api/games/instances/${encodeURIComponent(instanceId)}/stream/`,
     window.location.origin,
@@ -23,7 +23,7 @@ export async function connectToGame(
   }
 }
 
-async function openGameViewer(base: URL, signal: AbortSignal): Promise<AgentConnection> {
+async function openGameViewer(base: URL, signal: AbortSignal): Promise<StreamerAgentConnection> {
   const response = await fetch(new URL("ice", base), { signal }).catch(() => {
     throw new RelayConnectionError("Couldn't reach the game service.")
   })

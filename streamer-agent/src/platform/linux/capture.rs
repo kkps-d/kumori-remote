@@ -1,7 +1,9 @@
 //! Screen capture through the ScreenCast portal or a named PipeWire video node.
 
+use std::io::Write;
 use std::os::fd::{AsRawFd, OwnedFd};
-use std::path::PathBuf;
+use std::os::unix::fs::OpenOptionsExt;
+use std::path::{Path, PathBuf};
 use std::pin::pin;
 use std::str::FromStr;
 use std::thread;
@@ -221,7 +223,7 @@ async fn share_monitor(
     portal: &Screencast,
     session: &Session<Screencast>,
 ) -> ashpd::Result<SharedMonitor> {
-    let saved_token = restore_token_path().and_then(|path| std::fs::read_to_string(path).ok());
+    let saved_token = state_directory().and_then(|state| read_restore_token(&state));
     portal
         .select_sources(
             session,
@@ -260,23 +262,46 @@ async fn share_monitor(
 
 // The token lets later sessions, also after a restart, share the same monitor without the
 // dialog. Each session returns a new one.
-fn restore_token_path() -> Option<PathBuf> {
-    let state = std::env::var_os("XDG_STATE_HOME")
+const RESTORE_TOKEN: &str = "kumori/streamer-agent/screencast-restore-token";
+
+fn state_directory() -> Option<PathBuf> {
+    std::env::var_os("XDG_STATE_HOME")
         .map(PathBuf::from)
-        .or_else(|| {
-            std::env::var_os("HOME").map(|home| PathBuf::from(home).join(".local/state"))
-        })?;
-    Some(state.join("web-remote-desktop/screencast-restore-token"))
+        .or_else(|| std::env::var_os("HOME").map(|home| PathBuf::from(home).join(".local/state")))
+}
+
+fn read_restore_token(state: &Path) -> Option<String> {
+    let path = state.join(RESTORE_TOKEN);
+    match std::fs::read_to_string(&path) {
+        Ok(token) => Some(token),
+        Err(error) if error.kind() == std::io::ErrorKind::NotFound => None,
+        Err(error) => {
+            warn!(
+                "Could not read screen cast restore token {}: {error}",
+                path.display()
+            );
+            None
+        }
+    }
 }
 
 fn save_restore_token(token: &str) {
-    let Some(path) = restore_token_path() else {
+    let Some(state) = state_directory() else {
         return;
     };
+    let path = state.join(RESTORE_TOKEN);
     let saved = path
         .parent()
         .map_or(Ok(()), std::fs::create_dir_all)
-        .and_then(|()| std::fs::write(&path, token));
+        .and_then(|()| {
+            std::fs::OpenOptions::new()
+                .write(true)
+                .create(true)
+                .truncate(true)
+                .mode(0o600)
+                .open(&path)
+        })
+        .and_then(|mut file| file.write_all(token.as_bytes()));
     if let Err(error) = saved {
         warn!(
             "Could not save the screen cast restore token to {}: {error}",

@@ -1,5 +1,5 @@
-//! The agent's settings file, `agent.toml`, and its command-line arguments: which connections
-//! the agent accepts, and the stream's defaults and limits. See `agent.example.toml`.
+//! The agent's settings file, `streamer-agent.toml`, and its command-line arguments: which connections
+//! the agent accepts, and the stream's defaults and limits. See `streamer-agent.example.toml`.
 
 use std::io;
 use std::net::Ipv4Addr;
@@ -10,16 +10,14 @@ use serde::Deserialize;
 use crate::stream_settings::{Resolution, StreamConfig};
 
 pub const DEFAULT_PORT: u16 = 8080;
-const FILE_NAME: &str = "agent.toml";
-const USAGE: &str = "Usage: agent [--config agent.toml] [--port 8080]";
+const FILE_NAME: &str = "streamer-agent.toml";
+const USAGE: &str = "Usage: streamer-agent [--config streamer-agent.toml] [--port 8080]";
 
 #[derive(Debug, Clone, PartialEq, Deserialize)]
 #[serde(deny_unknown_fields)]
 pub struct Config {
     /// Clients connect straight to the agent. None turns direct connections off.
     pub direct: Option<DirectConfig>,
-    /// The agent connects out to an orchprox. None turns it off.
-    pub orchprox: Option<OrchproxConfig>,
     #[serde(default)]
     pub stream: StreamConfig,
     pub capture: Option<CaptureConfig>,
@@ -30,7 +28,6 @@ impl Default for Config {
     fn default() -> Self {
         Self {
             direct: Some(DirectConfig::default()),
-            orchprox: None,
             stream: StreamConfig::default(),
             capture: None,
         }
@@ -53,13 +50,6 @@ impl Default for DirectConfig {
             bind_address: None,
         }
     }
-}
-
-#[derive(Debug, Clone, PartialEq, Deserialize)]
-#[serde(deny_unknown_fields)]
-pub struct OrchproxConfig {
-    /// The orchprox's WebSocket address, e.g. `wss://orchprox.example.com`.
-    pub url: String,
 }
 
 /// Opt-in capture of a named video source in the Linux PipeWire session.
@@ -163,7 +153,7 @@ impl Config {
         Ok(config)
     }
 
-    // agent.toml next to the executable, or the defaults if there is none.
+    // streamer-agent.toml next to the executable, or the defaults if there is none.
     fn read_default() -> Result<Self, String> {
         let executable = std::env::current_exe()
             .map_err(|error| format!("Could not find the agent's folder: {error}"))?;
@@ -186,20 +176,19 @@ impl Config {
         toml::from_str(text).map_err(|error| format!("Invalid {}: {error}", path.display()))
     }
 
-    fn validate(&self) -> Result<(), String> {
-        if self.direct.is_none() && self.orchprox.is_none() {
-            return Err("Turn on [direct], [orchprox] or both in agent.toml.".into());
+    pub fn validate_connections(&self, game_registration_enabled: bool) -> Result<(), String> {
+        if self.direct.is_none() && !game_registration_enabled {
+            return Err(
+                "Enable [direct] in streamer-agent.toml or configure game-service registration."
+                    .into(),
+            );
         }
+        Ok(())
+    }
+
+    fn validate(&self) -> Result<(), String> {
         if self.direct.as_ref().is_some_and(|direct| direct.port == 0) {
             return Err("The [direct] port must be 1–65535.".into());
-        }
-        if let Some(orchprox) = &self.orchprox
-            && !(orchprox.url.starts_with("ws://") || orchprox.url.starts_with("wss://"))
-        {
-            return Err(format!(
-                "The [orchprox] url must start with ws:// or wss://, not {}.",
-                orchprox.url
-            ));
         }
         if let Some(capture) = &self.capture {
             capture.validate()?;
@@ -249,6 +238,7 @@ mod tests {
     fn parse(text: &str) -> Result<Config, String> {
         let config = Config::parse(text, Path::new(FILE_NAME))?;
         config.validate()?;
+        config.validate_connections(false)?;
         Ok(config)
     }
 
@@ -269,9 +259,6 @@ mod tests {
             loopback_only = true
             bind_address = "192.168.1.20"
 
-            [orchprox]
-            url = "wss://orchprox.example.com"
-
             [stream]
             max_res_w_px = 1920
             max_res_h_px = 1080
@@ -290,9 +277,6 @@ mod tests {
                     loopback_only: true,
                     bind_address: Some(Ipv4Addr::new(192, 168, 1, 20)),
                 }),
-                orchprox: Some(OrchproxConfig {
-                    url: "wss://orchprox.example.com".into()
-                }),
                 stream: StreamConfig {
                     max_res_w_px: Some(1920),
                     max_res_h_px: Some(1080),
@@ -308,7 +292,7 @@ mod tests {
 
     #[test]
     fn the_example_file_is_valid() {
-        let config = parse(include_str!("../agent.example.toml")).unwrap();
+        let config = parse(include_str!("../streamer-agent.example.toml")).unwrap();
         assert!(config.direct.is_some());
     }
 
@@ -316,7 +300,6 @@ mod tests {
     fn omitted_settings_use_the_defaults() {
         let config = parse("[direct]").unwrap();
         assert_eq!(config.direct, Some(DirectConfig::default()));
-        assert_eq!(config.orchprox, None);
         assert_eq!(config.stream, StreamConfig::default());
         assert_eq!(config.capture, None);
     }
@@ -457,9 +440,12 @@ mod tests {
     }
 
     #[test]
-    fn a_missing_section_turns_that_connection_off() {
-        let config = parse("[orchprox]\nurl = \"ws://localhost:9000\"").unwrap();
-        assert_eq!(config.direct, None);
+    fn game_registration_allows_direct_connections_to_be_disabled() {
+        let config = Config::parse("", Path::new(FILE_NAME)).unwrap();
+        config.validate().unwrap();
+        assert!(config.direct.is_none());
+        assert!(config.validate_connections(true).is_ok());
+        assert!(config.validate_connections(false).is_err());
     }
 
     #[test]
@@ -475,8 +461,11 @@ mod tests {
     }
 
     #[test]
-    fn rejects_an_orchprox_url_that_isnt_a_websocket() {
-        assert!(parse("[orchprox]\nurl = \"https://orchprox.example.com\"").is_err());
+    fn rejects_the_removed_orchprox_setting() {
+        let error =
+            parse("[direct]\n[orchprox]\nurl = \"wss://orchprox.example.com\"").unwrap_err();
+        assert!(error.contains("unknown field"));
+        assert!(error.contains("orchprox"));
     }
 
     #[test]

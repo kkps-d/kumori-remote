@@ -19,7 +19,7 @@ mod viewer_sessions;
 use std::net::Ipv4Addr;
 
 use tokio::net::TcpListener;
-use tracing::{info, warn};
+use tracing::info;
 use tracing_subscriber::EnvFilter;
 
 use crate::config::Config;
@@ -48,11 +48,9 @@ async fn main() {
             std::process::exit(2);
         }
     };
-    if let Some(orchprox) = &config.orchprox {
-        warn!(
-            "Connecting to the orchprox at {} isn't implemented yet; ignoring it.",
-            orchprox.url
-        );
+    if let Err(message) = config.validate_connections(registration.is_some()) {
+        eprintln!("{message}");
+        std::process::exit(2);
     }
 
     platform::exit_on_driver_mismatch();

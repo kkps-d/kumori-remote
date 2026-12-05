@@ -193,7 +193,7 @@ function SettingField({
   )
 }
 
-/** The largest size the agent allows (usually the source) plus common smaller sizes with the same aspect ratio. */
+/** The largest size the streamer agent allows (usually the source) plus common smaller sizes with the same aspect ratio. */
 function resolutionOptions(source: Resolution, largest: Resolution): Resolution[] {
   const scaled = SCALED_HEIGHTS.filter((height) => height < largest.height).map((height) =>
     scaleToHeight(source, height),
@@ -201,7 +201,7 @@ function resolutionOptions(source: Resolution, largest: Resolution): Resolution[
   return [largest, ...scaled]
 }
 
-/** The presets below the agent's limit, the limit itself and the current value, ascending. */
+/** The presets below the streamer agent's limit, the limit itself and the current value, ascending. */
 function choices(presets: number[], max: number, current: number): number[] {
   const values = new Set([...presets.filter((value) => value < max), max, current])
   return [...values].sort((a, b) => a - b)

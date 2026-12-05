@@ -1,4 +1,4 @@
-import type { EncodingStats } from "./agent-connection.ts"
+import type { EncodingStats } from "./streamer-agent-connection.ts"
 
 export interface InboundVideoStats extends RTCInboundRtpStreamStats {
   decoderImplementation?: string

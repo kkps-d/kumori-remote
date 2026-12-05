@@ -19,7 +19,7 @@ export const basicStats = [
 export const advancedStats = [
   {
     name: "Source",
-    help: "Captured desktop width × height in pixels, reported by the agent before stream scaling.",
+    help: "Captured desktop width × height in pixels, reported by the streamer agent before stream scaling.",
   },
   {
     name: "Encode time",

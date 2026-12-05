@@ -213,7 +213,7 @@ export function createTouchGestures(
 }
 
 /**
- * Touchscreen: forwards every finger to the agent, which injects real Windows touch. A finger
+ * Touchscreen: forwards every finger to the streamer agent, which injects real Windows touch. A finger
  * landing on the letterbox is ignored; one dragged off the video pins to its edge.
  */
 export function createNativeTouch(

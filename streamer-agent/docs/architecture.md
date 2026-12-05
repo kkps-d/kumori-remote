@@ -49,7 +49,6 @@ A confirmed mismatch prints a host-reboot diagnosis and terminates the process
 with status 1. NVML is optional; missing libraries and unrelated NVML errors do
 not trigger this policy.
 
-
 Video comes from a portal-authorized or named PipeWire source. The processing
 chain handles frame-rate limits and scaling downstream of capture. Reconfigure
 events are filtered before they reach PipeWire so live settings changes do not
@@ -63,5 +62,9 @@ Active session information shares the capability schema; ended sessions return a
 small terminal record. Game-service signaling keeps its existing operations and
 returns 404 for ended session lookups rather than adding SSE or new operations.
 
-Package/binary name `agent`, input device names, EIS identity, and GNOME state
-paths remain compatible with the migrated implementation.
+The package and executable are `streamer-agent`, with `streamer-agent.toml` as
+the default configuration. Kumori owns the input-device names and EIS identity.
+GNOME authorization is read only from the Kumori state directory.
+Existing game-service environment variables,
+wire operations, and container endpoint names remain in use until those modules
+are migrated.

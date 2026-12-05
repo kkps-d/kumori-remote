@@ -1,4 +1,4 @@
-//! Stream settings: the agent's defaults and limits (`[stream]` in agent.toml), the frame sizes
+//! Stream settings: the agent's defaults and limits (`[stream]` in streamer-agent.toml), the frame sizes
 //! encoders accept, and checking a settings change.
 
 use std::fmt;

@@ -1,6 +1,6 @@
 import { useEffect, useEffectEvent, useRef, useState, type RefObject } from "react"
 
-import type { AgentConnection } from "@kumori/web-stream-client"
+import type { StreamerAgentConnection } from "@kumori/web-stream-client"
 import {
   FRAME_PACING_WINDOW_MS,
   observeFramePacing,
@@ -9,7 +9,7 @@ import {
 import { framePacing } from "@/lib/stat-definitions"
 
 interface FramePacingGraphProps {
-  connection: AgentConnection
+  connection: StreamerAgentConnection
   videoRef: RefObject<HTMLVideoElement | null>
   targetFps?: number
 }

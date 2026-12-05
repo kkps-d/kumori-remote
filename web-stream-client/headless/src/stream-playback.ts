@@ -1,6 +1,6 @@
 // Starts the remote stream, falling back to muted when the browser blocks audio.
 
-import { parseAgentAddress } from "./agent-connection.ts"
+import { parseStreamerAgentAddress } from "./streamer-agent-connection.ts"
 
 type PlayableVideo = Pick<HTMLVideoElement, "muted" | "play">
 
@@ -27,11 +27,11 @@ export async function playWithMutedFallback(
 }
 
 /**
- * Whether the agent runs on this computer. Its audio capture would pick up our playback and
+ * Whether the streamer agent runs on this computer. Its audio capture would pick up our playback and
  * send it back, so such sessions start muted.
  */
 export function isLocalAgent(address: string): boolean {
-  const { hostname } = parseAgentAddress(address)
+  const { hostname } = parseStreamerAgentAddress(address)
   return hostname === "localhost" || hostname === "[::1]" || hostname.startsWith("127.")
 }
 

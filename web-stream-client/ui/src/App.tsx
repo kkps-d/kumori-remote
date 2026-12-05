@@ -4,15 +4,15 @@ import { useEffect, useState } from "react"
 import { GameSessionViewer } from "@/components/game-session-viewer"
 import { ConnectScreen } from "@/components/connect-screen"
 import { ViewerScreen } from "@/components/viewer-screen"
-import { useAgentViewer } from "@/hooks/use-agent-viewer"
-import { launchAgentFromSearch, launchGameFromSearch } from "@/lib/launch"
+import { useStreamerAgentViewer } from "@/hooks/use-streamer-agent-viewer"
+import { launchStreamerAgentFromSearch, launchGameFromSearch } from "@/lib/launch"
 
-function AgentApp() {
-  const { state, connect, disconnect } = useAgentViewer()
+function StreamerAgentApp() {
+  const { state, connect, disconnect } = useStreamerAgentViewer()
   const [launch] = useState(() =>
-    launchAgentFromSearch(window.location.search, window.location.hostname),
+    launchStreamerAgentFromSearch(window.location.search, window.location.hostname),
   )
-  const [useAgentDefaults, setUseAgentDefaults] = useState(Boolean(launch))
+  const [useStreamerAgentDefaults, setUseStreamerAgentDefaults] = useState(Boolean(launch))
 
   useEffect(() => {
     if (!launch) return
@@ -22,7 +22,7 @@ function AgentApp() {
   }, [connect, launch])
 
   function connectManually(address: string) {
-    setUseAgentDefaults(false)
+    setUseStreamerAgentDefaults(false)
     return connect(address)
   }
 
@@ -43,12 +43,12 @@ function AgentApp() {
       connection={state.connection}
       status={state.status}
       onDisconnect={disconnect}
-      useAgentDefaults={useAgentDefaults}
+      useStreamerAgentDefaults={useStreamerAgentDefaults}
     />
   )
 }
 
 export default function App() {
   const [game] = useState(() => launchGameFromSearch(window.location.search))
-  return game ? <GameSessionViewer instanceId={game} /> : <AgentApp />
+  return game ? <GameSessionViewer instanceId={game} /> : <StreamerAgentApp />
 }

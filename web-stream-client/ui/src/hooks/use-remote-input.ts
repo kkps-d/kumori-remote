@@ -3,14 +3,14 @@ import { useEffect, useMemo, useState, useSyncExternalStore, type RefObject } fr
 import {
   createInputSender,
   attachRemoteInput,
-  type AgentConnection,
+  type StreamerAgentConnection,
   type MouseMode,
 } from "@kumori/web-stream-client"
 import { readInputSettings, saveInputSettings, type InputSettings } from "@/lib/saved-settings"
 
 interface RemoteInputOptions extends Omit<InputSettings, "mouse"> {
   mouse: MouseMode
-  connection?: AgentConnection
+  connection?: StreamerAgentConnection
   stageRef: RefObject<HTMLElement | null>
   videoRef: RefObject<HTMLVideoElement | null>
   /** Moves focus out of the stage when the user presses the leave shortcut; keep it stable. */
@@ -80,7 +80,7 @@ const noGamingState = () => null
 const noGamingSubscription = () => () => {}
 
 export function useGamingMouse(
-  connection: AgentConnection | undefined,
+  connection: StreamerAgentConnection | undefined,
   manualMouse: InputSettings["mouse"],
   onManualChange?: (mouse: InputSettings["mouse"]) => void,
 ) {

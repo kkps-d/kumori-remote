@@ -37,7 +37,7 @@ Ran the real predecessor session API and runner with a separate temporary SQLite
 - Substituting an incorrect first TURN password triggered exactly one fresh credential request, after which streaming succeeded. Separate real coturn probes rejected an incorrect password and correctly signed expired credentials with HTTP-style TURN error 401 and no relay candidates.
 - Keyboard, pointer movement, buttons, wheel, and release messages worked through the authenticated stream. A live frame-rate update returned HTTP 200 with 30 fps settings. Normal disconnect returned HTTP 204 and closed the peer; reconnect succeeded.
 - Signing out while streaming ended the viewer and closed its peer through the existing availability check. The final authenticated DELETE returned HTTP 401 after logout, as expected.
-- In a touch-capable emulated Chrome viewport at 390×844, tapping the stream produced normalized pointer movement and matching mouse down/up messages. The agent reported native touch unsupported, so this verified the existing mouse fallback. No horizontal overflow occurred. This does not substitute for testing physical touch hardware.
+- In a touch-capable emulated Chrome viewport at 390×844, tapping the stream produced normalized pointer movement and matching mouse down/up messages. The streamer agent reported native touch unsupported, so this verified the existing mouse fallback. No horizontal overflow occurred. This does not substitute for testing physical touch hardware.
 - The completed Chrome run had no page errors.
 
 ## Firefox checks
@@ -74,3 +74,12 @@ live settings and encoder switches, displayed replacement in the React UI, and
 closed on `agentShutdown`. A temporary PipeWire source verified the headless
 `captureFailed` state when capture disappeared. Agent checks and remaining
 platform limits are recorded in [agent verification](../../streamer-agent/docs/verification.md#configuration-a-protocol-verification).
+
+## Kumori API naming cleanup (2026-12-05)
+
+Renamed the public connection/capability types and direct connector helpers to
+`StreamerAgent…` terminology, updated imports throughout the UI and game adapter,
+and moved the connection module and viewer hook to matching file names.
+All 17 test files, builds, lint, and formatting pass. The paired browser check
+used the renamed executable/default config and confirmed decoded video, live
+settings, session replacement, and teardown through the renamed client API.

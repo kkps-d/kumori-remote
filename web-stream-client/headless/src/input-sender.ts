@@ -1,4 +1,4 @@
-// Sends mouse, touch and keyboard input to the agent as JSON strings over the "input" data channel.
+// Sends mouse, touch and keyboard input to the streamer agent as JSON strings over the "input" data channel.
 
 /** DOM button numbers: left, middle, right. */
 export type MouseButton = 0 | 1 | 2
@@ -18,10 +18,10 @@ export type InputMessage =
   | { type: "button"; button: MouseButton; down: boolean }
   /** Windows wheel units (120 = one notch) in the DOM's directions: positive dy scrolls down, dx right. */
   | { type: "wheel"; dx: number; dy: number }
-  /** `KeyboardEvent.code`; the agent maps it to a scan code. */
+  /** `KeyboardEvent.code`; the streamer agent maps it to a scan code. */
   | { type: "key"; code: string; down: boolean }
   /**
-   * Every finger now on the stream, for native touch; the agent diffs it against the previous
+   * Every finger now on the stream, for native touch; the streamer agent diffs it against the previous
    * frame. Empty lifts them all, or cancels them with `canceled`.
    */
   | { type: "touch"; contacts: TouchContact[]; canceled?: true }
@@ -47,7 +47,7 @@ export interface InputSender {
   touch(contacts: TouchContact[]): void
   /** Ends every finger without lifting it, e.g. when the browser cancels the touches. */
   touchCancel(): void
-  /** Releases every held key, button and finger on the agent. */
+  /** Releases every held key, button and finger on the streamer agent. */
   releaseAll(): void
   /** Drops motion from the previous mouse mode and releases its buttons. */
   releaseMouse(): void
@@ -75,7 +75,7 @@ export function createInputSender(
   const pendingDelta = { x: 0, y: 0 }
   const pendingWheel = { x: 0, y: 0 }
   let pendingTouch: TouchContact[] | null = null
-  // Ids of the fingers the agent last heard about.
+  // Ids of the fingers the streamer agent last heard about.
   let sentTouchIds = new Set<number>()
   let lastSentAt = -Infinity
   let timer: ReturnType<typeof setTimeout> | undefined

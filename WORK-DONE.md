@@ -2,6 +2,9 @@
 
 ## 2026-12-05
 
+- Renamed the remaining `containerz/images/streamer/agent.toml` to `streamer-agent.toml` in the sibling checkout and updated its image/runtime paths. The local image build, renamed-config parsing smoke check, and startup shell syntax check pass. No backwards-compatibility migration is retained.
+- Renamed the Rust package/binary, config/example, client public types/helpers, connection module, viewer hook, native input devices, and EIS identity to Kumori terminology. Removed the unused connection stub while preserving real game-service registration with direct HTTP disabled. GNOME authorization uses only the Kumori state path, without compatibility migration. Updated active styling references to Cirrus and preserved historical records and launcher interfaces. Formatting, Clippy, release builds, 108 Rust unit tests, one CLI test, four GStreamer tests, all 17 client test files, and paired browser streaming/settings/SSE/teardown checks pass.
+
 - Added Linux NVIDIA driver/library mismatch diagnosis through optional NVML loading. A confirmed mismatch prints a host-reboot diagnosis and exits the entire agent with status 1 at startup or when detected during encoder/media failures; unrelated errors retain existing behavior. Formatting, Clippy, release build, 105 unit tests, one real CLI integration test, and four GStreamer tests pass. Release-binary shim checks verified startup and later-request termination, nonfatal unrelated statuses/missing symbols, and healthy host behavior.
 
 - Rechecked NVIDIA after the user's reboot: kernel, NVENC, and NVML versions now match at 595.112.07; `nvidia-smi`, the predecessor's encoder probe, and Kumori's probe all pass. A live 1280×720/30 FPS NVENC encode produced 120 verified H.264 access units. Removed the resolved driver mismatch from active work; Windows checks remain user-owned.

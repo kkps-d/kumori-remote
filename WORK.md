@@ -13,6 +13,7 @@
 
 - Follow the [configuration summary](docs/configurations/SUMMARY.md) and [C's design](docs/configurations/C/Design.md) for deployment requirements and ownership decisions. Add deployment guides under `docs/configurations/<Config Letter>/` as they are written.
 - Continue consolidating `containerz` and `game-stream-service` into the modules described in README.md. The configuration A client/agent migration and protocol implementation are complete.
+- Coordinate renaming `GAME_STREAM_*` variables and `containerz-*` socket/audio names when their remaining launchers migrate. Existing interfaces stay supported until then.
 - Build the future front-desk viewer directly on `@kumori/web-stream-client`; front-desk UI/WSS signaling and Cirrus adoption remain deferred.
 - Write configuration A's deployment instructions; its [direct protocol](docs/configurations/A/README.md) is implemented.
 - The user will run the agent's Windows build and native runtime checks. Native input/touch, gamescope EIS, audible audio, and AMD VA-API validation are complete.

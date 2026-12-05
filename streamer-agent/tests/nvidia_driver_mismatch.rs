@@ -38,7 +38,7 @@ fn mismatch_exits_before_capture_or_serving_requests() {
     );
 
     // A named source ensures a regression cannot open the user's capture-selection dialog.
-    let config = directory.0.join("agent.toml");
+    let config = directory.0.join("streamer-agent.toml");
     fs::write(
         &config,
         "[direct]\nport = 18095\nloopback_only = true\n[capture]\npipewire_node = \"kumori-nvml-test\"\nwidth_px = 640\nheight_px = 360\n",
@@ -48,12 +48,12 @@ fn mismatch_exits_before_capture_or_serving_requests() {
     if let Some(existing) = std::env::var_os("LD_LIBRARY_PATH") {
         paths.extend(std::env::split_paths(&existing));
     }
-    let mut agent = Command::new(env!("CARGO_BIN_EXE_agent"))
+    let mut agent = Command::new(env!("CARGO_BIN_EXE_streamer-agent"))
         .arg("--config")
         .arg(config)
         .env("LD_LIBRARY_PATH", std::env::join_paths(paths).unwrap())
         .env_remove("GAME_STREAM_AGENT_URL")
-        .env_remove("LAUNCH_TOKEN")
+        .env_remove("GAME_STREAM_LAUNCH_TOKEN")
         .stdout(Stdio::piped())
         .stderr(Stdio::piped())
         .spawn()

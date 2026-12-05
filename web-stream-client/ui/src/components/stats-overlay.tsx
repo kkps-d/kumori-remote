@@ -1,7 +1,7 @@
 import { useEffect, useState, type RefObject } from "react"
 
 import { FramePacingGraph } from "@/components/frame-pacing-graph"
-import type { AgentConnection, Resolution } from "@kumori/web-stream-client"
+import type { StreamerAgentConnection, Resolution } from "@kumori/web-stream-client"
 import {
   advancedStats,
   basicStats,
@@ -15,7 +15,7 @@ import {
 } from "@kumori/web-stream-client"
 
 interface StatsOverlayProps {
-  connection: AgentConnection
+  connection: StreamerAgentConnection
   videoRef: RefObject<HTMLVideoElement | null>
   targetFps?: number
   source?: Resolution

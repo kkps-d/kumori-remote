@@ -1,4 +1,4 @@
-export * from "./agent-connection.ts"
+export * from "./streamer-agent-connection.ts"
 export * from "./frame-pacing.ts"
 export * from "./gaming-mouse.ts"
 export * from "./input-sender.ts"

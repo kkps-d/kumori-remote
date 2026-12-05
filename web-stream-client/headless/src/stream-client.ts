@@ -1,22 +1,28 @@
 import { SessionEndedError, type SessionEnded } from "./protocol.ts"
-import { connectToAgent, type AgentConnection } from "./agent-connection.ts"
+import {
+  connectToStreamerAgent,
+  type StreamerAgentConnection,
+} from "./streamer-agent-connection.ts"
 
 export type StreamClientState =
   | { status: "idle" }
   | { status: "ended"; address?: string; reason?: SessionEnded["reason"] }
-  | { status: "connecting"; address: string; connection?: AgentConnection }
-  | { status: "connected"; address: string; connection: AgentConnection }
-  | { status: "reconnecting"; address: string; connection: AgentConnection }
+  | { status: "connecting"; address: string; connection?: StreamerAgentConnection }
+  | { status: "connected"; address: string; connection: StreamerAgentConnection }
+  | { status: "reconnecting"; address: string; connection: StreamerAgentConnection }
   | { status: "failed"; address: string; error: string }
 
-export type OpenConnection = (target: string, signal: AbortSignal) => Promise<AgentConnection>
+export type OpenConnection = (
+  target: string,
+  signal: AbortSignal,
+) => Promise<StreamerAgentConnection>
 
 /** Owns one connection at a time. Targets are interpreted by the supplied connector. */
 export function createStreamClient({
-  openConnection = connectToAgent,
+  openConnection = connectToStreamerAgent,
 }: { openConnection?: OpenConnection } = {}) {
   let state: StreamClientState = { status: "idle" }
-  let connection: AgentConnection | undefined
+  let connection: StreamerAgentConnection | undefined
   let attempt: AbortController | undefined
   let disposed = false
   const listeners = new Set<() => void>()
@@ -40,7 +46,7 @@ export function createStreamClient({
     const current = new AbortController()
     attempt = current
     update({ status: "connecting", address })
-    let opened: AgentConnection
+    let opened: StreamerAgentConnection
     try {
       current.signal.throwIfAborted()
       opened = await openConnection(address, current.signal)
@@ -72,7 +78,7 @@ export function createStreamClient({
       update({
         status: "failed",
         address,
-        error: "The connection to the agent was lost. Try again.",
+        error: "The connection to the streamer agent was lost. Try again.",
       })
     }
     const updateConnectionState = () => {

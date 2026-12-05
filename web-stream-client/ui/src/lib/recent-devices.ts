@@ -1,6 +1,6 @@
 // Agents this browser connected to, newest first, with a screenshot thumbnail of each.
 
-import { parseAgentAddress } from "@kumori/web-stream-client"
+import { parseStreamerAgentAddress } from "@kumori/web-stream-client"
 import { readStorage, writeStorage } from "./storage.ts"
 
 const RECENT_DEVICES_KEY = "recentDevices"
@@ -16,7 +16,7 @@ export interface RecentDevice {
 }
 
 export function normalizeAddress(address: string) {
-  return parseAgentAddress(address).host
+  return parseStreamerAgentAddress(address).host
 }
 
 /** Moves the device to the front with a new time, keeping its old thumbnail unless given a new one. */

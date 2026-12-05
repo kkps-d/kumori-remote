@@ -104,7 +104,7 @@ fn create_device() -> io::Result<VirtualDevice> {
     // Direct: touches land where they are on the screen, unlike a touchpad's.
     let direct: AttributeSet<PropType> = [PropType::DIRECT].into_iter().collect();
     VirtualDevice::builder()?
-        .name("Web Remote Desktop touchscreen")
+        .name("Kumori touchscreen")
         .with_keys(&touch)?
         .with_properties(&direct)?
         .with_absolute_axis(&axis(AbsoluteAxisCode::ABS_X, WIDTH - 1))?

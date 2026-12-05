@@ -13,22 +13,23 @@ Install Rust and the platform dependencies in [Linux setup](docs/linux.md) or
 cargo run --release --locked --manifest-path streamer-agent/Cargo.toml
 ```
 
-The binary remains named `agent`. It listens on port 8080 by default. Run it in
+The binary is named `streamer-agent`. It listens on port 8080 by default. Run it in
 the logged-in desktop session; GNOME asks for screen-sharing permission during
 the startup capability check. Authorization times out after 60 seconds without
-preventing startup; unresolved checks are retried when a client connects. Open the HTTP viewer and enter the agent's address.
+preventing startup; unresolved checks are retried when a client connects. Open
+the HTTP viewer and enter the streamer agent's address.
 
 To configure capture, connection modes, and stream defaults/limits, copy
-[agent.example.toml](agent.example.toml) to an ignored local `agent.toml` and pass
-its path explicitly:
+[streamer-agent.example.toml](streamer-agent.example.toml) to an ignored local
+`streamer-agent.toml` and pass its path explicitly:
 
 ```sh
-cargo run --release --locked --manifest-path streamer-agent/Cargo.toml -- --config streamer-agent/agent.toml
+cargo run --release --locked --manifest-path streamer-agent/Cargo.toml -- --config streamer-agent/streamer-agent.toml
 ```
 
-Without `--config`, the agent looks beside the executable. `--port 9000`
-overrides the configured port and enables direct connections. Set `RUST_LOG=debug`
-for detailed logs.
+Without `--config`, the agent reads `streamer-agent.toml` beside the executable.
+`--port 9000` overrides the configured port and enables direct connections.
+Set `RUST_LOG=debug` for detailed logs.
 
 ## Features and limits
 
@@ -39,11 +40,13 @@ for detailed logs.
 - Keyboard, pointer, touch, and gamescope EIS input where the platform permits.
 - Named PipeWire video/audio capture and the existing authenticated outbound
   game-service WS/WSS integration.
-- The binary name, configuration, GNOME restore-token path, input device names,
-  and existing game-service operations remain compatible with the migrated agent.
+- Native input devices use Kumori names; the EIS client identifies itself as
+  `kumori-streamer-agent`.
+- Existing game-service registration, telemetry variables, and container socket
+  names remain supported until their launchers migrate.
 - Direct clients follow configuration A's [protocol specification](../docs/configurations/A/README.md).
-  Deploy the updated direct client and agent together. The `[orchprox]` setting
-  remains a stub.
+  Deploy the updated direct client and streamer agent together. Front-desk
+  signaling is separate work.
 
 A confirmed NVIDIA driver/library mismatch on Linux prints a specific diagnosis
 and terminates the agent with exit status 1. Reboot the host after the driver

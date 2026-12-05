@@ -1,16 +1,11 @@
-# Agent settings. Copy to agent.toml next to the agent's executable, or pass --config <path>.
+# Streamer agent settings. Copy to streamer-agent.toml next to the agent's executable, or pass --config <path>.
 # Without a file, the agent accepts direct connections on port 8080 with the defaults below.
 
-# Clients connect straight to this agent. Leave out to turn off.
+# Direct HTTP signaling. Leave out only when game-service registration is configured.
 [direct]
 port = 8080 # --port overrides this, and turns direct connections on
 # loopback_only = true # Only accept signaling at 127.0.0.1
 # bind_address = "192.168.1.20" # Bind signaling to one IPv4 address unless loopback_only is set
-
-# The agent connects out to an orchprox. Leave out to turn off.
-# Not implemented yet: the agent only checks the url.
-# [orchprox]
-# url = "wss://orchprox.example.com"
 
 # Linux only. Use a named BGRx PipeWire video source such as gamescope.
 # Use the native dimensions.

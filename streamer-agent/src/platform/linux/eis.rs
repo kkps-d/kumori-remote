@@ -132,7 +132,7 @@ impl EisConnection {
         };
         // SAFETY: The context is live and both strings are NUL-terminated for these calls.
         unsafe {
-            (connection.api.ei_configure_name)(context.as_ptr(), c"web-remote-desktop".as_ptr());
+            (connection.api.ei_configure_name)(context.as_ptr(), c"kumori-streamer-agent".as_ptr());
             let status =
                 (connection.api.ei_setup_backend_socket)(context.as_ptr(), socket.as_ptr());
             if status != 0 {

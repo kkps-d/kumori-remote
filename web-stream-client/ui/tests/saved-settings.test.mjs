@@ -30,7 +30,7 @@ test("saves the resolution as a height, or null at native resolution", () => {
   assert.equal(toSavedStreamSettings(native).height, null)
 })
 
-test("scales a saved height to this agent's source", () => {
+test("scales a saved height to this streamer agent's source", () => {
   const saved = { height: 720, framerate: 30, bitrateKbps: 4000, encoder: "nvenc" }
   assert.deepEqual(resolveSavedSettings(saved, info), {
     width: 1280,
@@ -48,7 +48,7 @@ test("treats null and heights at or above the source as native", () => {
   }
 })
 
-test("lowers saved settings to the agent's limits", () => {
+test("lowers saved settings to the streamer agent's limits", () => {
   const limited = {
     ...info,
     limits: { resolution: { width: 1920, height: 1080 }, framerate: 60, bitrateKbps: 25000 },
@@ -68,7 +68,7 @@ test("lowers saved settings to the agent's limits", () => {
   assert.equal(toSavedStreamSettings(largest).height, null)
 })
 
-test("leaves out an encoder this agent can't run", () => {
+test("leaves out an encoder this streamer agent can't run", () => {
   for (const encoder of ["amf", "x264", undefined]) {
     const resolved = resolveSavedSettings(
       { height: null, framerate: 30, bitrateKbps: 4000, encoder },

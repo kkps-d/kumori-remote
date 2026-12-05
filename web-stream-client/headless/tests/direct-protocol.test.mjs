@@ -1,8 +1,8 @@
 import assert from "node:assert/strict"
 import test from "node:test"
 import {
-  connectToAgent,
-  getAgentCapabilities,
+  connectToStreamerAgent,
+  getStreamerAgentCapabilities,
   createStreamClient,
   SessionEndedError,
 } from "@kumori/web-stream-client"
@@ -133,7 +133,7 @@ test("capabilities precede WebRTC creation and partial capabilities do not preve
       return Response.json(capabilities)
     }
   })
-  const connection = await connectToAgent("pc:9000", new AbortController().signal)
+  const connection = await connectToStreamerAgent("pc:9000", new AbortController().signal)
   assert.deepEqual(
     requests.map((r) => `${r.method} ${r.url}`),
     [
@@ -153,20 +153,20 @@ test("cancelled capability preflight never posts an offer", async (t) => {
   const requests = fixture(t)
   const attempt = new AbortController()
   attempt.abort()
-  await assert.rejects(connectToAgent("pc", attempt.signal), { name: "AbortError" })
+  await assert.rejects(connectToStreamerAgent("pc", attempt.signal), { name: "AbortError" })
   assert.equal(requests.filter((r) => r.method === "POST").length, 0)
 })
 
 test("capability HTTP errors are surfaced without creating a peer", async (t) => {
   const created = Peer.created
   fixture(t, () => new Response("Discovery failed", { status: 500 }))
-  await assert.rejects(getAgentCapabilities("pc"), /Discovery failed/)
+  await assert.rejects(getStreamerAgentCapabilities("pc"), /Discovery failed/)
   assert.equal(Peer.created, created)
 })
 
 test("terminal SSE closes resources, preserves its first reason, and replays to late listeners", async (t) => {
   const requests = fixture(t)
-  const connection = await connectToAgent("pc", new AbortController().signal)
+  const connection = await connectToStreamerAgent("pc", new AbortController().signal)
   const events = Events.last
   events.end("replaced")
   events.end("connectionLost")
@@ -188,7 +188,7 @@ test("replacement before initial session lookup is a typed terminal result", asy
       : undefined,
   )
   await assert.rejects(
-    connectToAgent("pc", new AbortController().signal),
+    connectToStreamerAgent("pc", new AbortController().signal),
     (error) => error instanceof SessionEndedError && error.session.reason === "replaced",
   )
   assert.equal(Events.last.closed, true)
@@ -209,7 +209,7 @@ test("SSE failures share an independent status request while PATCH is pending", 
         status = resolve
       })
   })
-  const connection = await connectToAgent("pc", new AbortController().signal)
+  const connection = await connectToStreamerAgent("pc", new AbortController().signal)
   const updating = connection.updateStreamSettings({ framerate: 60 })
   await flush()
   monitor = true
@@ -300,7 +300,7 @@ test("a terminal event during the initial GET cannot be overwritten by an active
         })
       : undefined,
   )
-  const pending = connectToAgent("pc", new AbortController().signal)
+  const pending = connectToStreamerAgent("pc", new AbortController().signal)
   await flush()
   Events.last.end("replaced")
   reply(Response.json(active))
@@ -354,7 +354,7 @@ test("cancelling direct setup deletes a late offer's session exactly once", asyn
       : undefined,
   )
   const attempt = new AbortController()
-  const pending = connectToAgent("pc", attempt.signal)
+  const pending = connectToStreamerAgent("pc", attempt.signal)
   await flush()
   attempt.abort()
   assert.equal(Peer.last.closed, true)

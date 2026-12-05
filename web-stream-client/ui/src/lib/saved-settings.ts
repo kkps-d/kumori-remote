@@ -10,7 +10,7 @@ const AUDIO_MUTED_KEY = "audioMuted"
 
 export const INPUT_RATES_HZ = [125, 250, 500, 1000]
 
-// Resolution is saved as a height (null = the largest the agent allows, usually native) so it
+// Resolution is saved as a height (null = the largest the streamer agent allows, usually native) so it
 // adapts to each agent's source size.
 // Encoder is optional because settings saved before the encoder picker don't have one.
 export interface SavedStreamSettings {
@@ -38,7 +38,7 @@ export function parseStreamSettings(raw: string | null): SavedStreamSettings | u
     )
       return saved
   } catch {
-    // A malformed saved value falls back to the agent's defaults.
+    // A malformed saved value falls back to the streamer agent's defaults.
   }
 }
 
@@ -52,8 +52,8 @@ export function toSavedStreamSettings({ settings, limits }: StreamInfo): SavedSt
 }
 
 /**
- * Turns saved settings into concrete ones for this agent. Values above the agent's limits are
- * lowered to them, and an encoder this agent can't run is left out so it keeps its default.
+ * Turns saved settings into concrete ones for this streamer agent. Values above the streamer agent's limits are
+ * lowered to them, and an encoder this streamer agent can't run is left out so it keeps its default.
  */
 export function resolveSavedSettings(
   saved: SavedStreamSettings,

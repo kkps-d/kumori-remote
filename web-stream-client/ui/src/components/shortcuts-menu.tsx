@@ -61,7 +61,9 @@ export function ShortcutsMenu({ sender, disabled }: ShortcutsMenuProps) {
           >
             Ctrl+Alt+Del
           </TooltipTrigger>
-          <TooltipContent side="left">Needs the agent to run as a Windows service</TooltipContent>
+          <TooltipContent side="left">
+            Needs the streamer agent to run as a Windows service
+          </TooltipContent>
         </Tooltip>
       </DropdownMenuContent>
     </DropdownMenu>

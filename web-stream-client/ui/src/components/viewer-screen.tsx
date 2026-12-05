@@ -23,14 +23,14 @@ import { captureThumbnail, rememberDevice } from "@/lib/recent-devices"
 import { Badge } from "@/components/ui/badge"
 import { Button } from "@/components/ui/button"
 import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip"
-import type { AgentConnection } from "@kumori/web-stream-client"
+import type { StreamerAgentConnection } from "@kumori/web-stream-client"
 
 interface ViewerScreenProps {
   address: string
-  connection?: AgentConnection
+  connection?: StreamerAgentConnection
   status: "connecting" | "connected" | "reconnecting"
   onDisconnect: () => void
-  useAgentDefaults: boolean
+  useStreamerAgentDefaults: boolean
   gameSession?: boolean
 }
 
@@ -49,7 +49,7 @@ export function ViewerScreen({
   connection,
   status,
   onDisconnect,
-  useAgentDefaults,
+  useStreamerAgentDefaults,
   gameSession = false,
 }: ViewerScreenProps) {
   const connected = status === "connected"
@@ -58,7 +58,7 @@ export function ViewerScreen({
   const videoRef = useRef<HTMLVideoElement>(null)
   const [statsVisibility, setStatsVisibility] = useStatsVisibility()
   const isFullscreen = useIsFullscreen()
-  const streamSettings = useStreamSettings(connection, useAgentDefaults)
+  const streamSettings = useStreamSettings(connection, useStreamerAgentDefaults)
   const [inputSettings, setInputSettings] = useInputSettings()
   const info = streamSettings.info
   const inputUnavailableReason =

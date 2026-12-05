@@ -1,5 +1,8 @@
 /** Launch links can target loopback or the host that served the viewer. */
-export function launchAgentFromSearch(search: string, hostname: string): string | undefined {
+export function launchStreamerAgentFromSearch(
+  search: string,
+  hostname: string,
+): string | undefined {
   const params = new URLSearchParams(search)
   const local = /^(?:127\.0\.0\.1|localhost):([1-9]\d{0,4})$/.exec(params.get("localAgent") ?? "")
   if (local && Number(local[1]) <= 65535) return local[0]

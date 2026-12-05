@@ -1,19 +1,19 @@
 import { useCallback, useEffect, useState } from "react"
 
-import type { AgentConnection, StreamInfo, StreamSettings } from "@kumori/web-stream-client"
+import type { StreamerAgentConnection, StreamInfo, StreamSettings } from "@kumori/web-stream-client"
 import { readStreamSettings, resolveSavedSettings, saveStreamSettings } from "@/lib/saved-settings"
 
 // Tagging state with its connection means a new connection starts empty without resetting state in an effect.
 interface State {
-  connection: AgentConnection
+  connection: StreamerAgentConnection
   info?: StreamInfo
   error?: string
 }
 
-/** Uses the agent defaults for a local launch. Manual connections remember stream preferences. */
+/** Uses the streamer agent defaults for a local launch. Manual connections remember stream preferences. */
 export function useStreamSettings(
-  connection: AgentConnection | undefined,
-  useAgentDefaults: boolean,
+  connection: StreamerAgentConnection | undefined,
+  useStreamerAgentDefaults: boolean,
 ) {
   const [state, setState] = useState<State>()
   const current = state?.connection === connection ? state : undefined
@@ -22,7 +22,7 @@ export function useStreamSettings(
     if (!connection) return
     let cancelled = false
 
-    async function load(connection: AgentConnection): Promise<Omit<State, "connection">> {
+    async function load(connection: StreamerAgentConnection): Promise<Omit<State, "connection">> {
       let info: StreamInfo
       try {
         info = await connection.getStreamInfo()
@@ -30,12 +30,12 @@ export function useStreamSettings(
         return { error: errorMessage(error) }
       }
 
-      const saved = useAgentDefaults ? undefined : readStreamSettings()
+      const saved = useStreamerAgentDefaults ? undefined : readStreamSettings()
       if (!saved) return { info }
       try {
         return { info: await connection.updateStreamSettings(resolveSavedSettings(saved, info)) }
       } catch (error) {
-        // Keep streaming with the agent's defaults; the picker shows why.
+        // Keep streaming with the streamer agent's defaults; the picker shows why.
         return { info, error: errorMessage(error) }
       }
     }
@@ -54,7 +54,7 @@ export function useStreamSettings(
       cancelled = true
       connection.input.removeEventListener("close", refresh)
     }
-  }, [connection, useAgentDefaults])
+  }, [connection, useStreamerAgentDefaults])
 
   const update = useCallback(
     async (change: Partial<StreamSettings>) => {
@@ -62,12 +62,12 @@ export function useStreamSettings(
       try {
         const info = await connection.updateStreamSettings(change)
         setState({ connection, info })
-        if (!useAgentDefaults) saveStreamSettings(info)
+        if (!useStreamerAgentDefaults) saveStreamSettings(info)
       } catch (error) {
         setState((previous) => ({ ...previous, connection, error: errorMessage(error) }))
       }
     },
-    [connection, useAgentDefaults],
+    [connection, useStreamerAgentDefaults],
   )
 
   return { info: current?.info, error: current?.error, update }

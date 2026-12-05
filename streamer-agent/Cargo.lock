@@ -3,38 +3,6 @@
 version = 4
 
 [[package]]
-name = "agent"
-version = "0.1.0"
-dependencies = [
- "ashpd",
- "axum",
- "evdev",
- "futures-channel",
- "futures-util",
- "gstreamer",
- "gstreamer-sdp",
- "gstreamer-webrtc",
- "libloading",
- "regex",
- "rustix",
- "rustls",
- "serde",
- "serde_json",
- "socket2",
- "tokio",
- "tokio-tungstenite",
- "toml",
- "tower",
- "tower-http",
- "tracing",
- "tracing-subscriber",
- "uuid",
- "wayland-client",
- "wayland-protocols",
- "windows",
-]
-
-[[package]]
 name = "aho-corasick"
 version = "1.1.5"
 source = "registry+https://github.com/rust-lang/crates.io-index"
@@ -1285,6 +1253,38 @@ name = "static_assertions"
 version = "1.1.0"
 source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "a2eb9349b6444b326872e140eb1cf5e7c522154d69e7a0ffb0fb81c06b37543f"
+
+[[package]]
+name = "streamer-agent"
+version = "0.1.0"
+dependencies = [
+ "ashpd",
+ "axum",
+ "evdev",
+ "futures-channel",
+ "futures-util",
+ "gstreamer",
+ "gstreamer-sdp",
+ "gstreamer-webrtc",
+ "libloading",
+ "regex",
+ "rustix",
+ "rustls",
+ "serde",
+ "serde_json",
+ "socket2",
+ "tokio",
+ "tokio-tungstenite",
+ "toml",
+ "tower",
+ "tower-http",
+ "tracing",
+ "tracing-subscriber",
+ "uuid",
+ "wayland-client",
+ "wayland-protocols",
+ "windows",
+]
 
 [[package]]
 name = "subtle"

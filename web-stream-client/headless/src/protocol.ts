@@ -1,4 +1,4 @@
-import type { Resolution, StreamLimits, StreamSettings } from "./agent-connection.ts"
+import type { Resolution, StreamLimits, StreamSettings } from "./streamer-agent-connection.ts"
 
 export type SessionEndReason =
   | "replaced"
@@ -9,7 +9,7 @@ export type SessionEndReason =
 
 export interface SessionEnded {
   sessionId: string
-  /** Null when the agent no longer has a record of the session. */
+  /** Null when the streamer agent no longer has a record of the session. */
   reason: SessionEndReason | null
 }
 
@@ -25,7 +25,7 @@ export interface EncoderOption {
   unavailableReason: string | null
 }
 
-export interface AgentCapabilities {
+export interface StreamerAgentCapabilities {
   protocolVersion: 1
   codecs: { video: ["H264"]; audio: ["opus"] }
   inputMessages: string[]
@@ -45,7 +45,7 @@ export interface AgentCapabilities {
   inputUnavailableReason: string | null
 }
 
-export interface ActiveSession extends AgentCapabilities {
+export interface ActiveSession extends StreamerAgentCapabilities {
   state: "active"
   // A successfully started stream has negotiated its source and encoder catalog.
   source: Resolution
@@ -67,15 +67,15 @@ export class SessionEndedError extends Error {
 export function sessionEndMessage(reason: SessionEndReason | null): string {
   switch (reason) {
     case "replaced":
-      return "Another client connected to this agent."
+      return "Another client connected to this streamer agent."
     case "userDisconnected":
       return "The stream was disconnected."
     case "agentShutdown":
-      return "The agent shut down."
+      return "The streamer agent shut down."
     case "captureFailed":
       return "Screen capture or encoding stopped."
     case "connectionLost":
-      return "The connection to the agent was lost."
+      return "The connection to the streamer agent was lost."
     default:
       return "The stream session has ended."
   }

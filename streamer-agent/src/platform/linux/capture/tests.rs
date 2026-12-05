@@ -161,3 +161,53 @@ fn authorization_deadline_drops_a_stalled_request_and_keeps_successful_results()
         Some(42)
     );
 }
+
+struct TestStateDirectory(std::path::PathBuf);
+
+impl TestStateDirectory {
+    fn new() -> Self {
+        let path = std::env::temp_dir().join(format!("kumori-state-{}", uuid::Uuid::new_v4()));
+        std::fs::create_dir(&path).unwrap();
+        Self(path)
+    }
+
+    fn write(&self, relative: &str, value: &str) {
+        let path = self.0.join(relative);
+        std::fs::create_dir_all(path.parent().unwrap()).unwrap();
+        std::fs::write(path, value).unwrap();
+    }
+}
+
+impl Drop for TestStateDirectory {
+    fn drop(&mut self) {
+        let _ = std::fs::remove_dir_all(&self.0);
+    }
+}
+
+#[test]
+fn predecessor_authorization_is_not_read_or_copied() {
+    let state = TestStateDirectory::new();
+    state.write(
+        "web-remote-desktop/screencast-restore-token",
+        "saved-authorization",
+    );
+    assert!(read_restore_token(&state.0).is_none());
+    assert!(!state.0.join("kumori").exists());
+}
+
+#[test]
+fn reads_kumori_authorization() {
+    let state = TestStateDirectory::new();
+    state.write(RESTORE_TOKEN, "current-authorization");
+    assert_eq!(
+        read_restore_token(&state.0).as_deref(),
+        Some("current-authorization")
+    );
+}
+
+#[test]
+fn missing_restore_tokens_do_not_create_state() {
+    let state = TestStateDirectory::new();
+    assert!(read_restore_token(&state.0).is_none());
+    assert!(!state.0.join("kumori").exists());
+}

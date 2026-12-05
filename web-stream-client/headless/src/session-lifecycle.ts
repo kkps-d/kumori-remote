@@ -50,7 +50,9 @@ export function observeSession(sessionUrl: URL, onEnded: () => void) {
     if (response.status === 404) {
       finish({ sessionId: sessionUrl.pathname.split("/").at(-1)!, reason: null })
     } else if (!response.ok) {
-      throw new Error((await response.text()) || `The agent responded with ${response.status}.`)
+      throw new Error(
+        (await response.text()) || `The streamer agent responded with ${response.status}.`,
+      )
     } else {
       const info = (await response.json()) as SessionInfo
       if (info.state === "ended") finish(info)

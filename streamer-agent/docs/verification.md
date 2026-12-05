@@ -13,10 +13,9 @@ tests. The source revision is
 `1556286ac2c076008d6eec12112fa07a1e6874d0`. No build outputs or local configuration
 were copied, and the predecessor checkout remains unchanged.
 
-The package and binary remain named `agent`. Existing GNOME restore-token paths,
-input device names, EIS identity, direct HTTP endpoints, and game-service WS/WSS
-messages remain unchanged. Configuration A's protocol implementation is separate
-work.
+At the initial migration, the package and binary were named `agent`, and GNOME
+state paths, input names, and EIS identity were preserved. Configuration A's
+protocol implementation and the naming cleanup followed separately.
 
 ## Automated checks
 
@@ -162,6 +161,23 @@ Additional release-binary checks simulated a mismatch appearing during a later
 capability request and verified process-wide termination. Healthy NVML, unrelated
 errors, and unavailable symbols passed their nonfatal checks; the real healthy
 post-reboot host also passed.
+
+## Kumori naming cleanup
+
+The Rust package and binary are now `streamer-agent`; the default configuration
+and example are `streamer-agent.toml` and `streamer-agent.example.toml`. Input
+devices use Kumori names, and the EIS identity is `kumori-streamer-agent`.
+GNOME restore tokens use only `kumori/streamer-agent/` under the state directory.
+Predecessor tokens are neither read nor copied.
+
+Formatting, Clippy, release build, 108 unit tests, one CLI integration test, and
+four opt-in GStreamer tests pass. Tests cover the canonical token path without legacy fallback,
+rejection of the removed configuration stub, and registration-only connections.
+The client passes all 17 test files, production/type builds, lint, and formatting.
+A paired PipeWire/Chrome check verified the renamed default config and client
+exports, decoded video, live settings, SSE replacement, and disconnect retention.
+Existing game-service variables, container endpoints, and launch URL parameters
+remain compatible pending their launchers' migration.
 
 ## Remaining platform checks
 

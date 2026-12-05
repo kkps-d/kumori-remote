@@ -7,7 +7,7 @@ import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/com
 import { Input } from "@/components/ui/input"
 import { Label } from "@/components/ui/label"
 import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip"
-import { parseAgentAddress } from "@kumori/web-stream-client"
+import { parseStreamerAgentAddress } from "@kumori/web-stream-client"
 import { forgetDevice, readRecentDevices, type RecentDevice } from "@/lib/recent-devices"
 import { readStorage, writeStorage } from "@/lib/storage"
 
@@ -37,7 +37,7 @@ export function ConnectScreen({ onConnect, error, notice, initialAddress }: Conn
   function handleSubmit(event: FormEvent) {
     event.preventDefault()
     try {
-      parseAgentAddress(address)
+      parseStreamerAgentAddress(address)
     } catch {
       setAddressError("Enter a host name or IP address, optionally with a port.")
       return
@@ -53,7 +53,7 @@ export function ConnectScreen({ onConnect, error, notice, initialAddress }: Conn
             <Monitor aria-hidden />
             Remote Desktop
           </CardTitle>
-          <CardDescription>Connect to an agent on your network.</CardDescription>
+          <CardDescription>Connect to a streamer agent on your network.</CardDescription>
         </CardHeader>
         <CardContent>
           <form onSubmit={handleSubmit} noValidate className="flex flex-col gap-4">
@@ -71,9 +71,9 @@ export function ConnectScreen({ onConnect, error, notice, initialAddress }: Conn
               </Alert>
             )}
             <div className="flex flex-col gap-2">
-              <Label htmlFor="agent-address">Agent address</Label>
+              <Label htmlFor="streamer-agent-address">Streamer agent address</Label>
               <Input
-                id="agent-address"
+                id="streamer-agent-address"
                 value={address}
                 onChange={(event) => setAddress(event.target.value)}
                 placeholder="192.168.1.20:8080"
@@ -82,10 +82,10 @@ export function ConnectScreen({ onConnect, error, notice, initialAddress }: Conn
                 required
                 autoFocus
                 aria-invalid={addressError ? true : undefined}
-                aria-describedby="agent-address-hint"
+                aria-describedby="streamer-agent-address-hint"
               />
               <p
-                id="agent-address-hint"
+                id="streamer-agent-address-hint"
                 className={
                   addressError ? "text-sm text-destructive" : "text-sm text-muted-foreground"
                 }

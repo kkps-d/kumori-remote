@@ -1,4 +1,4 @@
-import type { AgentConnection, EncodingStats } from "./agent-connection.ts"
+import type { StreamerAgentConnection, EncodingStats } from "./streamer-agent-connection.ts"
 import { averageEncodeMs, readStreamStats, type StatsSample } from "./stream-stats.ts"
 
 /** Slow requests never overlap. Stopping also suppresses results already in flight. */
@@ -20,7 +20,7 @@ function pollEverySecond(task: (signal: AbortSignal) => Promise<void>) {
 }
 
 export function observeStreamStats(
-  connection: AgentConnection,
+  connection: StreamerAgentConnection,
   onSample: (stats: ReturnType<typeof readStreamStats> | undefined) => void,
 ) {
   let previous: StatsSample | undefined
@@ -43,7 +43,7 @@ export function observeStreamStats(
 }
 
 export function observeEncodingStats(
-  connection: AgentConnection,
+  connection: StreamerAgentConnection,
   onSample: (encodeMs: number | undefined) => void,
 ) {
   let previous: EncodingStats | undefined

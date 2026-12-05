@@ -1,13 +1,17 @@
 import assert from "node:assert/strict"
 import test from "node:test"
-import { connectHttpSession, parseAgentAddress, scaleToHeight } from "@kumori/web-stream-client"
+import {
+  connectHttpSession,
+  parseStreamerAgentAddress,
+  scaleToHeight,
+} from "@kumori/web-stream-client"
 
 // Exercise the shared offer/settings transport; direct capability/SSE behavior has separate tests.
 function connectTransport(address, signal) {
-  return connectHttpSession(new URL("/offer", parseAgentAddress(address)), signal)
+  return connectHttpSession(new URL("/offer", parseStreamerAgentAddress(address)), signal)
 }
 
-test("parses addresses, adding the agent's port only when none was typed", () => {
+test("parses addresses, adding the streamer agent's port only when none was typed", () => {
   for (const [typed, href] of [
     ["192.168.1.20", "http://192.168.1.20:8080/"],
     ["  pc.local:9000  ", "http://pc.local:9000/"],
@@ -18,7 +22,7 @@ test("parses addresses, adding the agent's port only when none was typed", () =>
     ["[::1]", "http://[::1]:8080/"],
     ["[::1]:9000", "http://[::1]:9000/"],
   ]) {
-    assert.equal(parseAgentAddress(typed).href, href, typed)
+    assert.equal(parseStreamerAgentAddress(typed).href, href, typed)
   }
 })
 
@@ -110,7 +114,7 @@ test("creates the input channel before the offer so the SDP includes it", async 
   assert.equal(connection.input.label, "input")
 })
 
-test("posts the offer and ends the session at the URL the agent returned", async (t) => {
+test("posts the offer and ends the session at the URL the streamer agent returned", async (t) => {
   const requests = stubFetch(t, agent)
   const connection = await connectTransport("pc:9000", new AbortController().signal)
 
@@ -126,7 +130,7 @@ test("posts the offer and ends the session at the URL the agent returned", async
   assert.equal(requests[1].init.keepalive, true)
 })
 
-test("cancelling before the offer is sent leaves the agent's current viewer alone", async (t) => {
+test("cancelling before the offer is sent leaves the streamer agent's current viewer alone", async (t) => {
   const requests = stubFetch(t, agent)
   const attempt = new AbortController()
   attempt.abort()
@@ -136,7 +140,7 @@ test("cancelling before the offer is sent leaves the agent's current viewer alon
   assert.equal(FakePeerConnection.last.closed, true)
 })
 
-test("cancelling after the agent answered ends the session it started", async (t) => {
+test("cancelling after the streamer agent answered ends the session it started", async (t) => {
   const requests = stubFetch(t, agent)
   const attempt = new AbortController()
   const connecting = connectTransport("pc", attempt.signal)
@@ -149,14 +153,17 @@ test("cancelling after the agent answered ends the session it started", async (t
   )
 })
 
-test("explains why the agent couldn't be reached or refused the offer", async (t) => {
+test("explains why the streamer agent couldn't be reached or refused the offer", async (t) => {
   const responses = [
-    [() => Promise.reject(new TypeError("fetch failed")), /Couldn't reach the agent at pc:8080/],
+    [
+      () => Promise.reject(new TypeError("fetch failed")),
+      /Couldn't reach the streamer agent at pc:8080/,
+    ],
     [
       () => new Response("The offer has no constrained-baseline H.264 codec.", { status: 400 }),
       /no constrained-baseline/,
     ],
-    [() => new Response("", { status: 500 }), /The agent responded with 500\./],
+    [() => new Response("", { status: 500 }), /The streamer agent responded with 500\./],
   ]
   for (const [respond, message] of responses) {
     t.mock.restoreAll()
@@ -173,7 +180,7 @@ test("explains failed session requests", async (t) => {
 
   for (const [response, message] of [
     [() => new Response("", { status: 404 }), "The stream session has ended."],
-    [() => Promise.reject(new TypeError("fetch failed")), "Couldn't reach the agent."],
+    [() => Promise.reject(new TypeError("fetch failed")), "Couldn't reach the streamer agent."],
     [
       () => new Response("Frame rate must be 1–120 fps.", { status: 400 }),
       "Frame rate must be 1–120 fps.",
@@ -184,12 +191,12 @@ test("explains failed session requests", async (t) => {
   }
 })
 
-test("fails session requests when the agent gave no session URL", async (t) => {
+test("fails session requests when the streamer agent gave no session URL", async (t) => {
   stubFetch(t, () => new Response("answer-sdp", { status: 201 }))
   const connection = await connectTransport("pc", new AbortController().signal)
 
   await assert.rejects(connection.getStreamInfo(), {
-    message: "The agent didn't return a session URL.",
+    message: "The streamer agent didn't return a session URL.",
   })
 })
 

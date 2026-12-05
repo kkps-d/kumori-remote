@@ -26,16 +26,15 @@ the development libraries through pkg-config.
 Run the command in the [module README](../README.md) from a desktop terminal.
 Startup discovery opens GNOME's screen-sharing dialog when authorization is
 needed. The temporary capture closes after discovery. Viewer sessions reuse the
-saved token at `~/.local/state/web-remote-desktop/screencast-restore-token`.
-The path is intentionally unchanged by the migration. Delete that file to
-select the source again.
+saved token at `~/.local/state/kumori/streamer-agent/screencast-restore-token`,
+under `XDG_STATE_HOME` when set. Delete this token to select the source again.
 
 Desktop keyboard, pointer, and touch injection require write access to
 `/dev/uinput`. Without it, video can run without input. Use the host's device
 access policy; broad membership in the `input` group also grants access to
 other input devices.
 
-For gamescope, configure `[capture]` using [agent.example.toml](../agent.example.toml).
+For gamescope, configure `[capture]` using [streamer-agent.example.toml](../streamer-agent.example.toml).
 Run the agent in the compositor's PipeWire session and install `libei1` 1.4 or
 later for EIS keyboard/pointer input. Set `pipewire_audio_sink` to the game's
 audio sink. Native touch is unavailable in this path; the viewer uses mouse

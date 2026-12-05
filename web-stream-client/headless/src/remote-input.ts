@@ -1,10 +1,10 @@
-import type { AgentConnection } from "./agent-connection.ts"
+import type { StreamerAgentConnection } from "./streamer-agent-connection.ts"
 import { createInputSender, type InputSender } from "./input-sender.ts"
 import { attachKeyboardInput } from "./keyboard-input.ts"
 import { attachPointerInput, type MouseMode, type TouchMode } from "./pointer-input.ts"
 
 export interface RemoteInputOptions {
-  connection: AgentConnection
+  connection: StreamerAgentConnection
   stage: HTMLElement
   video: HTMLVideoElement
   mouse: MouseMode

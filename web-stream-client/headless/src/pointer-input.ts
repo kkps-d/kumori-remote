@@ -53,7 +53,7 @@ export function toVideoFraction(
   return x < 0 || x > 1 || y < 0 || y > 1 ? null : { x, y }
 }
 
-/** Converts a wheel event's deltas to Windows wheel units, keeping the DOM's directions (the agent flips dy). */
+/** Converts a wheel event's deltas to Windows wheel units, keeping the DOM's directions (the streamer agent flips dy). */
 export function toWheelUnits({
   deltaX,
   deltaY,

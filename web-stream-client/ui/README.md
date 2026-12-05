@@ -10,4 +10,4 @@ Launch manually at `/`, automatically with `?agentPort=<port>` or `?localAgent=1
 
 ## Known limits
 
-Only the full viewer is migrated. The compact `/play/` UI and future front-desk UI are excluded. Styling remains the original client's; Cloudlight adoption is separate. Browser security policies can restrict HTTP signaling from HTTPS pages, audio autoplay, keyboard capture, fullscreen, and Pointer Lock.
+Only the full viewer is migrated. The compact `/play/` UI and future front-desk UI are excluded. Styling remains the original client's; Cirrus adoption is separate. Browser security policies can restrict HTTP signaling from HTTPS pages, audio autoplay, keyboard capture, fullscreen, and Pointer Lock.

@@ -1,18 +1,18 @@
-// WebRTC connection to an agent. Plain TypeScript, kept outside React's render cycle.
+// WebRTC connection to a streamer agent. Plain TypeScript, kept outside React's render cycle.
 
 import { receiveGamingMouseState, type GamingMouse } from "./gaming-mouse.ts"
 
 import { observeSession } from "./session-lifecycle.ts"
-import type { ActiveSession, AgentCapabilities, SessionEnded } from "./protocol.ts"
+import type { ActiveSession, StreamerAgentCapabilities, SessionEnded } from "./protocol.ts"
 export type { EncoderOption } from "./protocol.ts"
 
-const DEFAULT_AGENT_PORT = 8080
+const DEFAULT_STREAMER_AGENT_PORT = 8080
 const ICE_GATHERING_TIMEOUT_MS = 5000
 const RELAY_GATHERING_TIMEOUT_MS = 10000
 
 export class RelayConnectionError extends Error {}
 
-export interface AgentConnection {
+export interface StreamerAgentConnection {
   peerConnection: RTCPeerConnection
   /** Receives the remote desktop video track once media starts flowing. */
   stream: MediaStream
@@ -25,11 +25,11 @@ export interface AgentConnection {
   reportTelemetry?: (sample: ViewerTelemetry, signal: AbortSignal) => Promise<void>
   /** Changes stream settings while streaming; omitted fields keep their value. */
   updateStreamSettings: (update: Partial<StreamSettings>) => Promise<StreamInfo>
-  /** Closes the connection and tells the agent to stop streaming. */
+  /** Closes the connection and tells the streamer agent to stop streaming. */
   close: () => void
   /** Optional application liveness check used by the game-service adapter. */
   isAvailable?: (signal: AbortSignal) => Promise<boolean>
-  capabilities?: AgentCapabilities
+  capabilities?: StreamerAgentCapabilities
   subscribeSessionEnded?: (listener: (ended: SessionEnded) => void) => () => void
   checkSessionStatus?: () => Promise<void>
 }
@@ -66,53 +66,60 @@ export interface StreamSettings extends Resolution {
 
 export type StreamInfo = ActiveSession
 
-/** The most the agent allows. `resolution` is the source, or scaled down to the agent's limit. */
+/** The most the streamer agent allows. `resolution` is the source, or scaled down to the streamer agent's limit. */
 export interface StreamLimits {
   resolution: Resolution
   framerate: number
   bitrateKbps: number
 }
 
-/** Turns user input like "192.168.1.20" or "pc.local:9000" into the agent's base URL. */
-export function parseAgentAddress(address: string): URL {
+/** Turns user input like "192.168.1.20" or "pc.local:9000" into the streamer agent's base URL. */
+export function parseStreamerAgentAddress(address: string): URL {
   const trimmed = address.trim()
   const withScheme = /^https?:\/\//.test(trimmed) ? trimmed : `http://${trimmed}`
   const url = new URL(withScheme)
   // URL drops a port equal to the scheme's default (":80" for http), so check what was typed.
   const authority = withScheme.replace(/^https?:\/\//, "").split(/[/?#]/)[0]
-  if (!/:\d+$/.test(authority)) url.port = String(DEFAULT_AGENT_PORT)
+  if (!/:\d+$/.test(authority)) url.port = String(DEFAULT_STREAMER_AGENT_PORT)
   return url
 }
 
 /**
- * Connects to the agent with WHEP-style signaling: one POST with the complete offer
- * (non-trickle ICE), answered with the agent's SDP and a session URL for ending it.
+ * Connects to the streamer agent with WHEP-style signaling: one POST with the complete offer
+ * (non-trickle ICE), answered with the streamer agent's SDP and a session URL for ending it.
  * Aborting `signal` cancels the attempt and ends any session it already started.
  */
-export async function connectToAgent(
+export async function connectToStreamerAgent(
   address: string,
   signal: AbortSignal,
-): Promise<AgentConnection> {
-  const capabilities = await getAgentCapabilities(address, signal)
+): Promise<StreamerAgentConnection> {
+  const capabilities = await getStreamerAgentCapabilities(address, signal)
   signal.throwIfAborted()
-  return connectHttpSession(new URL("/offer", parseAgentAddress(address)), signal, undefined, {
-    capabilities,
-  })
+  return connectHttpSession(
+    new URL("/offer", parseStreamerAgentAddress(address)),
+    signal,
+    undefined,
+    {
+      capabilities,
+    },
+  )
 }
 
 /** Reads cached device support, allowing time for a 60-second authorization attempt. */
-export async function getAgentCapabilities(
+export async function getStreamerAgentCapabilities(
   address: string,
   signal?: AbortSignal,
-): Promise<AgentCapabilities> {
+): Promise<StreamerAgentCapabilities> {
   signal?.throwIfAborted()
-  const response = await fetch(new URL("/capabilities", parseAgentAddress(address)), {
+  const response = await fetch(new URL("/capabilities", parseStreamerAgentAddress(address)), {
     signal: signal
       ? AbortSignal.any([signal, AbortSignal.timeout(90000)])
       : AbortSignal.timeout(90000),
   })
   if (!response.ok)
-    throw new Error((await response.text()) || `The agent responded with ${response.status}.`)
+    throw new Error(
+      (await response.text()) || `The streamer agent responded with ${response.status}.`,
+    )
   return response.json()
 }
 
@@ -122,9 +129,9 @@ export async function connectHttpSession(
   configuration?: RTCConfiguration,
   options: {
     telemetryUrl?: (sessionUrl: URL | null, response: Response) => URL | undefined
-    capabilities?: AgentCapabilities
+    capabilities?: StreamerAgentCapabilities
   } = {},
-): Promise<AgentConnection> {
+): Promise<StreamerAgentConnection> {
   const relayOnly = configuration?.iceTransportPolicy === "relay"
   const peerConnection = new RTCPeerConnection(configuration)
   const stream = new MediaStream()
@@ -139,7 +146,7 @@ export async function connectHttpSession(
       signal.removeEventListener("abort", close)
       lifecycle?.close()
       lifetime.abort()
-      // Release before closing the channel; the agent also releases input on teardown.
+      // Release before closing the channel; the streamer agent also releases input on teardown.
       try {
         if (input.readyState === "open") input.send(JSON.stringify({ type: "releaseAll" }))
       } catch {
@@ -158,7 +165,7 @@ export async function connectHttpSession(
   }
 
   peerConnection.addTransceiver("video", { direction: "recvonly" })
-  // Audio follows video to match the agent's webrtcbin pad ordering.
+  // Audio follows video to match the streamer agent's webrtcbin pad ordering.
   peerConnection.addTransceiver("audio", { direction: "recvonly" })
   peerConnection.ontrack = (event) => stream.addTrack(event.track)
   // Created before the offer so the SDP negotiates the data channel along with the video.
@@ -174,7 +181,7 @@ export async function connectHttpSession(
       relayOnly ? RELAY_GATHERING_TIMEOUT_MS : ICE_GATHERING_TIMEOUT_MS,
       signal,
     )
-    // A new session would replace whichever viewer the agent has now, so don't start one if cancelled.
+    // A new session would replace whichever viewer the streamer agent has now, so don't start one if cancelled.
     signal.throwIfAborted()
 
     const offer = peerConnection.localDescription!.sdp
@@ -196,9 +203,9 @@ export async function connectHttpSession(
     const answer = await response.text()
     if (!response.ok) {
       if (relayOnly && response.status >= 502 && response.status <= 504) {
-        throw new RelayConnectionError("The agent couldn't set up the stream. Try again.")
+        throw new RelayConnectionError("The streamer agent couldn't set up the stream. Try again.")
       }
-      throw new Error(answer || `The agent responded with ${response.status}.`)
+      throw new Error(answer || `The streamer agent responded with ${response.status}.`)
     }
 
     const telemetryUrl = options.telemetryUrl?.(sessionUrl, response)
@@ -206,7 +213,7 @@ export async function connectHttpSession(
     signal.throwIfAborted()
 
     if (options.capabilities) {
-      if (!sessionUrl) throw new Error("The agent didn't return a session URL.")
+      if (!sessionUrl) throw new Error("The streamer agent didn't return a session URL.")
       lifecycle = observeSession(sessionUrl, () => {
         sessionEnded = true
         close()
@@ -215,7 +222,7 @@ export async function connectHttpSession(
       signal.throwIfAborted()
     }
 
-    // Concurrent requests can reach the agent and resolve out of order, so an older reply could
+    // Concurrent requests can reach the streamer agent and resolve out of order, so an older reply could
     // overwrite a newer setting. Sending one at a time keeps both in the order the user chose.
     let lastRequest: Promise<unknown> = Promise.resolve()
     const queuedSessionRequest = (init: RequestInit) => {
@@ -271,16 +278,18 @@ async function sessionRequest<T = StreamInfo>(
   sessionUrl: URL | null,
   init: RequestInit,
 ): Promise<T> {
-  if (!sessionUrl) throw new Error("The agent didn't return a session URL.")
+  if (!sessionUrl) throw new Error("The streamer agent didn't return a session URL.")
   let response: Response
   try {
     response = await fetch(sessionUrl, init)
   } catch {
-    throw new Error("Couldn't reach the agent.")
+    throw new Error("Couldn't reach the streamer agent.")
   }
   if (response.status === 404) throw new Error("The stream session has ended.")
   if (!response.ok)
-    throw new Error((await response.text()) || `The agent responded with ${response.status}.`)
+    throw new Error(
+      (await response.text()) || `The streamer agent responded with ${response.status}.`,
+    )
   return response.json()
 }
 
@@ -303,7 +312,7 @@ async function postOffer(offerUrl: URL, sdp: string): Promise<Response> {
     })
   } catch {
     throw new Error(
-      `Couldn't reach the agent at ${offerUrl.host}. Check the address and that the agent is running.`,
+      `Couldn't reach the streamer agent at ${offerUrl.host}. Check the address and that the streamer agent is running.`,
     )
   }
 }

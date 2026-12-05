@@ -3,11 +3,11 @@ import { useEffect } from "react"
 import { ViewerScreen } from "@/components/viewer-screen"
 import { Button, buttonVariants } from "@/components/ui/button"
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card"
-import { useAgentViewer } from "@/hooks/use-agent-viewer"
+import { useStreamerAgentViewer } from "@/hooks/use-streamer-agent-viewer"
 import { connectToGame } from "@/lib/game-connection"
 
 export function GameSessionViewer({ instanceId }: { instanceId: string }) {
-  const { state, connect, disconnect } = useAgentViewer(connectToGame)
+  const { state, connect, disconnect } = useStreamerAgentViewer(connectToGame)
 
   useEffect(() => {
     const launch = () => void connect(instanceId)
@@ -59,7 +59,7 @@ export function GameSessionViewer({ instanceId }: { instanceId: string }) {
       connection={state.connection}
       status={state.status}
       onDisconnect={disconnect}
-      useAgentDefaults
+      useStreamerAgentDefaults
       gameSession
     />
   )

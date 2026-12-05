@@ -5,11 +5,12 @@ import {
   createStreamClient,
   attachStreamPlayback,
   attachRemoteInput,
+  type StreamerAgentConnection,
 } from "@kumori/web-stream-client"
 
 const client = createStreamClient()
 let detachView = () => {}
-let attachedConnection: AgentConnection | undefined
+let attachedConnection: StreamerAgentConnection | undefined
 const unsubscribe = client.subscribe(() => {
   const state = client.getSnapshot()
   const connection = "connection" in state ? state.connection : undefined
@@ -40,11 +41,11 @@ await client.connect("localhost:8080")
 // On removal: detachView(); unsubscribe(); client.dispose().
 ```
 
-The element names and `showEnableAudioAction` above are supplied by the host application. Make the stage focusable and provide an accessible way to leave input capture. Call the playback binding's `setMuted(false)` directly within a user gesture to enable audio. Use `getAgentCapabilities(address, signal)` for preflight information and `connection.getStreamInfo()` for active settings. Treat nullable capabilities as unknown; enable device-specific controls only after support is confirmed.
+The element names and `showEnableAudioAction` above are supplied by the host application. Make the stage focusable and provide an accessible way to leave input capture. Call the playback binding's `setMuted(false)` directly within a user gesture to enable audio. Use `getStreamerAgentCapabilities(address, signal)` for preflight information and `connection.getStreamInfo()` for active settings. Treat nullable capabilities as unknown; enable device-specific controls only after support is confirmed.
 
 `subscribe` returns an unsubscribe function. Snapshots are stable until a state change. Connection targets are strings interpreted by the connector; they need not be network addresses for a custom connector. An optional connection `isAvailable(signal)` probe lets an adapter report the application has ended. Availability request failures retain the existing assumption that the application may still be running.
 
-Call `disconnect` for a reusable client, `dispose` for its final teardown. Both close active sessions and cancel pending attempts. A connector must honor cancellation where possible and close any session it created before rejecting. The HTTP connector deliberately waits for an in-flight offer response after cancellation so it can delete the session the agent may have created.
+Call `disconnect` for a reusable client, `dispose` for its final teardown. Both close active sessions and cancel pending attempts. A connector must honor cancellation where possible and close any session it created before rejecting. The HTTP connector deliberately waits for an in-flight offer response after cancellation so it can delete the session the streamer agent may have created.
 
 Playback disposal invalidates pending autoplay attempts and detaches only its own stream. Input disposal removes listeners, cancels pending movement, and releases held input. Change mouse/touch modes by disposing and rebinding; change only the send rate with `binding.sender.setRate(rateHz)`.
 
@@ -52,7 +53,7 @@ Statistics and frame observation are opt-in. Stop each observer before replacing
 
 ## Direct session lifecycle
 
-`connectToAgent` reads capabilities before creating WebRTC and observes the returned
+`connectToStreamerAgent` reads capabilities before creating WebRTC and observes the returned
 session through SSE. `createStreamClient` exposes terminal reasons in its `ended`
 state. A caller using the connection directly can subscribe with
 `connection.subscribeSessionEnded?.(listener)`; unsubscribe during cleanup.

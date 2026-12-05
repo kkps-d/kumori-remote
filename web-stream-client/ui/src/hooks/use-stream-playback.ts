@@ -1,12 +1,16 @@
 import { useEffect, useRef, useState, type RefObject } from "react"
-import { attachStreamPlayback, isLocalAgent, type AgentConnection } from "@kumori/web-stream-client"
+import {
+  attachStreamPlayback,
+  isLocalAgent,
+  type StreamerAgentConnection,
+} from "@kumori/web-stream-client"
 import { readAudioMuted, saveAudioMuted } from "@/lib/saved-settings"
 
 /** The UI chooses and persists mute preferences; playback handles browser audio restrictions. */
 export function useStreamPlayback(
   videoRef: RefObject<HTMLVideoElement | null>,
   address: string,
-  connection?: AgentConnection,
+  connection?: StreamerAgentConnection,
 ) {
   const [muted, setMuted] = useState(() => readAudioMuted() || isLocalAgent(address))
   const preference = useRef(muted)

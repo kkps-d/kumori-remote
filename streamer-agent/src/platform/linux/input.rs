@@ -168,11 +168,11 @@ impl Devices {
 
         Ok(Self {
             keyboard: VirtualDevice::builder()?
-                .name("Web Remote Desktop keyboard")
+                .name("Kumori keyboard")
                 .with_keys(&keys)?
                 .build()?,
             pointer: VirtualDevice::builder()?
-                .name("Web Remote Desktop pointer")
+                .name("Kumori pointer")
                 .with_keys(&buttons)?
                 .with_absolute_axis(&pointer_axis(AbsoluteAxisCode::ABS_X))?
                 .with_absolute_axis(&pointer_axis(AbsoluteAxisCode::ABS_Y))?
@@ -180,7 +180,7 @@ impl Devices {
                 .build()?,
             // Buttons too, or the device isn't recognized as a mouse.
             mouse: VirtualDevice::builder()?
-                .name("Web Remote Desktop relative mouse")
+                .name("Kumori relative mouse")
                 .with_keys(&buttons)?
                 .with_relative_axes(&motion)?
                 .build()?,
