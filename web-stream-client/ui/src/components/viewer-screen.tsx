@@ -1,6 +1,9 @@
+import { flushSync } from "react-dom"
 import { Badge, Button, Tooltip, TooltipContent, TooltipTrigger } from "@kumori/ui"
 import { useCallback, useEffect, useRef, useState, type ReactNode } from "react"
 import {
+  ChevronDown,
+  ChevronUp,
   LoaderCircle,
   Maximize,
   Minimize,
@@ -41,6 +44,7 @@ const statusLabels = {
 // The first capture waits a moment so the stream has settled past its first frames.
 const FIRST_THUMBNAIL_DELAY_MS = 2000
 const THUMBNAIL_INTERVAL_MS = 60_000
+const TOOLBAR_HANDLE_HIDE_DELAY_MS = 2000
 
 export function ViewerScreen({
   address,
@@ -53,6 +57,15 @@ export function ViewerScreen({
   const connected = status === "connected"
   const stageRef = useRef<HTMLDivElement>(null)
   const toolbarRef = useRef<HTMLDivElement>(null)
+  const [toolbarHidden, setToolbarHidden] = useState(false)
+  const [handleVisible, setHandleVisible] = useState(true)
+  const [cursorNearHandle, setCursorNearHandle] = useState(false)
+  useEffect(() => {
+    if (!toolbarHidden || cursorNearHandle) return
+    const timeout = setTimeout(() => setHandleVisible(false), TOOLBAR_HANDLE_HIDE_DELAY_MS)
+    return () => clearTimeout(timeout)
+  }, [toolbarHidden, cursorNearHandle])
+
   const videoRef = useRef<HTMLVideoElement>(null)
   const [statsVisibility, setStatsVisibility] = useStatsVisibility()
   const isFullscreen = useIsFullscreen()
@@ -66,10 +79,15 @@ export function ViewerScreen({
     touchSupported !== true && inputSettings.touch === "touchscreen"
       ? "direct"
       : inputSettings.touch
-  // The toolbar is hidden in fullscreen, so leaving the stage leaves fullscreen too.
+  // Returning from remote input must also recover controls hidden by the viewer.
   const focusToolbar = useCallback(() => {
-    if (document.fullscreenElement) document.exitFullscreen()
-    toolbarRef.current?.querySelector("button")?.focus()
+    const focusControls = () => {
+      // Reveal before focusing so the remote-input shortcut can leave the stage immediately.
+      flushSync(() => setToolbarHidden(false))
+      toolbarRef.current?.querySelector("button")?.focus()
+    }
+    if (document.fullscreenElement) void document.exitFullscreen().then(focusControls)
+    else focusControls()
   }, [])
   const inputAvailable =
     info?.inputAvailable === true ||
@@ -128,13 +146,27 @@ export function ViewerScreen({
   if (status === "reconnecting") connectingLabel = "Connection lost. Reconnecting…"
 
   return (
-    <main className="viewer-screen">
+    <main
+      className="viewer-screen"
+      onPointerMove={(event) => {
+        if (event.pointerType === "touch") return
+        const bounds = event.currentTarget.getBoundingClientRect()
+        const near =
+          Math.abs(event.clientX - (bounds.left + bounds.width / 2)) <= 80 &&
+          event.clientY - bounds.top <= 64
+        setCursorNearHandle(near)
+        if (near) setHandleVisible(true)
+      }}
+      onPointerLeave={() => setCursorNearHandle(false)}
+    >
       <h1 className="sr-only">Web Stream Client</h1>
-      <header className="viewer-toolbar">
-        <Badge size="compact" className="viewer-status" role="status">
-          {statusLabels[status]}
-        </Badge>
-        <span className="viewer-address">{gameSession ? "Game stream" : address}</span>
+      <header id="viewer-toolbar" className="viewer-toolbar" hidden={toolbarHidden}>
+        <div className="viewer-identity">
+          <Badge size="compact" className="viewer-status" role="status">
+            {statusLabels[status]}
+          </Badge>
+          <span className="viewer-address">{gameSession ? "Game stream" : address}</span>
+        </div>
 
         <div ref={toolbarRef} className="viewer-actions">
           {inputUnavailableReason ? (
@@ -205,60 +237,83 @@ export function ViewerScreen({
         </div>
       </header>
 
-      {/* Focusable so it receives the keys sent to the remote computer. */}
-      <div
-        ref={stageRef}
-        tabIndex={inputUnavailableReason ? undefined : 0}
-        role="application"
-        aria-label={gameSession ? "Game stream" : `Remote desktop of ${address}`}
-        aria-description={
-          inputUnavailableReason
-            ? "Remote input is unavailable."
-            : `Keys go to the remote computer. Press ${LEAVE_SHORTCUT} to return to the toolbar.`
-        }
-        className="viewer-stage"
+      <Button
+        variant="secondary"
+        size="compact-icon"
+        className="viewer-toolbar-toggle"
+        data-collapsed={toolbarHidden || undefined}
+        data-visible={handleVisible || cursorNearHandle || undefined}
+        data-near={cursorNearHandle || undefined}
+        aria-label={toolbarHidden ? "Show top bar" : "Hide top bar"}
+        title={toolbarHidden ? "Show top bar" : "Hide top bar"}
+        aria-expanded={!toolbarHidden}
+        aria-controls="viewer-toolbar"
+        onClick={() => {
+          setHandleVisible(true)
+          setToolbarHidden((hidden) => !hidden)
+        }}
       >
-        <video
-          ref={videoRef}
-          // Touches are forwarded, so the browser mustn't pan or zoom on them.
-          className="size-full touch-none object-contain"
-          aria-hidden
-          playsInline
-        />
-        {!connected && (
-          // The dimmed backdrop keeps the text readable over the last frame of a lost stream.
-          <div
-            role="status"
-            className="absolute inset-0 flex items-center justify-center gap-2 bg-black/60 text-sm text-white"
-          >
-            <LoaderCircle className="size-4 animate-spin motion-reduce:animate-none" aria-hidden />
-            {connectingLabel}
-          </div>
-        )}
-        {connected &&
-          (gaming.lost || (gaming.mouse === "gaming" && !gaming.absolute && !captured)) && (
-            <div className="pointer-events-none absolute inset-x-2 bottom-4 flex flex-col items-center gap-1 text-center text-sm text-white">
-              {gaming.lost ? (
-                <p role="status" className="rounded bg-black/60 px-3 py-1.5">
-                  Gaming mode unavailable. Using Relative.
-                </p>
-              ) : (
-                <p className="rounded bg-black/60 px-3 py-1.5 [@media(any-pointer:coarse)_and_(not_(any-pointer:fine))]:hidden">
-                  Click to capture cursor
-                </p>
-              )}
+        {toolbarHidden ? <ChevronDown aria-hidden /> : <ChevronUp aria-hidden />}
+      </Button>
+      <div className="viewer-viewport">
+        {/* Focusable so it receives the keys sent to the remote computer. */}
+        <div
+          ref={stageRef}
+          tabIndex={inputUnavailableReason ? undefined : 0}
+          role="application"
+          aria-label={gameSession ? "Game stream" : `Remote desktop of ${address}`}
+          aria-description={
+            inputUnavailableReason
+              ? "Remote input is unavailable."
+              : `Keys go to the remote computer. Press ${LEAVE_SHORTCUT} to return to the toolbar.`
+          }
+          className="viewer-stage"
+        >
+          <video
+            ref={videoRef}
+            // Touches are forwarded, so the browser mustn't pan or zoom on them.
+            className="size-full touch-none object-contain"
+            aria-hidden
+            playsInline
+          />
+          {!connected && (
+            // The dimmed backdrop keeps the text readable over the last frame of a lost stream.
+            <div
+              role="status"
+              className="absolute inset-0 flex items-center justify-center gap-2 bg-black/60 text-sm text-white"
+            >
+              <LoaderCircle
+                className="size-4 animate-spin motion-reduce:animate-none"
+                aria-hidden
+              />
+              {connectingLabel}
             </div>
           )}
-        {(statsVisibility.basic || statsVisibility.advanced) && connected && connection && (
-          <StatsOverlay
-            connection={connection}
-            videoRef={videoRef}
-            targetFps={streamSettings.info?.settings.framerate}
-            source={streamSettings.info?.source}
-            basic={statsVisibility.basic}
-            advanced={statsVisibility.advanced}
-          />
-        )}
+          {connected &&
+            (gaming.lost || (gaming.mouse === "gaming" && !gaming.absolute && !captured)) && (
+              <div className="pointer-events-none absolute inset-x-2 bottom-4 flex flex-col items-center gap-1 text-center text-sm text-white">
+                {gaming.lost ? (
+                  <p role="status" className="rounded bg-black/60 px-3 py-1.5">
+                    Gaming mode unavailable. Using Relative.
+                  </p>
+                ) : (
+                  <p className="rounded bg-black/60 px-3 py-1.5 [@media(any-pointer:coarse)_and_(not_(any-pointer:fine))]:hidden">
+                    Click to capture cursor
+                  </p>
+                )}
+              </div>
+            )}
+          {(statsVisibility.basic || statsVisibility.advanced) && connected && connection && (
+            <StatsOverlay
+              connection={connection}
+              videoRef={videoRef}
+              targetFps={streamSettings.info?.settings.framerate}
+              source={streamSettings.info?.source}
+              basic={statsVisibility.basic}
+              advanced={statsVisibility.advanced}
+            />
+          )}
+        </div>
       </div>
     </main>
   )

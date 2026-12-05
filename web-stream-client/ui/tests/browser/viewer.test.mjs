@@ -218,6 +218,80 @@ test("viewer keeps all controls visible and the video fills the remaining viewpo
   }
 })
 
+test("top bar collapses independently, restores keyboard controls and preserves fullscreen", async () => {
+  const context = await browser.newContext({ reducedMotion: "reduce" })
+  try {
+    const page = await context.newPage()
+    for (const width of [390, 1440]) {
+      await page.setViewportSize({ width, height: 900 })
+      for (const theme of ["light", "dark"]) {
+        await page.goto(fixture)
+        await page.evaluate((theme) => (document.documentElement.dataset.theme = theme), theme)
+        const toggle = page.locator(".viewer-toolbar-toggle")
+        const initialStage = await page.locator(".viewer-stage").boundingBox()
+        const openHandle = await toggle.boundingBox()
+        const toolbar = await page.locator(".viewer-toolbar").boundingBox()
+        assert.equal(openHandle.height, 20)
+        assert.ok(openHandle.y >= toolbar.y)
+        assert.ok(openHandle.y + openHandle.height <= toolbar.y + toolbar.height)
+        const identity = await page.locator(".viewer-identity").boundingBox()
+        assert.ok(identity.x + identity.width <= openHandle.x)
+        await page.screenshot({
+          path: new URL(`viewer-open-handle-${width}-${theme}.png`, screenshots).pathname,
+          fullPage: true,
+        })
+        await page.getByRole("button", { name: "Hide top bar", exact: true }).click()
+        await page.mouse.move(0, 450)
+        await toggle.blur()
+        assert.equal(await page.locator(".viewer-toolbar").isVisible(), false)
+        assert.equal(await toggle.getAttribute("aria-expanded"), "false")
+        assert.equal(await page.evaluate(() => document.fullscreenElement), null)
+        const stage = await page.locator(".viewer-stage").boundingBox()
+        assert.equal(stage.y, 0)
+        assert.equal(stage.height, 900)
+        assert.ok(stage.height > initialStage.height)
+        const handle = await toggle.boundingBox()
+        assert.equal(handle.x + handle.width / 2, width / 2)
+        assert.equal(await toggle.evaluate((node) => getComputedStyle(node).opacity), "0.2")
+        await page.waitForFunction(
+          () => getComputedStyle(document.querySelector(".viewer-toolbar-toggle")).opacity === "0",
+        )
+        // Proximity reveals the handle without an invisible overlay intercepting remote input.
+        await page.mouse.move(width / 2 + 60, 50)
+        assert.equal(await toggle.evaluate((node) => getComputedStyle(node).opacity), "1")
+        await toggle.hover()
+        assert.equal(await toggle.evaluate((node) => getComputedStyle(node).opacity), "1")
+        await toggle.focus()
+        await toggle.press("ArrowDown")
+        await page.mouse.move(0, 450)
+        assert.equal(await toggle.evaluate((node) => getComputedStyle(node).opacity), "1")
+        await assertAccessible(page)
+        await toggle.press("Enter")
+        assert.equal(await toggle.getAttribute("aria-expanded"), "true")
+        assert.deepEqual(await page.locator(".viewer-stage").boundingBox(), initialStage)
+        await toggle.press("Space")
+        await page.locator(".viewer-stage").focus()
+        await page.screenshot({
+          path: new URL(`viewer-collapsed-${width}-${theme}.png`, screenshots).pathname,
+          fullPage: true,
+        })
+        await page.keyboard.press("Control+Alt+Home")
+        await page.waitForFunction(
+          () => document.activeElement?.getAttribute("aria-label") === "Input",
+        )
+        assert.equal(await page.locator(".viewer-toolbar").isVisible(), true)
+        await page.getByRole("button", { name: "Fullscreen", exact: true }).click()
+        await page.waitForFunction(() => !!document.fullscreenElement)
+        await page.evaluate(() => document.exitFullscreen())
+        assert.equal(await toggle.getAttribute("aria-expanded"), "true")
+        await assertNoOverflow(page)
+      }
+    }
+  } finally {
+    await context.close()
+  }
+})
+
 test("thumbnail and description connect, while forgetting stays separate", async () => {
   const context = await browser.newContext()
   try {
@@ -265,10 +339,22 @@ test("compact viewer variants retain touch targets", async () => {
       "Statistics",
       "Fullscreen",
       "Disconnect",
+      "Hide top bar",
     ]) {
       const target = await page.getByRole("button", { name, exact: true }).boundingBox()
       assert.ok(target.width >= 44 && target.height >= 44, name)
     }
+    await page.getByRole("button", { name: "Hide top bar", exact: true }).tap()
+    await page.waitForFunction(
+      () => !document.querySelector(".viewer-toolbar-toggle").hasAttribute("data-visible"),
+    )
+    assert.equal(
+      await page
+        .locator(".viewer-toolbar-toggle")
+        .evaluate((node) => getComputedStyle(node).opacity),
+      "0.2",
+    )
+    await page.getByRole("button", { name: "Show top bar", exact: true }).tap()
     await page.getByRole("button", { name: "Stream settings", exact: true }).click()
     const select = await page.getByLabel("Frame rate", { exact: true }).boundingBox()
     assert.ok(select.height >= 44)

@@ -131,6 +131,7 @@
   font-weight: var(--weight-body);
 }
 .viewer-screen {
+  position: relative;
   height: 100svh;
   display: flex;
   flex-direction: column;
@@ -144,6 +145,68 @@
   gap: 0.5rem;
   min-height: calc(var(--viewer-control-size) + 0.5rem);
   padding: 0.25rem 0.75rem;
+}
+.viewer-identity {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  min-width: 0;
+  max-width: calc(50% - 2rem);
+}
+.viewer-toolbar[hidden] {
+  display: none;
+}
+.viewer-viewport {
+  position: relative;
+  display: flex;
+  flex: 1;
+  min-height: 0;
+}
+.viewer-toolbar-toggle.k-button {
+  position: absolute;
+  z-index: 10;
+  top: 0.5rem;
+  left: 50%;
+  transform: translateX(-50%);
+  width: 3rem;
+  height: 1.25rem;
+  min-height: 0;
+  padding: 0;
+  border-radius: var(--radius-control);
+  transition: opacity var(--duration-fast) var(--ease-out);
+}
+.viewer-toolbar-toggle[data-collapsed] {
+  top: 0;
+  border-radius: 0 0 var(--radius-control) var(--radius-control);
+  opacity: 0;
+}
+.viewer-toolbar-toggle[data-collapsed][data-visible] {
+  opacity: 0.2;
+}
+.viewer-toolbar-toggle[data-collapsed][data-near],
+.viewer-toolbar-toggle[data-collapsed]:hover,
+.viewer-toolbar-toggle[data-collapsed]:focus-visible {
+  opacity: 1;
+}
+.viewer-toolbar-toggle:hover,
+.viewer-toolbar-toggle:focus-visible {
+  opacity: 1;
+}
+@media (any-pointer: coarse) {
+  .viewer-toolbar-toggle.k-button {
+    top: 0;
+    height: var(--control-target-touch);
+  }
+}
+@media (hover: none) {
+  .viewer-toolbar-toggle[data-collapsed] {
+    opacity: 0.2;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .viewer-toolbar-toggle.k-button {
+    transition: none;
+  }
 }
 .viewer-status {
   flex-shrink: 0;
@@ -210,16 +273,15 @@
     gap: 0;
     padding: 0.25rem;
   }
-  .viewer-status {
+  .viewer-identity {
     grid-column: 1 / 3;
     grid-row: 1;
-    justify-self: start;
+    max-width: 100%;
+    gap: 0.25rem;
+  }
+  .viewer-status {
     max-width: 100%;
     white-space: normal;
-  }
-  .viewer-address {
-    grid-column: 3 / 6;
-    grid-row: 1;
   }
   .viewer-actions {
     display: contents;

@@ -14,7 +14,7 @@ Only the full viewer is migrated. The compact `/play/` UI and future front-desk 
 
 ## Interface
 
-The connection page contains the address form, large recent-device previews, and an icon-only theme toggle. Each preview and description form one connection button, with forgetting kept separate. The viewer uses compact shared controls and gives video all space below its toolbar. Menus and settings open over the video. All controls remain available on phones, where the toolbar uses two rows. See [UI ownership and verification](docs/ui.md).
+The connection page contains the address form, large recent-device previews, and an icon-only theme toggle. Each preview and description form one connection button, with forgetting kept separate. The viewer uses compact shared controls and gives video all space below its toolbar. A short centered chevron sits inside the open top bar. When collapsed, its handle disappears after two seconds away from the cursor and reappears near the top center or on keyboard focus. Touch devices keep a faint handle visible. Ctrl+Alt+Home reveals the controls again. Menus and settings open over the video. All controls remain available on phones, where the toolbar uses two rows. See [UI ownership and verification](docs/ui.md).
 
 ## Connect motion
 

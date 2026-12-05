@@ -2,6 +2,10 @@
 
 ## 2026-12-05
 
+- Refined the viewer top-bar handle to sit within the open bar and reduced its fine-pointer height to 20px. The collapsed handle disappears after two seconds away from the cursor and reveals near the top center or on keyboard focus; touch retains a faint 44px target. Kept stream input unobstructed outside the button. Production build, 17 unit test files, all 11 Chromium tests (including timeout, proximity, placement, touch recovery, accessibility, and fullscreen), lint, formatting, and light/dark desktop/mobile visual inspection pass.
+
+- Added an independent web viewer top-bar toggle: a centered chevron reclaims toolbar space, fades to 20% opacity while collapsed, and brightens on hover or keyboard focus. Preserved fullscreen, restored controls with Ctrl+Alt+Home, and retained 44px touch targets. Updated viewer docs. Production build, 17 unit test files, 11 Chromium browser tests (including mobile/desktop, both themes, accessibility, opacity, keyboard recovery, and fullscreen), lint, formatting, and rendered desktop/mobile inspection pass. Live-agent and Safari checks remain follow-ups.
+
 - Documented every streamer-agent TOML option, CLI precedence, and logging/game-service environment settings in README tables, including defaults, validation ranges, and Linux capture requirements. Checked against the configuration parser and stream settings implementation.
 
 - Added shared React motion for popups, dialogs, disclosures, tab selection, choice indicators, theme icons, and new notices. Added only arrow hover/departure effects to the streaming Connect button; connection lifecycle animation remains deferred. Preserved reduced motion, static selected-tab fills, keyboard behavior, and full-size touch targets. Both production builds, unit suites, nine landing browser tests, nine streaming browser tests, formatting, and lint checks pass. Browser frame sampling covers normal and reduced motion; independent motion review returned ship for the captured transitions. Live streamer and target-device performance checks remain outside this verification.
