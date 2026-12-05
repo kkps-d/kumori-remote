@@ -27,9 +27,79 @@ To configure capture, connection modes, and stream defaults/limits, copy
 cargo run --release --locked --manifest-path streamer-agent/Cargo.toml -- --config streamer-agent/streamer-agent.toml
 ```
 
+## Configuration
+
 Without `--config`, the agent reads `streamer-agent.toml` beside the executable.
-`--port 9000` overrides the configured port and enables direct connections.
-Set `RUST_LOG=debug` for detailed logs.
+If that file is absent, it uses the defaults below, with direct connections enabled.
+In a settings file, omitting `[direct]` disables direct connections; game-service
+registration must then be configured, or direct connections enabled with `--port`.
+Omitting `[stream]` uses its defaults. Omitting `[capture]` uses desktop capture.
+Unknown settings are rejected. The example TOML includes overrides, so its values
+are not all defaults.
+
+### Direct connections (`[direct]`)
+
+| Option          | Default | Description                                                                                            |
+| --------------- | ------- | ------------------------------------------------------------------------------------------------------ |
+| `port`          | `8080`  | HTTP signaling port, 1–65535.                                                                          |
+| `loopback_only` | `false` | Bind only to `127.0.0.1`; takes precedence over `bind_address`.                                        |
+| `bind_address`  | Unset   | Bind to one IPv4 address. When unset and `loopback_only` is false, listen on all available interfaces. |
+
+### Stream settings (`[stream]`)
+
+| Option                 | Default | Description                                                                                             |
+| ---------------------- | ------- | ------------------------------------------------------------------------------------------------------- |
+| `max_res_w_px`         | Unset   | Maximum stream width in pixels, at least 64. Unset adds no width limit beyond the source and encoder.   |
+| `max_res_h_px`         | Unset   | Maximum stream height in pixels, at least 64. Unset adds no height limit beyond the source and encoder. |
+| `default_fps`          | `30`    | Initial frame rate, 1–`max_fps` frames per second.                                                      |
+| `max_fps`              | `120`   | Maximum allowed frame rate, 1–120 frames per second.                                                    |
+| `default_bitrate_kbps` | `8000`  | Initial video bitrate target, 500–`max_bitrate_kbps` kilobits per second.                               |
+| `max_bitrate_kbps`     | `50000` | Maximum allowed video bitrate target, 500–50000 kilobits per second.                                    |
+
+Streams start at the source resolution, scaled down with the same aspect ratio
+when the configured bounding box or encoder requires it. Encoded dimensions must
+be even. Lowering a maximum below its corresponding default also requires
+lowering that default.
+
+### Linux capture (`[capture]`)
+
+This optional section selects a named BGRx PipeWire source instead of desktop
+capture and is rejected on Windows. Required fields apply only when the section
+is present. See [Linux setup](docs/linux.md) for session and input dependencies.
+
+| Option                   | Default  | Description                                                                                                                                                                           |
+| ------------------------ | -------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `pipewire_node`          | Required | Non-empty video source node name, such as `"gamescope"`, without surrounding whitespace or control characters.                                                                        |
+| `width_px`               | Required | Native source width in pixels; an even integer of at least 64.                                                                                                                        |
+| `height_px`              | Required | Native source height in pixels; an even integer of at least 64.                                                                                                                       |
+| `eis_socket`             | Unset    | Gamescope EIS socket for keyboard and pointer input.                                                                                                                                  |
+| `pipewire_cursor_socket` | Unset    | Patched-gamescope socket for viewer cursor requests and mouse state.                                                                                                                  |
+| `gaming_mouse`           | `false`  | Enable Gaming mouse mode; requires both sockets and gamescope mouse-state support.                                                                                                    |
+| `pipewire_audio_sink`    | Unset    | Audio sink whose monitor is captured; unset disables named-source audio. Start the node name with an ASCII letter or underscore, followed by ASCII letters, digits, `.`, `_`, or `-`. |
+
+Socket values accept an absolute path or a filename resolved under
+`XDG_RUNTIME_DIR`; relative paths containing directories are rejected.
+
+### Command-line options
+
+| Option            | Default                                     | Description                                                                                                                                    |
+| ----------------- | ------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------- |
+| `--config <path>` | `streamer-agent.toml` beside the executable | Read the specified TOML file; an explicitly supplied file must exist. Relative paths use the working directory.                                |
+| `--port <port>`   | Settings file or `8080`                     | Override the HTTP signaling port, 1–65535, and enable direct connections even when `[direct]` is omitted. Other direct settings are preserved. |
+
+Both `--name value` and `--name=value` forms are accepted; option names are
+case-insensitive. Command-line overrides are applied before validation.
+
+### Environment variables
+
+| Variable                   | Default | Description                                                                        |
+| -------------------------- | ------- | ---------------------------------------------------------------------------------- |
+| `RUST_LOG`                 | `info`  | Log filter; use `debug` for detailed logs.                                         |
+| `GAME_STREAM_AGENT_URL`    | Unset   | Outbound game-service signaling URL. Set together with `GAME_STREAM_LAUNCH_TOKEN`. |
+| `GAME_STREAM_LAUNCH_TOKEN` | Unset   | 64-character hexadecimal bearer token for game-service registration.               |
+
+See [game-service signaling](docs/game-signaling.md) for URL requirements and
+registration behavior.
 
 ## Features and limits
 
