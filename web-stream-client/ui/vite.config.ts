@@ -5,5 +5,17 @@ import { defineConfig } from "vite"
 
 export default defineConfig({
   plugins: [react(), tailwindcss()],
-  resolve: { alias: { "@": path.resolve(import.meta.dirname, "./src") } },
+  server: {
+    fs: {
+      allow: [
+        path.resolve(import.meta.dirname, ".."),
+        path.resolve(import.meta.dirname, "../../web/packages/ui"),
+        path.resolve(import.meta.dirname, "../../web/aesthetics"),
+      ],
+    },
+  },
+  resolve: {
+    alias: { "@": path.resolve(import.meta.dirname, "./src") },
+    dedupe: ["react", "react-dom", "@base-ui/react", "lucide-react"],
+  },
 })

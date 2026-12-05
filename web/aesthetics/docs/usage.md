@@ -26,7 +26,7 @@ Use complete foreground/background pairs; primitive colors are not interchangeab
 
 ## Layout and behavior
 
-The front desk uses an open 1.15:0.85 selected-resource/library grid and stacks at 760px. Product controls retain 48px minimum height, 12px corners, and wrapping labels. The top bar wraps at 1000px; the wordmark stays on one line. At 440px the page shell narrows its padding, actions expand, and the connection route becomes vertical. See the canonical guide for exact component values.
+The front desk uses an open 1.15:0.85 selected-resource/library grid and stacks at 760px. Standard product controls retain 48px minimum height, 12px corners, and wrapping labels. The streaming viewer opts into shared compact controls: 32px minimum height and 8px corners, with 44px coarse-pointer targets. The top bar wraps at 1000px; the wordmark stays on one line. At 440px the page shell narrows its padding, actions expand, and the connection route becomes vertical. See the canonical guide for exact component values.
 
 The reference hides the duplicate specimen app bar because its page header already owns branding and navigation. This preview-only arrangement does not remove the reusable app-bar pattern.
 

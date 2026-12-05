@@ -1,17 +1,19 @@
-import { useRef, useState } from "react"
-import { Activity, CircleHelp } from "lucide-react"
-
-import { Button } from "@/components/ui/button"
 import {
+  Button,
   DropdownMenu,
   DropdownMenuCheckboxItem,
   DropdownMenuContent,
   DropdownMenuItem,
   DropdownMenuSeparator,
   DropdownMenuTrigger,
-} from "@/components/ui/dropdown-menu"
+  Tooltip,
+  TooltipContent,
+  TooltipTrigger,
+} from "@kumori/ui"
+import { useRef, useState } from "react"
+import { Activity, CircleHelp } from "lucide-react"
+
 import { StatsHelpDialog } from "@/components/stats-help-dialog"
-import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip"
 
 interface StatsMenuProps {
   basic: boolean
@@ -32,7 +34,7 @@ export function StatsMenu({ basic, advanced, onBasicChange, onAdvancedChange }: 
             render={
               <DropdownMenuTrigger
                 ref={triggerRef}
-                render={<Button variant="ghost" size="icon" aria-label="Statistics" />}
+                render={<Button variant="quiet" size="compact-icon" aria-label="Statistics" />}
               />
             }
           >
@@ -40,7 +42,7 @@ export function StatsMenu({ basic, advanced, onBasicChange, onAdvancedChange }: 
           </TooltipTrigger>
           <TooltipContent>Statistics</TooltipContent>
         </Tooltip>
-        <DropdownMenuContent align="end" className="w-auto min-w-40">
+        <DropdownMenuContent density="compact" className="w-auto min-w-40">
           <DropdownMenuCheckboxItem checked={basic} onCheckedChange={onBasicChange}>
             Basic
           </DropdownMenuCheckboxItem>

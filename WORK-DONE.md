@@ -2,6 +2,14 @@
 
 ## 2026-12-05
 
+- Adjusted compact overlay geometry to 12px paper corners, with dropdown item corners derived from the 4px inset and 1px border (7px). Applied the paper radius to compact menus, selects, popovers, and dialogs; documented the nested-radius relationship. Build, formatting, eight browser checks, light/dark desktop/mobile captures, and independent visual review pass.
+
+- Added visible theme-aware popup boundaries and shared positioning arguments to menus, selects, and popovers. Defaults now prefer bottom/start, flip start/end and side placement when space requires it, and shift into view when neither alignment fits. Removed forced end alignment from viewer callsites. Build/types/lint/formatting, eight viewer browser tests (including 24 edge/alignment/theme cases, offsets, contrast, and nested long encoder choices), nine landing regressions, and independent visual review pass.
+
+- Enlarged recent-device previews and combined each thumbnail/description into one connection button, preserving independent forget actions and reducing list gaps to 8px. Added shared compact button, badge, menu, select, popover, and dialog variants for the viewer: 32px controls, 44px coarse-pointer targets, and shorter toolbars. Made menu group headings heavier and uppercase with heading ink. Updated canonical sizing guidance and verified builds, types, lint/formatting, six viewer browser tests (including both click regions and touch targets), accessibility, nine landing regressions, and independent visual review.
+
+- Applied the approved Cirrus connect page and viewer using `@kumori/ui`: concise address/recent-device layout, Web Stream Client naming, icon-only theme toggle, existing stream controls, mobile reflow, and settings over the full video area. Removed local shadcn wrappers, theme/font dependencies, and duplicate branding. Added shared fields, notices, menus, selects, tooltips, popovers, and dialogs while preserving headless behavior. Clean install, builds (including `/viewer/`), 17 existing test files, four viewer browser tests with both-theme accessibility checks, nine landing regression tests, lint, formatting, asset loading, and independent visual review pass. Live-agent and Safari streaming checks remain active follow-ups.
+
 - Removed the README banner tagline, enlarged the foreground logo and wordmark by about 29%, and optically aligned the cloud with the lettering.
 
 - Replaced the root README logo exports with a hand-authored, full-width SVG banner using the Fold geometry and outlined local DynaPuff/Manrope lettering. Retained the AI disclaimer and reorganized the overview into connection modes, a module table, web setup, and project lineage.

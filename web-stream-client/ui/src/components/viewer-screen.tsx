@@ -1,3 +1,4 @@
+import { Badge, Button, Tooltip, TooltipContent, TooltipTrigger } from "@kumori/ui"
 import { useCallback, useEffect, useRef, useState, type ReactNode } from "react"
 import {
   LoaderCircle,
@@ -20,9 +21,6 @@ import { useStreamSettings } from "@/hooks/use-stream-settings"
 import { useIsFullscreen, useStatsVisibility } from "@/hooks/use-viewer-controls"
 import { LEAVE_SHORTCUT } from "@kumori/web-stream-client"
 import { captureThumbnail, rememberDevice } from "@/lib/recent-devices"
-import { Badge } from "@/components/ui/badge"
-import { Button } from "@/components/ui/button"
-import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip"
 import type { StreamerAgentConnection } from "@kumori/web-stream-client"
 
 interface ViewerScreenProps {
@@ -130,14 +128,15 @@ export function ViewerScreen({
   if (status === "reconnecting") connectingLabel = "Connection lost. Reconnecting…"
 
   return (
-    <div className="flex h-svh flex-col bg-background">
-      <header className="flex items-center gap-2 border-b px-3 py-2">
-        <Badge variant={connected ? "default" : "secondary"}>{statusLabels[status]}</Badge>
-        <span className="min-w-0 truncate text-sm text-muted-foreground">
-          {gameSession ? "Game stream" : address}
-        </span>
+    <main className="viewer-screen">
+      <h1 className="sr-only">Web Stream Client</h1>
+      <header className="viewer-toolbar">
+        <Badge size="compact" className="viewer-status" role="status">
+          {statusLabels[status]}
+        </Badge>
+        <span className="viewer-address">{gameSession ? "Game stream" : address}</span>
 
-        <div ref={toolbarRef} className="ml-auto flex items-center gap-1">
+        <div ref={toolbarRef} className="viewer-actions">
           {inputUnavailableReason ? (
             <ToolbarButton label={`Input unavailable: ${inputUnavailableReason}`} disabled>
               <MousePointer2 aria-hidden />
@@ -193,9 +192,15 @@ export function ViewerScreen({
             {isFullscreen ? <Minimize /> : <Maximize />}
           </ToolbarButton>
           {/* Icon-only on phones so the toolbar fits. */}
-          <Button variant="outline" className="max-sm:size-8 max-sm:px-0" onClick={disconnect}>
+          <Button
+            variant="secondary"
+            size="compact"
+            className="viewer-disconnect"
+            aria-label="Disconnect"
+            onClick={disconnect}
+          >
             <Unplug aria-hidden />
-            <span className="max-sm:sr-only">Disconnect</span>
+            <span>Disconnect</span>
           </Button>
         </div>
       </header>
@@ -211,7 +216,7 @@ export function ViewerScreen({
             ? "Remote input is unavailable."
             : `Keys go to the remote computer. Press ${LEAVE_SHORTCUT} to return to the toolbar.`
         }
-        className="relative min-h-0 flex-1 bg-black outline-none focus-visible:ring-3 focus-visible:ring-ring/50 focus-visible:ring-inset"
+        className="viewer-stage"
       >
         <video
           ref={videoRef}
@@ -255,7 +260,7 @@ export function ViewerScreen({
           />
         )}
       </div>
-    </div>
+    </main>
   )
 }
 
@@ -276,8 +281,8 @@ function ToolbarButton({
       <TooltipTrigger
         render={
           <Button
-            variant="ghost"
-            size="icon"
+            variant="quiet"
+            size="compact-icon"
             aria-label={label}
             disabled={disabled}
             focusableWhenDisabled

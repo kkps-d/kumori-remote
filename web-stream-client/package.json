@@ -10,13 +10,16 @@
     "dev": "npm run build -w @kumori/web-stream-client && npm run dev -w @kumori/web-stream-ui --",
     "build": "npm run build -w @kumori/web-stream-client && npm run build -w @kumori/web-stream-ui --",
     "test": "npm run build -w @kumori/web-stream-client && npm test --workspaces",
+    "test:browser": "npm run build -w @kumori/web-stream-client && node --test ui/tests/browser/*.test.mjs",
     "lint": "oxlint headless/src headless/tests ui/src ui/tests",
     "format": "oxfmt .",
     "format:check": "oxfmt --check ."
   },
   "devDependencies": {
+    "@axe-core/playwright": "^4.14.1",
     "oxfmt": "^0.79.0",
     "oxlint": "^1.90.0",
+    "playwright": "^1.65.2",
     "typescript": "~7.0.2"
   },
   "engines": {

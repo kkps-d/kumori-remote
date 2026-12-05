@@ -1,13 +1,15 @@
-import { Keyboard } from "lucide-react"
-
-import { Button } from "@/components/ui/button"
 import {
+  Button,
   DropdownMenu,
   DropdownMenuContent,
   DropdownMenuItem,
   DropdownMenuTrigger,
-} from "@/components/ui/dropdown-menu"
-import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip"
+  Tooltip,
+  TooltipContent,
+  TooltipTrigger,
+} from "@kumori/ui"
+import { Keyboard } from "lucide-react"
+
 import type { InputSender } from "@kumori/web-stream-client"
 
 // Shortcuts the browser or client OS keeps for itself, as `KeyboardEvent.code`s in press order.
@@ -39,7 +41,7 @@ export function ShortcutsMenu({ sender, disabled }: ShortcutsMenuProps) {
           render={
             <DropdownMenuTrigger
               disabled={disabled}
-              render={<Button variant="ghost" size="icon" aria-label="Send shortcut" />}
+              render={<Button variant="quiet" size="compact-icon" aria-label="Send shortcut" />}
             />
           }
         >
@@ -47,7 +49,7 @@ export function ShortcutsMenu({ sender, disabled }: ShortcutsMenuProps) {
         </TooltipTrigger>
         <TooltipContent>Send shortcut</TooltipContent>
       </Tooltip>
-      <DropdownMenuContent align="end" className="w-auto min-w-40">
+      <DropdownMenuContent density="compact" className="w-auto min-w-40">
         {SHORTCUTS.map(({ label, codes }) => (
           <DropdownMenuItem key={label} onClick={() => press(codes)}>
             {label}

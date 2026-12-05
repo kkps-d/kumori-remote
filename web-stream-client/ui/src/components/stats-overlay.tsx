@@ -69,7 +69,7 @@ export function StatsOverlay({
 
   return (
     // Ignores the pointer so clicks and scrolls reach the remote desktop beneath.
-    <div className="pointer-events-none absolute top-2 left-2 grid max-h-[calc(100%-1rem)] max-w-[calc(100%-1rem)] gap-2 overflow-hidden rounded-md bg-black/60 px-2 py-1.5 font-mono text-[0.6875rem] leading-snug text-white [@media(max-height:380px)_and_(min-width:480px)]:grid-flow-col">
+    <div className="stream-stats pointer-events-none absolute top-2 left-2 grid max-h-[calc(100%-1rem)] max-w-[calc(100%-1rem)] gap-2 overflow-hidden rounded-md bg-black/60 px-2 py-1.5 font-mono text-[0.6875rem] leading-snug text-white [@media(max-height:380px)_and_(min-width:480px)]:grid-flow-col">
       <div className="min-w-0">
         {basic && <StatsSection title="Basic" stats={basicStats} values={values} />}
         {basic && advanced && <div className="my-1.5 border-t border-white/15" />}

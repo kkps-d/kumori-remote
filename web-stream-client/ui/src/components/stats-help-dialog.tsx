@@ -1,13 +1,13 @@
-import { useRef, type RefObject } from "react"
-
-import { Button } from "@/components/ui/button"
 import {
+  Button,
   Dialog,
   DialogClose,
   DialogContent,
   DialogDescription,
   DialogTitle,
-} from "@/components/ui/dialog"
+} from "@kumori/ui"
+import { useRef, type RefObject } from "react"
+
 import { advancedStats, basicStats, framePacing } from "@/lib/stat-definitions"
 
 interface StatsHelpDialogProps {
@@ -22,9 +22,10 @@ export function StatsHelpDialog({ open, onOpenChange, returnFocus }: StatsHelpDi
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
       <DialogContent
+        density="compact"
         initialFocus={titleRef}
         finalFocus={returnFocus}
-        className="flex max-h-[calc(100dvh-2rem)] max-w-2xl flex-col gap-0 overflow-hidden p-0"
+        className="stats-help-dialog"
       >
         <header className="shrink-0 border-b px-6 py-4 pr-14">
           <DialogTitle ref={titleRef} tabIndex={-1} className="text-lg font-semibold outline-none">
@@ -46,7 +47,7 @@ export function StatsHelpDialog({ open, onOpenChange, returnFocus }: StatsHelpDi
           <StatsHelpSection title="Advanced" stats={[...advancedStats, framePacing]} />
         </div>
         <footer className="flex shrink-0 justify-end border-t px-6 py-3">
-          <DialogClose render={<Button variant="outline" />}>Done</DialogClose>
+          <DialogClose render={<Button variant="secondary" size="compact" />}>Done</DialogClose>
         </footer>
       </DialogContent>
     </Dialog>

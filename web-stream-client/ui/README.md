@@ -4,10 +4,14 @@ Full React remote-desktop viewer using `@kumori/web-stream-client`. Includes dir
 
 ## Setup
 
-Run `npm ci` and `npm run dev` from the parent workspace. `npm run build` there builds the library and then this app into `ui/dist/`. No agent is bundled; connect to an existing compatible agent.
+From the parent workspace, run `npm --prefix ../web ci` to install the shared source package's dependencies, then `npm ci` and `npm run dev`. `npm run build` there builds the headless library and this app into `ui/dist/`. No agent is bundled; connect to an existing compatible agent.
 
 Launch manually at `/`, automatically with `?agentPort=<port>` or `?localAgent=127.0.0.1:<port>`, or through the legacy game service with `?instance=<UUID>`. See [integration](docs/integration.md).
 
 ## Known limits
 
-Only the full viewer is migrated. The compact `/play/` UI and future front-desk UI are excluded. Styling remains the original client's; Cirrus adoption is separate. Browser security policies can restrict HTTP signaling from HTTPS pages, audio autoplay, keyboard capture, fullscreen, and Pointer Lock.
+Only the full viewer is migrated. The compact `/play/` UI and future front-desk UI are excluded. Browser security policies can restrict HTTP signaling from HTTPS pages, audio autoplay, keyboard capture, fullscreen, and Pointer Lock.
+
+## Interface
+
+The connection page contains the address form, large recent-device previews, and an icon-only theme toggle. Each preview and description form one connection button, with forgetting kept separate. The viewer uses compact shared controls and gives video all space below its toolbar. Menus and settings open over the video. All controls remain available on phones, where the toolbar uses two rows. See [UI ownership and verification](docs/ui.md).

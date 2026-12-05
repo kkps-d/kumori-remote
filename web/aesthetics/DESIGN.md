@@ -193,7 +193,7 @@ Load standalone `tokens.css` before standalone `components.css`; keep the local 
 
 The front desk balances an open selected-resource plane and library in a 1.15:0.85 grid with a 2.5rem gap. Interior padding is 2.5rem. At 1000px the gap becomes 1.5rem; at 760px product splits stack, padding becomes 1.25rem, and the desk gap becomes 2rem. At 440px padding is 16px, selected actions take full width, and workspace button horizontal padding is 12px. Notices then use 12px padding and an 8px gap. The landing supporting plane uses 16px padding and a 1.5rem title at that width.
 
-Controls use a 3rem minimum height. Resource choices wrap and retain a 5rem minimum height. Streaming and landing compositions share the same primitives; media pixels remain independent of interface theme. At 440px source-to-browser routes stack vertically with a rotated 3rem connector. The reference uses a centered 1440px shell with 24px horizontal padding, reduced to 8px at 440px. Its borderless header shares the canvas, wraps navigation onto a new row at 1000px, and keeps the wordmark on one line. It hides the renderer's duplicate app bar and removes the workspace shell border, corner clipping, and fill so the page reads as one continuous plane. The reusable app bar remains available without a bottom divider.
+Standard controls use a 3rem minimum height. Dense operational surfaces can opt into shared compact variants: 2rem controls and menu choices, with a 2.75rem minimum target when a coarse pointer is present. Resource choices wrap and retain a 5rem minimum height. Streaming and landing compositions share the same primitives; media pixels remain independent of interface theme. At 440px source-to-browser routes stack vertically with a rotated 3rem connector. The reference uses a centered 1440px shell with 24px horizontal padding, reduced to 8px at 440px. Its borderless header shares the canvas, wraps navigation onto a new row at 1000px, and keeps the wordmark on one line. It hides the renderer's duplicate app bar and removes the workspace shell border, corner clipping, and fill so the page reads as one continuous plane. The reusable app bar remains available without a bottom divider.
 
 ## Elevation & Depth
 
@@ -205,7 +205,7 @@ Background state transitions use 120ms and `cubic-bezier(0.16, 1, 0.3, 1)`. Norm
 
 ## Shapes
 
-Controls have measured 12px corners, panels 16px corners, and compact status badges pill corners. Resource choices share the control corner. Fields and panels use 1px borders. Focus is a 3px outline with a 3px offset. Inline SVG icons use rounded caps and joins with a typical 1.125rem size and 1.75 stroke width; badge icons are 0.875rem. The approved Fold symbol is a one-color geometric cloud with a curved negative-space fold; no character artwork is established.
+Standard controls have measured 12px corners; compact controls use 8px corners. Standard panels retain 16px corners; compact papers use 12px corners. Compact dropdown item corners subtract the 4px inset and 1px border from the paper radius, keeping hover highlights concentric. Status badges retain pill corners. Resource choices share the control corner. Fields and panels use 1px borders. Focus is a 3px outline with a 3px offset. Inline SVG icons use rounded caps and joins with a typical 1.125rem size and 1.75 stroke width; badge icons are 0.875rem. The approved Fold symbol is a one-color geometric cloud with a curved negative-space fold; no character artwork is established.
 
 ## Components
 
@@ -217,6 +217,8 @@ The Kumori wordmark alone uses the logo family and weight. Product branding pair
 
 Primary, secondary, quiet, and danger actions share control geometry and label type. Primary and danger have dedicated hover and active roles; secondary uses secondary-hover for both. Quiet actions gain secondary fill. Disabled actions use the disabled pair and a not-allowed cursor; busy actions use a progress cursor. The global focus outline remains visible.
 
+Compact buttons use the same semantic variants, 13px labels, 16px icons, and reduced padding. The streaming viewer opts into compact buttons, badges, menus, selects, popovers, and dialogs. Menu group labels use heavier uppercase heading ink with slight tracking, distinct from mixed-case options.
+
 ### Inputs / Fields
 
 Persistent labels sit above raised fields; helper or error text sits below. Inputs and selects use input-border, control corners, and 0.5rem 0.75rem padding. Invalid input gets an error border plus explanatory text. Disabled fields use the disabled pair. Native checkboxes use primary blue and a label-sized click row.
@@ -224,6 +226,10 @@ Persistent labels sit above raised fields; helper or error text sits below. Inpu
 ### Navigation
 
 Reusable filled tabs wrap with a 0.25rem gap; hover uses secondary and selection uses the navy accent pair. The reference header instead uses ordinary quiet buttons: selected context gets heading color and weight 800, while the theme control uses the ordinary secondary button. These header controls retain shared hover, active, disabled, and focus rules. Preserve tab semantics, focus, and keyboard switching in the consuming application.
+
+### Floating controls
+
+Shared React menus, select popups, and popovers use raised surfaces with a visible input-border edge so they remain distinct from similarly colored panels. Placement defaults to bottom/start with an 8px offset and viewport inset; start/end alignment and side placement flip when space requires it. Consumers can supply placement, offset, anchor, and collision arguments.
 
 ### Chips
 

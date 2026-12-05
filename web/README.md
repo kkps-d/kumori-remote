@@ -28,6 +28,6 @@ The build produces `landing/dist/`. Dependencies live in `web/node_modules/`; bu
 
 ## Boundaries and known limits
 
-The streaming client remains an independent module at `../web-stream-client/`. Its dependencies and tooling are unchanged. The landing pages are local previews with illustrative content; this workspace does not deploy or start a streaming backend.
+The streaming client remains an independent module at `../web-stream-client/` and consumes `@kumori/ui` through a local package link. Install both workspaces when working on the viewer. The landing pages are local previews with illustrative content; this workspace does not deploy or start a streaming backend.
 
 See [workspace structure](docs/structure.md) for paths and commands.

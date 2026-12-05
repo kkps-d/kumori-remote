@@ -1,12 +1,16 @@
 import { useState, type FormEvent } from "react"
-import { CircleAlert, Monitor, X } from "lucide-react"
-
-import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert"
-import { Button } from "@/components/ui/button"
-import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card"
-import { Input } from "@/components/ui/input"
-import { Label } from "@/components/ui/label"
-import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip"
+import { ArrowRight, CircleAlert, Monitor, X } from "lucide-react"
+import {
+  Brand,
+  Button,
+  Input,
+  Label,
+  Notice,
+  ThemeToggle,
+  Tooltip,
+  TooltipContent,
+  TooltipTrigger,
+} from "@kumori/ui"
 import { parseStreamerAgentAddress } from "@kumori/web-stream-client"
 import { forgetDevice, readRecentDevices, type RecentDevice } from "@/lib/recent-devices"
 import { readStorage, writeStorage } from "@/lib/storage"
@@ -46,68 +50,67 @@ export function ConnectScreen({ onConnect, error, notice, initialAddress }: Conn
   }
 
   return (
-    <main className="flex min-h-svh flex-col items-center justify-center gap-8 bg-muted/40 p-4">
-      <Card className="w-full max-w-sm">
-        <CardHeader>
-          <CardTitle className="flex items-center gap-2 text-lg">
-            <Monitor aria-hidden />
-            Remote Desktop
-          </CardTitle>
-          <CardDescription>Connect to a streamer agent on your network.</CardDescription>
-        </CardHeader>
-        <CardContent>
-          <form onSubmit={handleSubmit} noValidate className="flex flex-col gap-4">
-            {notice && (
-              <Alert>
-                <AlertTitle>Stream ended</AlertTitle>
-                <AlertDescription>{notice} Connect again to retry.</AlertDescription>
-              </Alert>
-            )}
-            {error && (
-              <Alert variant="destructive">
-                <CircleAlert aria-hidden />
-                <AlertTitle>Couldn't connect</AlertTitle>
-                <AlertDescription>{error}</AlertDescription>
-              </Alert>
-            )}
-            <div className="flex flex-col gap-2">
-              <Label htmlFor="streamer-agent-address">Streamer agent address</Label>
-              <Input
-                id="streamer-agent-address"
-                value={address}
-                onChange={(event) => setAddress(event.target.value)}
-                placeholder="192.168.1.20:8080"
-                autoComplete="off"
-                spellCheck={false}
-                required
-                autoFocus
-                aria-invalid={addressError ? true : undefined}
-                aria-describedby="streamer-agent-address-hint"
-              />
-              <p
-                id="streamer-agent-address-hint"
-                className={
-                  addressError ? "text-sm text-destructive" : "text-sm text-muted-foreground"
-                }
-              >
-                {addressError ?? "Port defaults to 8080."}
-              </p>
-            </div>
-            <Button type="submit" size="lg" disabled={!address.trim()}>
-              Connect
-            </Button>
-          </form>
-        </CardContent>
-      </Card>
-
-      {devices.length > 0 && (
-        <RecentDevices
-          devices={devices}
-          onConnect={connectTo}
-          onForget={(device) => setDevices(forgetDevice(device))}
-        />
-      )}
-    </main>
+    <div className="connect-page">
+      <header className="connect-header">
+        <Brand />
+        <span className="app-name">Web Stream Client</span>
+        <ThemeToggle iconOnly />
+      </header>
+      <main className="connect-content">
+        <form onSubmit={handleSubmit} noValidate className="connection-form">
+          <h1>Connect</h1>
+          {notice && (
+            <Notice role="status">
+              <div>
+                <strong>Stream ended</strong>
+                <p>{notice} Connect again to retry.</p>
+              </div>
+            </Notice>
+          )}
+          {error && (
+            <Notice variant="error" role="alert">
+              <CircleAlert aria-hidden="true" />
+              <div>
+                <strong>Couldn't connect</strong>
+                <p>{error}</p>
+              </div>
+            </Notice>
+          )}
+          <div className="connection-field">
+            <Label htmlFor="streamer-agent-address">Streamer agent address</Label>
+            <Input
+              id="streamer-agent-address"
+              value={address}
+              onChange={(event) => setAddress(event.target.value)}
+              placeholder="192.168.1.20:8080"
+              autoComplete="off"
+              spellCheck={false}
+              required
+              autoFocus
+              aria-invalid={addressError ? true : undefined}
+              aria-describedby="streamer-agent-address-hint"
+            />
+            <p
+              id="streamer-agent-address-hint"
+              className={addressError ? "field-error" : "field-help"}
+            >
+              {addressError ?? "Port defaults to 8080."}
+            </p>
+          </div>
+          <Button type="submit" className="connect-action" disabled={!address.trim()}>
+            Connect
+            <ArrowRight aria-hidden="true" />
+          </Button>
+        </form>
+        {devices.length > 0 && (
+          <RecentDevices
+            devices={devices}
+            onConnect={connectTo}
+            onForget={(device) => setDevices(forgetDevice(device))}
+          />
+        )}
+      </main>
+    </div>
   )
 }
 
@@ -122,66 +125,48 @@ function RecentDevices({
 }) {
   // Read once so the times stay stable across re-renders.
   const [now] = useState(Date.now)
-
   return (
-    <section
-      aria-labelledby="recent-devices-heading"
-      className="flex w-full max-w-[52rem] flex-col gap-3"
-    >
-      <h2
-        id="recent-devices-heading"
-        className="text-center text-sm font-medium text-muted-foreground"
-      >
-        Recent devices
-      </h2>
-      {/* Centered rows so a few devices stay balanced under the form. */}
-      <ul className="flex flex-wrap justify-center gap-4">
+    <section className="recent-devices" aria-labelledby="recent-devices-heading">
+      <h2 id="recent-devices-heading">Recent devices</h2>
+      <ul className="recent-device-list">
         {devices.map((device, index) => (
-          <li key={device.address} className="w-full sm:w-64">
-            {/* The connect button's ::after stretches over the whole card so all of it is clickable. */}
-            <Card className="relative gap-0 py-0 transition-shadow hover:ring-foreground/25 has-[[data-connect]:focus-visible]:ring-3 has-[[data-connect]:focus-visible]:ring-ring/50">
-              <div className="flex aspect-video items-center justify-center bg-muted">
+          <li key={device.address} className="recent-device-row">
+            <Button
+              variant="quiet"
+              className="device-connect"
+              aria-label={`Connect to ${device.address}`}
+              aria-describedby={`recent-device-${index}-time`}
+              onClick={() => onConnect(device.address)}
+            >
+              <span className="device-thumbnail" aria-hidden="true">
                 {device.thumbnail ? (
-                  <img src={device.thumbnail} alt="" className="size-full object-cover" />
+                  <img src={device.thumbnail} alt="" />
                 ) : (
-                  <Monitor className="size-8 text-muted-foreground" aria-hidden />
+                  <Monitor aria-hidden="true" />
                 )}
-              </div>
-              <div className="flex items-center gap-2 p-3">
-                <div className="min-w-0 flex-1">
-                  <button
-                    type="button"
-                    data-connect
-                    aria-label={`Connect to ${device.address}`}
-                    title={device.address}
-                    aria-describedby={`recent-device-${index}-time`}
-                    onClick={() => onConnect(device.address)}
-                    className="block max-w-full truncate text-left font-medium outline-none after:absolute after:inset-0"
-                  >
-                    {device.address}
-                  </button>
-                  <p id={`recent-device-${index}-time`} className="text-xs text-muted-foreground">
-                    Last connected {timeAgo(device.lastConnectedAt, now)}
-                  </p>
-                </div>
-                <Tooltip>
-                  <TooltipTrigger
-                    render={
-                      <Button
-                        variant="ghost"
-                        size="icon-sm"
-                        className="relative"
-                        aria-label={`Forget ${device.address}`}
-                        onClick={() => onForget(device.address)}
-                      />
-                    }
-                  >
-                    <X />
-                  </TooltipTrigger>
-                  <TooltipContent>Forget</TooltipContent>
-                </Tooltip>
-              </div>
-            </Card>
+              </span>
+              <span className="device-description">
+                <span className="device-address">{device.address}</span>
+                <span id={`recent-device-${index}-time`} className="device-time">
+                  Last connected {timeAgo(device.lastConnectedAt, now)}
+                </span>
+              </span>
+            </Button>
+            <Tooltip>
+              <TooltipTrigger
+                render={
+                  <Button
+                    variant="quiet"
+                    size="icon"
+                    aria-label={`Forget ${device.address}`}
+                    onClick={() => onForget(device.address)}
+                  />
+                }
+              >
+                <X aria-hidden="true" />
+              </TooltipTrigger>
+              <TooltipContent>Forget</TooltipContent>
+            </Tooltip>
           </li>
         ))}
       </ul>

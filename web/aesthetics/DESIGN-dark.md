@@ -62,7 +62,7 @@ Inherit Fredoka headings, Manrope operation, and the DynaPuff-only Kumori wordma
 
 ## Layout
 
-Preserve the same open planes, wrapping behavior, responsive stacking, and 3rem control minimum. Interface theme does not recolor streamed media.
+Preserve the same open planes, wrapping behavior, responsive stacking, and default 3rem control minimum. Opt-in compact controls use the same shared 2rem size and 2.75rem coarse-pointer targets as the light theme. Interface theme does not recolor streamed media.
 
 ## Elevation & Depth
 
@@ -70,7 +70,7 @@ Keep ordinary components flat and separate regions with neutral tone and borders
 
 ## Shapes
 
-Inherit 12px control corners, 16px panel corners, badge pills, and the same inline SVG geometry.
+Inherit 12px standard control corners, 8px compact control corners, 16px standard and 12px compact panel corners, concentric compact dropdown highlights, badge pills, and the same inline SVG geometry.
 
 ## Components
 

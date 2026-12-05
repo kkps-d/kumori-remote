@@ -10,6 +10,7 @@ Two private npm packages share the browser streaming implementation:
 Use Node.js 24 or newer and npm. Run commands from this directory:
 
 ```sh
+npm --prefix ../web ci
 npm ci
 npm run dev
 ```
@@ -25,6 +26,7 @@ npm run format
 npm run format:check
 npm run lint
 npm test
+npm run test:browser
 npm run build
 ```
 
@@ -38,4 +40,4 @@ The full viewer is then served at `/viewer/`; `/play/` is intentionally excluded
 
 ## Known limits
 
-The compact viewer, front-desk UI, new WSS signaling, and Cirrus styling are deferred. Direct connections implement [configuration A](../docs/configurations/A/README.md) and require the updated agent. Game-service signaling and full-viewer styling are preserved. Browsers can require a gesture to enable audio, Pointer Lock, or fullscreen. The current agent requires H.264 in the WebRTC offer; the tested Firefox runtime needed OpenH264 enabled. An HTTPS viewer needs HTTPS signaling; direct HTTP agents should be tested from an HTTP viewer.
+The compact viewer, front-desk UI, and new WSS signaling are deferred. The full viewer uses shared Kumori components and Cirrus styling. Direct connections implement [configuration A](../docs/configurations/A/README.md) and require the updated agent; game-service signaling remains supported. Browsers can require a gesture to enable audio, Pointer Lock, or fullscreen. The current agent requires H.264 in the WebRTC offer; the tested Firefox runtime needed OpenH264 enabled. An HTTPS viewer needs HTTPS signaling; direct HTTP agents should be tested from an HTTP viewer.

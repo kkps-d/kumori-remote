@@ -1,17 +1,23 @@
-import { useId } from "react"
-import { LoaderCircle, Settings2 } from "lucide-react"
-
-import { Button } from "@/components/ui/button"
-import { Label } from "@/components/ui/label"
-import { Popover, PopoverContent, PopoverTitle, PopoverTrigger } from "@/components/ui/popover"
 import {
+  Button,
+  Label,
+  Popover,
+  PopoverContent,
+  PopoverTitle,
+  PopoverTrigger,
   Select,
+  SelectGroup,
   SelectContent,
   SelectItem,
   SelectTrigger,
   SelectValue,
-} from "@/components/ui/select"
-import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip"
+  Tooltip,
+  TooltipContent,
+  TooltipTrigger,
+} from "@kumori/ui"
+import { useId } from "react"
+import { LoaderCircle, Settings2 } from "lucide-react"
+
 import {
   scaleToHeight,
   type Resolution,
@@ -47,7 +53,7 @@ export function StreamSettingsPicker({
           render={
             <PopoverTrigger
               disabled={disabled}
-              render={<Button variant="ghost" size="icon" aria-label={label} />}
+              render={<Button variant="quiet" size="compact-icon" aria-label={label} />}
             />
           }
         >
@@ -56,7 +62,7 @@ export function StreamSettingsPicker({
         <TooltipContent>{label}</TooltipContent>
       </Tooltip>
 
-      <PopoverContent align="end" className="gap-3">
+      <PopoverContent density="compact">
         <PopoverTitle>{label}</PopoverTitle>
         {info ? (
           <SettingsFields info={info} onChange={onChange} />
@@ -169,24 +175,26 @@ function SettingField({
     <div className="grid gap-1.5">
       <Label htmlFor={id}>{label}</Label>
       <Select items={items} value={value} onValueChange={(next) => next !== null && onChange(next)}>
-        <SelectTrigger id={id} className="w-full">
+        <SelectTrigger density="compact" id={id} className="w-full">
           <SelectValue />
         </SelectTrigger>
-        <SelectContent>
-          {items.map((item) => (
-            <SelectItem key={item.value} value={item.value} disabled={item.disabled}>
-              {item.description ? (
-                <span className="flex flex-col">
-                  {item.label}
-                  <span className="text-xs whitespace-normal text-muted-foreground">
-                    {item.description}
+        <SelectContent density="compact">
+          <SelectGroup>
+            {items.map((item) => (
+              <SelectItem key={item.value} value={item.value} disabled={item.disabled}>
+                {item.description ? (
+                  <span className="flex flex-col">
+                    {item.label}
+                    <span className="text-xs whitespace-normal text-muted-foreground">
+                      {item.description}
+                    </span>
                   </span>
-                </span>
-              ) : (
-                item.label
-              )}
-            </SelectItem>
-          ))}
+                ) : (
+                  item.label
+                )}
+              </SelectItem>
+            ))}
+          </SelectGroup>
         </SelectContent>
       </Select>
     </div>

@@ -13,6 +13,13 @@ import { Accordion as BaseAccordion } from "@base-ui/react/accordion";
 import { ChevronDown, Moon, Sun } from "lucide-react";
 
 type ButtonVariant = "primary" | "secondary" | "quiet" | "danger";
+type ButtonSize = "default" | "icon" | "compact" | "compact-icon";
+
+export * from "./fields";
+export * from "./overlays";
+export * from "./menu";
+export * from "./select";
+export type { PopupPositioningProps } from "./popup-positioning";
 
 function classes(...values: (string | undefined)[]) {
   return values.filter(Boolean).join(" ");
@@ -20,9 +27,10 @@ function classes(...values: (string | undefined)[]) {
 
 export function Button({
   variant = "primary",
+  size = "default",
   className,
   ...props
-}: BaseButton.Props & { variant?: ButtonVariant }) {
+}: BaseButton.Props & { variant?: ButtonVariant; size?: ButtonSize }) {
   return (
     <BaseButton
       {...props}
@@ -30,6 +38,7 @@ export function Button({
         classes(
           "k-button",
           `k-button--${variant}`,
+          `k-button--${size}`,
           typeof className === "function" ? className(state) : className,
         )
       }
@@ -58,8 +67,12 @@ export function Container({ className, ...props }: HTMLAttributes<HTMLDivElement
   return <div {...props} className={classes("k-container", className)} />;
 }
 
-export function Badge({ className, ...props }: HTMLAttributes<HTMLSpanElement>) {
-  return <span {...props} className={classes("k-badge", className)} />;
+export function Badge({
+  size = "default",
+  className,
+  ...props
+}: HTMLAttributes<HTMLSpanElement> & { size?: "default" | "compact" }) {
+  return <span {...props} className={classes("k-badge", `k-badge--${size}`, className)} />;
 }
 
 type Theme = "light" | "dark";
@@ -87,7 +100,7 @@ export function ThemeProvider({ children }: { children: ReactNode }) {
   return <ThemeContext.Provider value={{ theme, toggleTheme }}>{children}</ThemeContext.Provider>;
 }
 
-export function ThemeToggle() {
+export function ThemeToggle({ iconOnly = false }: { iconOnly?: boolean }) {
   const context = useContext(ThemeContext);
   if (!context) throw new Error("ThemeToggle must be inside ThemeProvider");
   const dark = context.theme === "dark";
@@ -95,11 +108,12 @@ export function ThemeToggle() {
   return (
     <Button
       variant="quiet"
+      size={iconOnly ? "icon" : "default"}
       onClick={context.toggleTheme}
       aria-label={dark ? "Switch to light mode" : "Switch to dark mode"}
     >
       <Icon aria-hidden="true" />
-      <span>{dark ? "Light mode" : "Dark mode"}</span>
+      {!iconOnly && <span>{dark ? "Light mode" : "Dark mode"}</span>}
     </Button>
   );
 }

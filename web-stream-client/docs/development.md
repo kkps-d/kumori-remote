@@ -1,6 +1,6 @@
 # Development
 
-Install once with `npm ci` at the module root. The workspace lockfile pins both packages and their tools. The headless package has no runtime dependencies; React, Vite, Tailwind, and shadcn components belong to the UI.
+Install the shared UI workspace with `npm --prefix ../web ci`, then run `npm ci` at this module's root. The separate lockfiles pin each workspace. The headless package has no runtime dependencies; React, Vite, Tailwind layout utilities, and the local `@kumori/ui` dependency belong to the UI.
 
 `npm run dev` builds headless before starting Vite. When editing the library, run its compiler in another terminal:
 
@@ -12,4 +12,6 @@ Root build arguments are forwarded to Vite. For example, `npm run build -- --bas
 
 `npm test` builds the library first, then runs package tests. Headless tests import the built public package, including in a fresh Node process that rejects access to browser globals. UI tests cover storage, launch links, and the legacy game adapter. Keep tests with the package that owns the behavior.
 
-Format after code edits with `npm run format`; run format checks, lint, tests, and the production build before delivery. Two inherited Fast Refresh lint warnings concern component variant exports in the existing Button and Badge primitives. The production bundle also retains Vite's large-chunk advisory.
+`npm run test:browser` runs the real connection page and viewer components in Chromium, using a synthetic media track and in-memory connection in a test-only fixture. It checks layout, both themes, accessibility, menu callbacks, disabled-control explanations, focus return, and fullscreen. Install Chromium with `npx playwright install chromium`, or set `KUMORI_BROWSER_PATH` to an existing executable. The browser harness uses port 5191 and writes ignored screenshots under `ui/.impeccable/review/`.
+
+Format after code edits with `npm run format`; run format checks, lint, both test suites, and the production build before delivery.

@@ -1,8 +1,5 @@
-import type { ReactNode } from "react"
-import { MousePointer2 } from "lucide-react"
-
-import { Button } from "@/components/ui/button"
 import {
+  Button,
   DropdownMenu,
   DropdownMenuContent,
   DropdownMenuGroup,
@@ -11,8 +8,13 @@ import {
   DropdownMenuRadioItem,
   DropdownMenuSeparator,
   DropdownMenuTrigger,
-} from "@/components/ui/dropdown-menu"
-import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip"
+  Tooltip,
+  TooltipContent,
+  TooltipTrigger,
+} from "@kumori/ui"
+import type { ReactNode } from "react"
+import { MousePointer2 } from "lucide-react"
+
 import type { MouseMode, TouchMode } from "@kumori/web-stream-client"
 import { INPUT_RATES_HZ, type InputSettings } from "@/lib/saved-settings"
 
@@ -119,7 +121,7 @@ function InputDropdown({ disabled, children }: { disabled?: boolean; children: R
           render={
             <DropdownMenuTrigger
               disabled={disabled}
-              render={<Button variant="ghost" size="icon" aria-label="Input" />}
+              render={<Button variant="quiet" size="compact-icon" aria-label="Input" />}
             />
           }
         >
@@ -127,7 +129,7 @@ function InputDropdown({ disabled, children }: { disabled?: boolean; children: R
         </TooltipTrigger>
         <TooltipContent>Input</TooltipContent>
       </Tooltip>
-      <DropdownMenuContent align="end" className="w-auto min-w-40">
+      <DropdownMenuContent density="compact" className="w-auto min-w-40">
         {children}
       </DropdownMenuContent>
     </DropdownMenu>

@@ -149,6 +149,10 @@
   --radius-panel: 1rem;
   --radius-pill: 999px;
   --control-height: 3rem;
+  --control-height-compact: 2rem;
+  --control-target-touch: 2.75rem;
+  --radius-control-compact: 0.5rem;
+  --radius-panel-compact: 0.75rem;
   --app-title-size: clamp(2.25rem, 4.2vw, 3.75rem);
   --app-padding: 2.5rem;
   --color-reference: #f3f3f3;

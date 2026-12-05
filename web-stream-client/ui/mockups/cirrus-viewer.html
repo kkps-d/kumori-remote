@@ -5,8 +5,8 @@
 <div id="cirrus-stream-mockup">
   <div class="review-bar" aria-label="Mockup preview controls">
     <div class="review-screens" aria-label="Preview screen">
-      <button data-scene="viewer" aria-pressed="true">Viewer</button>
-      <button data-scene="connect" aria-pressed="false">Connect</button>
+      <button data-scene="viewer" aria-pressed="false">Viewer</button>
+      <button data-scene="connect" aria-pressed="true">Connect</button>
       <button data-scene="recovery" aria-pressed="false">Recovery</button>
     </div>
     <button class="phone-preview" aria-pressed="false">
@@ -26,20 +26,16 @@
             </g></svg
           ><span>kumori</span>
         </div>
-        <span class="app-name">Remote desktop</span>
-        <button class="k-button quiet theme-toggle" aria-label="Switch to dark mode">
-          <i data-lucide="moon" aria-hidden="true"></i><span>Dark mode</span>
+        <span class="app-name">Web Stream Client</span>
+        <button class="k-button quiet icon-only theme-toggle" aria-label="Switch to dark mode">
+          <i data-lucide="moon" aria-hidden="true"></i>
         </button>
       </header>
 
-      <main class="connect-screen" hidden>
-        <div class="connect-intro">
-          <h1>Your computer.<br />Within reach.</h1>
-          <p>Connect to a streamer agent on your network.</p>
-        </div>
+      <main class="connect-screen">
         <div class="connect-columns">
           <form class="connection-form" novalidate>
-            <h2>Connect directly</h2>
+            <h1>Connect</h1>
             <div class="field">
               <label for="cirrus-address">Streamer agent address</label
               ><input
@@ -49,9 +45,7 @@
                 aria-describedby="cirrus-address-help"
                 spellcheck="false"
               />
-              <p id="cirrus-address-help" class="help">
-                Enter a host name or IP address. Port defaults to 8080.
-              </p>
+              <p id="cirrus-address-help" class="help">Port defaults to 8080.</p>
             </div>
             <p class="form-error" role="alert" hidden>
               Enter a host name or IP address to continue.
@@ -59,7 +53,6 @@
             <button class="k-button primary connect-action" type="submit">
               Connect<i data-lucide="arrow-right" aria-hidden="true"></i>
             </button>
-            <p class="small muted">Your agent needs to be running before you connect.</p>
           </form>
           <section class="recent-devices" aria-labelledby="cirrus-recent-heading">
             <h2 id="cirrus-recent-heading">Recent devices</h2>
@@ -87,24 +80,18 @@
                 <i data-lucide="x" aria-hidden="true"></i>
               </button>
             </div>
-            <p class="small muted">Recent devices are saved in this browser.</p>
           </section>
         </div>
       </main>
 
-      <main class="viewer-screen">
-        <div class="session-heading">
-          <div class="session-identity">
-            <h1>Remote desktop</h1>
-            <span class="host-address">192.168.1.20:8080</span>
-          </div>
+      <main class="viewer-screen" hidden>
+        <h1 class="viewer-title">Web Stream Client</h1>
+        <div class="viewer-toolbar" aria-label="Stream controls">
           <span class="status-badge"
             ><i data-lucide="check" aria-hidden="true"></i><span>Connected</span></span
-          ><button class="k-button secondary disconnect-action">
-            <i data-lucide="unplug" aria-hidden="true"></i><span>Disconnect</span>
-          </button>
-        </div>
-        <div class="viewer-toolbar" aria-label="Stream controls">
+          >
+          <span class="host-address">192.168.1.20:8080</span>
+          <span class="toolbar-spacer"></span>
           <button class="k-button quiet toolbar-control" data-panel="input" aria-expanded="false">
             <i data-lucide="mouse-pointer-2" aria-hidden="true"></i><span>Input</span
             ><i data-lucide="chevron-down" aria-hidden="true" class="chevron"></i>
@@ -119,10 +106,13 @@
           <button class="k-button quiet toolbar-control" data-panel="settings" aria-expanded="true">
             <i data-lucide="sliders-horizontal" aria-hidden="true"></i><span>Stream</span>
           </button>
-          <button class="k-button quiet toolbar-control stats-control" aria-pressed="false">
+          <button
+            class="k-button quiet toolbar-control stats-control"
+            data-panel="stats"
+            aria-expanded="false"
+          >
             <i data-lucide="chart-no-axes-combined" aria-hidden="true"></i><span>Stats</span>
           </button>
-          <span class="toolbar-spacer"></span>
           <button class="k-button quiet toolbar-control mute-control" aria-pressed="false">
             <i data-lucide="volume-2" aria-hidden="true"></i><span>Mute</span>
           </button>
@@ -130,12 +120,11 @@
             <i data-lucide="maximize" aria-hidden="true"></i><span>Expand</span>
           </button>
           <button
-            class="k-button quiet icon-only more-control"
-            data-panel="more"
-            aria-label="More stream controls"
-            aria-expanded="false"
+            class="k-button secondary disconnect-action"
+            aria-label="Disconnect"
+            data-tooltip="Disconnect"
           >
-            <i data-lucide="ellipsis" aria-hidden="true"></i>
+            <i data-lucide="unplug" aria-hidden="true"></i><span>Disconnect</span>
           </button>
         </div>
         <div class="viewer-layout">
@@ -229,13 +218,15 @@
             </p>
           </aside>
           <aside class="aux-panel" aria-label="Additional controls" hidden></aside>
+          <button
+            class="k-button secondary reveal-controls"
+            aria-label="Show stream controls"
+            hidden
+          >
+            <i data-lucide="panel-top" aria-hidden="true"></i>
+            Show controls
+          </button>
         </div>
-        <footer class="viewer-footer">
-          <span class="keyboard-hint"
-            ><i data-lucide="keyboard" aria-hidden="true"></i>Keyboard and mouse go to the remote
-            computer.</span
-          ><span>Release input: <kbd>Ctrl</kbd> + <kbd>Alt</kbd> + <kbd>Home</kbd></span>
-        </footer>
         <p class="action-feedback" role="status" hidden></p>
       </main>
     </div>
@@ -347,6 +338,9 @@
   #cirrus-stream-mockup .product-wrap {
     width: 100%;
     margin: auto;
+  }
+  #cirrus-stream-mockup[data-scene="connect"] .product {
+    min-height: 0;
   }
   #cirrus-stream-mockup[data-phone="true"] .product-wrap {
     max-width: 390px;
@@ -518,9 +512,6 @@
   }
   #cirrus-stream-mockup .toolbar-spacer {
     flex: 1;
-  }
-  #cirrus-stream-mockup .more-control {
-    display: none;
   }
   #cirrus-stream-mockup .viewer-layout {
     display: flex;
@@ -772,25 +763,12 @@
     margin-top: 8px;
   }
   #cirrus-stream-mockup .connect-screen {
-    padding: 42px 20px 70px;
-  }
-  #cirrus-stream-mockup .connect-intro h1 {
-    color: var(--c-heading);
-    font:
-      500 50px/1.07 "Fredoka",
-      sans-serif;
-    letter-spacing: -0.025em;
-  }
-  #cirrus-stream-mockup .connect-intro p {
-    margin-top: 16px;
-    color: var(--c-secondary-text);
-    font-size: 15px;
+    padding: 24px 0 32px;
   }
   #cirrus-stream-mockup .connect-columns {
     display: grid;
     grid-template-columns: 1fr 1fr;
     gap: 64px;
-    margin-top: 40px;
   }
   #cirrus-stream-mockup .connection-form,
   #cirrus-stream-mockup .recent-devices {
@@ -799,7 +777,9 @@
     gap: 22px;
     min-width: 0;
   }
+  #cirrus-stream-mockup .connect-columns h1,
   #cirrus-stream-mockup .connect-columns h2 {
+    color: var(--c-text);
     font:
       700 17px/1.4 "Manrope",
       sans-serif;
@@ -886,9 +866,6 @@
     padding-top: 14px;
   }
   @container (max-width:720px) {
-    #cirrus-stream-mockup .app-name {
-      display: none;
-    }
     #cirrus-stream-mockup .session-identity {
       flex-direction: column;
       gap: 4px;
@@ -934,20 +911,21 @@
     #cirrus-stream-mockup .connect-screen {
       padding-inline: 0;
     }
-    #cirrus-stream-mockup .connect-intro h1 {
-      font-size: 42px;
-    }
   }
   @container (max-width:450px) {
-    #cirrus-stream-mockup .theme-toggle span {
-      display: none;
+    #cirrus-stream-mockup .app-header {
+      display: grid;
+      grid-template-columns: 1fr auto;
+      gap: 8px 12px;
+      padding-block: 16px;
+    }
+    #cirrus-stream-mockup .app-name {
+      grid-column: 1 / -1;
+      grid-row: 2;
     }
     #cirrus-stream-mockup .theme-toggle {
-      width: 48px;
-      padding: 10px;
-    }
-    #cirrus-stream-mockup .app-header {
-      min-height: 74px;
+      grid-column: 2;
+      grid-row: 1;
     }
     #cirrus-stream-mockup .session-heading {
       gap: 8px;
@@ -980,9 +958,6 @@
     #cirrus-stream-mockup .stats-control,
     #cirrus-stream-mockup .toolbar-spacer {
       display: none;
-    }
-    #cirrus-stream-mockup .more-control {
-      display: inline-flex;
     }
     #cirrus-stream-mockup .stream-stage,
     #cirrus-stream-mockup .remote-desktop {
@@ -1037,17 +1012,8 @@
       padding-top: 26px;
       padding-bottom: 32px;
     }
-    #cirrus-stream-mockup .connect-intro h1 {
-      font-size: 37px;
-    }
-    #cirrus-stream-mockup .connect-intro p {
-      font-size: 14px;
-    }
     #cirrus-stream-mockup .connect-action {
       width: 100%;
-    }
-    #cirrus-stream-mockup .connect-columns {
-      margin-top: 30px;
     }
   }
   @media (max-width: 500px) {
@@ -1063,6 +1029,173 @@
       transition: none !important;
     }
   }
+  #cirrus-stream-mockup:not([data-scene="connect"]) .product {
+    padding: 0;
+    min-height: 0;
+  }
+  #cirrus-stream-mockup:not([data-scene="connect"]) .app-header {
+    display: none;
+  }
+  #cirrus-stream-mockup .viewer-screen {
+    height: 640px;
+    display: flex;
+    flex-direction: column;
+    position: relative;
+  }
+  #cirrus-stream-mockup .viewer-title {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+    white-space: nowrap;
+  }
+  #cirrus-stream-mockup .viewer-toolbar {
+    min-height: 56px;
+    flex-wrap: nowrap;
+    padding: 4px 8px;
+    gap: 2px;
+    flex-shrink: 0;
+  }
+  #cirrus-stream-mockup .viewer-toolbar .host-address {
+    padding-left: 8px;
+    min-width: 0;
+    overflow: hidden;
+    white-space: nowrap;
+    text-overflow: ellipsis;
+  }
+  #cirrus-stream-mockup .viewer-toolbar .status-badge {
+    margin: 0 12px;
+  }
+  #cirrus-stream-mockup .viewer-toolbar .toolbar-control {
+    width: 48px;
+    padding: 10px;
+    flex-shrink: 0;
+  }
+  #cirrus-stream-mockup .viewer-toolbar .toolbar-control > span,
+  #cirrus-stream-mockup .viewer-toolbar .chevron {
+    display: none;
+  }
+  #cirrus-stream-mockup .viewer-layout {
+    position: relative;
+    flex: 1;
+    min-height: 0;
+    display: flex;
+    gap: 0;
+  }
+  #cirrus-stream-mockup .viewer-layout .stream-stage {
+    width: 100%;
+    height: 100%;
+    min-height: 0;
+    background: #16212b;
+  }
+  #cirrus-stream-mockup .viewer-layout .remote-desktop {
+    min-height: 0;
+    max-height: 100%;
+    width: 100%;
+    aspect-ratio: 16 / 9;
+  }
+  #cirrus-stream-mockup .viewer-layout .settings-panel,
+  #cirrus-stream-mockup .viewer-layout .aux-panel {
+    position: absolute;
+    z-index: 2;
+    top: 8px;
+    right: 8px;
+    width: min(304px, calc(100% - 16px));
+    max-height: calc(100% - 16px);
+    overflow-y: auto;
+    overscroll-behavior: contain;
+    scrollbar-color: var(--c-input-border) var(--c-raised);
+    display: flex;
+    gap: 16px;
+    padding: 16px;
+    background: var(--c-raised);
+    border-radius: 16px;
+    box-shadow: 0 8px 28px #0003;
+  }
+  #cirrus-stream-mockup .viewer-layout .settings-panel > .small.muted {
+    display: none;
+  }
+  #cirrus-stream-mockup .reveal-controls {
+    position: absolute;
+    z-index: 3;
+    top: 8px;
+    left: 50%;
+    transform: translateX(-50%);
+  }
+  #cirrus-stream-mockup[data-expanded="true"] .viewer-toolbar {
+    display: none;
+  }
+  #cirrus-stream-mockup .action-feedback {
+    position: absolute;
+    left: 12px;
+    bottom: 12px;
+    z-index: 3;
+    margin: 0;
+    padding: 10px 14px;
+    max-width: calc(100% - 24px);
+    background: var(--c-raised);
+    color: var(--c-text);
+    border-radius: 12px;
+  }
+  @container (max-width: 720px) {
+    #cirrus-stream-mockup .viewer-toolbar .status-badge {
+      margin-inline: 4px;
+    }
+    #cirrus-stream-mockup .viewer-toolbar .toolbar-spacer {
+      display: block;
+    }
+  }
+  @container (max-width: 450px) {
+    #cirrus-stream-mockup .viewer-screen {
+      height: 560px;
+    }
+    #cirrus-stream-mockup .viewer-toolbar .toolbar-spacer {
+      display: none;
+    }
+    #cirrus-stream-mockup .viewer-screen .remote-window {
+      top: 18%;
+    }
+    #cirrus-stream-mockup .viewer-screen .remote-files {
+      min-height: 94px;
+    }
+    #cirrus-stream-mockup .viewer-screen .remote-sidebar span {
+      padding-block: 4px;
+    }
+    #cirrus-stream-mockup .viewer-toolbar {
+      display: grid;
+      grid-template-columns: repeat(6, minmax(0, 1fr));
+      padding: 4px;
+      gap: 0;
+    }
+    #cirrus-stream-mockup .viewer-toolbar .status-badge {
+      display: inline-flex;
+      grid-column: 1 / 3;
+      grid-row: 1;
+      justify-self: start;
+    }
+    #cirrus-stream-mockup .viewer-toolbar .host-address {
+      display: block;
+      grid-column: 3 / 6;
+      grid-row: 1;
+      padding-left: 0;
+    }
+    #cirrus-stream-mockup .viewer-toolbar .disconnect-action {
+      display: inline-flex;
+      grid-column: 6;
+      grid-row: 1;
+      width: 44px;
+      min-height: 44px;
+      justify-self: center;
+    }
+    #cirrus-stream-mockup .viewer-toolbar .toolbar-control {
+      display: inline-flex;
+      grid-row: 2;
+      width: 44px;
+      min-height: 44px;
+      justify-self: center;
+    }
+  }
 </style>
 <script>
   ;(() => {
@@ -1071,14 +1204,22 @@
     const saved = window.openai?.widgetState?.modelContent || {}
     const state = {
       scene: "viewer",
-      panel: "settings",
+      panel: "",
+      layoutVersion: 3,
       theme: "auto",
       phone: false,
       muted: false,
       stats: false,
+      advancedStats: false,
       expanded: false,
       labels: true,
       ...saved,
+    }
+    if (saved.layoutVersion !== 3) {
+      state.scene = "viewer"
+      state.panel = ""
+      state.expanded = false
+      state.layoutVersion = 3
     }
     const query = (selector) => root.querySelector(selector)
     const feedback = (message) => {
@@ -1093,14 +1234,15 @@
     const panelHeading = (title) =>
       `<div class="panel-heading"><h2>${title}</h2><button class="k-button quiet icon-only close-aux" aria-label="Close ${title}">${icon("x")}</button></div>`
     function render() {
+      root.dataset.scene = state.scene
       root.dataset.phone = String(state.phone)
       root.dataset.expanded = String(state.expanded)
+      query(".reveal-controls").hidden = !state.expanded
       product.style.colorScheme = state.theme === "auto" ? "light dark" : state.theme
       const dark =
         state.theme === "dark" ||
         (state.theme === "auto" && matchMedia("(prefers-color-scheme:dark)").matches)
-      query(".theme-toggle").innerHTML =
-        `${icon(dark ? "sun" : "moon")}<span>${dark ? "Light mode" : "Dark mode"}</span>`
+      query(".theme-toggle").innerHTML = icon(dark ? "sun" : "moon")
       query(".theme-toggle").setAttribute(
         "aria-label",
         dark ? "Switch to light mode" : "Switch to dark mode",
@@ -1127,37 +1269,38 @@
       query(".mute-control").setAttribute("aria-label", state.muted ? "Unmute audio" : "Mute audio")
       query(".mute-control").setAttribute("aria-pressed", String(state.muted))
       query(".expand-control").innerHTML =
-        `${icon(state.expanded ? "minimize" : "maximize")}<span>${state.expanded ? "Restore" : "Expand"}</span>`
+        `${icon(state.expanded ? "minimize" : "maximize")}<span>${state.expanded ? "Exit fullscreen" : "Fullscreen"}</span>`
       query(".expand-control").setAttribute(
         "aria-label",
-        state.expanded ? "Restore preview" : "Expand preview",
+        state.expanded ? "Exit fullscreen" : "Fullscreen",
       )
       query(".expand-control").setAttribute("aria-pressed", String(state.expanded))
-      query(".stats-control").setAttribute("aria-pressed", String(state.stats))
-      query(".stats-overlay").hidden = !state.stats
-      root
-        .querySelectorAll(".toolbar-control")
-        .forEach((button) => button.setAttribute("aria-label", button.textContent.trim()))
+      query(".stats-overlay").hidden = !state.stats && !state.advancedStats
+      root.querySelectorAll(".toolbar-control").forEach((button) => {
+        button.setAttribute("aria-label", button.textContent.trim())
+        button.dataset.tooltip = button.getAttribute("aria-label")
+        button.dataset.tooltipPlacement = "bottom"
+      })
       const aux = query(".aux-panel")
-      aux.hidden = !["input", "shortcuts", "more"].includes(state.panel)
+      aux.hidden = !["input", "shortcuts", "stats"].includes(state.panel)
       if (state.panel === "input")
         aux.innerHTML = `${panelHeading("Input")}<div class="field"><label for="cirrus-mouse">Mouse mode</label><select id="cirrus-mouse"><option>Absolute</option><option>Relative</option><option>Gaming</option></select></div><div class="field"><label for="cirrus-touch">Touch mode</label><select id="cirrus-touch"><option>Direct</option><option>Trackpad</option><option>Touchscreen</option></select></div><div class="field"><label for="cirrus-rate">Input rate</label><select id="cirrus-rate"><option>120 Hz</option><option>60 Hz</option><option>240 Hz</option></select></div><p class="small muted">Preview only. No input is sent.</p>`
       if (state.panel === "shortcuts")
         aux.innerHTML = `${panelHeading("Keyboard shortcuts")}<button class="k-button secondary preview-shortcut">Ctrl + Alt + Delete</button><button class="k-button quiet preview-shortcut">Super key</button><button class="k-button quiet preview-shortcut">Alt + Tab</button><p class="small muted">Preview only. No keys are sent.</p>`
-      if (state.panel === "more")
-        aux.innerHTML = `${panelHeading("More controls")}<button class="k-button quiet mobile-shortcuts">${icon("keyboard")}Keyboard shortcuts</button><label class="native-check"><input type="checkbox" class="mobile-stats" ${state.stats ? "checked" : ""}>Show stream statistics</label>`
+      if (state.panel === "stats")
+        aux.innerHTML = `${panelHeading("Statistics")}<label class="native-check"><input type="checkbox" class="basic-stats" ${state.stats ? "checked" : ""}>Basic</label><label class="native-check"><input type="checkbox" class="advanced-stats" ${state.advancedStats ? "checked" : ""}>Advanced</label>`
       aux.querySelector(".close-aux")?.addEventListener("click", () => {
         state.panel = ""
         render()
         save()
       })
-      aux.querySelector(".mobile-shortcuts")?.addEventListener("click", () => {
-        state.panel = "shortcuts"
+      aux.querySelector(".basic-stats")?.addEventListener("change", (event) => {
+        state.stats = event.target.checked
         render()
         save()
       })
-      aux.querySelector(".mobile-stats")?.addEventListener("change", (event) => {
-        state.stats = event.target.checked
+      aux.querySelector(".advanced-stats")?.addEventListener("change", (event) => {
+        state.advancedStats = event.target.checked
         render()
         save()
       })
@@ -1190,6 +1333,26 @@
       render()
       save()
     })
+    query(".reveal-controls").addEventListener("click", () => {
+      state.expanded = false
+      render()
+      save()
+    })
+    query(".stream-stage").addEventListener("click", () => {
+      if (!state.panel) return
+      state.panel = ""
+      render()
+      save()
+    })
+    root.addEventListener("keydown", (event) => {
+      if (event.key !== "Escape") return
+      const panel = state.panel
+      state.panel = ""
+      state.expanded = false
+      render()
+      root.querySelector(`.viewer-toolbar [data-panel="${panel}"]`)?.focus()
+      save()
+    })
     query(".theme-toggle").addEventListener("click", () => {
       const dark =
         getComputedStyle(product).colorScheme === "dark" ||
@@ -1205,11 +1368,6 @@
     })
     query(".mute-control").addEventListener("click", () => {
       state.muted = !state.muted
-      render()
-      save()
-    })
-    query(".stats-control").addEventListener("click", () => {
-      state.stats = !state.stats
       render()
       save()
     })

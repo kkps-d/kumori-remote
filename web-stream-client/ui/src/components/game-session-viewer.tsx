@@ -1,8 +1,7 @@
+import { Button, LinkButton } from "@kumori/ui"
 import { useEffect } from "react"
 
 import { ViewerScreen } from "@/components/viewer-screen"
-import { Button, buttonVariants } from "@/components/ui/button"
-import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card"
 import { useStreamerAgentViewer } from "@/hooks/use-streamer-agent-viewer"
 import { connectToGame } from "@/lib/game-connection"
 
@@ -35,20 +34,18 @@ export function GameSessionViewer({ instanceId }: { instanceId: string }) {
     }
     return (
       <main className="grid min-h-svh place-items-center bg-muted/40 p-4">
-        <Card className="w-full max-w-sm">
-          <CardHeader>
-            <CardTitle>{title}</CardTitle>
-            <CardDescription role="status">{description}</CardDescription>
-          </CardHeader>
-          <CardContent className="flex flex-wrap gap-2">
+        <section className="session-message">
+          <h1>{title}</h1>
+          <p role="status">{description}</p>
+          <div className="flex flex-wrap gap-2">
             {state.status !== "ended" && (
               <Button onClick={() => void connect(instanceId)}>Retry</Button>
             )}
-            <a href="/" className={buttonVariants({ variant: "outline" })}>
+            <LinkButton href="/" variant="secondary">
               Back to games
-            </a>
-          </CardContent>
-        </Card>
+            </LinkButton>
+          </div>
+        </section>
       </main>
     )
   }
