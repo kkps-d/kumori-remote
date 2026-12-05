@@ -26,6 +26,7 @@ use crate::named_audio::NamedAudio;
 use crate::pipeline::{EncoderBin, by_name, caps_size, pipeline_description, static_pad};
 use crate::platform;
 use crate::sdp::{H264Codec, InvalidOffer, find_opus_payload_type};
+use crate::session_lifecycle::EndReason;
 use crate::stream_settings::{
     InvalidSettings, Resolution, StreamConfig, StreamSettings, StreamSettingsUpdate, initial_size,
     plan_update,
@@ -133,12 +134,15 @@ fn named_audio_requires_a_sink_and_an_opus_offer() {
     );
 }
 
+type OnEnded = Box<dyn Fn(&str, EndReason) + Send + Sync>;
+
 pub struct StreamSession {
     id: String,
     pipeline: gst::Pipeline,
     webrtc: gst::Element,
     relayed: bool,
     capture_src: gst::Pad,
+    source_size: OnceLock<Resolution>,
     output_src: gst::Pad,
     parse_sink: gst::Pad,
     encoders: Arc<EncoderCatalog>,
@@ -147,8 +151,8 @@ pub struct StreamSession {
     settings: Mutex<StreamSettings>,
     // Serializes settings changes.
     updating: Mutex<()>,
-    end_reason: OnceLock<String>,
-    on_ended: Box<dyn Fn(&str) + Send + Sync>,
+    end_reason: OnceLock<EndReason>,
+    on_ended: OnEnded,
     stopped: AtomicBool,
     // Dropping the sender stops the connection monitor.
     stop_monitor: Mutex<Option<mpsc::Sender<()>>>,
@@ -157,9 +161,9 @@ pub struct StreamSession {
     // Why the stream has no audio, or None if it has.
     audio_unavailable: OnceLock<String>,
     named_audio: Mutex<Option<NamedAudio>>,
-    // Held for the stream and sets its frame rate. Drop stops
-    // the pipeline before the fields drop, so the capture outlives it.
-    capture: platform::Capture,
+    // stop() closes capture explicitly even while observers retain the session's Arc.
+    capture: Mutex<Option<platform::Capture>>,
+    audio_requested: bool,
 }
 
 impl StreamSession {
@@ -173,9 +177,8 @@ impl StreamSession {
         config: &StreamConfig,
         capture_config: Option<&CaptureConfig>,
         turn_url: Option<&str>,
-        on_ended: impl Fn(&str) + Send + Sync + 'static,
+        on_ended: impl Fn(&str, EndReason) + Send + Sync + 'static,
     ) -> Result<(Arc<Self>, String), StartError> {
-        let named_capture = capture_config.is_some();
         let audio = audio_offer(find_opus_payload_type(offer_sdp), capture_config);
         let mut desktop_audio = None;
         let mut named_audio = None;
@@ -201,7 +204,9 @@ impl StreamSession {
         }
         let capture = platform::Capture::open(capture_config).map_err(failed)?;
         let encoders = inventory.for_capture(&capture, config).map_err(failed)?;
-        let encoder = encoders.default();
+        let encoder = encoders
+            .default()
+            .ok_or_else(|| failed("No H.264 encoder is available"))?;
         let size = initial_size(encoders.limits(encoder), config.max_size(), capture.size());
         let description = pipeline_description(
             codec,
@@ -250,12 +255,14 @@ impl StreamSession {
 
         let session = Arc::new(Self {
             id,
-            capture,
+            capture: Mutex::new(Some(capture)),
+            touch_supported: input.as_ref().is_ok_and(|input| input.touch_supported()),
             input,
-            touch_supported: !named_capture,
+            audio_requested: find_opus_payload_type(offer_sdp).is_some(),
             audio_unavailable,
             named_audio: Mutex::new(named_audio),
             capture_src,
+            source_size: OnceLock::new(),
             output_src,
             parse_sink,
             encoders,
@@ -303,6 +310,7 @@ impl StreamSession {
         let answer = self.answer(offer_sdp, expected_source)?;
 
         // answer() waits for the first frame, so the output caps are known by now.
+        let _ = self.source_size.set(caps_size(&self.capture_src));
         let size = caps_size(&self.output_src);
         let mut settings = self.settings.lock().unwrap();
         settings.width = size.width;
@@ -328,19 +336,26 @@ impl StreamSession {
 
     /// The captured desktop's resolution.
     pub fn source_resolution(&self) -> Resolution {
-        caps_size(&self.capture_src)
+        self.source_size
+            .get()
+            .copied()
+            .unwrap_or_else(|| caps_size(&self.capture_src))
     }
 
-    /// Why the stream has no audio, or None if it has.
-    pub fn input_unavailable(&self) -> Option<&str> {
+    /// Why input cannot be injected, or None while it is available.
+    pub fn input_unavailable(&self) -> Option<String> {
         match &self.input {
             Ok(input) => input.unavailable_reason(),
-            Err(reason) => Some(reason),
+            Err(reason) => Some(reason.clone()),
         }
     }
 
     pub fn touch_supported(&self) -> bool {
         self.touch_supported
+    }
+
+    pub fn audio_requested(&self) -> bool {
+        self.audio_requested
     }
 
     pub fn audio_unavailable(&self) -> Option<&str> {
@@ -384,7 +399,12 @@ impl StreamSession {
             self.swap_encoder(&next.encoder, next.bitrate_kbps)?;
         }
         if next.framerate != current.framerate {
-            self.capture.set_framerate(&self.pipeline, next.framerate)?;
+            self.capture
+                .lock()
+                .unwrap()
+                .as_ref()
+                .ok_or(UpdateError::Stopped)?
+                .set_framerate(&self.pipeline, next.framerate)?;
         }
         if next.size() != current.size() || next.framerate != current.framerate {
             let caps = platform::output_caps(Some(next.size()), next.framerate);
@@ -433,7 +453,7 @@ impl StreamSession {
         };
         // The old encoder is gone, so there's nothing to fall back to.
         error!("Session {}: {failure}", self.id);
-        self.end(failure.clone());
+        self.end(EndReason::CaptureFailed);
         Err(UpdateError::Failed(failure))
     }
 
@@ -459,8 +479,12 @@ impl StreamSession {
     }
 
     /// Why the session ended, or None while it runs.
-    pub fn end_reason(&self) -> Option<&str> {
-        self.end_reason.get().map(String::as_str)
+    pub fn record_end_reason(&self, reason: EndReason) -> EndReason {
+        *self.end_reason.get_or_init(|| reason)
+    }
+
+    pub fn end_reason(&self) -> Option<EndReason> {
+        self.end_reason.get().copied()
     }
 
     /// Stops streaming and releases the capture. Does nothing the second time.
@@ -481,6 +505,7 @@ impl StreamSession {
         if let Ok(input) = &self.input {
             input.stop();
         }
+        self.capture.lock().unwrap().take();
     }
 
     fn answer(
@@ -635,7 +660,7 @@ impl StreamSession {
         while !condition() {
             // Fail with the pipeline's own error instead of waiting out the timeout.
             if let Some(reason) = self.end_reason() {
-                return Err(failed(reason));
+                return Err(failed(format!("Session ended: {reason:?}")));
             }
             if Instant::now() > deadline {
                 return Err(failed(timeout_message));
@@ -720,7 +745,7 @@ impl StreamSession {
                     "Session {} pipeline error from {source}: {message} ({details})",
                     self.id
                 );
-                self.end(format!("Pipeline error from {source}: {message}"));
+                self.end(EndReason::CaptureFailed);
                 false
             }
             _ => true,
@@ -782,18 +807,18 @@ impl StreamSession {
             format!("Connection {state:?}")
         };
         info!("Session {} ended: {reason}", self.id);
-        self.end(reason);
+        self.end(EndReason::ConnectionLost);
         false
     }
 
     // The session can end during setup, before ViewerSessions makes it current. Recording the
     // reason first lets setup and ViewerSessions see it either way.
-    fn end(&self, reason: String) {
+    fn end(&self, reason: EndReason) {
         if self.end_reason.set(reason).is_err() {
             return;
         }
         if !self.stopped.load(Ordering::SeqCst) {
-            (self.on_ended)(&self.id);
+            (self.on_ended)(&self.id, reason);
         }
     }
 }

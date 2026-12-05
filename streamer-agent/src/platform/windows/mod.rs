@@ -26,6 +26,10 @@ use crate::stream_settings::Resolution;
 pub struct Capture;
 
 impl Capture {
+    pub fn gpu(&self) -> Option<DisplayGpu> {
+        find_display_gpu()
+    }
+
     pub fn open(_config: Option<&CaptureConfig>) -> Result<Self, String> {
         Ok(Self)
     }
@@ -236,4 +240,20 @@ pub fn use_physical_pixels() {
 fn display_size() -> (i32, i32) {
     // SAFETY: GetSystemMetrics only reads system settings.
     unsafe { (GetSystemMetrics(SM_CXSCREEN), GetSystemMetrics(SM_CYSCREEN)) }
+}
+
+/// Windows encoders require D3D11 frames; verify with a temporary native capture pipeline.
+pub fn probe_encoder(
+    capture: &Capture,
+    encoder: &str,
+    size: Resolution,
+    framerate: i32,
+) -> Result<(), String> {
+    let pipeline = gst::parse::launch(&format!("{} ! {} ! {encoder} ! h264parse ! video/x-h264,profile=(string){{constrained-baseline,baseline}} ! fakesink name=probe sync=false",
+        capture.description(framerate), output_caps(Some(size), framerate)))
+        .map_err(|error| error.to_string())?.downcast::<gst::Pipeline>().map_err(|_| "Invalid encoder probe")?;
+    let pad = crate::pipeline::static_pad(&crate::pipeline::by_name(&pipeline, "probe")?, "sink")?;
+    let result = crate::pipeline::probe_first_buffer(&pipeline, &pad);
+    let _ = pipeline.set_state(gst::State::Null);
+    result
 }

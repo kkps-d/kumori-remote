@@ -30,24 +30,18 @@ pub struct TouchInjector {
 }
 
 impl TouchInjector {
-    pub fn new() -> Self {
-        match create_device() {
-            Ok(mut device) => {
-                let mut failed = false;
-                Self::with_emitter(move |events| {
-                    if let Err(error) = device.emit(events)
-                        && !failed
-                    {
-                        failed = true;
-                        warn!("Could not inject touch: {error}");
-                    }
-                })
+    pub fn new() -> Result<Self, String> {
+        let mut device = create_device()
+            .map_err(|error| format!("Could not create a uinput touchscreen: {error}"))?;
+        let mut failed = false;
+        Ok(Self::with_emitter(move |events| {
+            if let Err(error) = device.emit(events)
+                && !failed
+            {
+                failed = true;
+                warn!("Could not inject touch: {error}");
             }
-            Err(error) => {
-                warn!("Touch is off: could not create a uinput touchscreen: {error}");
-                Self::with_emitter(|_| {})
-            }
-        }
+        }))
     }
 
     /// Hands each frame's events to `emit` instead of the device (for tests).

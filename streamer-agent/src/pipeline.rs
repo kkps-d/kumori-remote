@@ -208,3 +208,26 @@ mod tests {
         );
     }
 }
+
+pub fn probe_first_buffer(pipeline: &gst::Pipeline, pad: &gst::Pad) -> Result<(), String> {
+    let (sender, receiver) = std::sync::mpsc::channel();
+    pad.add_probe(gst::PadProbeType::BUFFER, move |_, _| {
+        let _ = sender.send(());
+        gst::PadProbeReturn::Remove
+    });
+    if pipeline.set_state(gst::State::Playing).is_err() {
+        return Err("Probe could not start".into());
+    }
+    receiver
+        .recv_timeout(std::time::Duration::from_secs(2))
+        .map_err(|_| {
+            pipeline
+                .bus()
+                .and_then(|bus| bus.pop_filtered(&[gst::MessageType::Error]))
+                .and_then(|message| match message.view() {
+                    gst::MessageView::Error(error) => Some(error.error().to_string()),
+                    _ => None,
+                })
+                .unwrap_or_else(|| "Probe produced no data within two seconds".into())
+        })
+}

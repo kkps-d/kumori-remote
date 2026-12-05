@@ -17,7 +17,8 @@ use crate::platform;
 /// Receives the viewer's "input" data channel from webrtcbin and injects its messages.
 pub struct InputChannel {
     session_id: String,
-    backend: Backend,
+    backend: Mutex<Option<Backend>>,
+    touch_supported: bool,
 }
 
 enum Backend {
@@ -27,45 +28,90 @@ enum Backend {
 }
 
 struct DesktopInput {
-    input: Mutex<InputState<platform::InputInjector>>,
-    touch: Mutex<TouchState<platform::TouchInjector>>,
+    input: InputState<platform::InputInjector>,
+    touch: Option<TouchState<platform::TouchInjector>>,
     set_stream_cursor: Box<dyn Fn(bool) + Send + Sync>,
 }
 
+impl Backend {
+    fn open(
+        capture: Option<&CaptureConfig>,
+        session_id: &str,
+        set_stream_cursor: impl Fn(bool) + Send + Sync + 'static,
+    ) -> Result<Self, String> {
+        match capture {
+            None => Ok(Self::Desktop(DesktopInput {
+                input: InputState::new(platform::InputInjector::new()?),
+                touch: platform::TouchInjector::new().ok().map(TouchState::new),
+                set_stream_cursor: Box::new(set_stream_cursor),
+            })),
+            #[cfg(target_os = "linux")]
+            Some(capture) => Ok(Self::Eis(EisInput::connect(
+                capture
+                    .eis_socket
+                    .as_deref()
+                    .ok_or("No EIS socket is configured")?,
+                capture.pipewire_cursor_socket.as_deref(),
+                capture.gaming_mouse,
+                capture.resolution(),
+                session_id,
+            )?)),
+            #[cfg(not(target_os = "linux"))]
+            Some(_) => Err("Named PipeWire capture is only supported on Linux".into()),
+        }
+    }
+
+    fn touch_supported(&self) -> bool {
+        match self {
+            Self::Desktop(desktop) => desktop.touch.is_some(),
+            #[cfg(target_os = "linux")]
+            Self::Eis(_) => false,
+        }
+    }
+
+    fn release(&mut self) {
+        match self {
+            Self::Desktop(desktop) => {
+                desktop.input.release_all();
+                if let Some(touch) = desktop.touch.as_mut() {
+                    touch.cancel_all();
+                }
+            }
+            #[cfg(target_os = "linux")]
+            Self::Eis(input) => input.stop(),
+        }
+    }
+}
+
 impl InputChannel {
-    /// Must be connected before the offer is set, which announces the channel.
+    pub fn probe(capture: Option<&CaptureConfig>) -> (Result<(), String>, bool) {
+        if capture.is_none() {
+            // Independent devices can fail independently; probing sends no input events.
+            let input = platform::InputInjector::new().map(|_| ());
+            let touch = platform::TouchInjector::new().is_ok();
+            return (input, touch);
+        }
+        match Backend::open(capture, "capability-check", |_| {}) {
+            Ok(mut backend) => {
+                let touch = backend.touch_supported();
+                backend.release();
+                (Ok(()), touch)
+            }
+            Err(error) => (Err(error), false),
+        }
+    }
+
     pub fn connect(
         webrtc: &gst::Element,
         session_id: &str,
         capture: Option<&CaptureConfig>,
         set_stream_cursor: impl Fn(bool) + Send + Sync + 'static,
     ) -> Result<Arc<Self>, String> {
-        let backend = match capture {
-            None => Backend::Desktop(DesktopInput {
-                input: Mutex::new(InputState::new(platform::InputInjector::new())),
-                touch: Mutex::new(TouchState::new(platform::TouchInjector::new())),
-                set_stream_cursor: Box::new(set_stream_cursor),
-            }),
-            #[cfg(target_os = "linux")]
-            Some(capture) => {
-                let path = capture
-                    .eis_socket
-                    .as_deref()
-                    .ok_or("No EIS socket is configured")?;
-                Backend::Eis(EisInput::connect(
-                    path,
-                    capture.pipewire_cursor_socket.as_deref(),
-                    capture.gaming_mouse,
-                    capture.resolution(),
-                    session_id,
-                )?)
-            }
-            #[cfg(not(target_os = "linux"))]
-            Some(_) => return Err("Named PipeWire capture is only supported on Linux".into()),
-        };
+        let backend = Backend::open(capture, session_id, set_stream_cursor)?;
         let channel = Arc::new(Self {
             session_id: session_id.to_owned(),
-            backend,
+            touch_supported: backend.touch_supported(),
+            backend: Mutex::new(Some(backend)),
         });
         let input = channel.clone();
         webrtc.connect("on-data-channel", false, move |values| {
@@ -77,82 +123,84 @@ impl InputChannel {
         Ok(channel)
     }
 
-    fn on_data_channel(self: &Arc<Self>, data_channel: &WebRTCDataChannel) {
-        let label = data_channel.label().unwrap_or_default();
-        if label != "input" {
-            warn!(
-                "Session {}: ignoring data channel \"{label}\"",
-                self.session_id
-            );
+    fn on_data_channel(self: &Arc<Self>, channel: &WebRTCDataChannel) {
+        if channel.label().as_deref() != Some("input") {
+            return;
+        }
+        let backend = self.backend.lock().unwrap();
+        if backend.is_none() {
+            channel.close();
             return;
         }
         #[cfg(target_os = "linux")]
-        if let Backend::Eis(input) = &self.backend
-            && !input.attach(data_channel)
+        if let Some(Backend::Eis(input)) = backend.as_ref()
+            && !input.attach(channel)
         {
-            data_channel.close();
+            channel.close();
             return;
         }
-        // webrtcbin owns the channel, and the handlers go with it.
+        drop(backend);
         let input = self.clone();
-        data_channel.connect_on_open(move |_| {
+        channel.connect_on_open(move |_| {
             #[cfg(target_os = "linux")]
-            if let Backend::Eis(eis) = &input.backend {
+            if let Some(Backend::Eis(eis)) = input.backend.lock().unwrap().as_ref() {
                 eis.channel_opened();
             }
             info!("Session {}: input channel open", input.session_id);
         });
         let input = self.clone();
-        data_channel.connect_on_close(move |_| input.closed("closed"));
+        channel.connect_on_close(move |_| input.closed("closed"));
         let input = self.clone();
-        data_channel.connect_on_message_string(move |_, text| input.receive(text.unwrap_or("")));
+        channel.connect_on_message_string(move |_, text| input.receive(text.unwrap_or("")));
     }
 
     fn receive(&self, text: &str) {
-        match &self.backend {
-            Backend::Desktop(desktop) => apply_and_log(
+        match self.backend.lock().unwrap().as_mut() {
+            Some(Backend::Desktop(desktop)) => apply_and_log(
                 text,
-                &mut desktop.input.lock().unwrap(),
-                Some(&mut desktop.touch.lock().unwrap()),
+                &mut desktop.input,
+                desktop.touch.as_mut(),
                 &*desktop.set_stream_cursor,
                 &self.session_id,
             ),
             #[cfg(target_os = "linux")]
-            Backend::Eis(input) => input.receive(text),
+            Some(Backend::Eis(input)) => input.receive(text),
+            None => {}
         }
     }
 
-    /// Releases held input after the channel closed or its SCTP association failed.
     pub fn closed(&self, reason: &str) {
         info!("Session {}: input channel {reason}", self.session_id);
-        match &self.backend {
-            Backend::Desktop(desktop) => desktop.release_all(),
+        match self.backend.lock().unwrap().as_mut() {
+            Some(Backend::Desktop(desktop)) => {
+                desktop.input.release_all();
+                if let Some(touch) = desktop.touch.as_mut() {
+                    touch.cancel_all();
+                }
+            }
             #[cfg(target_os = "linux")]
-            Backend::Eis(input) => input.closed(&format!("The input channel {reason}")),
+            Some(Backend::Eis(input)) => input.closed(&format!("The input channel {reason}")),
+            None => {}
         }
     }
 
     pub fn stop(&self) {
-        match &self.backend {
-            Backend::Desktop(desktop) => desktop.release_all(),
-            #[cfg(target_os = "linux")]
-            Backend::Eis(input) => input.stop(),
+        if let Some(mut backend) = self.backend.lock().unwrap().take() {
+            backend.release();
         }
     }
 
-    pub fn unavailable_reason(&self) -> Option<&str> {
-        match &self.backend {
-            Backend::Desktop(_) => None,
-            #[cfg(target_os = "linux")]
-            Backend::Eis(input) => input.reason(),
-        }
+    pub fn touch_supported(&self) -> bool {
+        self.touch_supported
     }
-}
 
-impl DesktopInput {
-    fn release_all(&self) {
-        self.input.lock().unwrap().release_all();
-        self.touch.lock().unwrap().cancel_all();
+    pub fn unavailable_reason(&self) -> Option<String> {
+        match self.backend.lock().unwrap().as_ref() {
+            Some(Backend::Desktop(_)) => None,
+            #[cfg(target_os = "linux")]
+            Some(Backend::Eis(input)) => input.reason().map(str::to_owned),
+            None => Some("Input has stopped".into()),
+        }
     }
 }
 

@@ -74,14 +74,14 @@ impl Capture {
                 .create_session(Default::default())
                 .await
                 .map_err(open_error)?;
-            let shared = {
-                let sharing = pin!(share_monitor(&portal, &session));
-                match future::select(sharing, sleep(CONSENT_TIMEOUT)).await {
-                    Either::Left((shared, _)) => shared.map_err(open_error),
-                    Either::Right(_) => {
-                        Err("Nobody answered the screen sharing dialog in time.".to_owned())
-                    }
-                }
+            let shared = match authorization_before_deadline(
+                share_monitor(&portal, &session),
+                sleep(CONSENT_TIMEOUT),
+            )
+            .await
+            {
+                Some(shared) => shared.map_err(open_error),
+                None => Err("Nobody answered the screen sharing dialog in time.".to_owned()),
             };
             match shared {
                 Ok(monitor) => Ok(Self(CaptureSource::Portal(PortalCapture {
@@ -198,6 +198,16 @@ fn sleep(duration: Duration) -> oneshot::Receiver<()> {
         let _ = elapsed.send(());
     });
     receiver
+}
+
+async fn authorization_before_deadline<T, D>(
+    authorization: impl std::future::Future<Output = T>,
+    deadline: impl std::future::Future<Output = D>,
+) -> Option<T> {
+    match future::select(pin!(authorization), pin!(deadline)).await {
+        Either::Left((result, _)) => Some(result),
+        Either::Right(_) => None,
+    }
 }
 
 fn open_error(error: ashpd::Error) -> String {

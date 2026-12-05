@@ -1,8 +1,11 @@
 //! Direct connections: the HTTP signaling routes and the listener they're served on.
 
+use axum::response::sse::{Event, KeepAlive, Sse};
+use std::convert::Infallible;
 use std::io;
 use std::net::{Ipv4Addr, Ipv6Addr, SocketAddr};
 use std::sync::Arc;
+use std::time::Duration;
 
 use axum::body::Bytes;
 use axum::extract::rejection::JsonRejection;
@@ -30,11 +33,66 @@ pub fn router(sessions: Arc<ViewerSessions>) -> Router {
         .allow_headers(AllowHeaders::mirror_request())
         .expose_headers([LOCATION]);
     Router::new()
+        .route("/capabilities", get(capabilities))
+        .route("/sessions/{id}/events", get(events))
         .route("/offer", post(offer))
-        .route("/sessions/{id}", get(info).patch(update).delete(stop))
+        .route(
+            "/sessions/{id}",
+            get(direct_info).patch(update).delete(stop),
+        )
         .route("/sessions/{id}/stats", get(stats))
         .layer(cors)
         .with_state(sessions)
+}
+
+async fn capabilities(State(sessions): State<Arc<ViewerSessions>>) -> Response {
+    let fallback = sessions.clone();
+    let snapshot = tokio::task::spawn_blocking(move || sessions.discover_capabilities())
+        .await
+        .unwrap_or_else(|_| fallback.capability_snapshot());
+    Json(snapshot).into_response()
+}
+
+async fn direct_info(
+    State(sessions): State<Arc<ViewerSessions>>,
+    Path(id): Path<String>,
+) -> Response {
+    match sessions.direct_info(&id) {
+        Some(info) => Json(info).into_response(),
+        None => StatusCode::NOT_FOUND.into_response(),
+    }
+}
+
+async fn events(State(sessions): State<Arc<ViewerSessions>>, Path(id): Path<String>) -> Response {
+    let Some(receiver) = sessions.subscribe(&id) else {
+        return StatusCode::NO_CONTENT.into_response();
+    };
+    let stream = futures_util::stream::unfold(Some(receiver), |receiver| async move {
+        let mut receiver = receiver?;
+        loop {
+            let ended = receiver.borrow_and_update().clone();
+            if let Some(ended) = ended {
+                let event = Event::default()
+                    .event("sessionEnded")
+                    .json_data(serde_json::json!({
+                        "sessionId": ended.session_id, "reason": ended.reason,
+                    }))
+                    .expect("session end notification is serializable");
+                return Some((Ok::<_, Infallible>(event), None));
+            }
+            if receiver.changed().await.is_err() {
+                return None;
+            }
+        }
+    });
+    let mut response = Sse::new(stream)
+        .keep_alive(KeepAlive::new().interval(Duration::from_secs(15)))
+        .into_response();
+    response.headers_mut().insert(
+        axum::http::header::CACHE_CONTROL,
+        axum::http::HeaderValue::from_static("no-store"),
+    );
+    response
 }
 
 async fn offer(
@@ -176,4 +234,116 @@ fn listen(domain: Domain, port: u16) -> io::Result<tokio::net::TcpListener> {
     socket.listen(1024)?;
     socket.set_nonblocking(true)?;
     tokio::net::TcpListener::from_std(socket.into())
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use crate::encoders::EncoderInventory;
+    use crate::session_lifecycle::EndReason;
+    use crate::stream_settings::StreamConfig;
+    use axum::body::{Body, to_bytes};
+    use axum::http::Request;
+    use tower::ServiceExt;
+
+    fn sessions() -> Arc<ViewerSessions> {
+        gstreamer::init().unwrap();
+        let sessions = ViewerSessions::new(
+            EncoderInventory::discover().unwrap(),
+            StreamConfig::default(),
+            None,
+        );
+        sessions.retain_test_session("old", EndReason::Replaced);
+        sessions
+    }
+
+    #[tokio::test]
+    async fn retained_records_and_late_sse_have_the_documented_shape() {
+        let app = router(sessions());
+        let response = app
+            .clone()
+            .oneshot(
+                Request::builder()
+                    .uri("/sessions/old")
+                    .body(Body::empty())
+                    .unwrap(),
+            )
+            .await
+            .unwrap();
+        assert_eq!(response.status(), StatusCode::OK);
+        let body = to_bytes(response.into_body(), 4096).await.unwrap();
+        assert_eq!(
+            serde_json::from_slice::<serde_json::Value>(&body).unwrap(),
+            serde_json::json!({"sessionId":"old", "state":"ended", "reason":"replaced"})
+        );
+        let response = app
+            .oneshot(
+                Request::builder()
+                    .uri("/sessions/old/events")
+                    .header("Origin", "http://viewer.local")
+                    .body(Body::empty())
+                    .unwrap(),
+            )
+            .await
+            .unwrap();
+        assert_eq!(response.status(), StatusCode::OK);
+        assert_eq!(response.headers()[CONTENT_TYPE], "text/event-stream");
+        assert_eq!(response.headers()["cache-control"], "no-store");
+        assert_eq!(response.headers()["access-control-allow-origin"], "*");
+        let body =
+            tokio::time::timeout(Duration::from_secs(1), to_bytes(response.into_body(), 4096))
+                .await
+                .unwrap()
+                .unwrap();
+        let event = String::from_utf8(body.to_vec()).unwrap();
+        assert!(event.starts_with("event: sessionEnded\n"));
+        assert!(event.ends_with("\n\n"));
+        let data = event
+            .lines()
+            .find_map(|line| line.strip_prefix("data: "))
+            .unwrap();
+        assert_eq!(
+            serde_json::from_str::<serde_json::Value>(data).unwrap(),
+            serde_json::json!({"sessionId":"old", "reason":"replaced"})
+        );
+    }
+
+    #[tokio::test]
+    async fn ended_mutations_and_unknown_events_return_the_right_status() {
+        let app = router(sessions());
+        for (method, uri, expected) in [
+            ("GET", "/sessions/missing", StatusCode::NOT_FOUND),
+            ("GET", "/sessions/missing/events", StatusCode::NO_CONTENT),
+            ("GET", "/sessions/old/stats", StatusCode::NOT_FOUND),
+            ("DELETE", "/sessions/old", StatusCode::NOT_FOUND),
+            ("PATCH", "/sessions/old", StatusCode::NOT_FOUND),
+        ] {
+            let response = app
+                .clone()
+                .oneshot(
+                    Request::builder()
+                        .method(method)
+                        .uri(uri)
+                        .header(CONTENT_TYPE, "application/json")
+                        .body(Body::from("{}"))
+                        .unwrap(),
+                )
+                .await
+                .unwrap();
+            assert_eq!(response.status(), expected, "{method} {uri}");
+        }
+    }
+
+    #[tokio::test]
+    async fn game_signaling_keeps_ended_session_lookups_as_not_found() {
+        let response = crate::game_signaling::respond(
+            sessions(),
+            r#"{"requestId":"test", "operation":"info", "sessionId":"old"}"#,
+        )
+        .await
+        .unwrap();
+        let response: serde_json::Value = serde_json::from_str(&response).unwrap();
+        assert_eq!(response["status"], 404);
+        assert_eq!(response["requestId"], "test");
+    }
 }

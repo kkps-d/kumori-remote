@@ -6,23 +6,20 @@ use std::sync::Arc;
 use gstreamer as gst;
 use gstreamer::prelude::*;
 use regex::Regex;
-use serde::Serialize;
-#[cfg(target_os = "linux")]
 use tracing::debug;
 use tracing::info;
 
 use crate::platform::{self, EncoderDefinition};
+use crate::stream_settings::initial_size;
 use crate::stream_settings::{SizeLimits, StreamConfig};
-#[cfg(target_os = "linux")]
-use crate::{pipeline::probe_encoder, stream_settings::initial_size};
 
 /// An encoder the viewer can pick, and why it can't be used if it isn't available.
-#[derive(Debug, Clone, Serialize)]
-#[serde(rename_all = "camelCase")]
+#[derive(Debug, Clone)]
 pub struct EncoderOption {
     pub id: &'static str,
     pub label: &'static str,
     pub available: bool,
+    pub unresolved: bool,
     pub unavailable_reason: Option<String>,
 }
 
@@ -34,7 +31,7 @@ struct Available {
 pub struct EncoderCatalog {
     available: HashMap<&'static str, Available>,
     options: Vec<EncoderOption>,
-    default: &'static str,
+    default: Option<&'static str>,
 }
 
 struct EncoderCandidates {
@@ -43,18 +40,12 @@ struct EncoderCandidates {
 }
 
 pub struct EncoderInventory {
-    #[cfg(windows)]
-    catalog: Arc<EncoderCatalog>,
-    #[cfg(target_os = "linux")]
     candidates: Vec<EncoderCandidates>,
 }
 
 impl EncoderInventory {
     /// Reads the GStreamer registry once at startup.
     pub fn discover() -> Result<Self, String> {
-        #[cfg(windows)]
-        let gpu = platform::find_display_gpu();
-
         let installed: Vec<gst::ElementFactory> = gst::Registry::get()
             .features(gst::ElementFactory::static_type())
             .into_iter()
@@ -79,51 +70,22 @@ impl EncoderInventory {
             });
         }
 
-        #[cfg(windows)]
-        {
-            let catalog = EncoderCatalog::select(&candidates, gpu.as_ref(), |_, _, _| Ok(()))?;
-            Ok(Self {
-                catalog: Arc::new(catalog),
+        let installed = candidates
+            .iter()
+            .flat_map(|group| {
+                group
+                    .factories
+                    .iter()
+                    .map(|factory| factory.name().to_string())
             })
-        }
-
-        #[cfg(target_os = "linux")]
-        {
-            if !candidates
-                .iter()
-                .any(|group| !group.definition.on_gpu && !group.factories.is_empty())
-            {
-                return Err(
-                    "No x264 encoder is available. Install the GStreamer x264 plugin.".into(),
-                );
-            }
-            let installed = candidates
-                .iter()
-                .flat_map(|group| {
-                    group
-                        .factories
-                        .iter()
-                        .map(|factory| factory.name().to_string())
-                })
-                .collect::<Vec<_>>();
-            info!(
-                "Installed H.264 encoder factories: {}",
-                installed.join(", ")
-            );
-            Ok(Self { candidates })
-        }
+            .collect::<Vec<_>>();
+        info!(
+            "Installed H.264 encoder factories: {}",
+            installed.join(", ")
+        );
+        Ok(Self { candidates })
     }
 
-    #[cfg(windows)]
-    pub fn for_capture(
-        &self,
-        _: &platform::Capture,
-        _: &StreamConfig,
-    ) -> Result<Arc<EncoderCatalog>, String> {
-        Ok(self.catalog.clone())
-    }
-
-    #[cfg(target_os = "linux")]
     pub fn for_capture(
         &self,
         capture: &platform::Capture,
@@ -140,10 +102,12 @@ impl EncoderInventory {
                 let size = initial_size(limits, config.max_size(), Some(source)).unwrap_or(source);
                 let description =
                     (definition.describe)(factory.name().as_str(), config.default_bitrate_kbps);
-                probe_encoder(&description, size, config.default_fps).map_err(|error| {
-                debug!(factory = %factory.name(), %error, "Hardware encoder startup check failed");
-                "The encoder failed its startup check".into()
-            })
+                let checked =
+                    platform::probe_encoder(capture, &description, size, config.default_fps);
+                checked.map_err(|error| {
+                    debug!(factory = %factory.name(), %error, "Encoder startup check failed");
+                    "The encoder failed its startup check".into()
+                })
             },
         )
         .map(Arc::new)
@@ -160,6 +124,9 @@ impl EncoderCatalog {
             candidates,
             gpu.map(|gpu| gpu.description.as_str()),
             |definition, factory, limits| {
+                if !definition.on_gpu {
+                    return Some(verify(definition, factory, limits));
+                }
                 let gpu = gpu?;
                 platform::runs_on(factory, gpu).then(|| verify(definition, factory, limits))
             },
@@ -201,15 +168,13 @@ impl EncoderCatalog {
             let mut failure = None;
             for factory in factories {
                 let limits = size_limits(factory);
-                if definition.on_gpu {
-                    match check(definition, factory, limits) {
-                        Some(Ok(())) => (),
-                        Some(Err(reason)) => {
-                            failure = Some(reason);
-                            continue;
-                        }
-                        None => continue,
+                match check(definition, factory, limits) {
+                    Some(Ok(())) => (),
+                    Some(Err(reason)) => {
+                        failure = Some(reason);
+                        continue;
                     }
+                    None => continue,
                 }
                 available.insert(
                     definition.id,
@@ -223,21 +188,21 @@ impl EncoderCatalog {
             if available.contains_key(definition.id) {
                 options.push(option(definition, None));
             } else {
+                let unresolved = failure.is_none() && gpu.is_none() && definition.on_gpu;
                 let reason = failure.unwrap_or_else(|| match gpu {
                     Some(gpu) => format!("No encoder matched the capture GPU ({gpu})"),
                     None => "Couldn't identify the capture GPU".into(),
                 });
-                options.push(option(definition, Some(reason)));
+                let mut unavailable = option(definition, Some(reason));
+                unavailable.unresolved = unresolved;
+                options.push(unavailable);
             }
         }
 
         let default = options
             .iter()
             .find(|option| option.available)
-            .map(|option| option.id)
-            .ok_or(
-                "No H.264 encoder is available. Install GStreamer with the \"Complete\" option.",
-            )?;
+            .map(|option| option.id);
         let found: Vec<_> = options
             .iter()
             .filter_map(|option| {
@@ -262,7 +227,7 @@ impl EncoderCatalog {
     }
 
     /// The highest-priority available encoder.
-    pub fn default(&self) -> &'static str {
+    pub fn default(&self) -> Option<&'static str> {
         self.default
     }
 
@@ -297,6 +262,7 @@ fn option(definition: &EncoderDefinition, unavailable_reason: Option<String>) ->
         id: definition.id,
         label: definition.label,
         available: unavailable_reason.is_none(),
+        unresolved: false,
         unavailable_reason,
     }
 }
@@ -350,7 +316,7 @@ mod tests {
         let catalog =
             EncoderCatalog::select_with(&candidates(), Some("gpu"), |_, _, _| Some(Ok(())))
                 .unwrap();
-        assert_eq!(catalog.default(), "nvenc");
+        assert_eq!(catalog.default(), Some("nvenc"));
         assert!(catalog.is_available("va"));
         assert!(catalog.is_available("x264"));
     }
@@ -360,14 +326,19 @@ mod tests {
         for va_passes in [true, false] {
             let catalog =
                 EncoderCatalog::select_with(&candidates(), Some("gpu"), |definition, _, _| {
-                    Some(if definition.id == "va" && va_passes {
-                        Ok(())
-                    } else {
-                        Err("Startup check failed".into())
-                    })
+                    Some(
+                        if !definition.on_gpu || (definition.id == "va" && va_passes) {
+                            Ok(())
+                        } else {
+                            Err("Startup check failed".into())
+                        },
+                    )
                 })
                 .unwrap();
-            assert_eq!(catalog.default(), if va_passes { "va" } else { "x264" });
+            assert_eq!(
+                catalog.default(),
+                Some(if va_passes { "va" } else { "x264" })
+            );
             assert!(!catalog.is_available("nvenc"));
             assert_eq!(
                 catalog.options()[0].unavailable_reason.as_deref(),
@@ -379,18 +350,36 @@ mod tests {
     #[test]
     fn explains_unknown_gpu_and_wrong_device() {
         let candidates = candidates();
-        let unknown = EncoderCatalog::select(&candidates, None, |_, _, _| unreachable!()).unwrap();
-        assert_eq!(unknown.default(), "x264");
+        let unknown = EncoderCatalog::select(&candidates, None, |_, _, _| Ok(())).unwrap();
+        assert_eq!(unknown.default(), Some("x264"));
         assert_eq!(
             unknown.options()[0].unavailable_reason.as_deref(),
             Some("Couldn't identify the capture GPU")
         );
 
-        let wrong = EncoderCatalog::select_with(&candidates, Some("gpu"), |_, _, _| None).unwrap();
-        assert_eq!(wrong.default(), "x264");
+        let wrong = EncoderCatalog::select_with(&candidates, Some("gpu"), |definition, _, _| {
+            (!definition.on_gpu).then_some(Ok(()))
+        })
+        .unwrap();
+        assert_eq!(wrong.default(), Some("x264"));
         assert_eq!(
             wrong.options()[0].unavailable_reason.as_deref(),
             Some("No encoder matched the capture GPU (gpu)")
+        );
+    }
+    #[test]
+    fn reports_a_completed_inventory_even_when_every_encoder_fails() {
+        let catalog = EncoderCatalog::select_with(&candidates(), Some("gpu"), |_, _, _| {
+            Some(Err("Cannot encode".into()))
+        })
+        .unwrap();
+        assert_eq!(catalog.default(), None);
+        assert!(catalog.options().iter().all(|option| !option.available));
+        assert!(
+            catalog
+                .options()
+                .iter()
+                .all(|option| option.unavailable_reason.is_some())
         );
     }
 }

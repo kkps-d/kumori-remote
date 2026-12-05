@@ -9,7 +9,10 @@ From the parent workspace, run `npm ci` and `npm run build -w @kumori/web-stream
 ## API
 
 - `createStreamClient({ openConnection? })`: `connect`, `disconnect`, `dispose`, `getSnapshot`, and `subscribe`. The default connector is `connectToAgent`.
-- `connectToAgent(address, signal)` and `connectHttpSession(offerUrl, signal, configuration?, options?)`: generic connection creation and session control.
+- `getAgentCapabilities(address, signal?)`: read cached device support, including unknown values.
+- `connectToAgent(address, signal)`: capability preflight, WebRTC setup, session lookup, and SSE observation.
+- `connectHttpSession(offerUrl, signal, configuration?, options?)`: shared offer/settings transport, also used by the game adapter. Direct lifecycle observation is enabled through `options.capabilities`.
+- Direct connections expose `subscribeSessionEnded(listener)` and `checkSessionStatus()`. Terminal notifications replay to late listeners; ended states carry a reason.
 - `attachStreamPlayback(video, stream, options?)`: media binding, mute control, audio-blocked state, and `dispose`.
 - `attachRemoteInput(options)`: native input binding, `sender` for shortcuts/rate updates, and `dispose`.
 - `observeStreamStats`, `observeEncodingStats`, and `observeFramePacing`: explicit observation functions returning stop callbacks.

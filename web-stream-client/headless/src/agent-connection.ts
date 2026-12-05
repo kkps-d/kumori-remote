@@ -2,6 +2,10 @@
 
 import { receiveGamingMouseState, type GamingMouse } from "./gaming-mouse.ts"
 
+import { observeSession } from "./session-lifecycle.ts"
+import type { ActiveSession, AgentCapabilities, SessionEnded } from "./protocol.ts"
+export type { EncoderOption } from "./protocol.ts"
+
 const DEFAULT_AGENT_PORT = 8080
 const ICE_GATHERING_TIMEOUT_MS = 5000
 const RELAY_GATHERING_TIMEOUT_MS = 10000
@@ -23,8 +27,11 @@ export interface AgentConnection {
   updateStreamSettings: (update: Partial<StreamSettings>) => Promise<StreamInfo>
   /** Closes the connection and tells the agent to stop streaming. */
   close: () => void
-  /** Optional application liveness check; enables the existing relayed recovery deadline. */
+  /** Optional application liveness check used by the game-service adapter. */
   isAvailable?: (signal: AbortSignal) => Promise<boolean>
+  capabilities?: AgentCapabilities
+  subscribeSessionEnded?: (listener: (ended: SessionEnded) => void) => () => void
+  checkSessionStatus?: () => Promise<void>
 }
 
 export interface Resolution {
@@ -57,24 +64,7 @@ export interface StreamSettings extends Resolution {
   encoder: string
 }
 
-/** An H.264 encoder on the agent; unavailable ones can't run on that computer. */
-export interface EncoderOption {
-  id: string
-  label: string
-  available: boolean
-  unavailableReason?: string | null
-}
-
-export interface StreamInfo {
-  source: Resolution
-  settings: StreamSettings
-  encoders: EncoderOption[]
-  limits: StreamLimits
-  /** Why the stream has no audio, or null if it has. */
-  audioUnavailableReason: string | null
-  inputUnavailableReason?: string | null
-  touchSupported?: boolean
-}
+export type StreamInfo = ActiveSession
 
 /** The most the agent allows. `resolution` is the source, or scaled down to the agent's limit. */
 export interface StreamLimits {
@@ -103,14 +93,37 @@ export async function connectToAgent(
   address: string,
   signal: AbortSignal,
 ): Promise<AgentConnection> {
-  return connectHttpSession(new URL("/offer", parseAgentAddress(address)), signal)
+  const capabilities = await getAgentCapabilities(address, signal)
+  signal.throwIfAborted()
+  return connectHttpSession(new URL("/offer", parseAgentAddress(address)), signal, undefined, {
+    capabilities,
+  })
+}
+
+/** Reads cached device support, allowing time for a 60-second authorization attempt. */
+export async function getAgentCapabilities(
+  address: string,
+  signal?: AbortSignal,
+): Promise<AgentCapabilities> {
+  signal?.throwIfAborted()
+  const response = await fetch(new URL("/capabilities", parseAgentAddress(address)), {
+    signal: signal
+      ? AbortSignal.any([signal, AbortSignal.timeout(90000)])
+      : AbortSignal.timeout(90000),
+  })
+  if (!response.ok)
+    throw new Error((await response.text()) || `The agent responded with ${response.status}.`)
+  return response.json()
 }
 
 export async function connectHttpSession(
   offerUrl: URL,
   signal: AbortSignal,
   configuration?: RTCConfiguration,
-  options: { telemetryUrl?: (sessionUrl: URL | null, response: Response) => URL | undefined } = {},
+  options: {
+    telemetryUrl?: (sessionUrl: URL | null, response: Response) => URL | undefined
+    capabilities?: AgentCapabilities
+  } = {},
 ): Promise<AgentConnection> {
   const relayOnly = configuration?.iceTransportPolicy === "relay"
   const peerConnection = new RTCPeerConnection(configuration)
@@ -119,10 +132,12 @@ export async function connectHttpSession(
   let closed = false
   let sessionEnded = false
   const lifetime = new AbortController()
+  let lifecycle: ReturnType<typeof observeSession> | undefined
   const close = () => {
     if (!closed) {
       closed = true
       signal.removeEventListener("abort", close)
+      lifecycle?.close()
       lifetime.abort()
       // Release before closing the channel; the agent also releases input on teardown.
       try {
@@ -190,13 +205,25 @@ export async function connectHttpSession(
     await peerConnection.setRemoteDescription({ type: "answer", sdp: answer })
     signal.throwIfAborted()
 
+    if (options.capabilities) {
+      if (!sessionUrl) throw new Error("The agent didn't return a session URL.")
+      lifecycle = observeSession(sessionUrl, () => {
+        sessionEnded = true
+        close()
+      })
+      await lifecycle.read()
+      signal.throwIfAborted()
+    }
+
     // Concurrent requests can reach the agent and resolve out of order, so an older reply could
     // overwrite a newer setting. Sending one at a time keeps both in the order the user chose.
     let lastRequest: Promise<unknown> = Promise.resolve()
     const queuedSessionRequest = (init: RequestInit) => {
       const request = lastRequest.then(() => {
         lifetime.signal.throwIfAborted()
-        return sessionRequest(sessionUrl, { ...init, signal: lifetime.signal })
+        return lifecycle
+          ? lifecycle.read({ ...init, signal: lifetime.signal })
+          : sessionRequest<StreamInfo>(sessionUrl, { ...init, signal: lifetime.signal })
       })
       lastRequest = request.catch(() => {})
       return request
@@ -207,6 +234,9 @@ export async function connectHttpSession(
       stream,
       input,
       gamingMouse,
+      capabilities: options.capabilities,
+      subscribeSessionEnded: lifecycle?.subscribe,
+      checkSessionStatus: lifecycle?.checkStatus,
       getStreamInfo: () => queuedSessionRequest({ method: "GET" }),
       reportTelemetry:
         telemetryUrl &&
@@ -256,7 +286,12 @@ async function sessionRequest<T = StreamInfo>(
 
 function endSession(sessionUrl: URL | null) {
   // keepalive lets the request finish even when the page is being closed.
-  if (sessionUrl) fetch(sessionUrl, { method: "DELETE", keepalive: true }).catch(() => {})
+  if (sessionUrl)
+    fetch(sessionUrl, {
+      method: "DELETE",
+      keepalive: true,
+      signal: AbortSignal.timeout(3000),
+    }).catch(() => {})
 }
 
 async function postOffer(offerUrl: URL, sdp: string): Promise<Response> {

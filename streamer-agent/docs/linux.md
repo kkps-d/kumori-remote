@@ -24,7 +24,8 @@ the development libraries through pkg-config.
 ## Capture and input
 
 Run the command in the [module README](../README.md) from a desktop terminal.
-The first viewer opens GNOME's screen-sharing dialog. Later sessions use the
+Startup discovery opens GNOME's screen-sharing dialog when authorization is
+needed. The temporary capture closes after discovery. Viewer sessions reuse the
 saved token at `~/.local/state/web-remote-desktop/screencast-restore-token`.
 The path is intentionally unchanged by the migration. Delete that file to
 select the source again.

@@ -12,7 +12,7 @@ use gstreamer::prelude::*;
 
 use crate::pipeline::{audio_rtp_description, by_name, static_pad};
 
-const SOURCE: &str = "pipewiresrc name=game_audio_source provide-clock=false on-disconnect=error \
+pub(crate) const SOURCE: &str = "pipewiresrc name=game_audio_source provide-clock=false on-disconnect=error \
     stream-properties=\"props,stream.capture.sink=true,node.dont-fallback=true,node.dont-reconnect=true,node.dont-move=true\" \
     ! audio/x-raw,rate=48000,channels=2";
 

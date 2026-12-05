@@ -38,4 +38,4 @@ The full viewer is then served at `/viewer/`; `/play/` is intentionally excluded
 
 ## Known limits
 
-The compact viewer, front-desk UI, new WSS signaling, and Cloudlight styling are deferred. Existing agent wire formats and full-viewer styling are preserved. Browsers can require a gesture to enable audio, Pointer Lock, or fullscreen. The current agent requires H.264 in the WebRTC offer; the tested Firefox runtime needed OpenH264 enabled. An HTTPS viewer needs HTTPS signaling; direct HTTP agents should be tested from an HTTP viewer.
+The compact viewer, front-desk UI, new WSS signaling, and Cloudlight styling are deferred. Direct connections implement [configuration A](../docs/configurations/A/README.md) and require the updated agent. Game-service signaling and full-viewer styling are preserved. Browsers can require a gesture to enable audio, Pointer Lock, or fullscreen. The current agent requires H.264 in the WebRTC offer; the tested Firefox runtime needed OpenH264 enabled. An HTTPS viewer needs HTTPS signaling; direct HTTP agents should be tested from an HTTP viewer.

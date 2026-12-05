@@ -1,3 +1,4 @@
+import { sessionEndMessage } from "@kumori/web-stream-client"
 import { useEffect, useState } from "react"
 
 import { GameSessionViewer } from "@/components/game-session-viewer"
@@ -29,7 +30,9 @@ function AgentApp() {
     return (
       <ConnectScreen
         onConnect={connectManually}
+        initialAddress={state.status === "idle" ? undefined : state.address}
         error={state.status === "failed" ? state.error : undefined}
+        notice={state.status === "ended" ? sessionEndMessage(state.reason ?? null) : undefined}
       />
     )
   }

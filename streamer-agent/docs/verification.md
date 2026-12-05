@@ -1,10 +1,13 @@
-# Migration verification
+# Agent verification
 
 Verified on 2026-12-05 using Rust 1.100.0, Linux x86_64, and GStreamer 1.28.2.
+The migration results below describe the initial port; current protocol checks
+are recorded separately.
 
 ## Source preservation
 
-All 35 tracked files from the predecessor's `agent/` match byte for byte after
+At the migration commit, all 35 tracked files from the predecessor's `agent/`
+matched byte for byte after
 `cargo fmt`, including Cargo.toml, Cargo.lock, configuration, platform code, and
 tests. The source revision is
 `1556286ac2c076008d6eec12112fa07a1e6874d0`. No build outputs or local configuration
@@ -76,11 +79,67 @@ desktop, using the migrated React viewer and headless client in Chrome:
   agent, browser, and loopback server processes were stopped. The agent saved
   the refreshed portal restore token through its normal state path.
 
+## Configuration A protocol verification
+
+- Formatting, all-target Clippy, release build, 103 regular Rust tests, and the
+  four opt-in GStreamer tests pass. Socket tests ran outside the sandbox.
+- Focused tests cover partial/unknown capabilities, authorization expiry and
+  cancellation, concurrent discovery, responsive cached lookups, all end reasons,
+  first-reason retention, expiry, late SSE, CORS, ended-session HTTP statuses,
+  and the game adapter's existing 404 behavior.
+- The paired Chrome/GNOME/NVENC check discovered the 2560×1440 source before
+  connection and released temporary uinput devices. Streams reused authorization,
+  decoded H.264/Opus, accepted live size/FPS/bitrate and encoder changes, and
+  released devices after disconnect and shutdown. Replacement delivered SSE,
+  retained `replaced`, and displayed the reason in the React UI. Late SSE replayed
+  the same event. Shutdown delivered `agentShutdown` and drained HTTP cleanly.
+- A later GNOME rerun requested renewed consent. Leaving the dialog unanswered
+  verified startup continued after 60 seconds and `/capabilities` retried for
+  another 60 seconds, then returned partial JSON with unknown capture fields.
+  That rerun did not complete video validation; the successful full run above
+  used the existing authorization.
+- A separate temporary PipeWire publisher verified `connectionLost` after the
+  browser closed its peer without DELETE, and `captureFailed` after the publisher
+  disappeared. Both reasons reached SSE and retained lookups; capture failure
+  also reached the headless client's ended state. Unconfigured audio/EIS were
+  reported unavailable, while unresolved GPU encoders remained unknown.
+- Windows cross-target Clippy fetched the locked dependency but stopped because
+  `x86_64-w64-mingw32-gcc` is not installed. Windows compilation/runtime validation
+  remains pending.
+
+## Native input, touch, audio, and AMD checks
+
+Validated on 2026-12-05 using the updated Kumori release binary and client.
+The existing `containerz/streamer:dev` image supplied gamescope 3.16.20 with its
+EIS/cursor patches; the current Kumori binary replaced the image's agent through
+a read-only bind mount. Only the AMD DRM devices were exposed to those containers.
+
+| Check | Result |
+| --- | --- |
+| Native keyboard/pointer | GTK received actual key presses/releases, absolute and relative motion, clicks, and scrolling through GNOME/uinput. `releaseAll` and input-channel closure released held keys and mouse buttons. |
+| Native multitouch | GTK received two independent injected contacts, movement after one lifted, and complete release/cancellation. |
+| Physical touch client | The user's touch device delivered up to five simultaneous native contacts through the React viewer. One contact continued moving after the others lifted; all contacts ended at zero. |
+| Gamescope EIS | Real keyboard, absolute/relative motion, clicks, scrolling, and held-key release passed, including input-channel closure and viewer replacement. |
+| Audio | The browser decoded the container's named-sink Opus audio at approximately 439.45 Hz for a 440 Hz source. The sample had no packet loss or clipping; the user confirmed clean, evenly spaced tones. |
+| AMD VA-API | Raphael (`0000:0d:00.0`) used `vah264enc`. Live changes to 854×480 at 30 FPS and reconnects passed. An animated Vulkan cube at 1280×720/60 FPS presented 363 frames in 6.059 seconds, with 59 distinct sampled frames, zero decoded-frame drops, and zero packet loss. |
+
+Desktop input/touch used x264 in this run. NVENC's startup probe failed, and an
+independent GStreamer probe reproduced the failure. `nvidia-smi` reported a
+driver/library mismatch: loaded kernel module 595.99.02 versus NVML library
+595.112. This host issue requires a separate NVENC recheck after driver/library
+versions are aligned. Running the predecessor's unchanged `pipeline::probe_encoder`
+alongside Kumori's probe reproduced the same NVENC failure in both; x264 passed
+in both. The mismatch therefore also affects the old project on this host.
+
+The tests closed the GTK target, native agent, browser processes, LAN viewer,
+and both AMD containers. Both containers exited with status 0. Temporary files
+and detailed results are under `/tmp/kumori-platform-checks/`; the validation
+ports 18080–18082 were closed afterward. These were short functional checks,
+not prolonged load or network-impairment tests.
+
 ## Remaining platform checks
 
-Windows cross-target Clippy could not run offline because the locked
-`schannel 0.1.30` dependency is not cached. A Windows build and native runtime
-check remain necessary. Actual keyboard/pointer interaction, physical touch,
-real gamescope EIS, audible audio quality, and AMD VA-API streaming still need
-dedicated checks. GNOME capture/authorization restoration, NVENC streaming, and
-uinput device initialization have now been verified on the host.
+Windows build and native runtime checks are deferred to the user. Recheck NVENC
+after resolving the host's NVIDIA driver/library mismatch. Native keyboard,
+pointer, physical multitouch, gamescope EIS, audible audio, and AMD VA-API checks
+are complete.

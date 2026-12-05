@@ -1,6 +1,11 @@
 import assert from "node:assert/strict"
 import test from "node:test"
-import { connectToAgent, parseAgentAddress, scaleToHeight } from "@kumori/web-stream-client"
+import { connectHttpSession, parseAgentAddress, scaleToHeight } from "@kumori/web-stream-client"
+
+// Exercise the shared offer/settings transport; direct capability/SSE behavior has separate tests.
+function connectTransport(address, signal) {
+  return connectHttpSession(new URL("/offer", parseAgentAddress(address)), signal)
+}
 
 test("parses addresses, adding the agent's port only when none was typed", () => {
   for (const [typed, href] of [
@@ -94,7 +99,7 @@ function agent(request) {
 
 test("creates the input channel before the offer so the SDP includes it", async (t) => {
   stubFetch(t, agent)
-  const connection = await connectToAgent("pc", new AbortController().signal)
+  const connection = await connectTransport("pc", new AbortController().signal)
 
   assert.deepEqual(FakePeerConnection.last.steps, [
     "transceiver video",
@@ -107,7 +112,7 @@ test("creates the input channel before the offer so the SDP includes it", async 
 
 test("posts the offer and ends the session at the URL the agent returned", async (t) => {
   const requests = stubFetch(t, agent)
-  const connection = await connectToAgent("pc:9000", new AbortController().signal)
+  const connection = await connectTransport("pc:9000", new AbortController().signal)
 
   assert.equal(requests[0].url, "http://pc:9000/offer")
   assert.equal(requests[0].init.headers["Content-Type"], "application/sdp")
@@ -126,7 +131,7 @@ test("cancelling before the offer is sent leaves the agent's current viewer alon
   const attempt = new AbortController()
   attempt.abort()
 
-  await assert.rejects(connectToAgent("pc", attempt.signal), { name: "AbortError" })
+  await assert.rejects(connectTransport("pc", attempt.signal), { name: "AbortError" })
   assert.equal(requests.length, 0)
   assert.equal(FakePeerConnection.last.closed, true)
 })
@@ -134,7 +139,7 @@ test("cancelling before the offer is sent leaves the agent's current viewer alon
 test("cancelling after the agent answered ends the session it started", async (t) => {
   const requests = stubFetch(t, agent)
   const attempt = new AbortController()
-  const connecting = connectToAgent("pc", attempt.signal)
+  const connecting = connectTransport("pc", attempt.signal)
   FakePeerConnection.last.onRemoteDescription = () => attempt.abort()
 
   await assert.rejects(connecting, { name: "AbortError" })
@@ -156,7 +161,7 @@ test("explains why the agent couldn't be reached or refused the offer", async (t
   for (const [respond, message] of responses) {
     t.mock.restoreAll()
     stubFetch(t, respond)
-    await assert.rejects(connectToAgent("pc", new AbortController().signal), { message })
+    await assert.rejects(connectTransport("pc", new AbortController().signal), { message })
     assert.equal(FakePeerConnection.last.closed, true)
   }
 })
@@ -164,7 +169,7 @@ test("explains why the agent couldn't be reached or refused the offer", async (t
 test("explains failed session requests", async (t) => {
   let respond
   stubFetch(t, (request) => (request.url.endsWith("/offer") ? answer() : respond()))
-  const connection = await connectToAgent("pc", new AbortController().signal)
+  const connection = await connectTransport("pc", new AbortController().signal)
 
   for (const [response, message] of [
     [() => new Response("", { status: 404 }), "The stream session has ended."],
@@ -181,7 +186,7 @@ test("explains failed session requests", async (t) => {
 
 test("fails session requests when the agent gave no session URL", async (t) => {
   stubFetch(t, () => new Response("answer-sdp", { status: 201 }))
-  const connection = await connectToAgent("pc", new AbortController().signal)
+  const connection = await connectTransport("pc", new AbortController().signal)
 
   await assert.rejects(connection.getStreamInfo(), {
     message: "The agent didn't return a session URL.",
@@ -193,7 +198,7 @@ test("sends settings requests one at a time, in order, even after a failure", as
   const requests = stubFetch(t, (request) =>
     request.url.endsWith("/offer") ? answer() : new Promise((resolve) => pending.push(resolve)),
   )
-  const connection = await connectToAgent("pc", new AbortController().signal)
+  const connection = await connectTransport("pc", new AbortController().signal)
   const patches = () =>
     requests.filter((request) => request.method === "PATCH").map((request) => request.init.body)
 
@@ -218,7 +223,7 @@ test("sends settings requests one at a time, in order, even after a failure", as
 
 test("reads stream info and encoding stats from the session URL", async (t) => {
   const requests = stubFetch(t, agent)
-  const connection = await connectToAgent("pc", new AbortController().signal)
+  const connection = await connectTransport("pc", new AbortController().signal)
 
   await connection.getStreamInfo()
   await connection.getEncodingStats()
@@ -230,7 +235,7 @@ test("reads stream info and encoding stats from the session URL", async (t) => {
 
 test("closing twice ends one session and cancels queued settings", async (t) => {
   const requests = stubFetch(t, agent)
-  const connection = await connectToAgent("pc", new AbortController().signal)
+  const connection = await connectTransport("pc", new AbortController().signal)
   const queued = connection.updateStreamSettings({ framerate: 30 })
   connection.close()
   connection.close()
@@ -253,7 +258,7 @@ test("cancelling ICE gathering removes its listener and never posts an offer", a
   )
   const requests = stubFetch(t, agent)
   const attempt = new AbortController()
-  const pending = connectToAgent("pc", attempt.signal)
+  const pending = connectTransport("pc", attempt.signal)
   await new Promise(setImmediate)
   attempt.abort()
   await assert.rejects(pending, { name: "AbortError" })
@@ -272,7 +277,7 @@ test("cancelling an in-flight offer closes the peer and deletes its late session
       : new Response(null, { status: 204 }),
   )
   const attempt = new AbortController()
-  const pending = connectToAgent("pc", attempt.signal)
+  const pending = connectTransport("pc", attempt.signal)
   await new Promise(setImmediate)
   attempt.abort()
   assert.equal(FakePeerConnection.last.closed, true)

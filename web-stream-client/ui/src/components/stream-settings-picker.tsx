@@ -104,8 +104,11 @@ function SettingsFields({
   const encoders = info.encoders.map((encoder) => ({
     value: encoder.id,
     label: encoder.label,
-    disabled: !encoder.available,
-    description: encoder.available ? undefined : (encoder.unavailableReason ?? "Not available"),
+    disabled: encoder.available !== true,
+    description:
+      encoder.available === null
+        ? "Availability unknown"
+        : (encoder.unavailableReason ?? undefined),
   }))
 
   return (

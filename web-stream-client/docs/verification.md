@@ -58,3 +58,19 @@ The completed run had no page errors. These checks required no application code 
 ## Follow-up cleanup
 
 Stopped the temporary API and runner, removed the test game/save volume and TURN container/network, and deleted test credentials, database, and browser profile. Existing services and Docker networks were preserved.
+
+## Configuration A protocol checks (2026-12-05)
+
+The updated client passes production/type builds, formatting, lint, and all 17
+workspace test files. The two existing Fast Refresh warnings and bundle-size
+advisory remain. Twelve new direct-protocol cases cover capability preflight,
+partial results, setup cancellation, SSE replay and terminal races, independent
+status checks during PATCH, status timeouts, missing records, and recovery
+without extending the eight-second deadline. Import checks also forbid access to
+`EventSource` during package import. Existing game-adapter tests still pass.
+
+The paired native GNOME/NVENC run decoded video and received Opus packets, applied
+live settings and encoder switches, displayed replacement in the React UI, and
+closed on `agentShutdown`. A temporary PipeWire source verified the headless
+`captureFailed` state when capture disappeared. Agent checks and remaining
+platform limits are recorded in [agent verification](../../streamer-agent/docs/verification.md#configuration-a-protocol-verification).

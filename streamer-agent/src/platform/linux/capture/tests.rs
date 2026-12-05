@@ -123,3 +123,41 @@ fn check_live_caps(old_fps: i32, new_fps: i32, width: i32) {
     assert_eq!(caps.get::<i32>("width").unwrap(), size.width);
     assert_eq!(caps.get::<i32>("height").unwrap(), size.height);
 }
+
+#[test]
+fn authorization_deadline_drops_a_stalled_request_and_keeps_successful_results() {
+    use std::sync::{
+        Arc,
+        atomic::{AtomicBool, Ordering},
+    };
+    struct PendingAuthorization(Arc<AtomicBool>);
+    impl std::future::Future for PendingAuthorization {
+        type Output = ();
+        fn poll(
+            self: std::pin::Pin<&mut Self>,
+            _: &mut std::task::Context<'_>,
+        ) -> std::task::Poll<()> {
+            std::task::Poll::Pending
+        }
+    }
+    impl Drop for PendingAuthorization {
+        fn drop(&mut self) {
+            self.0.store(true, Ordering::SeqCst);
+        }
+    }
+    let dropped = Arc::new(AtomicBool::new(false));
+    let result = block_on(authorization_before_deadline(
+        PendingAuthorization(dropped.clone()),
+        future::ready(()),
+    ));
+    assert!(result.is_none());
+    assert!(dropped.load(Ordering::SeqCst));
+    assert_eq!(CONSENT_TIMEOUT, Duration::from_secs(60));
+    assert_eq!(
+        block_on(authorization_before_deadline(
+            future::ready(42),
+            future::pending::<()>()
+        )),
+        Some(42)
+    );
+}

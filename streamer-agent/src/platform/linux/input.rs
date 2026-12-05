@@ -35,24 +35,18 @@ pub struct InputInjector {
 }
 
 impl InputInjector {
-    pub fn new() -> Self {
-        match Devices::create() {
-            Ok(mut devices) => {
-                let mut failed = false;
-                Self::with_emitter(move |target, events| {
-                    if let Err(error) = devices.get(target).emit(events)
-                        && !failed
-                    {
-                        failed = true;
-                        warn!("Could not inject input: {error}");
-                    }
-                })
+    pub fn new() -> Result<Self, String> {
+        let mut devices = Devices::create()
+            .map_err(|error| format!("Could not create uinput devices: {error}"))?;
+        let mut failed = false;
+        Ok(Self::with_emitter(move |target, events| {
+            if let Err(error) = devices.get(target).emit(events)
+                && !failed
+            {
+                failed = true;
+                warn!("Could not inject input: {error}");
             }
-            Err(error) => {
-                warn!("Input is off: could not create uinput devices: {error}");
-                Self::with_emitter(|_, _| {})
-            }
-        }
+        }))
     }
 
     /// Hands each batch of events to `emit` instead of the devices (for tests).

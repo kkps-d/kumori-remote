@@ -28,13 +28,13 @@ pub struct InputInjector {
 }
 
 impl InputInjector {
-    pub fn new() -> Self {
-        Self::with_sender(|input| {
+    pub fn new() -> Result<Self, String> {
+        Ok(Self::with_sender(|input| {
             // Fails when the foreground window belongs to a more privileged process (UIPI);
             // nothing to do then.
             // SAFETY: one fully initialized INPUT, with its size.
             unsafe { SendInput(&[input], size_of::<INPUT>() as i32) };
-        })
+        }))
     }
 
     /// Hands each input to `send` instead of SendInput (for tests).

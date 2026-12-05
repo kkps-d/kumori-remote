@@ -20,7 +20,7 @@ interface InputMenuProps extends Omit<InputSettings, "mouse"> {
   mouse: MouseMode
   gamingAvailable: boolean
   disabled: boolean
-  touchSupported: boolean
+  touchSupported: boolean | null
   onMouseChange: (mouse: MouseMode) => void
   onTouchChange: (touch: TouchMode) => void
   onRateChange: (rateHz: number) => void
@@ -50,8 +50,8 @@ export function InputMenu({
       <DropdownMenuGroup>
         <DropdownMenuLabel>Touch</DropdownMenuLabel>
         <DropdownMenuRadioGroup value={touch} onValueChange={onTouchChange}>
-          <DropdownMenuRadioItem value="touchscreen" disabled={!touchSupported}>
-            {touchSupported ? "Touchscreen" : "Touchscreen unavailable"}
+          <DropdownMenuRadioItem value="touchscreen" disabled={touchSupported !== true}>
+            {touchLabel(touchSupported)}
           </DropdownMenuRadioItem>
           <DropdownMenuRadioItem value="direct">Direct</DropdownMenuRadioItem>
           <DropdownMenuRadioItem value="trackpad">Trackpad</DropdownMenuRadioItem>
@@ -132,4 +132,9 @@ function InputDropdown({ disabled, children }: { disabled?: boolean; children: R
       </DropdownMenuContent>
     </DropdownMenu>
   )
+}
+
+function touchLabel(supported: boolean | null) {
+  if (supported === null) return "Touchscreen availability unknown"
+  return supported ? "Touchscreen" : "Touchscreen unavailable"
 }

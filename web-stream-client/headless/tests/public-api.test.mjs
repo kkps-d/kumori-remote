@@ -4,7 +4,7 @@ import test from "node:test"
 
 test("built package imports without browser globals or any UI dependencies", () => {
   const script = `
-    for (const name of ["window", "document", "navigator", "HTMLVideoElement", "RTCPeerConnection", "localStorage"]) {
+    for (const name of ["window", "document", "navigator", "HTMLVideoElement", "RTCPeerConnection", "EventSource", "localStorage"]) {
       Object.defineProperty(globalThis, name, { get() { throw new Error("Accessed " + name + " while importing") } })
     }
     const api = await import("@kumori/web-stream-client")

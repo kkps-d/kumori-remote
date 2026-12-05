@@ -1,8 +1,9 @@
+import { SessionEndedError, type SessionEnded } from "./protocol.ts"
 import { connectToAgent, type AgentConnection } from "./agent-connection.ts"
 
 export type StreamClientState =
   | { status: "idle" }
-  | { status: "ended" }
+  | { status: "ended"; address?: string; reason?: SessionEnded["reason"] }
   | { status: "connecting"; address: string; connection?: AgentConnection }
   | { status: "connected"; address: string; connection: AgentConnection }
   | { status: "reconnecting"; address: string; connection: AgentConnection }
@@ -46,11 +47,15 @@ export function createStreamClient({
     } catch (error) {
       if (current.signal.aborted) return
       closeConnection()
-      update({
-        status: "failed",
-        address,
-        error: error instanceof Error ? error.message : String(error),
-      })
+      if (error instanceof SessionEndedError) {
+        update({ status: "ended", address, reason: error.session.reason })
+      } else {
+        update({
+          status: "failed",
+          address,
+          error: error instanceof Error ? error.message : String(error),
+        })
+      }
       return
     }
     if (current.signal.aborted) {
@@ -72,14 +77,16 @@ export function createStreamClient({
     }
     const updateConnectionState = () => {
       if (current.signal.aborted) return
-      clearTimeout(reconnectTimeout)
       switch (peerConnection.connectionState) {
         case "connected":
+          clearTimeout(reconnectTimeout)
+          reconnectTimeout = undefined
           update({ status: "connected", address, connection: opened })
           break
         case "disconnected":
           update({ status: "reconnecting", address, connection: opened })
-          if (opened.isAvailable) reconnectTimeout = setTimeout(fail, 8000)
+          reconnectTimeout ??= setTimeout(fail, 8000)
+          void opened.checkSessionStatus?.()
           break
         case "failed":
         case "closed":
@@ -99,7 +106,16 @@ export function createStreamClient({
       },
       { once: true },
     )
-    updateConnectionState()
+    const unsubscribeEnded = opened.subscribeSessionEnded?.((ended) => {
+      if (current.signal.aborted) return
+      closeConnection()
+      update({ status: "ended", address, reason: ended.reason })
+    })
+    if (current.signal.aborted) unsubscribeEnded?.()
+    else {
+      current.signal.addEventListener("abort", () => unsubscribeEnded?.(), { once: true })
+      updateConnectionState()
+    }
 
     async function checkStatus() {
       const available = await opened.isAvailable!(current.signal).catch(() => true)

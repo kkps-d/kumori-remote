@@ -134,3 +134,13 @@ pub static ENCODERS: &[EncoderDefinition] = &[
 
 /// Nothing to do: the portal stream and its size are already in physical pixels.
 pub fn use_physical_pixels() {}
+
+/// Verify a candidate encoder with system-memory frames matching this platform's capture output.
+pub fn probe_encoder(
+    _capture: &Capture,
+    encoder: &str,
+    size: Resolution,
+    framerate: i32,
+) -> Result<(), String> {
+    crate::pipeline::probe_encoder(encoder, size, framerate)
+}

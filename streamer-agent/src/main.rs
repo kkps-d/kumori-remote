@@ -1,3 +1,4 @@
+mod capabilities;
 mod config;
 mod encode_timing;
 mod encoders;
@@ -9,6 +10,7 @@ mod named_audio;
 mod pipeline;
 mod platform;
 mod sdp;
+mod session_lifecycle;
 mod stream_session;
 mod stream_settings;
 mod telemetry;
@@ -66,12 +68,18 @@ async fn main() {
         }
     };
 
+    let discovery = sessions.clone();
+    tokio::task::spawn_blocking(move || discovery.discover_capabilities())
+        .await
+        .expect("startup capability check panicked");
+
     telemetry::start(sessions.clone());
     if let Some(request) = registration {
         tokio::spawn(game_registration::run(request, sessions.clone()));
     }
 
-    let shutdown = async {
+    let shutdown_sessions = sessions.clone();
+    let shutdown = async move {
         #[cfg(target_os = "linux")]
         if let Ok(mut terminate) =
             tokio::signal::unix::signal(tokio::signal::unix::SignalKind::terminate())
@@ -80,9 +88,15 @@ async fn main() {
                 _ = terminate.recv() => {}
                 _ = tokio::signal::ctrl_c() => {}
             }
+            tokio::task::spawn_blocking(move || shutdown_sessions.shutdown())
+                .await
+                .ok();
             return;
         }
         let _ = tokio::signal::ctrl_c().await;
+        tokio::task::spawn_blocking(move || shutdown_sessions.shutdown())
+            .await
+            .ok();
     };
     if let Some(direct) = &config.direct {
         let port = direct.port;

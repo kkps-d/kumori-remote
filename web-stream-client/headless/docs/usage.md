@@ -40,7 +40,7 @@ await client.connect("localhost:8080")
 // On removal: detachView(); unsubscribe(); client.dispose().
 ```
 
-The element names and `showEnableAudioAction` above are supplied by the host application. Make the stage focusable and provide an accessible way to leave input capture. Call the playback binding's `setMuted(false)` directly within a user gesture to enable audio. Read capabilities through `connection.getStreamInfo()` before enabling unsupported input or settings controls.
+The element names and `showEnableAudioAction` above are supplied by the host application. Make the stage focusable and provide an accessible way to leave input capture. Call the playback binding's `setMuted(false)` directly within a user gesture to enable audio. Use `getAgentCapabilities(address, signal)` for preflight information and `connection.getStreamInfo()` for active settings. Treat nullable capabilities as unknown; enable device-specific controls only after support is confirmed.
 
 `subscribe` returns an unsubscribe function. Snapshots are stable until a state change. Connection targets are strings interpreted by the connector; they need not be network addresses for a custom connector. An optional connection `isAvailable(signal)` probe lets an adapter report the application has ended. Availability request failures retain the existing assumption that the application may still be running.
 
@@ -48,4 +48,17 @@ Call `disconnect` for a reusable client, `dispose` for its final teardown. Both 
 
 Playback disposal invalidates pending autoplay attempts and detaches only its own stream. Input disposal removes listeners, cancels pending movement, and releases held input. Change mouse/touch modes by disposing and rebinding; change only the send rate with `binding.sender.setRate(rateHz)`.
 
-Statistics and frame observation are opt-in. Stop each observer before replacing its connection or media element. Browser and encoding polling are independent; slow encoding requests cannot block browser statistics. Frame observation resets when the page visibility changes and returns an empty stop function when frame callbacks are unsupported. Missing capabilities and statistics remain unavailable rather than breaking playback.
+Statistics and frame observation are opt-in. Stop each observer before replacing its connection or media element. Browser and encoding polling are independent; slow encoding requests cannot block browser statistics. Frame observation resets when the page visibility changes and returns an empty stop function when frame callbacks are unsupported. Unknown capabilities and missing statistics do not prevent playback.
+
+## Direct session lifecycle
+
+`connectToAgent` reads capabilities before creating WebRTC and observes the returned
+session through SSE. `createStreamClient` exposes terminal reasons in its `ended`
+state. A caller using the connection directly can subscribe with
+`connection.subscribeSessionEnded?.(listener)`; unsubscribe during cleanup.
+
+SSE errors and WebRTC disconnections trigger a deduplicated session lookup with a
+three-second timeout, independently of settings requests. Healthy media survives
+an SSE error. A disconnected connection gets eight seconds to recover; repeated
+notifications do not reset the deadline. Ended sessions and transport failures
+require a manual connection attempt. Closing uses a bounded best-effort DELETE.

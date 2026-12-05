@@ -5,10 +5,12 @@ use std::sync::{Arc, Mutex, MutexGuard, PoisonError};
 use serde::Serialize;
 use tracing::info;
 
+use crate::capabilities::{Capabilities, CapabilityService};
 use crate::config::CaptureConfig;
 use crate::encode_timing::EncodingStats;
-use crate::encoders::{EncoderInventory, EncoderOption};
+use crate::encoders::EncoderInventory;
 use crate::sdp;
+use crate::session_lifecycle::{EndReason, EndedSession, SessionRecords};
 use crate::stream_session::{StartError, StreamSession, UpdateError};
 use crate::stream_settings::{Resolution, StreamConfig, StreamSettings, StreamSettingsUpdate};
 
@@ -16,14 +18,11 @@ use crate::stream_settings::{Resolution, StreamConfig, StreamSettings, StreamSet
 #[derive(Serialize)]
 #[serde(rename_all = "camelCase")]
 pub struct StreamInfo {
-    source: Resolution,
+    #[serde(flatten)]
+    capabilities: Capabilities,
+    state: &'static str,
     settings: StreamSettings,
-    encoders: Vec<EncoderOption>,
     limits: StreamLimits,
-    /// Why the stream has no audio, or None if it has.
-    audio_unavailable_reason: Option<String>,
-    input_unavailable_reason: Option<String>,
-    touch_supported: bool,
 }
 
 /// The most this agent allows. `resolution` is the source, or scaled down to fit the agent's
@@ -43,7 +42,24 @@ pub struct ViewerSessions {
     // Serializes setup so only one pipeline captures the desktop at a time. Setup blocks for
     // seconds, so it has its own lock and stopping a session never waits for it.
     setup: Mutex<()>,
-    current: Mutex<Option<Arc<StreamSession>>>,
+    // Keep a new capture from opening until the previous stream releases its devices.
+    teardown: Mutex<()>,
+    state: Mutex<SessionState>,
+    capabilities: CapabilityService,
+    shutting_down: std::sync::atomic::AtomicBool,
+}
+
+#[derive(Default)]
+struct SessionState {
+    current: Option<Arc<StreamSession>>,
+    records: SessionRecords,
+}
+
+#[derive(Serialize)]
+#[serde(untagged)]
+pub enum SessionInfo {
+    Active(Box<StreamInfo>),
+    Ended(EndedSession),
 }
 
 impl ViewerSessions {
@@ -53,11 +69,14 @@ impl ViewerSessions {
         capture: Option<CaptureConfig>,
     ) -> Arc<Self> {
         Arc::new(Self {
+            capabilities: CapabilityService::new(&config),
             encoders,
             config,
             capture,
             setup: Mutex::new(()),
-            current: Mutex::new(None),
+            teardown: Mutex::new(()),
+            state: Mutex::new(SessionState::default()),
+            shutting_down: std::sync::atomic::AtomicBool::new(false),
         })
     }
 
@@ -68,18 +87,27 @@ impl ViewerSessions {
         turn_url: Option<&str>,
     ) -> Result<(String, String), StartError> {
         // Reject an unusable offer before it disconnects the current viewer.
+        gstreamer_sdp::SDPMessage::parse_buffer(offer_sdp.as_bytes())
+            .map_err(|_| StartError::InvalidOffer("The offer is not valid SDP.".into()))?;
         let codec = sdp::find_h264_codec(offer_sdp)?;
 
         let _setup = lock(&self.setup);
-        if let Some(previous) = lock(&self.current).take() {
-            info!("Replacing session {} with a new viewer", previous.id());
-            previous.stop();
+        if self.shutting_down.load(std::sync::atomic::Ordering::SeqCst) {
+            return Err(StartError::Failed("The agent is shutting down".into()));
+        }
+        let previous_id = lock(&self.state)
+            .current
+            .as_ref()
+            .map(|session| session.id().to_owned());
+        if let Some(id) = previous_id {
+            self.finish(&id, EndReason::Replaced);
         }
 
+        let _teardown = lock(&self.teardown);
         let sessions = Arc::downgrade(self);
-        let on_ended = move |id: &str| {
+        let on_ended = move |id: &str, reason: EndReason| {
             if let Some(sessions) = sessions.upgrade() {
-                sessions.stop(id);
+                sessions.finish(id, reason);
             }
         };
         let (session, answer) = StreamSession::start(
@@ -92,38 +120,115 @@ impl ViewerSessions {
             on_ended,
         )?;
 
-        let mut current = lock(&self.current);
+        let mut state = lock(&self.state);
         // stop() ignores a session that isn't current yet, so catch one that already ended.
         if let Some(reason) = session.end_reason() {
             session.stop();
-            return Err(StartError::Failed(reason.into()));
+            return Err(StartError::Failed(format!(
+                "Session ended during setup: {reason:?}"
+            )));
         }
         info!("Session {} started", session.id());
         let id = session.id().to_owned();
-        *current = Some(session);
+        self.observe_session(&session);
+        state.records.register(&id);
+        state.current = Some(session);
         Ok((id, answer))
     }
 
-    /// Stops the session if it is still the current one. Returns false if it isn't.
     pub fn stop(&self, id: &str) -> bool {
-        let mut current = lock(&self.current);
-        if current.as_ref().is_none_or(|session| session.id() != id) {
+        self.finish(id, EndReason::UserDisconnected)
+    }
+
+    fn finish(&self, id: &str, reason: EndReason) -> bool {
+        // Unknown or already-ended requests must not wait for another viewer's setup.
+        if lock(&self.state)
+            .current
+            .as_ref()
+            .is_none_or(|session| session.id() != id)
+        {
             return false;
         }
-        info!("Session {id} stopped");
-        if let Some(session) = current.take() {
-            session.stop();
-        }
+        let _teardown = lock(&self.teardown);
+        let (session, reason) = {
+            let mut state = lock(&self.state);
+            if state
+                .current
+                .as_ref()
+                .is_none_or(|session| session.id() != id)
+            {
+                return false;
+            }
+            let reason = state.current.as_ref().unwrap().record_end_reason(reason);
+            state.records.end(id, reason);
+            (state.current.take().unwrap(), reason)
+        };
+        info!("Session {id} ended: {reason:?}");
+        session.stop();
         true
     }
 
-    /// The session's stream info, or None if it isn't the current session.
     pub fn info(&self, id: &str) -> Option<StreamInfo> {
-        self.find(id).map(|session| self.info_of(&session))
+        let state = lock(&self.state);
+        state
+            .current
+            .as_ref()
+            .filter(|session| session.id() == id)
+            .map(|session| self.info_of(session))
+    }
+
+    pub fn direct_info(&self, id: &str) -> Option<SessionInfo> {
+        let mut state = lock(&self.state);
+        if let Some(session) = state.current.as_ref().filter(|session| session.id() == id) {
+            return Some(SessionInfo::Active(Box::new(self.info_of(session))));
+        }
+        state.records.ended(id).map(SessionInfo::Ended)
+    }
+
+    pub fn subscribe(
+        &self,
+        id: &str,
+    ) -> Option<tokio::sync::watch::Receiver<Option<EndedSession>>> {
+        lock(&self.state).records.subscribe(id)
+    }
+
+    #[cfg(test)]
+    pub fn retain_test_session(&self, id: &str, reason: EndReason) {
+        let mut state = lock(&self.state);
+        state.records.register(id);
+        state.records.end(id, reason);
+    }
+
+    pub fn capability_snapshot(&self) -> Capabilities {
+        self.capabilities.snapshot()
+    }
+
+    pub fn discover_capabilities(&self) -> Capabilities {
+        if !self.capabilities.snapshot().unresolved() || self.has_active_viewer() {
+            return self.capabilities.snapshot();
+        }
+        self.discover_with(|| {
+            self.capabilities
+                .probe(&self.encoders, &self.config, self.capture.as_ref())
+        })
+    }
+
+    fn discover_with(&self, probe: impl FnOnce()) -> Capabilities {
+        let revision = self.capabilities.revision();
+        let _setup = lock(&self.setup);
+        let _teardown = lock(&self.teardown);
+        if !self.has_active_viewer()
+            && self.capabilities.revision() == revision
+            && self.capabilities.snapshot().unresolved()
+            && !self.shutting_down.load(std::sync::atomic::Ordering::SeqCst)
+        {
+            probe();
+        }
+        self.capabilities.snapshot()
     }
 
     pub fn has_active_viewer(&self) -> bool {
-        lock(&self.current).is_some()
+        lock(&self.state).current.is_some()
     }
 
     pub fn stats(&self, id: &str) -> Option<EncodingStats> {
@@ -140,12 +245,23 @@ impl ViewerSessions {
         // ending takes the lock to stop it. The Arc keeps the session valid meanwhile.
         let session = self.find(id)?;
         let updated = session.update(update, &self.config);
-        Some(updated.map(|()| self.info_of(&session)))
+        Some(updated.and_then(|()| {
+            let state = lock(&self.state);
+            if state
+                .current
+                .as_ref()
+                .is_none_or(|current| current.id() != id)
+            {
+                return Err(UpdateError::Stopped);
+            }
+            Ok(self.info_of(&session))
+        }))
     }
 
     fn find(&self, id: &str) -> Option<Arc<StreamSession>> {
-        let current = lock(&self.current);
-        current
+        let state = lock(&self.state);
+        state
+            .current
             .as_ref()
             .filter(|session| session.id() == id)
             .cloned()
@@ -153,35 +269,52 @@ impl ViewerSessions {
 
     fn info_of(&self, session: &StreamSession) -> StreamInfo {
         let source = session.source_resolution();
+        self.observe_session(session);
         StreamInfo {
-            source,
+            capabilities: self.capabilities.snapshot(),
+            state: "active",
             settings: session.settings(),
-            encoders: session.encoder_options().to_vec(),
             limits: StreamLimits {
                 resolution: self.config.largest_size(source),
                 framerate: self.config.max_fps,
                 bitrate_kbps: self.config.max_bitrate_kbps,
             },
-            audio_unavailable_reason: session.audio_unavailable().map(str::to_owned),
-            input_unavailable_reason: session.input_unavailable().map(str::to_owned),
-            touch_supported: session.touch_supported(),
         }
+    }
+
+    fn observe_session(&self, session: &StreamSession) {
+        self.capabilities.update(|snapshot| {
+            snapshot.observe_video(session.source_resolution(), session.encoder_options());
+            snapshot.observe_input(session.input_unavailable(), session.touch_supported());
+            // An offer without audio says nothing about the device's audio availability.
+            if session.audio_requested() {
+                snapshot.audio_unavailable_reason = session.audio_unavailable().map(str::to_owned);
+                snapshot.audio_available = Some(snapshot.audio_unavailable_reason.is_none());
+            }
+        });
     }
 
     pub fn stop_relayed(&self) {
-        let mut current = lock(&self.current);
-        if current.as_ref().is_some_and(|session| session.is_relayed())
-            && let Some(session) = current.take()
-        {
-            session.stop();
+        let id = lock(&self.state)
+            .current
+            .as_ref()
+            .filter(|session| session.is_relayed())
+            .map(|session| session.id().to_owned());
+        if let Some(id) = id {
+            self.finish(&id, EndReason::ConnectionLost);
         }
     }
 
-    /// Stops the current session, waiting for any setup in progress.
     pub fn shutdown(&self) {
+        self.shutting_down
+            .store(true, std::sync::atomic::Ordering::SeqCst);
         let _setup = lock(&self.setup);
-        if let Some(session) = lock(&self.current).take() {
-            session.stop();
+        let id = lock(&self.state)
+            .current
+            .as_ref()
+            .map(|session| session.id().to_owned());
+        if let Some(id) = id {
+            self.finish(&id, EndReason::AgentShutdown);
         }
     }
 }
@@ -208,5 +341,86 @@ mod tests {
         });
         assert!(setup.is_poisoned());
         assert_eq!(*lock(&setup), Some(1));
+    }
+    fn test_sessions() -> Arc<ViewerSessions> {
+        gstreamer::init().unwrap();
+        ViewerSessions::new(
+            EncoderInventory::discover().unwrap(),
+            StreamConfig::default(),
+            None,
+        )
+    }
+
+    #[test]
+    fn concurrent_discovery_shares_one_attempt_without_locking_snapshots() {
+        use std::sync::{
+            Barrier,
+            atomic::{AtomicUsize, Ordering},
+        };
+        use std::time::Duration;
+        let sessions = test_sessions();
+        let calls = Arc::new(AtomicUsize::new(0));
+        let barrier = Arc::new(Barrier::new(2));
+        let worker = {
+            let sessions = sessions.clone();
+            let calls = calls.clone();
+            let barrier = barrier.clone();
+            std::thread::spawn(move || {
+                sessions.discover_with(|| {
+                    calls.fetch_add(1, Ordering::SeqCst);
+                    barrier.wait();
+                    // Other requests can take snapshots and inspect the registry during discovery.
+                    std::thread::sleep(Duration::from_millis(50));
+                    sessions
+                        .capabilities
+                        .update(|snapshot| snapshot.observe_input(None, false));
+                })
+            })
+        };
+        barrier.wait();
+        assert!(sessions.capability_snapshot().input_available.is_none());
+        assert!(!sessions.has_active_viewer());
+        assert!(sessions.direct_info("missing").is_none());
+        sessions.discover_with(|| {
+            calls.fetch_add(1, Ordering::SeqCst);
+        });
+        worker.join().unwrap();
+        assert_eq!(calls.load(Ordering::SeqCst), 1);
+        assert_eq!(sessions.capability_snapshot().input_available, Some(true));
+    }
+
+    #[test]
+    fn shutdown_prevents_further_discovery() {
+        let sessions = test_sessions();
+        sessions.shutdown();
+        let snapshot = sessions.discover_with(|| panic!("A shutdown agent must not probe"));
+        assert!(snapshot.source.is_none());
+    }
+    #[test]
+    fn known_capabilities_return_without_waiting_for_the_setup_gate() {
+        let sessions = test_sessions();
+        sessions.capabilities.update(|snapshot| {
+            snapshot.observe_video(
+                Resolution {
+                    width: 1920,
+                    height: 1080,
+                },
+                &[],
+            );
+            snapshot.observe_input(None, false);
+            snapshot.audio_available = Some(true);
+        });
+        let gate = lock(&sessions.setup);
+        let (send, receive) = std::sync::mpsc::channel();
+        let worker = {
+            let sessions = sessions.clone();
+            std::thread::spawn(move || send.send(sessions.discover_capabilities()).unwrap())
+        };
+        let snapshot = receive
+            .recv_timeout(std::time::Duration::from_secs(1))
+            .expect("Cached response waited for setup");
+        assert!(!snapshot.unresolved());
+        drop(gate);
+        worker.join().unwrap();
     }
 }

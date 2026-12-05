@@ -16,10 +16,14 @@ const LAST_ADDRESS_KEY = "lastAgentAddress"
 interface ConnectScreenProps {
   onConnect: (address: string) => void
   error?: string
+  notice?: string
+  initialAddress?: string
 }
 
-export function ConnectScreen({ onConnect, error }: ConnectScreenProps) {
-  const [address, setAddress] = useState(() => readStorage(LAST_ADDRESS_KEY) ?? "")
+export function ConnectScreen({ onConnect, error, notice, initialAddress }: ConnectScreenProps) {
+  const [address, setAddress] = useState(
+    () => initialAddress ?? readStorage(LAST_ADDRESS_KEY) ?? "",
+  )
   const [addressError, setAddressError] = useState<string>()
   const [devices, setDevices] = useState(readRecentDevices)
 
@@ -53,6 +57,12 @@ export function ConnectScreen({ onConnect, error }: ConnectScreenProps) {
         </CardHeader>
         <CardContent>
           <form onSubmit={handleSubmit} noValidate className="flex flex-col gap-4">
+            {notice && (
+              <Alert>
+                <AlertTitle>Stream ended</AlertTitle>
+                <AlertDescription>{notice} Connect again to retry.</AlertDescription>
+              </Alert>
+            )}
             {error && (
               <Alert variant="destructive">
                 <CircleAlert aria-hidden />

@@ -60,16 +60,23 @@ export function ViewerScreen({
   const isFullscreen = useIsFullscreen()
   const streamSettings = useStreamSettings(connection, useAgentDefaults)
   const [inputSettings, setInputSettings] = useInputSettings()
-  const inputUnavailableReason = streamSettings.info?.inputUnavailableReason
-  const touchSupported = streamSettings.info?.touchSupported ?? true
+  const info = streamSettings.info
+  const inputUnavailableReason =
+    info?.inputAvailable === null ? "Input availability is unknown." : info?.inputUnavailableReason
+  const touchSupported = info?.touchSupported ?? null
   const touch =
-    !touchSupported && inputSettings.touch === "touchscreen" ? "direct" : inputSettings.touch
+    touchSupported !== true && inputSettings.touch === "touchscreen"
+      ? "direct"
+      : inputSettings.touch
   // The toolbar is hidden in fullscreen, so leaving the stage leaves fullscreen too.
   const focusToolbar = useCallback(() => {
     if (document.fullscreenElement) document.exitFullscreen()
     toolbarRef.current?.querySelector("button")?.focus()
   }, [])
-  const inputConnection = inputUnavailableReason ? undefined : connection
+  const inputAvailable =
+    info?.inputAvailable === true ||
+    (gameSession && info?.inputAvailable === undefined && !inputUnavailableReason)
+  const inputConnection = inputAvailable ? connection : undefined
   const gaming = useGamingMouse(inputConnection, inputSettings.mouse, (mouse) =>
     setInputSettings((current) => ({ ...current, mouse })),
   )
@@ -86,7 +93,8 @@ export function ViewerScreen({
   })
 
   const audio = useStreamPlayback(videoRef, address, connection)
-  const audioUnavailableReason = streamSettings.info?.audioUnavailableReason
+  const audioUnavailableReason =
+    info?.audioAvailable === null ? "Audio availability is unknown." : info?.audioUnavailableReason
 
   // Remember the device for the connect screen, refreshing its thumbnail so one survives a closed tab.
   useEffect(() => {

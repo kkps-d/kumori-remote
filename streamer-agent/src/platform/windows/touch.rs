@@ -43,12 +43,21 @@ struct Injection {
 }
 
 impl TouchInjector {
-    pub fn new() -> Self {
-        let mut device = Device::default();
-        Self::with_injector(
+    pub fn new() -> Result<Self, String> {
+        // Create the device now so capability reporting can distinguish failure from support.
+        // SAFETY: valid touch parameters; Device destroys the returned handle.
+        let handle = unsafe {
+            CreateSyntheticPointerDevice(PT_TOUCH, MAX_CONTACTS, POINTER_FEEDBACK_DEFAULT)
+        }
+        .map_err(|error| format!("Could not create a touch device: {error}"))?;
+        let mut device = Device {
+            handle: Some(handle),
+            failed: false,
+        };
+        Ok(Self::with_injector(
             KEEP_ALIVE_INTERVAL,
             Box::new(move |frame| device.inject(frame)),
-        )
+        ))
     }
 
     /// Injects with `inject` instead of the synthetic device (for tests).
