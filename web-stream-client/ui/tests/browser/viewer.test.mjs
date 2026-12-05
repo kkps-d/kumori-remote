@@ -475,3 +475,69 @@ test("nested resolution and encoder dropdowns remain distinct and inside the vie
     await context.close()
   }
 })
+
+test("component motion preserves selection, popup dismissal and single Connect activation", async () => {
+  for (const reducedMotion of ["no-preference", "reduce"]) {
+    const context = await browser.newContext({ reducedMotion })
+    const page = await context.newPage()
+    const errors = []
+    page.on("pageerror", (error) => errors.push(error.message))
+    try {
+      await page.goto(`${url}/tests/fixtures/motion.html`)
+      await page.getByRole("tab", { name: "Games", exact: true }).click()
+      await page.getByRole("tabpanel").filter({ hasText: "Your games" }).waitFor()
+      await page.waitForTimeout(250)
+      const selectedTab = await page.getByRole("tab", { name: "Games", exact: true }).boundingBox()
+      const indicator = await page.locator(".k-tabs-indicator").boundingBox()
+      assert.ok(Math.abs(indicator.x - selectedTab.x) < 1)
+      assert.ok(Math.abs(indicator.width - selectedTab.width) < 1)
+      await page.getByRole("tab", { name: "Games", exact: true }).press("ArrowLeft")
+      assert.equal(
+        await page.getByRole("tab", { name: "Apps", exact: true }).getAttribute("aria-selected"),
+        "true",
+      )
+      await page.getByRole("button", { name: "Connection details" }).click()
+      await page.getByText("Video and audio stream directly to this browser.").waitFor()
+      await page.getByRole("button", { name: "Connection details" }).click()
+      await page.locator(".k-disclosure-panel").waitFor({ state: "hidden" })
+      await page.getByRole("button", { name: "Open dialog" }).click()
+      await page.getByRole("dialog").waitFor()
+      await page.keyboard.press("Escape")
+      await page.getByRole("dialog").waitFor({ state: "hidden" })
+      assert.equal(
+        await page
+          .getByRole("button", { name: "Open dialog" })
+          .evaluate((node) => node === document.activeElement),
+        true,
+      )
+      await page.getByRole("button", { name: "Open menu" }).click()
+      await page.getByRole("menuitemcheckbox").click()
+      assert.equal(await page.getByRole("menuitemcheckbox").getAttribute("aria-checked"), "true")
+      await page.keyboard.press("Escape")
+      await page.getByRole("menu").waitFor({ state: "hidden" })
+      const connect = page.getByRole("button", { name: "Connect", exact: true })
+      await page.locator(".connection-form").evaluate((form) => {
+        form.requestSubmit()
+        form.requestSubmit()
+      })
+      await page.getByTestId("connections").filter({ hasText: "Connections: 1" }).waitFor()
+      await page.waitForTimeout(220)
+      assert.equal(await page.getByTestId("connections").innerText(), "Connections: 1")
+      await page.getByLabel("Streamer agent address").fill("[invalid")
+      await connect.press("Enter")
+      assert.equal(
+        await page.getByLabel("Streamer agent address").getAttribute("aria-invalid"),
+        "true",
+      )
+      assert.equal(await connect.getAttribute("data-launching"), null)
+      await page.getByLabel("Streamer agent address").fill("192.168.1.20:8080")
+      await connect.press("Enter")
+      await page.getByTestId("connections").filter({ hasText: "Connections: 2" }).waitFor()
+      assert.deepEqual(errors, [])
+      await page.setViewportSize({ width: 320, height: 900 })
+      await assertNoOverflow(page)
+    } finally {
+      await context.close()
+    }
+  }
+})

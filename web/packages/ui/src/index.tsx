@@ -104,7 +104,6 @@ export function ThemeToggle({ iconOnly = false }: { iconOnly?: boolean }) {
   const context = useContext(ThemeContext);
   if (!context) throw new Error("ThemeToggle must be inside ThemeProvider");
   const dark = context.theme === "dark";
-  const Icon = dark ? Sun : Moon;
   return (
     <Button
       variant="quiet"
@@ -112,7 +111,10 @@ export function ThemeToggle({ iconOnly = false }: { iconOnly?: boolean }) {
       onClick={context.toggleTheme}
       aria-label={dark ? "Switch to light mode" : "Switch to dark mode"}
     >
-      <Icon aria-hidden="true" />
+      <span className="k-theme-icon" data-theme={context.theme} aria-hidden="true">
+        <Sun className="k-theme-icon-sun" />
+        <Moon className="k-theme-icon-moon" />
+      </span>
       {!iconOnly && <span>{dark ? "Light mode" : "Dark mode"}</span>}
     </Button>
   );
@@ -122,7 +124,7 @@ export function Tabs(props: BaseTabs.Root.Props) {
   return <BaseTabs.Root {...props} />;
 }
 
-export function TabsList({ className, ...props }: BaseTabs.List.Props) {
+export function TabsList({ className, children, ...props }: BaseTabs.List.Props) {
   return (
     <BaseTabs.List
       activateOnFocus
@@ -130,7 +132,10 @@ export function TabsList({ className, ...props }: BaseTabs.List.Props) {
       className={(state) =>
         classes("k-tabs-list", typeof className === "function" ? className(state) : className)
       }
-    />
+    >
+      {children}
+      <BaseTabs.Indicator className="k-tabs-indicator" />
+    </BaseTabs.List>
   );
 }
 

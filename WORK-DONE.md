@@ -2,6 +2,8 @@
 
 ## 2026-12-05
 
+- Added shared React motion for popups, dialogs, disclosures, tab selection, choice indicators, theme icons, and new notices. Added only arrow hover/departure effects to the streaming Connect button; connection lifecycle animation remains deferred. Preserved reduced motion, static selected-tab fills, keyboard behavior, and full-size touch targets. Both production builds, unit suites, nine landing browser tests, nine streaming browser tests, formatting, and lint checks pass. Browser frame sampling covers normal and reduced motion; independent motion review returned ship for the captured transitions. Live streamer and target-device performance checks remain outside this verification.
+
 - Adjusted compact overlay geometry to 12px paper corners, with dropdown item corners derived from the 4px inset and 1px border (7px). Applied the paper radius to compact menus, selects, popovers, and dialogs; documented the nested-radius relationship. Build, formatting, eight browser checks, light/dark desktop/mobile captures, and independent visual review pass.
 
 - Added visible theme-aware popup boundaries and shared positioning arguments to menus, selects, and popovers. Defaults now prefer bottom/start, flip start/end and side placement when space requires it, and shift into view when neither alignment fits. Removed forced end alignment from viewer callsites. Build/types/lint/formatting, eight viewer browser tests (including 24 edge/alignment/theme cases, offsets, contrast, and nested long encoder choices), nine landing regressions, and independent visual review pass.

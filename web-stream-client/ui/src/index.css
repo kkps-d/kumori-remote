@@ -264,3 +264,35 @@
     width: 100%;
   }
 }
+
+.connect-arrow {
+  display: inline-flex;
+  overflow: hidden;
+  width: 2rem;
+  margin-right: -0.75rem;
+}
+.connect-arrow svg {
+  transition: transform var(--duration-fast) var(--ease-out);
+}
+@media (hover: hover) {
+  .connect-action:enabled:hover .connect-arrow svg {
+    transform: translateX(3px);
+  }
+}
+.connect-action[data-launching] .connect-arrow svg {
+  animation: connect-arrow-depart 180ms var(--ease-out) both;
+}
+@keyframes connect-arrow-depart {
+  to {
+    transform: translateX(2rem);
+    opacity: 0;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .connect-action:enabled:hover .connect-arrow svg {
+    transform: none;
+  }
+  .connect-action[data-launching] .connect-arrow svg {
+    animation: none;
+  }
+}

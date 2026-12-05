@@ -1,0 +1,179 @@
+.k-menu,
+.k-popover,
+.k-select-popup,
+.k-tooltip {
+  opacity: 1;
+  transform: scale(1);
+  transform-origin: var(--transform-origin);
+  transition:
+    opacity var(--duration-normal) var(--ease-out),
+    transform var(--duration-normal) var(--ease-out);
+}
+.k-menu[data-starting-style],
+.k-popover[data-starting-style],
+.k-select-popup[data-starting-style],
+.k-tooltip[data-starting-style],
+.k-menu[data-ending-style],
+.k-popover[data-ending-style],
+.k-select-popup[data-ending-style],
+.k-tooltip[data-ending-style] {
+  opacity: 0;
+  transform: scale(0.98);
+}
+.k-menu[data-ending-style],
+.k-popover[data-ending-style],
+.k-select-popup[data-ending-style],
+.k-tooltip[data-ending-style] {
+  transition-duration: var(--duration-fast);
+}
+.k-dialog-backdrop {
+  opacity: 1;
+  transition: opacity var(--duration-normal) var(--ease-out);
+}
+.k-dialog {
+  opacity: 1;
+  translate: 0 0;
+  transition:
+    opacity var(--duration-normal) var(--ease-out),
+    translate var(--duration-normal) var(--ease-out);
+}
+.k-dialog[data-starting-style],
+.k-dialog[data-ending-style] {
+  opacity: 0;
+  translate: 0 6px;
+}
+.k-dialog-backdrop[data-starting-style],
+.k-dialog-backdrop[data-ending-style] {
+  opacity: 0;
+}
+.k-dialog[data-ending-style],
+.k-dialog-backdrop[data-ending-style] {
+  transition-duration: var(--duration-fast);
+}
+.k-disclosure-panel {
+  height: var(--accordion-panel-height);
+  overflow: hidden;
+  opacity: 1;
+  transition:
+    height var(--duration-normal) var(--ease-out),
+    opacity var(--duration-normal) var(--ease-out);
+}
+.k-disclosure-panel[data-starting-style],
+.k-disclosure-panel[data-ending-style] {
+  height: 0;
+  opacity: 0;
+}
+.k-tabs-indicator {
+  position: absolute;
+  z-index: -1;
+  top: 0;
+  left: 0;
+  width: var(--active-tab-width);
+  height: var(--active-tab-height);
+  translate: var(--active-tab-left) var(--active-tab-top);
+  border-radius: var(--radius-control);
+  background: var(--color-accent-soft);
+  pointer-events: none;
+  transition:
+    translate var(--duration-normal) var(--ease-out),
+    width var(--duration-normal) var(--ease-out),
+    height var(--duration-normal) var(--ease-out);
+}
+.k-tabs-list:has(.k-tabs-indicator[style]) .k-tab[data-active],
+.k-tabs-list:has(.k-tabs-indicator[style]) .k-tab[data-active]:hover {
+  background: transparent;
+}
+.k-tab-panel:not([hidden]) {
+  animation: k-content-appear var(--duration-fast) var(--ease-out);
+}
+.k-option-indicator {
+  opacity: 1;
+  scale: 1;
+  transition:
+    opacity var(--duration-fast) var(--ease-out),
+    scale var(--duration-fast) var(--ease-out);
+}
+.k-option-indicator[data-starting-style],
+.k-option-indicator[data-ending-style] {
+  opacity: 0;
+  scale: 0.85;
+}
+.k-theme-icon {
+  position: relative;
+  display: inline-flex;
+  width: 1.25rem;
+  height: 1.25rem;
+  flex-shrink: 0;
+}
+.k-theme-icon svg {
+  position: absolute;
+  inset: 0;
+  transition:
+    opacity var(--duration-normal) var(--ease-out),
+    rotate var(--duration-normal) var(--ease-out);
+}
+.k-theme-icon-sun,
+.k-theme-icon[data-theme="dark"] .k-theme-icon-moon {
+  opacity: 0;
+  rotate: -30deg;
+}
+.k-theme-icon-moon,
+.k-theme-icon[data-theme="dark"] .k-theme-icon-sun {
+  opacity: 1;
+  rotate: 0deg;
+}
+.k-notice {
+  interpolate-size: allow-keywords;
+  height: auto;
+  overflow: clip;
+  transition:
+    height var(--duration-normal) var(--ease-out),
+    padding-block var(--duration-normal) var(--ease-out);
+  animation: k-content-appear var(--duration-normal) var(--ease-out);
+}
+@starting-style {
+  .k-notice {
+    height: 0;
+    padding-block: 0;
+  }
+}
+@keyframes k-content-appear {
+  from {
+    opacity: 0;
+  }
+  to {
+    opacity: 1;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  :is(.k-menu, .k-popover, .k-select-popup, .k-tooltip):is(
+    [data-starting-style],
+    [data-ending-style]
+  ) {
+    transform: none;
+  }
+  .k-dialog:is([data-starting-style], [data-ending-style]) {
+    translate: none;
+  }
+  .k-option-indicator:is([data-starting-style], [data-ending-style]) {
+    scale: none;
+  }
+  .k-theme-icon[data-theme] .k-theme-icon-sun,
+  .k-theme-icon[data-theme] .k-theme-icon-moon {
+    rotate: none;
+  }
+  .k-tab-panel,
+  .k-notice {
+    animation: none;
+  }
+}
+
+/* Keep touch targets at their full size throughout popup entrances. */
+@media (any-pointer: coarse) {
+  :is(.k-menu, .k-popover, .k-select-popup, .k-tooltip):is(
+    [data-starting-style],
+    [data-ending-style]
+  ) {
+    transform: none;
+  }
+}

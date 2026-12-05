@@ -41,6 +41,12 @@ Popup surfaces use a visible input-border edge in both themes, including nested 
 - `Tabs`, `TabsList`, `Tab`, and `TabPanel`: Base UI tabs with Cirrus styling and automatic activation on arrow-key focus.
 - `DisclosureGroup` and `Disclosure`: Base UI accordion behavior with labeled triggers and themed focus.
 
+## Motion
+
+Shared popups fade and scale from their trigger; dialogs fade and settle into place. Disclosures expand with their chevrons, tab selection moves between controls, and choice indicators, theme icons, and new notices transition briefly. Regular buttons retain background hover feedback only.
+
+Motion uses the canonical 120ms/200ms durations and easing. Reduced motion applies state changes immediately; touch popups fade at full size to preserve target dimensions. Notice height transitions use intrinsic-size interpolation where supported, with a fade fallback. Selected tabs retain their fill before JavaScript measures the moving indicator.
+
 ## Known limits
 
 The package is used by the landing pages and full streaming viewer. It is not published and has no standalone distribution build. Its stylesheet includes a global reset, heading defaults, and font declarations; consumers should adopt those deliberately. Restore the saved theme before paint as shown in `landing/index.html`. Front-desk adoption remains deferred.

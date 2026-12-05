@@ -1,5 +1,6 @@
 @import "../../../aesthetics/tokens.css";
 @import "./controls.css";
+@import "./motion.css";
 
 @layer base {
   * {
@@ -164,6 +165,8 @@
   height: 0.875rem;
 }
 .k-tabs-list {
+  position: relative;
+  isolation: isolate;
   display: flex;
   flex-wrap: wrap;
   gap: 0.25rem;

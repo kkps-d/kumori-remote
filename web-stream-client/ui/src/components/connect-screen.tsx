@@ -1,4 +1,4 @@
-import { useState, type FormEvent } from "react"
+import { useEffect, useState, type FormEvent } from "react"
 import { ArrowRight, CircleAlert, Monitor, X } from "lucide-react"
 import {
   Brand,
@@ -28,10 +28,27 @@ export function ConnectScreen({ onConnect, error, notice, initialAddress }: Conn
   const [address, setAddress] = useState(
     () => initialAddress ?? readStorage(LAST_ADDRESS_KEY) ?? "",
   )
+  const [launchAddress, setLaunchAddress] = useState<string | null>(null)
   const [addressError, setAddressError] = useState<string>()
   const [devices, setDevices] = useState(readRecentDevices)
 
+  useEffect(() => {
+    if (launchAddress === null) return
+    const reducedMotion = window.matchMedia("(prefers-reduced-motion: reduce)").matches
+    // Let the departure finish before this screen unmounts; reduced motion connects immediately.
+    const timer = window.setTimeout(
+      () => {
+        setLaunchAddress(null)
+        writeStorage(LAST_ADDRESS_KEY, launchAddress)
+        onConnect(launchAddress)
+      },
+      reducedMotion ? 0 : 180,
+    )
+    return () => window.clearTimeout(timer)
+  }, [launchAddress, onConnect])
+
   function connectTo(target: string) {
+    if (launchAddress !== null) return
     setAddress(target)
     setAddressError(undefined)
     writeStorage(LAST_ADDRESS_KEY, target)
@@ -46,7 +63,9 @@ export function ConnectScreen({ onConnect, error, notice, initialAddress }: Conn
       setAddressError("Enter a host name or IP address, optionally with a port.")
       return
     }
-    connectTo(address.trim())
+    if (launchAddress !== null) return
+    setAddressError(undefined)
+    setLaunchAddress(address.trim())
   }
 
   return (
@@ -97,9 +116,17 @@ export function ConnectScreen({ onConnect, error, notice, initialAddress }: Conn
               {addressError ?? "Port defaults to 8080."}
             </p>
           </div>
-          <Button type="submit" className="connect-action" disabled={!address.trim()}>
+          <Button
+            type="submit"
+            className="connect-action"
+            data-launching={launchAddress !== null ? "" : undefined}
+            aria-disabled={launchAddress !== null || undefined}
+            disabled={!address.trim()}
+          >
             Connect
-            <ArrowRight aria-hidden="true" />
+            <span className="connect-arrow" aria-hidden="true">
+              <ArrowRight />
+            </span>
           </Button>
         </form>
         {devices.length > 0 && (

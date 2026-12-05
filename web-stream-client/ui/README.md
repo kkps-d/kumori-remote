@@ -15,3 +15,7 @@ Only the full viewer is migrated. The compact `/play/` UI and future front-desk 
 ## Interface
 
 The connection page contains the address form, large recent-device previews, and an icon-only theme toggle. Each preview and description form one connection button, with forgetting kept separate. The viewer uses compact shared controls and gives video all space below its toolbar. Menus and settings open over the video. All controls remain available on phones, where the toolbar uses two rows. See [UI ownership and verification](docs/ui.md).
+
+## Connect motion
+
+The Connect button moves its arrow on hover and sends it out of the button on valid activation. The screen waits up to 180ms for that departure before connecting; reduced motion connects immediately. Repeated activation is ignored during departure, and unmounting cancels the pending action. Recent-device shortcuts connect directly. Connection progress and success animations remain deferred.
