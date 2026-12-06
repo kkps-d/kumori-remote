@@ -1,0 +1,171 @@
+name: Build release artifacts
+
+on:
+  workflow_dispatch:
+    inputs:
+      version:
+        description: Release label (for example 0.1.0-alpha.1)
+        required: true
+        type: string
+
+permissions:
+  contents: read
+
+env:
+  RELEASE_VERSION: ${{ inputs.version }}
+  GO_VERSION: "1.27.4"
+  CARGO_TERM_COLOR: always
+
+jobs:
+  viewer:
+    name: Static viewer
+    runs-on: ubuntu-26.04
+    timeout-minutes: 20
+    defaults:
+      run:
+        working-directory: web-stream-client
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v6
+        with:
+          node-version: "24.22.3"
+          cache: npm
+          cache-dependency-path: |
+            web/package-lock.json
+            web-stream-client/package-lock.json
+      - uses: actions/setup-go@v6
+        with:
+          go-version: ${{ env.GO_VERSION }}
+          cache: false
+      - name: Install shared UI and viewer dependencies
+        run: |
+          npm --prefix ../web ci
+          npm ci
+          npx playwright install --with-deps chromium
+      - name: Check viewer
+        run: |
+          test -z "$(gofmt -l scripts/serve.go)"
+          go vet scripts/serve.go
+          npm run format:check
+          npm run lint
+          npm test
+          npm run test:browser
+      - name: Package viewer
+        run: npm run package -- --version "$RELEASE_VERSION"
+      - uses: actions/upload-artifact@v6
+        with:
+          name: web-stream-client-static
+          path: |
+            web-stream-client/dist/*.tar.gz
+            web-stream-client/dist/*.sha256
+          if-no-files-found: error
+          retention-days: 14
+          compression-level: 0
+
+  agent-linux:
+    name: Ubuntu 26.04 x86-64 agent
+    runs-on: ubuntu-26.04
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          persist-credentials: false
+      - uses: dtolnay/rust-toolchain@stable
+        with:
+          toolchain: "1.100.0"
+          components: rustfmt, clippy
+      - uses: actions/setup-go@v6
+        with:
+          go-version: ${{ env.GO_VERSION }}
+          cache: false
+      - name: Install native dependencies
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y build-essential pkg-config \
+            libgstreamer1.0-dev libgstreamer-plugins-base1.0-dev \
+            libgstreamer-plugins-bad1.0-dev gstreamer1.0-tools \
+            gstreamer1.0-plugins-base gstreamer1.0-plugins-good \
+            gstreamer1.0-plugins-bad gstreamer1.0-plugins-ugly \
+            gstreamer1.0-nice gstreamer1.0-pipewire
+      - name: Check agent
+        run: |
+          test -z "$(gofmt -l streamer-agent/scripts/package.go streamer-agent/scripts/package_test.go)"
+          go test streamer-agent/scripts/package.go streamer-agent/scripts/package_test.go
+          go vet streamer-agent/scripts/package.go streamer-agent/scripts/package_test.go
+          cargo fmt --check --manifest-path streamer-agent/Cargo.toml
+          cargo test --locked --manifest-path streamer-agent/Cargo.toml
+          cargo clippy --locked --manifest-path streamer-agent/Cargo.toml --all-targets -- -D warnings
+      - name: Package agent
+        run: go run streamer-agent/scripts/package.go --version "$RELEASE_VERSION"
+      - uses: actions/upload-artifact@v6
+        with:
+          name: streamer-agent-ubuntu-26.04-x86_64
+          path: |
+            streamer-agent/dist/*.tar.gz
+            streamer-agent/dist/*.sha256
+          if-no-files-found: error
+          retention-days: 14
+          compression-level: 0
+
+  agent-windows:
+    name: Windows x86-64 MSVC agent
+    runs-on: windows-2022
+    timeout-minutes: 40
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          persist-credentials: false
+      - uses: dtolnay/rust-toolchain@stable
+        with:
+          toolchain: "1.100.0"
+          components: rustfmt, clippy
+      - uses: actions/setup-go@v6
+        with:
+          go-version: ${{ env.GO_VERSION }}
+          cache: false
+      - name: Install GStreamer MSVC runtime and development files
+        shell: pwsh
+        run: |
+          $version = '1.28.9'
+          $name = "gstreamer-1.0-msvc-x86_64-$version.exe"
+          $base = "https://gstreamer.freedesktop.org/data/pkg/windows/$version/msvc"
+          $installer = Join-Path $env:RUNNER_TEMP $name
+          Invoke-WebRequest "$base/$name" -OutFile $installer
+          # Published at $base/$name.sha256sum; update with the installer version.
+          $published = 'ce4008705e8c6fe92803535b82fb3d6551e183f438e6ef26682ac4d0aca61076'
+          $actual = (Get-FileHash $installer -Algorithm SHA256).Hash
+          if ($actual -ne $published) { throw 'GStreamer installer checksum mismatch' }
+          $gst = Join-Path $env:RUNNER_TEMP 'gstreamer'
+          $arguments = @('/VERYSILENT', '/SUPPRESSMSGBOXES', '/NORESTART', '/CURRENTUSER', '/TYPE=devel', "/DIR=`"$gst`"")
+          $installation = Start-Process $installer -ArgumentList $arguments -Wait -PassThru
+          if ($installation.ExitCode -notin @(0, 3010)) { throw "GStreamer installation failed: $($installation.ExitCode)" }
+          "PKG_CONFIG=$gst\bin\pkg-config.exe" >> $env:GITHUB_ENV
+          "PKG_CONFIG_PATH=$gst\lib\pkgconfig" >> $env:GITHUB_ENV
+          "$gst\bin" >> $env:GITHUB_PATH
+      - name: Check agent
+        shell: pwsh
+        run: |
+          go test streamer-agent/scripts/package.go streamer-agent/scripts/package_test.go
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          go vet streamer-agent/scripts/package.go streamer-agent/scripts/package_test.go
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          cargo fmt --check --manifest-path streamer-agent/Cargo.toml
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          cargo test --locked --manifest-path streamer-agent/Cargo.toml
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          cargo clippy --locked --manifest-path streamer-agent/Cargo.toml --all-targets -- -D warnings
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+      - name: Package agent
+        shell: pwsh
+        run: go run streamer-agent/scripts/package.go --version $env:RELEASE_VERSION
+      - uses: actions/upload-artifact@v6
+        with:
+          name: streamer-agent-windows-x86_64
+          path: |
+            streamer-agent/dist/*.zip
+            streamer-agent/dist/*.sha256
+          if-no-files-found: error
+          retention-days: 14
+          compression-level: 0

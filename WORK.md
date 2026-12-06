@@ -1,5 +1,13 @@
 # Work
 
+## Release artifacts
+
+- Use Ubuntu 26.04 LTS x86-64 as the Linux build/runtime baseline, Windows x86-64 MSVC for the Windows agent, and `/` for the static viewer. Install GStreamer separately; keep the headless npm package private.
+- Use standard-library Go for release packaging/preview helpers alongside the existing Node.js viewer build; avoid Python and third-party Go dependencies in release tooling.
+- Run the new artifact-only workflow on GitHub Actions and validate its Windows build using the [release process](docs/releases.md). Local Linux/viewer packaging and workflow linting pass; hosted execution is pending. Publishing remains deferred until package acceptance checks pass.
+- Validate the Windows package and runtime-only installations; the [packaged Linux/viewer smoke test](docs/release-validation-2026-12-06.md) passed on the existing Ubuntu desktop. Clean-machine testing remains deferred; Windows native checks are user-owned and Safari/WebKit remains pending.
+- Investigate the initial GNOME capture startup timeout and repeated GStreamer RTCP timing diagnostics recorded during packaged live validation. Subsequent sessions streamed successfully; long-run timing/stability remain unverified.
+
 ## Shared web interfaces
 
 - Use the selected Fold cloud symbol and unchanged DynaPuff wordmark for shared branding.
@@ -21,7 +29,6 @@
 
 ## Web stream client follow-ups
 
-- Smoke-test the adopted interface against a live streamer agent; browser integration checks use a synthetic media track.
 - Validate streaming and controls in Safari/WebKit.
 
 ## Configuration C networking prototype

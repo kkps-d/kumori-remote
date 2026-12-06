@@ -9,9 +9,10 @@
   "scripts": {
     "dev": "npm run build -w @kumori/web-stream-client && npm run dev -w @kumori/web-stream-ui --",
     "build": "npm run build -w @kumori/web-stream-client && npm run build -w @kumori/web-stream-ui --",
+    "package": "node scripts/package.mjs",
     "test": "npm run build -w @kumori/web-stream-client && npm test --workspaces",
     "test:browser": "npm run build -w @kumori/web-stream-client && node --test ui/tests/browser/*.test.mjs",
-    "lint": "oxlint headless/src headless/tests ui/src ui/tests",
+    "lint": "oxlint headless/src headless/tests ui/src ui/tests scripts",
     "format": "oxfmt .",
     "format:check": "oxfmt --check ."
   },

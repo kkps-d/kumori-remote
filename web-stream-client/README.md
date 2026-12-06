@@ -38,6 +38,8 @@ npm run build -- --base /viewer/
 
 The full viewer is then served at `/viewer/`; `/play/` is intentionally excluded. See [development](docs/development.md) and [architecture](docs/architecture.md).
 
+For a versioned static archive and checksum, follow [release packaging](docs/releases.md).
+
 ## Known limits
 
 The compact viewer, front-desk UI, and new WSS signaling are deferred. The full viewer uses shared Kumori components and Cirrus styling. Direct connections implement [configuration A](../docs/configurations/A/README.md) and require the updated agent; game-service signaling remains supported. Browsers can require a gesture to enable audio, Pointer Lock, or fullscreen. The current agent requires H.264 in the WebRTC offer; the tested Firefox runtime needed OpenH264 enabled. An HTTPS viewer needs HTTPS signaling; direct HTTP agents should be tested from an HTTP viewer.

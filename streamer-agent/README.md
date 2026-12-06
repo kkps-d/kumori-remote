@@ -19,6 +19,9 @@ the startup capability check. Authorization times out after 60 seconds without
 preventing startup; unresolved checks are retried when a client connects. Open
 the HTTP viewer and enter the streamer agent's address.
 
+For Ubuntu 26.04 LTS x86-64 and Windows x86-64 release archives, follow
+[release packaging](docs/releases.md). GStreamer is installed separately.
+
 To configure capture, connection modes, and stream defaults/limits, copy
 [streamer-agent.example.toml](streamer-agent.example.toml) to an ignored local
 `streamer-agent.toml` and pass its path explicitly:
