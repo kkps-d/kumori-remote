@@ -1,4 +1,4 @@
-import { mkdir, mkdtemp, rm, writeFile } from "node:fs/promises";
+import { mkdir, mkdtemp, rm } from "node:fs/promises";
 import { execFileSync } from "node:child_process";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
@@ -109,10 +109,6 @@ try {
       await rm(temporary, { recursive: true, force: true });
     }
   }
-  await writeFile(
-    new URL("README.md", output),
-    `# ${gaming ? "Gaming landing" : "Landing"} screenshots\n\nProduction build, local fonts, 2× pixel density. Desktop: 1440 CSS px; mobile: 390 CSS px. Hero images show the first viewport: 1000 CSS px on desktop and 844 CSS px on mobile. All previews are illustrative. Regenerate from the web workspace with \`npm run screenshots${gaming ? " -- --gaming" : ""}\`.\n`,
-  );
   console.log(`Screenshots saved to ${output.pathname}`);
 } finally {
   await preview.close();

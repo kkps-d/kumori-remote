@@ -5,35 +5,16 @@ session control, SSE for lifecycle events, and WebRTC for video, audio, and inpu
 Video uses H.264, and optional audio uses Opus. This configuration has no
 authentication, signaling proxy, TURN relay, or microphone input from the client.
 
+```mermaid
+flowchart LR
+    Client["web-stream-client"] -->|"HTTP signaling"| Agent["streamer-agent"]
+    Agent -->|"WebRTC video and audio"| Client
+    Client -->|"WebRTC input"| Agent
+```
+
 ## Startup and sessions
 
-At startup, the agent temporarily starts screen capture to check the source
-resolution, encoders, audio, input, and touch support. It caches the results for
-its lifetime and releases the resources once the checks finish. Windows and
-gamescope do not require a capture-selection dialog. GNOME requests authorization
-through its portal, and the agent saves a restore token for later use. GNOME's
-sharing indicator disappears when screen capture stops.
-
-Each authorization attempt times out after **60 seconds**. If this happens during
-startup, the agent continues with unresolved capabilities marked as unknown. It
-retries those checks before a connection or during stream setup, preserving the
-results it already knows.
-
-The agent runs capability checks one at a time while continuing to handle other
-requests, and it does not interrupt an active stream. Later checks refresh the
-cache. These checks do not keep devices or encoders reserved.
-
-To connect, the client reads `/capabilities`, creates a WebRTC connection, and
-sends an SDP offer to `/offer`. The agent starts screen capture using the restore
-token where supported and begins encoding with the configured defaults. It
-returns an SDP answer and a session URL if startup succeeds, or an HTTP error if
-authorization or capture startup fails.
-
-After applying the SDP answer, the client uses the session URL to read settings
-and subscribe to that session's lifecycle events. Each agent allows one client,
-so a new valid session replaces the current one. When the session ends, screen
-capture stops and the agent keeps only its cached capabilities and restore token
-while idle.
+Read `/capabilities` before offering a session. Each authorization attempt has a 60-second deadline. The agent retries unresolved checks without interrupting active streams or discarding known results. A timeout leaves dependent capabilities unknown. A successful offer starts streaming with configured defaults and replaces any existing viewer. Apply the SDP answer, then use the returned session URL for settings and lifecycle events.
 
 ## HTTP API
 
@@ -67,11 +48,7 @@ and obtain browser playback and network statistics through `getStats()`.
 
 ## Agent and session information
 
-The responses from `GET /capabilities`, active session lookups, and successful
-settings updates share the fields below. Capability requests use cached values
-and retry unresolved checks within the authorization deadline. They return
-`200` even if authorization times out, leaving those values unknown. Active
-session responses refresh the cache with the results of actual capture checks.
+Capability snapshots, active session lookups, and successful settings updates share these fields. Capability lookups return `200` even after authorization times out. Active sessions refresh cached values from actual capture.
 
 | Shared field | Meaning or shape |
 | --- | --- |
@@ -86,15 +63,9 @@ session responses refresh the cache with the results of actual capture checks.
 | `audioAvailable`, `inputAvailable`, `touchSupported` | `true`, `false`, or `null` if unknown |
 | `audioUnavailableReason`, `inputUnavailableReason` | Explanation when the corresponding availability is `false`; otherwise `null` |
 
-An encoder's `available` field can also be `null`, and `unavailableReason` is
-populated only when availability is `false`. An empty encoder array means the
-checks found no options, while `null` means discovery is unresolved. An
-authorization timeout leaves dependent values unknown rather than unavailable.
-Supported codecs and messages describe the protocol, while availability
-describes the devices. Configured limits set the allowed output range rather
-than reporting measured performance or the display's refresh rate.
+For encoders, `null` means discovery is unresolved and `[]` means no options were found. An entry’s `available` can be `null`. Only `false` supplies an unavailability reason. Codecs and message names describe protocol support. Configured limits are ceilings, independent of measured performance or display refresh rate.
 
-Active session responses also include these fields:
+Only active session responses include these fields:
 
 | Session field | Meaning or shape |
 | --- | --- |
@@ -102,14 +73,7 @@ Active session responses also include these fields:
 | `settings` | `{width, height, framerate, bitrateKbps, encoder}` |
 | `limits` | `{resolution: {width, height}, framerate, bitrateKbps}` |
 
-These fields are absent from capability responses. The effective resolution is
-the source scaled to fit the configured bounds, and requested sizes must also
-satisfy the encoder's constraints.
-
-A PATCH request can change any subset of settings, and omitted fields keep their
-current values. The encoder ID must identify an available entry. Changes take
-effect without SDP renegotiation, and the client derives its resolution and FPS
-choices from the source and session limits.
+Resolution fits the source within configured bounds and encoder constraints. PATCH changes only supplied settings, without SDP renegotiation. Select an available encoder ID and derive resolution and FPS choices from the source and session limits.
 
 ## Lifecycle events and reconnects
 
@@ -123,37 +87,12 @@ data: {"sessionId":"example-session","reason":"replaced"}
 
 ```
 
-The reason is one of `replaced`, `userDisconnected`, `agentShutdown`,
-`captureFailed`, or `connectionLost`. When replacing a client, the agent records
-the ended session and sends the event before stopping screen capture and
-releasing held input. A slow subscriber must not delay shutdown indefinitely.
+End reasons are `replaced`, `userDisconnected`, `agentShutdown`, `captureFailed`, and `connectionLost`. On replacement, the agent records the reason and emits the event before stopping capture and releasing held input. A slow subscriber must not block shutdown indefinitely.
 
-The agent keeps ended session records in memory for **60 seconds**. During that
-time, `GET /sessions/{id}` returns a record such as
-`{"sessionId":"example-session","state":"ended","reason":"replaced"}`.
-If a client subscribes late or reconnects to SSE, the agent sends the
-`sessionEnded` event and closes the response. This also covers a client replaced
-before it could subscribe. Once the record expires, the session endpoint returns
-`404` and the events endpoint returns `204`.
-
-When the client receives a `sessionEnded` event or ended session record, it
-displays the reason and closes its peer connection and `EventSource`. It must not
-create another session automatically. SSE can reconnect its event subscription,
-and the agent can send comment heartbeats while idle. See the
-[SSE standard](https://html.spec.whatwg.org/multipage/server-sent-events.html).
-
-If WebRTC enters `disconnected`, the client waits up to **8 seconds** for the
-connection to recover. Repeated disconnect notifications do not extend that
-deadline, and recovery cancels it. If the deadline expires or WebRTC enters
-`failed` or `closed`, the client closes its connections and attempts to delete
-the session without waiting indefinitely. It then offers a manual Retry. A
-`sessionEnded` event ends the wait immediately.
-
-If SSE fails or WebRTC disconnects, the client checks the session endpoint using
-an HTTP request with a timeout. A `404` means the session is gone, but SSE
-failure alone does not end healthy media. Crashes and network failures can lose
-both notifications and session records, so the client still needs its connection
-timeout.
+- **Retention:** For 60 seconds, a session lookup returns a record such as `{"sessionId":"example-session","state":"ended","reason":"replaced"}`. Late or reconnecting SSE subscribers receive the event and the response closes. After expiry, lookup returns `404` and SSE returns `204`.
+- **Status checks:** An SSE error or WebRTC disconnect triggers a session lookup with a timeout. A `404` means the session is gone. Healthy media continues through an SSE failure. SSE may reconnect and the agent may send idle comment heartbeats.
+- **Recovery:** WebRTC `disconnected` starts one eight-second deadline. Repeated notifications cannot extend it. Recovery cancels it. On expiry, `failed`, or `closed`, close the connections and attempt a bounded DELETE.
+- **Terminal state:** An end event or ended record terminates recovery immediately. Surface the reason and close the peer connection and SSE subscription. Starting another session requires a manual retry because a successful offer replaces the current viewer.
 
 ## Media and input
 

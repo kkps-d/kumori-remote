@@ -11,7 +11,6 @@
 
 ## Documentation
 
-- Write short, readable docs. Keep the index README.md to contain the an overview of the project.
-- Give each module their own README.md. Cover purpose, setup, features, and known issues in each of them.
-- Give each module a `docs/` directory as well. Keep language-specific tooling and dependencies with the service. Document setup and design there. Use the root `docs/` for material shared across services.
-- Maintain `WORK.md` with active requirements, decisions, and work in progress. Move completed or inactive items to `WORK-DONE.md`. Both of these files live in the root of the repository.
+- Keep the root README as a short project overview. Add module documentation when someone needs it to build, run, troubleshoot, or integrate the module.
+- Record shared contracts once. Keep local implementation rationale beside the code. Omit file tours, UI inventories, and routine verification logs.
+- Track active requirements, decisions, and open work in the root `WORK.md`. Summarize completed outcomes briefly in `WORK-DONE.md`.

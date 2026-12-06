@@ -2,37 +2,11 @@
 
 ## Proposed: Swarm for cross-node networking
 
-Status: proposed; prototype deferred. Cross-node game discovery and lobby
-isolation have not been validated.
+The proposal uses a Docker Swarm overlay per lobby. Hosts join the same Swarm and the network uses `--attachable` so ordinary game containers can join. Kumori retains placement and lifecycle control. [Docker overlay documentation](https://docs.docker.com/engine/network/drivers/overlay/)
 
-Use Docker Swarm attachable overlay networks for lobby connectivity across
-nodes. Begin with one Swarm manager on the same host as `node-plexus`, accepting
-that network management depends on that manager being available.
+The front desk authorizes lobby membership. The plexus chooses nodes using Kumori metrics and coordinates lobby networks. Node agents attach containers to their assigned networks. Kumori must detect ended sessions and reconcile containers and networks. Automatic game-session recovery is outside scope.
 
-Docker supports attaching ordinary containers to overlay networks when their
-hosts belong to the same Swarm and the network is created with `--attachable`.
-This lets Kumori use Docker's distributed networking while retaining its own
-workload placement and lifecycle control.
-[Docker overlay documentation](https://docs.docker.com/engine/network/drivers/overlay/)
-
-## Responsibilities
-
-| Component | Responsibility |
-| --- | --- |
-| `front-desk` | Authorize users and lobby membership; send workload requests to `node-plexus`. |
-| `node-plexus` | Select nodes using Kumori's metrics, coordinate lobby overlay creation and removal through the Swarm manager, allocate shared-storage mounts, and export viewer/session telemetry received from front-desk for local collection. |
-| `node-agent` | Create and stop ordinary Docker containers on its node, attach them to the assigned lobby networks, and report workload state through `node-plexus`. |
-| Docker Swarm | Maintain Swarm membership and attachable overlay networking across participating Docker hosts. |
-| `telemetry-server` | Run on the cluster's local LAN and collect node/workload metrics from node agents and viewer/session metrics from node-plexus. |
-
-Game containers remain ordinary containers rather than Swarm services. Swarm
-does not schedule or recover them. Automatic game-session recovery is not a
-requirement; Kumori still needs to detect ended or failed sessions and reconcile
-container and network state.
-
-Streaming-agent signaling remains independent of this arrangement. Each
-`streamer-agent` connects outbound to `front-desk`, and WebRTC traffic uses
-`turn-relay`. Shared storage remains a separate responsibility.
+Run one Swarm manager alongside the plexus. During a manager outage, existing containers can continue running, but network changes that need the manager must wait for restoration. This design has no manager failover. [Docker manager guidance](https://docs.docker.com/engine/swarm/admin_guide/#maintain-the-quorum-of-managers)
 
 ## Deployment and connections
 
@@ -69,29 +43,9 @@ flowchart TB
 
 ## Local network requirement
 
-`node-plexus`, the Swarm manager, all managed nodes, and `telemetry-server` must
-be on the same on-premises LAN. Use LAN addresses for node-agent connections to
-the plexus and for node metrics endpoints. Swarm control, overlay traffic, and
-shared-storage access also use the local network, with Swarm's required ports
-allowed between hosts. Cross-site, VPN, and tunneled cluster or node-metrics
-connections are outside configuration C's scope.
-[Overlay network requirements](https://docs.docker.com/engine/network/drivers/overlay/#requirements)
+The plexus, Swarm manager, managed nodes, and telemetry server must share one on-premises LAN. Use LAN addresses for node management and metrics. Allow the required Swarm ports between hosts. Overlay and storage traffic stay local. Cross-site, VPN, and tunneled cluster links are outside scope. [Overlay network requirements](https://docs.docker.com/engine/network/drivers/overlay/#requirements)
 
-`front-desk` and `turn-relay` remain on the VPS. The plexus maintains its outbound
-WSS connection to `front-desk`; viewer and session telemetry returns over that
-connection and is exported by the plexus for local Prometheus collection. Node
-metrics are collected directly over the LAN. Local telemetry endpoints do not
-need to be reachable from the VPS.
-
-## Operational trade-offs
-
-Swarm replaces custom coordination of cross-host overlay networking with a
-manager and persistent cluster state to operate. One manager keeps the initial
-deployment small but provides no manager failover. If it becomes unavailable,
-existing containers can continue running, while network changes that require
-the manager must wait for its return. Manager restoration and network-state
-reconciliation remain necessary even without game-session recovery.
-[Docker manager documentation](https://docs.docker.com/engine/swarm/admin_guide/#maintain-the-quorum-of-managers)
+Viewer telemetry returns over the existing plexus WSS connection so local metrics endpoints need no exposure to the VPS.
 
 ## Deferred prototype
 

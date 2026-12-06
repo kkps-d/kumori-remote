@@ -1,13 +1,10 @@
 # Known issues
 
-Each issue is tagged with the platform it affects.
-
 ## Streaming
 
-- **NVIDIA driver/library mismatch terminates the agent** (Linux). A driver update can replace user-space libraries while the old kernel module remains loaded. When NVML confirms this mismatch, the agent prints a specific diagnosis and exits with status 1 instead of falling back to another encoder. Reboot the host and restart the agent; containers require the host reboot too.
-
-- **Framerate can exceed the selected rate** (Windows). At 120 fps, the Android overlay reached 144 fps and the agent averaged 132 encoded fps over 12 seconds. The agent sets the requested rate in the capture caps and relies on the capture source for pacing. A fresh session held near 120 fps, so the trigger is still unknown.
-- **NVENC bitrate can exceed the selected rate** (Windows). At 8 Mbps, a fullscreen motion test peaked at 14.9 Mbps in the overlay. The setting is an average target for variable bitrate encoding, with the peak left to NVENC. The overlay shows the receive rate over roughly one second.
+- **NVIDIA driver/library mismatch** (Linux). After a driver update, NVML can detect that the loaded kernel module and user-space libraries differ. The agent exits with status 1. Reboot the host, including for container deployments, then restart the agent.
+- **Frame rate can exceed the target** (Windows). At a 120 fps target, the agent averaged 132 fps over 12 seconds and the Android overlay reached 144 fps. A fresh session held near 120 fps. The trigger is unknown.
+- **NVENC bitrate can peak above target** (Windows). An 8 Mbps average target reached 14.9 Mbps in the viewer’s one-second receive-rate window during fullscreen motion.
 - **Named PipeWire capture needs a configured audio sink** (Linux). Set `pipewire_audio_sink` to stream its monitor. Gamescope keyboard and mouse input requires the EIS socket. The viewer can use touch to emulate a mouse.
 - **The portal stream cursor can't be hidden** (Linux). The ScreenCast portal fixes the cursor mode per session, so the cursor is always embedded.
 - **One monitor only** (Linux). Absolute and touch coordinates cover the whole desktop, which matches the stream only with one monitor.
@@ -31,7 +28,7 @@ Each issue is tagged with the platform it affects.
 - **Canceled touches end like lifts** (all). Windows ignores the cancel flag on synthetic touch, and Linux has no touch cancel, so a touch the agent cancels (on `releaseAll` or a disconnect) can still tap or click.
 - **The agent needs Windows 10 1809 or later** (Windows). Older versions lack the synthetic pointer devices it uses for touch, so it doesn't start there.
 - **Ctrl+Alt+Del can't be injected** (Windows). `SendInput` can't produce it. `SendSAS` can, but only from a service or with the "software SAS" policy enabled.
-- **Input needs the `input` group** (Linux). Access to `/dev/uinput` comes from the `input` group, which can also read every input device. Fine on a dev VM, not something to ship. Without it the agent streams without input.
+- **Desktop input needs write access to `/dev/uinput`** (Linux). Grant access through host device policy. Membership in the `input` group also grants access to other input devices. Without write access, video can still stream.
 - **Relative moves are accelerated** (Linux). The desktop applies its pointer acceleration to the relative mouse device, so relative mode isn't 1:1 as on Windows.
 - **Esc exits Pointer Lock** (all). The game viewer and Gaming mouse mode forward an Escape press when the browser releases capture. Gaming can use a menu click to regain capture when play resumes. Click the stream again if the browser declines and the capture prompt stays visible. In the standalone viewer's Relative mode, Escape reaches the remote computer while Keyboard Lock is active (`localhost` in fullscreen).
 
@@ -41,5 +38,4 @@ Each issue is tagged with the platform it affects.
 
 ## GStreamer workarounds
 
-- **The agent needs GStreamer on `PATH`** (Windows). The per-user installer leaves it off. Windows loads GStreamer's DLLs before the agent starts, so it can't add the directory itself. Without it the agent doesn't start (exit code `0xC0000135`, a missing DLL). Building needs `PKG_CONFIG` and `PKG_CONFIG_PATH` too; see the [Windows setup](windows.md).
-- **`webrtcbin` matches the offer against exact RTP caps** (all). The agent waits for sink caps, uses the browser's H.264 payload type, and matches its `profile-level-id` via `capssetter`. This lets the stream use the higher H.264 level needed for desktop resolutions when the browser allows level asymmetry.
+- **Missing GStreamer DLLs** (Windows). If startup fails with `0xC0000135`, check that the GStreamer runtime’s `bin` directory is on `PATH` before launching the agent. For build-time lookup paths, see [Windows setup](windows-setup.md).

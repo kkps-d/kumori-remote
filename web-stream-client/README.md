@@ -19,7 +19,11 @@ The viewer runs at `http://localhost:5173`. Enter a direct agent address, or use
 
 Build and run the companion agent using [streamer-agent](../streamer-agent/README.md).
 
+When editing the headless library, run `npm run build -w @kumori/web-stream-client -- --watch` in a second terminal.
+
 ## Build and checks
+
+For browser tests, install Chromium with `npx playwright install chromium` or set `KUMORI_BROWSER_PATH` to an existing executable.
 
 ```sh
 npm run format
@@ -36,7 +40,7 @@ The build creates `headless/dist/` and the static site in `ui/dist/`. For hostin
 npm run build -- --base /viewer/
 ```
 
-The full viewer is then served at `/viewer/`; `/play/` is intentionally excluded. See [development](docs/development.md) and [architecture](docs/architecture.md).
+The full viewer is then served at `/viewer/`; `/play/` is intentionally excluded.
 
 For a versioned static archive and checksum, follow [release packaging](docs/releases.md).
 

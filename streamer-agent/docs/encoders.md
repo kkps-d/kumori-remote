@@ -8,27 +8,13 @@ The agent prefers NVENC, then VA-API, then x264. A hardware encoder must match t
 
 The agent discovers DRM devices under `/dev/dri` and resolves their physical GPU identities through sysfs. A card and render node on the same GPU count as one. GNOME portal capture requires an exact match between the compositor's Wayland DMA-BUF feedback and a visible DRM device. Named PipeWire capture uses hardware when exactly one GPU is visible. If capture GPU identity is missing or ambiguous, the agent uses x264.
 
-NVENC uses the NVIDIA driver and GStreamer's nvcodec plugin. VA-API uses the installed VA driver and GStreamer's va plugin. See [Linux development](linux.md#hardware-encoders).
+NVENC uses the NVIDIA driver and GStreamer's nvcodec plugin. VA-API uses the installed VA driver and GStreamer's va plugin. See [Linux development](linux-setup.md#hardware-encoders).
 
 ## Windows
 
-Each group has a main pick and a fallback that loads through a different driver path, so one failing doesn't take out the other.
+The agent disables both hardware and software Media Foundation encoders when NVENC is available. Mixing the two can break subsequent NVENC sessions until the agent restarts. See [known encoder issues](known-issues.md#encoders) for affected versions and measured AMF performance.
 
-### Picks
-
-| Hardware | Main | Fallback |
-|---|---|---|
-| NVIDIA (Pascal+) | `nvd3d11h264enc tune=ultra-low-latency bframes=0 rc-lookahead=0` | `mfh264enc low-latency=true` (NVIDIA's Media Foundation encoder) |
-| AMD (Polaris+) | `amfh264enc usage=ultra-low-latency` | `mfh264enc low-latency=true` (AMD's Media Foundation encoder) |
-| Generic GPU (DX11/DX12) | `mfh264enc low-latency=true` | `d3d12h264enc` (D3D12 capture) |
-| CPU | `x264enc tune=zerolatency speed-preset=ultrafast` | Microsoft's software Media Foundation encoder ("H264 Encoder MFT") with `low-latency=true` |
-
-Notes:
-
-- `x264enc` is GPL. If that blocks distribution, `openh264enc` (BSD) is the alternative, but it was about 10× slower here.
-- `d3d12h264enc` needs a recent GPU and driver with D3D12 Video encode support.
-- See [known encoder issues](known-issues.md#encoders) for the NVENC and Media Foundation conflict and the AMF performance limitation.
-- AV1 would give better quality per bit but needs NVIDIA Ada (RTX 40) or AMD RDNA3 or newer, and many TVs can't decode it in hardware.
+D3D12 encoding requires a GPU and driver with D3D12 Video Encode support.
 
 ### Element names
 
@@ -59,4 +45,4 @@ Run these PowerShell examples from `streamer-agent/`.
 - A warning that only some frames were timed means the encoder dropped or reordered frames (B-frames). Its numbers are unreliable, so turn off B-frames and lookahead.
 - If execution policy blocks the script: `powershell -ExecutionPolicy Bypass -File .\scripts\test-encoder.ps1 ...`
 
-To check viewer-side decoding (smart TVs), pick the encoder in the client's stream settings popover; it switches live. The agent's Windows definitions are in `src/platform/windows/mod.rs`. There, CPU encoders get `d3d11download` and `d3d12h264enc` gets `d3d12upload`, which takes D3D11 frames directly.
+To check viewer-side decoding (smart TVs), pick the encoder in the client's stream settings popover; it switches live.
