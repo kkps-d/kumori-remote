@@ -1,5 +1,9 @@
 # Completed work
 
+## 2026-12-07
+
+- Recorded the agreed [container repository scope](container-repository/DESIGN.md), including Git-distributed build definitions, manual versions, separate software/player storage, an admin web UI and implementation milestones.
+
 ## 2026-12-06
 
 - Moved agent packaging to standard-library Go and added a local preview server for viewer archives.
