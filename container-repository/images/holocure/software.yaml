@@ -6,6 +6,7 @@ software_platform: Windows
 execution_environment: Linux amd64 with WineD3D and gamescope
 container_image: kumori/holocure:dev
 cover_image: "https://shared.akamai.steamstatic.com/store_item_assets/steam/apps/2420510/header.jpg?t=1740642230"
+alternate_image: ""
 instructions: |
   Build kumori/base:dev, kumori/display:dev and kumori/streamer:dev first.
   From the Kumori repository root:

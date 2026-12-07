@@ -2,6 +2,8 @@
 
 ## 2026-12-07
 
+- Added optional alternate artwork, shared image uploads with WebP support, and previews for both repository artwork fields.
+
 - Simplified repository publication to path checks and a small completion record; removed game-file checklists and hashing, preserved manual versions, and condensed the design decisions.
 
 - Added HoloCure's runtime definition and verified installation to the development repository, using shared read-only assets and separate writable player data.

@@ -7,6 +7,7 @@ export type Definition = {
   execution_environment: string;
   container_image: string;
   cover_image: string;
+  alternate_image: string;
   instructions: string;
   mounts: { purpose: "software" | "player"; container_path: string }[];
   launch_profile: {
@@ -97,6 +98,7 @@ export function blankDefinition(): Definition {
     execution_environment: "Linux with Wine",
     container_image: "",
     cover_image: "",
+    alternate_image: "",
     instructions: "",
     mounts: [
       { purpose: "software", container_path: "/opt/game" },

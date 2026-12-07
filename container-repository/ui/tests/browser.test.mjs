@@ -155,6 +155,57 @@ test("admin signs in, imports a definition, publishes files and explicitly creat
   assert.deepEqual(errors, []);
 });
 
+test("artwork uploads and URLs survive YAML round trips without creating versions", async () => {
+  const fixture = path.join(moduleDirectory, "server/testdata/artwork.webp");
+  await page.getByRole("button", { name: "Edit definition", exact: true }).click();
+  await page.getByLabel("Upload cover image", { exact: true }).setInputFiles(fixture);
+  await page.waitForFunction(
+    () => document.querySelector('img[alt="Cover image preview"]')?.naturalWidth > 0,
+  );
+  const cover = await page.getByLabel("Cover image URL", { exact: true }).inputValue();
+  assert.match(cover, /^\/api\/v1\/artwork\/.+\.webp$/);
+  await page.getByLabel("Upload alternate image", { exact: true }).setInputFiles({
+    name: "invalid.webp",
+    mimeType: "image/webp",
+    buffer: Buffer.from("not an image"),
+  });
+  await page.locator(".editor-error").filter({ hasText: "Upload a PNG" }).waitFor();
+  assert.equal(await page.getByLabel("Alternate image URL", { exact: true }).inputValue(), "");
+  await page.getByLabel("Upload alternate image", { exact: true }).setInputFiles(fixture);
+  await page.waitForFunction(
+    () => document.querySelector('img[alt="Alternate image preview"]')?.naturalWidth > 0,
+  );
+  const alternate = await page.getByLabel("Alternate image URL", { exact: true }).inputValue();
+  assert.match(alternate, /^\/api\/v1\/artwork\/.+\.webp$/);
+  assert.notEqual(cover, alternate);
+  await page.getByRole("button", { name: "Save definition", exact: true }).click();
+  await page.getByRole("img", { name: "Synthetic Game alternate artwork", exact: true }).waitFor();
+  const exported = await page.request.get(
+    `${baseURL}/api/v1/software/synthetic-game/versions/first/yaml`,
+  );
+  const yaml = await exported.text();
+  assert.ok(yaml.includes(`alternate_image: ${alternate}`));
+  await page.getByRole("button", { name: "Edit definition", exact: true }).click();
+  await page.getByRole("button", { name: "Import YAML", exact: true }).click();
+  await page.getByLabel("YAML definition", { exact: true }).fill(yaml);
+  await page.getByRole("button", { name: "Load into form" }).click();
+  assert.equal(
+    await page.getByLabel("Alternate image URL", { exact: true }).inputValue(),
+    alternate,
+  );
+  assert.equal(await page.getByLabel("Cover image URL", { exact: true }).inputValue(), cover);
+  await page.getByLabel("Alternate image URL", { exact: true }).fill(cover);
+  await page.getByRole("button", { name: "Save definition", exact: true }).click();
+  await page.getByRole("button", { name: "Edit definition", exact: true }).waitFor();
+  assert.equal(
+    await page
+      .getByRole("img", { name: "Synthetic Game alternate artwork", exact: true })
+      .getAttribute("src"),
+    cover,
+  );
+  assert.equal(await page.getByLabel("Version", { exact: true }).locator("option").count(), 2);
+});
+
 test("publication failures retain staging and recover after an unsafe link is removed", async () => {
   await mkdir(path.join(directory, "data/staging/replacement-game/bin"), { recursive: true });
   await writeFile(
@@ -204,6 +255,7 @@ test("failed definition saves preserve the draft and focus visible local feedbac
 });
 
 test("library, editor and storage remain accessible on desktop and narrow screens", async () => {
+  await page.getByLabel("Version", { exact: true }).selectOption("first");
   await mkdir(path.join(moduleDirectory, "playwright-output"), { recursive: true });
   for (const width of [1440, 390]) {
     await page.setViewportSize({ width, height: 1000 });

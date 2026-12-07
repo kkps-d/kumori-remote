@@ -25,6 +25,7 @@ import (
 
 	"github.com/kkps-d/kumori-remote/container-repository/schema"
 	"go.yaml.in/yaml/v3"
+	_ "golang.org/x/image/webp"
 )
 
 type Config struct {
@@ -457,7 +458,7 @@ func (a *App) uploadArtwork(w http.ResponseWriter, r *http.Request) {
 	}
 	config, format, err := image.DecodeConfig(bytes.NewReader(data))
 	if err != nil || config.Width < 1 || config.Height < 1 || config.Width > 10000 || config.Height > 10000 {
-		writeError(w, problem(400, "Upload a PNG, JPEG or GIF image up to 5 MiB and 10,000 pixels per side"))
+		writeError(w, problem(400, "Upload a PNG, JPEG, GIF or WebP image up to 5 MiB and 10,000 pixels per side"))
 		return
 	}
 	name := randomID() + "." + format
@@ -465,7 +466,7 @@ func (a *App) uploadArtwork(w http.ResponseWriter, r *http.Request) {
 		writeError(w, err)
 		return
 	}
-	writeJSON(w, 201, map[string]string{"cover_image": "/api/v1/artwork/" + name})
+	writeJSON(w, 201, map[string]string{"artwork_url": "/api/v1/artwork/" + name})
 }
 
 func (a *App) artwork(w http.ResponseWriter, r *http.Request) {

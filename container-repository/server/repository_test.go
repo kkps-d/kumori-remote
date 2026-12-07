@@ -3,6 +3,7 @@ package main
 import (
 	"bytes"
 	"encoding/json"
+	"image"
 	"io"
 	"net/http"
 	"net/http/httptest"
@@ -90,6 +91,9 @@ func TestSchemaAndYAMLRoundTrip(t *testing.T) {
 		{"negative estimate", func(d *Definition) { d.ResourceEstimates.MemoryGiB = -1 }},
 		{"invalid resolution", func(d *Definition) { d.LaunchProfile.WidthPx = 0 }},
 		{"unsafe cover", func(d *Definition) { d.CoverImage = "javascript:alert(1)" }},
+		{"unsafe alternate", func(d *Definition) { d.AlternateImage = "javascript:alert(1)" }},
+		{"insecure alternate", func(d *Definition) { d.AlternateImage = "http://example.test/art.webp" }},
+		{"relative alternate", func(d *Definition) { d.AlternateImage = "art.webp" }},
 	} {
 		t.Run(test.name, func(t *testing.T) {
 			definition := exampleDefinition()
@@ -551,5 +555,90 @@ func TestStorageOwnershipAndArtwork(t *testing.T) {
 	response := client.request("POST", "/api/v1/artwork", []byte("not an image"), true)
 	if response.Code != 400 {
 		t.Fatal("invalid artwork accepted")
+	}
+}
+
+func TestArtworkUploadAndMetadata(t *testing.T) {
+	store, app, client := testApp(t)
+	publishExample(t, store)
+	data, err := os.ReadFile("testdata/artwork.webp")
+	if err != nil {
+		t.Fatal(err)
+	}
+	uploaded := client.request("POST", "/api/v1/artwork", data, true)
+	if uploaded.Code != 201 {
+		t.Fatalf("WebP upload: %s", uploaded.Body.String())
+	}
+	var artwork struct {
+		URL string `json:"artwork_url"`
+	}
+	if err := json.Unmarshal(uploaded.Body.Bytes(), &artwork); err != nil {
+		t.Fatal(err)
+	}
+	if !strings.HasPrefix(artwork.URL, "/api/v1/artwork/") || !strings.HasSuffix(artwork.URL, ".webp") {
+		t.Fatalf("invalid artwork URL: %s", artwork.URL)
+	}
+	request := httptest.NewRequest("GET", artwork.URL, nil)
+	request.Header.Set("Authorization", "Bearer catalog-test-token")
+	served := httptest.NewRecorder()
+	app.handler().ServeHTTP(served, request)
+	if served.Code != 200 || served.Header().Get("Content-Type") != "image/webp" || !bytes.Equal(served.Body.Bytes(), data) {
+		t.Fatal("uploaded WebP was not served intact")
+	}
+	decoded, _, err := image.Decode(bytes.NewReader(served.Body.Bytes()))
+	if err != nil {
+		t.Fatal(err)
+	}
+	_, _, _, alpha := decoded.At(7, 7).RGBA()
+	if alpha != 0 {
+		t.Fatal("artwork transparency lost")
+	}
+	definition := exampleDefinition()
+	definition.CoverImage = "https://example.test/cover.webp"
+	definition.AlternateImage = artwork.URL
+	encoded, _ := json.Marshal(definition)
+	response := client.request("PUT", "/api/v1/software/example-game/versions/first", encoded, true)
+	if response.Code != 200 {
+		t.Fatal(response.Body.String())
+	}
+	if err := store.activate("example-game", "first"); err != nil {
+		t.Fatal(err)
+	}
+	exported := client.request("GET", "/api/v1/software/example-game/versions/first/yaml", nil, false)
+	parsed, err := parseDefinition(exported.Body.Bytes(), store.validator)
+	if exported.Code != 200 || err != nil || parsed.AlternateImage != artwork.URL {
+		t.Fatalf("artwork YAML round trip: %v", err)
+	}
+	reopened, err := openStore(store.root)
+	if err != nil {
+		t.Fatal(err)
+	}
+	software := reopened.list()[0]
+	if len(software.Versions) != 1 || software.ActiveVersion != "first" || software.Versions[0].Definition.AlternateImage != artwork.URL {
+		t.Fatal("artwork changed version or was not retained")
+	}
+	catalog := client.request("GET", "/api/v1/catalog", nil, false)
+	if !strings.Contains(catalog.Body.String(), artwork.URL) {
+		t.Fatal("catalog omitted alternate artwork")
+	}
+	definition.AlternateImage = ""
+	encoded, _ = json.Marshal(definition)
+	if response := client.request("PUT", "/api/v1/software/example-game/versions/first", encoded, true); response.Code != 200 {
+		t.Fatal("cannot remove alternate artwork")
+	}
+}
+
+func TestAlternateArtworkIsOptional(t *testing.T) {
+	store := testStore(t)
+	encoded, _ := json.Marshal(exampleDefinition())
+	var legacy map[string]any
+	if err := json.Unmarshal(encoded, &legacy); err != nil {
+		t.Fatal(err)
+	}
+	delete(legacy, "alternate_image")
+	encoded, _ = json.Marshal(legacy)
+	definition, err := parseDefinition(encoded, store.validator)
+	if err != nil || definition.AlternateImage != "" {
+		t.Fatalf("old definition no longer imports: %v", err)
 	}
 }

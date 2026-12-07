@@ -131,6 +131,10 @@
         }
       },
       "required": ["cpu_cores", "memory_gib", "graphics_memory_gib", "installation_gib"]
+    },
+    "alternate_image": {
+      "type": "string",
+      "maxLength": 2048
     }
   },
   "required": [

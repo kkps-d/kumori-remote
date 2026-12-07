@@ -5,6 +5,8 @@ contract is [software.schema.json](../schema/software.schema.json); YAML and JSO
 use the same descriptive property names. Zero resource estimates mean unmeasured.
 Definitions describe one read-only software mount and one writable player mount.
 Platform describes the software; execution environment describes its runtime.
+`cover_image` and optional `alternate_image` accept HTTPS URLs or uploaded artwork
+paths. An empty value clears an image; older definitions may omit the alternate.
 
 ## Authentication
 
@@ -25,26 +27,26 @@ All paths below are relative to `/api/v1`. Software/version path components use
 letters, numbers, periods, underscores and hyphens, up to 80 characters, starting
 with a letter or number. Bodies and responses are JSON unless noted.
 
-| Method and path                                         | Contract                                                                                        |
-| ------------------------------------------------------- | ----------------------------------------------------------------------------------------------- |
-| `GET /schema`                                           | Canonical JSON Schema.                                                                          |
-| `POST /validate`                                        | Validate a YAML/JSON definition; return its normalized JSON representation. No persistence.     |
-| `GET /software`                                         | Software records, active version and retained definitions with installation status.             |
-| `POST /software`                                        | Import a YAML/JSON definition as a new software/version record. Existing versions conflict.     |
-| `PUT /software/{id}/versions/{version}`                 | Replace that definition without changing its ID or version.                                     |
-| `POST /software/{id}/versions`                          | `source_version`, `software_version`: explicitly copy metadata into a new unpublished version.  |
-| `GET /software/{id}/versions/{version}/yaml`            | Download the definition as YAML.                                                                |
-| `POST /software/{id}/versions/{version}/activate`       | Make a published version active. No runtime image pull or usage check.                          |
-| `DELETE /software/{id}/versions/{version}/installation` | Remove installation only and clear activation if applicable.                                    |
-| `DELETE /software/{id}/versions/{version}`              | Remove that record and installation.                                                            |
-| `DELETE /software/{id}`                                 | Remove every version and installation for that software.                                        |
-| `GET /staging`                                          | Available completed staging directory names.                                                    |
-| `POST /software/{id}/versions/{version}/operations`     | `staging_directory`; publish it asynchronously and return an operation with HTTP 202.           |
-| `GET /operations`                                       | Persisted operation progress, status and errors, newest first.                                  |
-| `GET /storage`                                          | Capacity and configured NFS server, port, export, access and allowed subnet.                    |
-| `POST /artwork`                                         | Raw PNG/JPEG/GIF bytes, up to 5 MiB; return a local `cover_image` URL.                          |
-| `GET /artwork/{name}`                                   | Uploaded artwork.                                                                               |
-| `GET /catalog`                                          | Active, published definitions with software NFS mount information and player-storage ownership. |
+| Method and path                                         | Contract                                                                                                          |
+| ------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------- |
+| `GET /schema`                                           | Canonical JSON Schema.                                                                                            |
+| `POST /validate`                                        | Validate a YAML/JSON definition; return its normalized JSON representation. No persistence.                       |
+| `GET /software`                                         | Software records, active version and retained definitions with installation status.                               |
+| `POST /software`                                        | Import a YAML/JSON definition as a new software/version record. Existing versions conflict.                       |
+| `PUT /software/{id}/versions/{version}`                 | Replace that definition without changing its ID or version.                                                       |
+| `POST /software/{id}/versions`                          | `source_version`, `software_version`: explicitly copy metadata into a new unpublished version.                    |
+| `GET /software/{id}/versions/{version}/yaml`            | Download the definition as YAML.                                                                                  |
+| `POST /software/{id}/versions/{version}/activate`       | Make a published version active. No runtime image pull or usage check.                                            |
+| `DELETE /software/{id}/versions/{version}/installation` | Remove installation only and clear activation if applicable.                                                      |
+| `DELETE /software/{id}/versions/{version}`              | Remove that record and installation.                                                                              |
+| `DELETE /software/{id}`                                 | Remove every version and installation for that software.                                                          |
+| `GET /staging`                                          | Available completed staging directory names.                                                                      |
+| `POST /software/{id}/versions/{version}/operations`     | `staging_directory`; publish it asynchronously and return an operation with HTTP 202.                             |
+| `GET /operations`                                       | Persisted operation progress, status and errors, newest first.                                                    |
+| `GET /storage`                                          | Capacity and configured NFS server, port, export, access and allowed subnet.                                      |
+| `POST /artwork`                                         | Raw PNG/JPEG/GIF/WebP bytes, up to 5 MiB and 10,000 pixels per side; return `artwork_url` for either image field. |
+| `GET /artwork/{name}`                                   | Uploaded artwork.                                                                                                 |
+| `GET /catalog`                                          | Active, published definitions with software NFS mount information and player-storage ownership.                   |
 
 Errors return `{"error":"actionable explanation"}`. Validation errors use 400,
 missing records 404, and conflicting operations 409. Filesystem-changing jobs are

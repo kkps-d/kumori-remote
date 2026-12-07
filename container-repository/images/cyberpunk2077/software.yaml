@@ -6,6 +6,7 @@ software_platform: Windows
 execution_environment: Linux amd64 with Wine, VKD3D-Proton and gamescope
 container_image: kumori/cyberpunk2077:dev
 cover_image: ""
+alternate_image: ""
 instructions: |
   From the Kumori repository root:
     bash container-repository/scripts/build-images.sh

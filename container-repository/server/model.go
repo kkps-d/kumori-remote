@@ -46,6 +46,7 @@ type Definition struct {
 	ExecutionEnvironment string            `json:"execution_environment" yaml:"execution_environment"`
 	ContainerImage       string            `json:"container_image" yaml:"container_image"`
 	CoverImage           string            `json:"cover_image" yaml:"cover_image"`
+	AlternateImage       string            `json:"alternate_image" yaml:"alternate_image"`
 	Instructions         string            `json:"instructions" yaml:"instructions"`
 	Mounts               []Mount           `json:"mounts" yaml:"mounts"`
 	LaunchProfile        LaunchProfile     `json:"launch_profile" yaml:"launch_profile"`
@@ -161,9 +162,13 @@ func parseDefinition(data []byte, validator *jsonschema.Schema) (Definition, err
 			}
 		}
 	}
-	if definition.CoverImage != "" && !strings.HasPrefix(definition.CoverImage, "/api/v1/artwork/") &&
-		!strings.HasPrefix(definition.CoverImage, "https://") {
-		return Definition{}, problem(400, "Cover image must be an uploaded artwork path or HTTPS URL")
+	for _, artwork := range []struct{ name, value string }{
+		{"Cover image", definition.CoverImage},
+		{"Alternate image", definition.AlternateImage},
+	} {
+		if artwork.value != "" && !strings.HasPrefix(artwork.value, "/api/v1/artwork/") && !strings.HasPrefix(artwork.value, "https://") {
+			return Definition{}, problem(400, "%s must be an uploaded artwork path or HTTPS URL", artwork.name)
+		}
 	}
 	return definition, nil
 }

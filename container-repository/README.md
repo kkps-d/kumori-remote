@@ -67,6 +67,10 @@ deletes the deployment's data.
    published version active. Publication checks paths and moves staging into the
    published directory without another installation copy.
 
+Cover and optional alternate artwork can use HTTPS URLs or uploaded PNG, JPEG,
+GIF or WebP files (up to 5 MiB). The alternate image can hold disc art or another
+secondary image. Clear its URL to remove it; saving artwork keeps the version name.
+
 Only admin actions create versions. Editing a definition does not create one.
 New named versions copy metadata without copying installations. Existing versions
 and files remain until explicitly removed. Stop affected sessions before switching

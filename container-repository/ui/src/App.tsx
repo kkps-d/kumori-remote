@@ -453,6 +453,7 @@ function DefinitionEditor({
       .join("\n"),
   );
   const [loading, setLoading] = useState(false);
+  const [uploadingArtwork, setUploadingArtwork] = useState<string | null>(null);
   const [localError, setLocalError] = useState("");
   const errorSummary = useRef<HTMLDivElement>(null);
   useEffect(() => {
@@ -466,6 +467,26 @@ function DefinitionEditor({
   }
   function change<K extends keyof Definition>(key: K, value: Definition[K]) {
     setDraft((previous) => ({ ...previous, [key]: value }));
+  }
+  async function uploadArtwork(
+    field: "cover_image" | "alternate_image",
+    label: string,
+    file: File,
+  ) {
+    setLocalError("");
+    setUploadingArtwork(label);
+    try {
+      const result = await request<{ artwork_url: string }>("/artwork", {
+        method: "POST",
+        headers: { "Content-Type": file.type },
+        body: file,
+      });
+      change(field, result.artwork_url);
+    } catch (reason) {
+      reportEditorError(reason);
+    } finally {
+      setUploadingArtwork(null);
+    }
   }
   async function loadYAML() {
     setLocalError("");
@@ -638,35 +659,60 @@ function DefinitionEditor({
                 />
               )}
             </Field>
-            <Field label="Cover image URL" help="Use an HTTPS URL, or upload an image below.">
-              {(id) => (
-                <Input
-                  id={id}
-                  value={draft.cover_image}
-                  onChange={(event) => change("cover_image", event.target.value)}
-                />
-              )}
-            </Field>
-            <Field label="Upload cover image">
-              {(id) => (
-                <input
-                  id={id}
-                  type="file"
-                  accept="image/png,image/jpeg,image/gif"
-                  onChange={(event) => {
-                    const file = event.target.files?.[0];
-                    if (!file) return;
-                    void request<{ cover_image: string }>("/artwork", {
-                      method: "POST",
-                      headers: { "Content-Type": file.type },
-                      body: file,
-                    })
-                      .then((result) => change("cover_image", result.cover_image))
-                      .catch(onError);
-                  }}
-                />
-              )}
-            </Field>
+            <div className="field-grid artwork-fields">
+              {(
+                [
+                  {
+                    field: "cover_image",
+                    label: "Cover image",
+                    help: "Portrait artwork for the software listing.",
+                  },
+                  {
+                    field: "alternate_image",
+                    label: "Alternate image",
+                    help: "Optional secondary artwork, such as disc art.",
+                  },
+                ] as const
+              ).map(({ field, label, help }) => (
+                <div key={field} className="artwork-field">
+                  <Field
+                    label={`${label} URL`}
+                    help={`${help} Use an HTTPS URL or upload below. Clear the URL to remove it.`}
+                  >
+                    {(id) => (
+                      <Input
+                        id={id}
+                        value={draft[field]}
+                        disabled={uploadingArtwork !== null}
+                        onChange={(event) => change(field, event.target.value)}
+                      />
+                    )}
+                  </Field>
+                  <Field
+                    label={`Upload ${label.toLowerCase()}`}
+                    help="PNG, JPEG, GIF or WebP, up to 5 MiB."
+                  >
+                    {(id) => (
+                      <input
+                        id={id}
+                        type="file"
+                        accept="image/png,image/jpeg,image/gif,image/webp"
+                        disabled={uploadingArtwork !== null || busy}
+                        onChange={(event) => {
+                          const file = event.target.files?.[0];
+                          event.currentTarget.value = "";
+                          if (file) void uploadArtwork(field, label, file);
+                        }}
+                      />
+                    )}
+                  </Field>
+                  {draft[field] && (
+                    <img className="artwork-preview" src={draft[field]} alt={`${label} preview`} />
+                  )}
+                </div>
+              ))}
+            </div>
+            {uploadingArtwork && <p role="status">Uploading {uploadingArtwork.toLowerCase()}…</p>}
           </fieldset>
           <fieldset>
             <legend>Runtime & mounts</legend>
@@ -840,7 +886,7 @@ function DefinitionEditor({
             </Field>
           </fieldset>
           <div className="form-actions">
-            <Button type="submit" disabled={busy}>
+            <Button type="submit" disabled={busy || uploadingArtwork !== null}>
               {busy ? "Saving…" : "Save definition"}
             </Button>
             <Button variant="quiet" onClick={onCancel}>
@@ -1006,12 +1052,23 @@ function SoftwareDetails({
         </form>
       )}
       <div className="software-summary">
-        {definition.cover_image && (
-          <img
-            className="cover-image"
-            src={definition.cover_image}
-            alt={`${definition.software_name} cover`}
-          />
+        {(definition.cover_image || definition.alternate_image) && (
+          <div className="software-artwork">
+            {definition.cover_image && (
+              <img
+                className="cover-image"
+                src={definition.cover_image}
+                alt={`${definition.software_name} cover`}
+              />
+            )}
+            {definition.alternate_image && (
+              <img
+                className="alternate-image"
+                src={definition.alternate_image}
+                alt={`${definition.software_name} alternate artwork`}
+              />
+            )}
+          </div>
         )}
         <div>
           <p className="description">
