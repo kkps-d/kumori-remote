@@ -1,0 +1,39 @@
+software_id: holocure
+software_version: initial
+software_name: HoloCure
+description: HoloCure standalone Windows build with shared read-only assets and separate player saves.
+software_platform: Windows
+execution_environment: Linux amd64 with WineD3D and gamescope
+container_image: kumori/holocure:dev
+cover_image: "https://shared.akamai.steamstatic.com/store_item_assets/steam/apps/2420510/header.jpg?t=1740642230"
+instructions: |
+  Build kumori/base:dev, kumori/display:dev and kumori/streamer:dev first.
+  From the Kumori repository root:
+    docker build --platform linux/amd64 -t kumori/holocure:dev container-repository/images/holocure
+
+  Supply your own extracted standalone Windows installation outside Git.
+  The tested archive has a CHANGELOG.txt latest-build date of 5/7/2025.
+  See images/holocure/README.md for preparation and launch instructions.
+  Stage the installation with the repository staging helper, then publish it.
+  Use a separate writable player volume at /home/player/.wine-holocure.
+
+  Assets are linked into the writable launch directory without copying game files.
+  Existing legacy player directories containing copied game assets need manual
+  migration; preserve save_n.dat, settings.json and version.ini.
+mounts:
+  - purpose: software
+    container_path: /opt/holocure
+  - purpose: player
+    container_path: /home/player/.wine-holocure
+launch_profile:
+  width_px: 1280
+  height_px: 720
+  frames_per_second: 60
+  quality_preset: ""
+  arguments: []
+  environment: {}
+resource_estimates:
+  cpu_cores: 0
+  memory_gib: 0
+  graphics_memory_gib: 0
+  installation_gib: 0.33

@@ -1,0 +1,10 @@
+{
+  "hdr_user_settings": [
+    {
+      "monitorName": "\\\\.\\DISPLAY1",
+      "minBrightness": 0.5,
+      "maxBrightness": 270.0,
+      "paperWhiteLevel": 250.0
+    }
+  ]
+}

@@ -1,0 +1,38 @@
+name: Container repository checks
+on:
+  pull_request:
+    paths:
+      [
+        "container-repository/**",
+        "web/packages/ui/**",
+        "web/aesthetics/**",
+        ".github/workflows/container-repository.yml",
+      ]
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  service-and-ui:
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: container-repository
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-go@v5
+        with:
+          go-version: "1.27.4"
+          cache-dependency-path: container-repository/go.sum
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "24"
+          cache: npm
+          cache-dependency-path: container-repository/package-lock.json
+      - run: go test -race ./...
+      - run: go vet ./...
+      - run: test -z "$(gofmt -l server schema)"
+      - run: npm ci
+      - run: npm run format:check
+      - run: npm run build
+      - run: npx playwright install --with-deps chromium
+      - run: npm run test:browser

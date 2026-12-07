@@ -1,0 +1,38 @@
+# Isolated storage smoke test; never use this writable player export in production.
+name: kumori-repository-storage-test
+services:
+  initialize:
+    image: ubuntu:26.04
+    command:
+      [
+        bash,
+        -ec,
+        "mkdir -p /exports/software/example /exports/players/test-user; printf 'synthetic game\\n' > /exports/software/example/game; chown -R 1000:1000 /exports",
+      ]
+    volumes:
+      - export-root-test:/exports
+      - software-test:/exports/software
+      - player-test:/exports/players
+  nfs:
+    image: erichough/nfs-server:2.2.1@sha256:1efd4ece380c5ba27479417585224ef857006daa46ab84560a28c1224bc71e9e
+    cap_add: [SYS_ADMIN]
+    security_opt: [apparmor=unconfined]
+    environment:
+      NFS_DISABLE_VERSION_3: "1"
+      NFS_VERSION: "4.2"
+      NFS_SERVER_THREAD_COUNT: "2"
+      NFS_EXPORT_0: /exports *(ro,fsid=0,sync,no_subtree_check,all_squash,anonuid=1000,anongid=1000,insecure)
+      NFS_EXPORT_1: /exports/software *(ro,fsid=1,sync,no_subtree_check,all_squash,anonuid=1000,anongid=1000,insecure)
+      NFS_EXPORT_2: /exports/players *(rw,fsid=2,sync,no_subtree_check,all_squash,anonuid=1000,anongid=1000,insecure)
+    ports: ["127.0.0.1:22049:2049"]
+    volumes:
+      - export-root-test:/exports
+      - software-test:/exports/software:ro
+      - player-test:/exports/players
+    depends_on:
+      initialize:
+        condition: service_completed_successfully
+volumes:
+  export-root-test:
+  software-test:
+  player-test:

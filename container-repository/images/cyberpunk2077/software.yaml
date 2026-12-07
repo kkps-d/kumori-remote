@@ -1,0 +1,36 @@
+software_id: cyberpunk2077
+software_version: initial
+software_name: Cyberpunk 2077
+description: Cyberpunk 2077 with an external read-only installation and a separate player profile.
+software_platform: Windows
+execution_environment: Linux amd64 with Wine, VKD3D-Proton and gamescope
+container_image: kumori/cyberpunk2077:dev
+cover_image: ""
+instructions: |
+  From the Kumori repository root:
+    bash container-repository/scripts/build-images.sh
+
+  Supply a prepared installation independently. Keep bin/x64/Cyberpunk2077.exe
+  and compatible dxgi.dll, d3d12.dll and d3d12core.dll in bin/x64.
+  See images/cyberpunk2077/README.md for tested runtime versions and preparation.
+  Stage the installed directory using scripts/staging.sh through Compose,
+  then publish it in the repository web UI.
+
+  This definition contains no game files. Exact installations are not distributed.
+mounts:
+  - purpose: software
+    container_path: /opt/cyberpunk2077
+  - purpose: player
+    container_path: /home/player/.wine-cyberpunk2077
+launch_profile:
+  width_px: 1280
+  height_px: 720
+  frames_per_second: 60
+  quality_preset: ""
+  arguments: []
+  environment: {}
+resource_estimates:
+  cpu_cores: 0
+  memory_gib: 0
+  graphics_memory_gib: 0
+  installation_gib: 75

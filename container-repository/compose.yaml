@@ -1,0 +1,56 @@
+name: kumori-container-repository
+services:
+  repository:
+    image: kumori/container-repository:dev
+    build:
+      context: ..
+      dockerfile: container-repository/Dockerfile
+    environment:
+      REPOSITORY_ADMIN_PASSWORD_FILE: /run/secrets/admin_password
+      REPOSITORY_CATALOG_TOKEN_FILE: /run/secrets/catalog_token
+      REPOSITORY_NFS_HOST: ${REPOSITORY_LAN_ADDRESS:?Set the storage host LAN IPv4 address}
+      REPOSITORY_NFS_EXPORT: /
+      REPOSITORY_NFS_PORT: ${REPOSITORY_NFS_PORT:-2049}
+      REPOSITORY_LAN_SUBNET: ${REPOSITORY_LAN_SUBNET:?Set the node LAN subnet}
+    ports:
+      - "${REPOSITORY_LAN_ADDRESS}:${REPOSITORY_HTTP_PORT:-8090}:8090"
+    volumes:
+      - repository-data:/data
+    secrets:
+      - admin_password
+      - catalog_token
+    restart: unless-stopped
+  nfs:
+    image: erichough/nfs-server:2.2.1@sha256:1efd4ece380c5ba27479417585224ef857006daa46ab84560a28c1224bc71e9e
+    cap_add:
+      - SYS_ADMIN
+    security_opt:
+      - apparmor=unconfined
+    environment:
+      NFS_DISABLE_VERSION_3: "1"
+      NFS_VERSION: "4.2"
+      NFS_SERVER_THREAD_COUNT: "8"
+      NFS_EXPORT_0: /repository/software ${REPOSITORY_LAN_SUBNET}(ro,fsid=0,sync,no_subtree_check,all_squash,anonuid=1000,anongid=1000,insecure)
+    ports:
+      - "${REPOSITORY_LAN_ADDRESS}:${REPOSITORY_NFS_PORT:-2049}:2049/tcp"
+    volumes:
+      - repository-data:/repository:ro
+    depends_on:
+      repository:
+        condition: service_healthy
+    restart: unless-stopped
+  staging:
+    image: ubuntu:26.04
+    profiles: [tools]
+    user: "1000:1000"
+    entrypoint: [bash, /tools/staging.sh]
+    volumes:
+      - repository-data:/data
+      - ./scripts/staging.sh:/tools/staging.sh:ro
+secrets:
+  admin_password:
+    file: ${REPOSITORY_ADMIN_SECRET:-./secrets/admin_password}
+  catalog_token:
+    file: ${REPOSITORY_CATALOG_SECRET:-./secrets/catalog_token}
+volumes:
+  repository-data:

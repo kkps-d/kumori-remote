@@ -2,12 +2,12 @@
 
 [Draw a table below with two columns: Configuration name hyperlined to section header, and short description. Keep this instruction here, I'll manually remove it]
 
-| Configuration | Status | Deployment |
-| --- | --- | --- |
-| [A: Direct streaming](#a-direct-streaming) | Protocol implemented | One viewer connects directly to an agent on a trusted LAN or VPN. |
-| [B: Front desk + Single node](#b-front-desk--single-node) | Planned | One standalone node hosts games for multiple users. |
-| [C: Front desk + Node plexus + Multiple nodes](#c-front-desk--node-plexus--multiple-nodes) | Planned | Managed nodes share storage and lobby networks. |
-| [Lightweight remote desktop](#planned-lightweight-remote-desktop-streaming) | Planned, unlettered | Internet access to a manually started desktop or container. |
+| Configuration                                                                              | Status               | Deployment                                                        |
+| ------------------------------------------------------------------------------------------ | -------------------- | ----------------------------------------------------------------- |
+| [A: Direct streaming](#a-direct-streaming)                                                 | Protocol implemented | One viewer connects directly to an agent on a trusted LAN or VPN. |
+| [B: Front desk + Single node](#b-front-desk--single-node)                                  | Planned              | One standalone node hosts games for multiple users.               |
+| [C: Front desk + Node plexus + Multiple nodes](#c-front-desk--node-plexus--multiple-nodes) | Planned              | Managed nodes share storage and lobby networks.                   |
+| [Lightweight remote desktop](#planned-lightweight-remote-desktop-streaming)                | Planned, unlettered  | Internet access to a manually started desktop or container.       |
 
 ## A: Direct streaming
 
@@ -15,7 +15,7 @@ Host the browser viewer separately. It must reach the agent directly for both HT
 
 ## B: Front desk + Single node
 
-`front-desk` authenticates users, provides the game library and embedded viewer, authorizes launches, and issues temporary TURN credentials. The standalone `node-agent` starts and stops containers using the game image manifest in `images` and maintains each user's saves and settings. Each container runs its own `streamer-agent`.
+`front-desk` authenticates users, provides the game library and embedded viewer, authorizes launches, and issues temporary TURN credentials. The standalone `node-agent` starts and stops containers using the software catalog in [`container-repository`](../../container-repository/README.md) and maintains each user's saves and settings. Each container runs its own `streamer-agent`.
 
 ```mermaid
 flowchart TB
@@ -40,7 +40,7 @@ Both the node and its streaming agents connect outbound to the VPS, so the host 
 
 ## C: Front desk + Node plexus + Multiple nodes
 
-C retains B's outbound stream signaling and TURN-only WebRTC. Managed nodes receive workload commands and report state exclusively through `node-plexus`, which coordinates placement, shared storage, and lobby networking. The plexus, nodes, and telemetry server share an on-premises LAN. See [C’s topology and proposed Swarm prototype](C/Design.md).
+C retains B's outbound stream signaling and TURN-only WebRTC. Software installations come from the container repository's read-only share; `node-plexus` owns the separate writable user-data share. Managed nodes receive workload commands and report state exclusively through `node-plexus`, which coordinates placement, shared storage, and lobby networking. The plexus, nodes, and telemetry server share an on-premises LAN. See [C’s topology and proposed Swarm prototype](C/Design.md).
 
 ## Planned: Lightweight remote desktop streaming
 

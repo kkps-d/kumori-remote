@@ -1,0 +1,155 @@
+--- a/src/steamcompmgr.cpp
++++ b/src/steamcompmgr.cpp
+@@ -80,6 +80,7 @@
+ #include "waitable.h"
+ 
+ #include "main.hpp"
++#include "frame-telemetry.hpp"
+ #include "wlserver.hpp"
+ #include "rendervulkan.hpp"
+ #include "steamcompmgr.hpp"
+@@ -6886,9 +6887,17 @@
+ 		? g_SteamCompMgrLimitedAppRefreshCycle
+ 		: g_SteamCompMgrAppRefreshCycle;
+ 
++	static FrameTelemetry telemetry( std::getenv( "GAME_STREAM_TELEMETRY_DIR" ) );
++	const auto *focus = GetCurrentFocus();
++	const auto *focusedWindow = focus ? focus->focusWindow : nullptr;
++	telemetry.Focus( focusedWindow ? focusedWindow->seq : 0 );
++
+ 	commit_t *lastCommit = get_window_last_done_commit_peek(w);
+ 	if (lastCommit)
+ 	{
++		if ( w == focusedWindow && lastCommit->present_time > w->last_commit_present_time )
++			telemetry.Presented( lastCommit->present_time );
++
+ 		// We might present the same commit multiple times. In these cases
+ 		// there will be no frametime delta as the last frame was just re-used.
+ 		uint64_t frametime_ns = lastCommit->present_time - w->last_commit_present_time;
+--- /dev/null
++++ b/src/frame-telemetry.hpp
+@@ -0,0 +1,124 @@
++#pragma once
++
++#include <algorithm>
++#include <array>
++#include <chrono>
++#include <condition_variable>
++#include <cstdint>
++#include <cstdio>
++#include <cstdlib>
++#include <mutex>
++#include <string>
++#include <thread>
++#include <unistd.h>
++
++class FrameTelemetry
++{
++public:
++	explicit FrameTelemetry( const char *directory )
++	{
++		if ( directory && *directory )
++		{
++			m_directory = directory;
++			m_writer = std::jthread( [this]( std::stop_token stop ) { WriteSnapshots( stop ); } );
++		}
++	}
++
++	void Focus( uint64_t sequence )
++	{
++		if ( sequence != m_focus )
++		{
++			m_focus = sequence;
++			m_previous = 0;
++		}
++	}
++
++	void Presented( uint64_t timestamp )
++	{
++		if ( !m_writer.joinable() || timestamp == 0 || timestamp == m_previous )
++			return;
++
++		const uint64_t interval = timestamp > m_previous && m_previous ? timestamp - m_previous : 0;
++		m_previous = timestamp;
++
++		const auto now = std::chrono::system_clock::now().time_since_epoch();
++		std::lock_guard lock( m_mutex );
++		++m_sample.presented;
++		m_sample.lastFrameMs = std::chrono::duration_cast<std::chrono::milliseconds>( now ).count();
++		if ( !interval )
++			return;
++
++		const auto bucket = std::lower_bound( s_bounds.begin(), s_bounds.end(), interval );
++		++m_sample.buckets[bucket - s_bounds.begin()];
++		++m_sample.intervals;
++		m_sample.sumNanoseconds += interval;
++	}
++
++private:
++	static constexpr std::array<uint64_t, 13> s_bounds{
++		4'000'000, 8'000'000, 12'000'000, 16'700'000, 20'000'000, 25'000'000,
++		33'400'000, 50'000'000, 75'000'000, 100'000'000, 250'000'000, 500'000'000, 1'000'000'000,
++	};
++
++	struct Sample
++	{
++		uint64_t presented = 0;
++		uint64_t lastFrameMs = 0;
++		uint64_t intervals = 0;
++		uint64_t sumNanoseconds = 0;
++		std::array<uint64_t, s_bounds.size() + 1> buckets{};
++	};
++
++	void WriteSnapshots( std::stop_token stop )
++	{
++		using namespace std::chrono_literals;
++		std::unique_lock lock( m_mutex );
++		while ( !stop.stop_requested() )
++		{
++			const Sample sample = m_sample;
++			lock.unlock();
++			WriteSnapshot( sample );
++			lock.lock();
++			m_wakeup.wait_for( lock, stop, 1s, [] { return false; } );
++		}
++	}
++
++	void WriteSnapshot( const Sample &sample ) const
++	{
++		std::string temporary = m_directory + "/frames.XXXXXX";
++		const int fd = mkstemp( temporary.data() );
++		if ( fd < 0 )
++			return;
++
++		if ( FILE *file = fdopen( fd, "w" ) )
++		{
++			std::fprintf( file, "{\"version\":1,\"presented\":%llu,\"lastFrameMs\":%llu,"
++				"\"intervals\":%llu,\"sumNanoseconds\":%llu,\"buckets\":[",
++				static_cast<unsigned long long>( sample.presented ),
++				static_cast<unsigned long long>( sample.lastFrameMs ),
++				static_cast<unsigned long long>( sample.intervals ),
++				static_cast<unsigned long long>( sample.sumNanoseconds ) );
++			uint64_t cumulative = 0;
++			for ( size_t index = 0; index < s_bounds.size(); ++index )
++			{
++				cumulative += sample.buckets[index];
++				std::fprintf( file, "%s%llu", index ? "," : "", static_cast<unsigned long long>( cumulative ) );
++			}
++			std::fprintf( file, "]}\n" );
++			if ( std::fclose( file ) == 0 && std::rename( temporary.c_str(), ( m_directory + "/frames.json" ).c_str() ) == 0 )
++				return;
++		}
++		else
++			close( fd );
++
++		unlink( temporary.c_str() );
++	}
++
++	std::string m_directory;
++	uint64_t m_focus = 0;
++	uint64_t m_previous = 0;
++	Sample m_sample;
++	std::mutex m_mutex;
++	std::condition_variable_any m_wakeup;
++	std::jthread m_writer;
++};

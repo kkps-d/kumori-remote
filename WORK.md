@@ -13,7 +13,7 @@
 ## Repository consolidation
 
 - Continue migrating `containerz` and `game-stream-service` along the [deployment boundaries](docs/configurations/SUMMARY.md). Preserve `GAME_STREAM_*` variables and `containerz-*` socket/audio names until their launchers migrate.
-- Implement the [container repository scope](container-repository/DESIGN.md), following its [implementation order](container-repository/DESIGN.md#first-implementation-and-acceptance). Validate Cyberpunk's NFS storage before building the catalog API and admin web UI.
+- Complete the [container repository storage acceptance](container-repository/README.md#node-storage-and-acceptance): validate actual save/load behavior and sequential sessions on two native Linux nodes before accepting the managed game-storage model. Single-host NFS prefix initialization, intro streaming and settings persistence passed.
 - Write the deployment guide for [configuration A](docs/configurations/A/README.md) under `docs/configurations/A/`.
 - When front-desk work resumes, build its viewer on `@kumori/web-stream-client` with `@kumori/ui` and Cirrus. Adopt the agent's [WebSocket session-end events and retained status](streamer-agent/docs/game-signaling.md). Changes to the existing receiver and browser adapter remain deferred.
 - Complete [configuration C’s prototype](docs/configurations/C/Design.md#deferred-prototype) before adopting Swarm networking.

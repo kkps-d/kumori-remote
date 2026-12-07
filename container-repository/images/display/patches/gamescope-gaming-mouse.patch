@@ -1,0 +1,86 @@
+Subject: [PATCH] Publish input mode for the Gaming mouse pilot
+
+--- a/src/pipewire_cursor.hpp
++++ b/src/pipewire_cursor.hpp
+@@ -83,17 +83,31 @@
+ 		return m_visible;
+ 	}
+ 
++	// Keep the newest state pending if the agent has not drained the socket yet.
++	void PublishMouseMode(bool absolute)
++	{
++		const char mode = absolute ? 'A' : 'R';
++		if (m_client < 0 || mode == m_sentMouseMode)
++			return;
++		if (send(m_client, &mode, 1, MSG_NOSIGNAL) == 1)
++			m_sentMouseMode = mode;
++		else if (errno != EAGAIN && errno != EINTR)
++			Disconnect();
++	}
++
+ private:
+ 	bool Disconnect()
+ 	{
+ 		close(m_client);
+ 		m_client = -1;
+ 		m_visible = false;
++		m_sentMouseMode = 0;
+ 		return false;
+ 	}
+ 
+ 	int m_listener = -1;
+ 	int m_client = -1;
+ 	bool m_visible = false;
++	char m_sentMouseMode = 0;
+ 	std::string m_path;
+ };
+--- a/src/steamcompmgr.cpp
++++ b/src/steamcompmgr.cpp
+@@ -8149,6 +8149,8 @@
+ #if HAVE_PIPEWIRE
+ 	PipeWireCursorControl pipewireCursor;
+ 	PipeWireFrameState lastPipeWireFrame;
++	const char *gamingMouse = getenv("GAMESCOPE_GAMING_MOUSE");
++	const bool bGamingMouse = gamingMouse && strcmp(gamingMouse, "1") == 0;
+ 	if ( const char *path = getenv("GAMESCOPE_PIPEWIRE_CURSOR_SOCKET"); path && *path )
+ 	{
+ 		if ( !pipewireCursor.Open(path) )
+@@ -9017,16 +9019,34 @@
+ 
+ 		update_vrr_atoms(root_ctx, false, &flush_root);
+ 
+-		if (GetCurrentFocus() && GetCurrentFocus()->cursor)
++		const global_focus_t *pCursorFocus = GetCurrentFocus();
++		const auto cursor = pCursorFocus ? pCursorFocus->cursor : nullptr;
++		if (cursor)
+ 		{
+-			GetCurrentFocus()->cursor->checkSuspension();
++			cursor->checkSuspension();
+ 
+-			if (GetCurrentFocus()->cursor->needs_server_flush())
++			if (cursor->needs_server_flush())
+ 			{
+ 				flush_root = true;
+-				GetCurrentFocus()->cursor->inform_flush();
++				cursor->inform_flush();
+ 			}
+ 		}
++#if HAVE_PIPEWIRE
++		if ( bGamingMouse )
++		{
++			// Under XWayland, a grabbed GLFW cursor has a transparent image.
++			// The compositor's idle-hide timer does not change that image.
++			bool absolute = cursor && !cursor->imageEmpty() && x11_win( pCursorFocus->inputFocusWindow ) != None;
++			if ( absolute && wlserver.HasMouseConstraint() )
++			{
++				wlserver_lock();
++				const auto constraint = wlserver.GetCursorConstraint();
++				absolute = !constraint || constraint->type != WLR_POINTER_CONSTRAINT_V1_LOCKED;
++				wlserver_unlock();
++			}
++			pipewireCursor.PublishMouseMode( absolute );
++		}
++#endif
+ 
+ 		if (flush_root)
+ 		{

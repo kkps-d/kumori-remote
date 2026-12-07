@@ -1,0 +1,152 @@
+{
+  "type": "object",
+  "additionalProperties": false,
+  "properties": {
+    "software_id": {
+      "type": "string",
+      "pattern": "^[a-zA-Z0-9][a-zA-Z0-9._-]{0,79}$"
+    },
+    "software_version": {
+      "type": "string",
+      "pattern": "^[a-zA-Z0-9][a-zA-Z0-9._-]{0,79}$"
+    },
+    "software_name": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 200
+    },
+    "description": {
+      "type": "string",
+      "maxLength": 16384
+    },
+    "software_platform": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 100
+    },
+    "execution_environment": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 200
+    },
+    "container_image": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 512
+    },
+    "cover_image": {
+      "type": "string",
+      "maxLength": 2048
+    },
+    "instructions": {
+      "type": "string",
+      "maxLength": 16384
+    },
+    "mounts": {
+      "type": "array",
+      "minItems": 2,
+      "maxItems": 2,
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {
+          "purpose": {
+            "enum": ["software", "player"]
+          },
+          "container_path": {
+            "type": "string",
+            "minLength": 2,
+            "maxLength": 1024
+          }
+        },
+        "required": ["purpose", "container_path"]
+      }
+    },
+    "launch_profile": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "width_px": {
+          "type": "integer",
+          "minimum": 320,
+          "maximum": 16384
+        },
+        "height_px": {
+          "type": "integer",
+          "minimum": 240,
+          "maximum": 16384
+        },
+        "frames_per_second": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 240
+        },
+        "quality_preset": {
+          "type": "string",
+          "maxLength": 100
+        },
+        "arguments": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          },
+          "maxItems": 100
+        },
+        "environment": {
+          "type": "object",
+          "additionalProperties": {
+            "type": "string"
+          },
+          "maxProperties": 100
+        }
+      },
+      "required": [
+        "width_px",
+        "height_px",
+        "frames_per_second",
+        "quality_preset",
+        "arguments",
+        "environment"
+      ]
+    },
+    "resource_estimates": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "cpu_cores": {
+          "type": "number",
+          "minimum": 0
+        },
+        "memory_gib": {
+          "type": "number",
+          "minimum": 0
+        },
+        "graphics_memory_gib": {
+          "type": "number",
+          "minimum": 0
+        },
+        "installation_gib": {
+          "type": "number",
+          "minimum": 0
+        }
+      },
+      "required": ["cpu_cores", "memory_gib", "graphics_memory_gib", "installation_gib"]
+    }
+  },
+  "required": [
+    "software_id",
+    "software_version",
+    "software_name",
+    "description",
+    "software_platform",
+    "execution_environment",
+    "container_image",
+    "cover_image",
+    "instructions",
+    "mounts",
+    "launch_profile",
+    "resource_estimates"
+  ],
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "Kumori software definition"
+}

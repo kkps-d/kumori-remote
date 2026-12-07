@@ -1,0 +1,14 @@
+**
+!container-repository
+!container-repository/package.json
+!container-repository/package-lock.json
+!container-repository/go.mod
+!container-repository/go.sum
+!container-repository/schema/**
+!container-repository/server/**
+!container-repository/ui/**
+container-repository/ui/dist
+!web
+!web/packages
+!web/packages/ui/**
+!web/aesthetics/**

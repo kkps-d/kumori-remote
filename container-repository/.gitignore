@@ -1,0 +1,7 @@
+node_modules/
+ui/dist/
+bin/
+.env
+secrets/
+.local/
+playwright-output/

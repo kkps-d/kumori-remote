@@ -1,0 +1,23 @@
+{
+  "name": "@kumori/container-repository-workspace",
+  "private": true,
+  "workspaces": [
+    "ui"
+  ],
+  "type": "module",
+  "scripts": {
+    "dev": "npm run dev -w @kumori/container-repository-ui --",
+    "build": "npm run build -w @kumori/container-repository-ui",
+    "test:browser": "node --test ui/tests/*.test.mjs",
+    "format": "oxfmt .",
+    "format:check": "oxfmt --check ."
+  },
+  "devDependencies": {
+    "@axe-core/playwright": "^4.14.1",
+    "oxfmt": "^0.79.0",
+    "playwright": "^1.65.2"
+  },
+  "engines": {
+    "node": ">=24"
+  }
+}

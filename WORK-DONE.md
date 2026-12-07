@@ -2,7 +2,11 @@
 
 ## 2026-12-07
 
-- Recorded the agreed [container repository scope](container-repository/DESIGN.md), including Git-distributed build definitions, manual versions, separate software/player storage, an admin web UI and implementation milestones.
+- Simplified repository publication to path checks and a small completion record; removed game-file checklists and hashing, preserved manual versions, and condensed the design decisions.
+
+- Added HoloCure's runtime definition and verified installation to the development repository, using shared read-only assets and separate writable player data.
+- Deployed a persistent local container repository development instance with a dedicated data volume, private credentials and LAN/local access.
+- Implemented the [container repository](container-repository/README.md) with a Go/YAML catalog, manual versions, staged publication, a Cirrus admin UI and Compose/NFS deployment. Migrated and built the runtime image chain; Cyberpunk streamed its intro with NFS-backed game/player storage and retained settings across container recreation. Gameplay and two-node acceptance remain open.
 
 ## 2026-12-06
 
