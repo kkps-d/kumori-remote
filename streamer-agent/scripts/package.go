@@ -68,7 +68,7 @@ func platformFor(system, architecture, osRelease string) (releasePlatform, error
 	}
 	switch system {
 	case "windows":
-		return releasePlatform{"windows-x86_64", "x86_64-pc-windows-msvc", "streamer-agent.exe", "distribution-windows-setup.md"}, nil
+		return releasePlatform{"windows-x86_64", "x86_64-pc-windows-msvc", "streamer-agent.exe", "distribution-windows.md"}, nil
 	case "linux":
 		values := make(map[string]string)
 		for line := range strings.SplitSeq(osRelease, "\n") {
@@ -80,7 +80,7 @@ func platformFor(system, architecture, osRelease string) (releasePlatform, error
 		if values["ID"] != "ubuntu" || values["VERSION_ID"] != "26.04" {
 			return releasePlatform{}, fmt.Errorf("Linux releases must be built on Ubuntu 26.04 LTS")
 		}
-		return releasePlatform{"ubuntu-26.04-x86_64", "x86_64-unknown-linux-gnu", "streamer-agent", "distribution-linux-setup.md"}, nil
+		return releasePlatform{"ubuntu-26.04-x86_64", "x86_64-unknown-linux-gnu", "streamer-agent", "distribution-linux.md"}, nil
 	default:
 		return releasePlatform{}, fmt.Errorf("agent releases support Ubuntu 26.04 and Windows only")
 	}
