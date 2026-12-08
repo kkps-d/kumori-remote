@@ -1,10 +1,10 @@
 # Encoders
 
-The agent uses H.264 so viewers, including smart TVs and low-power devices, can decode it in hardware.
+The agent uses H.264 so viewers, including smart TVs and low-power devices, can decode it in hardware. Encoder startup probes and the live pipeline require constrained-baseline to match the browser's selected profile. Encoders that only produce ordinary baseline are unavailable.
 
 ## Linux
 
-The agent prefers NVENC, then VA-API, then x264. A hardware encoder must match the capture GPU and produce baseline H.264 in a short startup check with the session's starting size, frame rate and bitrate. The picker shows why a candidate is unavailable.
+The agent prefers NVENC, then VA-API, then x264. A hardware encoder must match the capture GPU and pass a short startup check with the session's starting size, frame rate and bitrate. The picker shows why a candidate is unavailable.
 
 The agent discovers DRM devices under `/dev/dri` and resolves their physical GPU identities through sysfs. A card and render node on the same GPU count as one. GNOME portal capture requires an exact match between the compositor's Wayland DMA-BUF feedback and a visible DRM device. Named PipeWire capture uses hardware when exactly one GPU is visible. If capture GPU identity is missing or ambiguous, the agent uses x264.
 
