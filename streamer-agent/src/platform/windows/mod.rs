@@ -20,6 +20,7 @@ use gstreamer::prelude::*;
 
 use super::EncoderDefinition;
 use crate::config::CaptureConfig;
+use crate::pipeline::H264_CONSTRAINED_BASELINE_CAPS;
 use crate::stream_settings::Resolution;
 
 /// Captures the primary monitor on the GPU, ready for the output capsfilter.
@@ -249,7 +250,7 @@ pub fn probe_encoder(
     size: Resolution,
     framerate: i32,
 ) -> Result<(), String> {
-    let pipeline = gst::parse::launch(&format!("{} ! {} ! {encoder} ! h264parse ! video/x-h264,profile=(string){{constrained-baseline,baseline}} ! fakesink name=probe sync=false",
+    let pipeline = gst::parse::launch(&format!("{} ! {} ! {encoder} ! h264parse ! {H264_CONSTRAINED_BASELINE_CAPS} ! fakesink name=probe sync=false",
         capture.description(framerate), output_caps(Some(size), framerate)))
         .map_err(|error| error.to_string())?.downcast::<gst::Pipeline>().map_err(|_| "Invalid encoder probe")?;
     let pad = crate::pipeline::static_pad(&crate::pipeline::by_name(&pipeline, "probe")?, "sink")?;
