@@ -1,5 +1,11 @@
 # Completed work
 
+## 2026-12-08
+
+- Made encoder startup probes and the live pipeline require the browser-selected constrained-baseline H.264 profile, so incompatible baseline output is excluded. Linux, Windows, and viewer CI passes; matching `0.1.0-alpha.2` packages run outside the repository and stream real D3D12 video at native 60 FPS. The inactive-video-answer check remains deferred.
+- Fixed the Windows-only unused-parameter build failure and stale distribution-guide paths on `codex/windows-validation-artifacts`; Linux, Windows, and viewer artifact CI passes.
+- Verified matching Windows agent/viewer checksums and metadata, runtime-only startup, Python hosting at `/`, real keyboard/mouse/cursor input, Chrome pointer-lock acquisition/release, live settings, reconnect/reload, and receiver audio rendering across output switches. Remaining manual checks and the Microsoft CPU playback failure are tracked in `WORK.md`.
+
 ## 2026-12-06
 
 - Moved agent packaging to standard-library Go and added a local preview server for viewer archives.
