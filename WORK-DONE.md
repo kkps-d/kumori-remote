@@ -2,6 +2,7 @@
 
 ## 2026-12-08
 
+- Prepared the infrastructure host with Docker Engine, Compose, and Buildx; enabled startup and verified container execution and passwordless administrative access through the deployment account. Kept host access details in Git-ignored `.infra/`.
 - Configured and verified key-based SSH access to the remote setup host; kept connection details and the host deployment role in Git-ignored `.infra/`, referenced by `AGENTS.md`.
 
 ## 2026-12-07
