@@ -1,5 +1,9 @@
 # AGENTS.md
 
+## Infrastructure access
+
+- If `.infra/` exists, read its `README.md` and connection details before accessing project infrastructure. Keep machine-specific details and credentials out of tracked files.
+
 ## Code
 
 - Use descriptive names and straightforward control flow. Let the code explain what it does. Comment on the reason behind a choice or a constraint when the code cannot explain it.

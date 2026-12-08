@@ -1,5 +1,9 @@
 # Work
 
+## Infrastructure
+
+- Move the container repository to the infrastructure host documented in `.infra/`, if present. It is the first service to migrate; document the deployment before moving it.
+
 ## Release artifacts
 
 - Run the artifact-only workflow on GitHub Actions. Local Linux/viewer packaging and workflow linting pass. Defer publishing until the [release acceptance checks](docs/releases.md#acceptance-checks) pass.

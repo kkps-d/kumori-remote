@@ -1,5 +1,9 @@
 # Completed work
 
+## 2026-12-08
+
+- Configured and verified key-based SSH access to the remote setup host; kept connection details and the host deployment role in Git-ignored `.infra/`, referenced by `AGENTS.md`.
+
 ## 2026-12-07
 
 - Added optional alternate artwork, shared image uploads with WebP support, and previews for both repository artwork fields.
