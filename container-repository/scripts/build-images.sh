@@ -12,3 +12,5 @@ if [[ -n ${UBUNTU_MIRROR:-} ]]; then game_options+=(--build-arg "UBUNTU_MIRROR=$
 docker build "${options[@]}" "${game_options[@]}" \
     -t kumori/cyberpunk2077:dev "$module_dir/images/cyberpunk2077"
 docker build "${options[@]}" -t kumori/holocure:dev "$module_dir/images/holocure"
+docker build "${options[@]}" "${game_options[@]}" \
+    -t kumori/witcher3:dev "$module_dir/images/witcher3"

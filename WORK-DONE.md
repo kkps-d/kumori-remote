@@ -1,7 +1,13 @@
 # Completed work
 
+## 2026-12-09
+
+- Published and activated The Witcher 3 on the infrastructure repository with a runtime-only image and separate read-only installation. Verified all 1,808 file checksums, LAN NFS access and write rejection, and launcher initialization/restart/save-preservation checks. Preserved the original image and player profiles; full gameplay acceptance remains open.
+- Published and activated Cyberpunk’s prepared installation and exact runtime on the infrastructure repository. Verified all 173 game-file checksums, LAN NFS reads as UID 1000 and rejected writes; preserved the original installation and player data. Gameplay acceptance remains separate.
+
 ## 2026-12-08
 
+- Migrated the container repository, HoloCure installation/runtime and existing credentials to the infrastructure host; verified checksums, admin/catalog/artwork access and read-only NFS from a LAN client before removing the local deployment and data volume. Expanded the destination root filesystem to use its available LVM capacity.
 - Prepared the infrastructure host with Docker Engine, Compose, and Buildx; enabled startup and verified container execution and passwordless administrative access through the deployment account. Kept host access details in Git-ignored `.infra/`.
 - Configured and verified key-based SSH access to the remote setup host; kept connection details and the host deployment role in Git-ignored `.infra/`, referenced by `AGENTS.md`.
 

@@ -46,8 +46,9 @@ deletes the deployment's data.
    ```
 
 2. Add software in the UI and import
-   [Cyberpunk's definition](images/cyberpunk2077/software.yaml) or
-   [HoloCure's definition](images/holocure/software.yaml). Runtime build and
+   [Cyberpunk's definition](images/cyberpunk2077/software.yaml),
+   [HoloCure's definition](images/holocure/software.yaml) or
+   [The Witcher 3's definition](images/witcher3/software.yaml). Runtime build and
    game preparation instructions live with each image. Installations are supplied
    independently; this service does not download or install games.
 3. Transfer a prepared installation into staging. From this module directory:
