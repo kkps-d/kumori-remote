@@ -12,6 +12,7 @@
 
 ## Repository consolidation
 
+- Validate Warcraft III save/load and sequential sessions on two NFS launch nodes using its separate writable player mount.
 - Validate vanilla Minecraft world save/load and sequential sessions on two NFS launch nodes using its new read-only installation and writable player mount. Modded installations are out of scope.
 - Investigate gamescope's shutdown segmentation fault after Minecraft exits normally; the streamer retains the game's successful exit status.
 - Continue migrating `containerz` and `game-stream-service` along the [deployment boundaries](docs/configurations/SUMMARY.md). Preserve `GAME_STREAM_*` variables and `containerz-*` socket/audio names until their launchers migrate.

@@ -16,3 +16,4 @@ docker build "${options[@]}" "${game_options[@]}" \
     -t kumori/witcher3:dev "$module_dir/images/witcher3"
 docker build "${options[@]}" "${game_options[@]}" \
     -t kumori/minecraft:dev "$module_dir/images/minecraft"
+docker build "${options[@]}" -t kumori/wc3:dev "$module_dir/images/wc3"
