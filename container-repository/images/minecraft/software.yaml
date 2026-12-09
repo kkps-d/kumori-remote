@@ -1,0 +1,37 @@
+software_id: minecraft
+software_version: 1.21.11
+software_name: Minecraft Java Edition
+description: Vanilla Minecraft with shared read-only software and separate player worlds and settings.
+software_platform: Linux
+execution_environment: Linux amd64 with the prepared Java runtime and gamescope
+container_image: kumori/minecraft:dev
+cover_image: ""
+alternate_image: ""
+instructions: |
+  Build kumori/base:dev, kumori/display:dev and kumori/streamer:dev first.
+  From the Kumori repository root:
+    docker build --platform linux/amd64 -t kumori/minecraft:dev container-repository/images/minecraft
+
+  Prepare vanilla 1.21.11 outside the published repository with minecraft-runtime prepare.
+  See images/minecraft/README.md for preparation and launch instructions.
+  Publish that prepared installation and mount it read-only at /opt/minecraft.
+  Mount a separate player-owned writable directory at /home/player/.minecraft.
+  Launches use offline profiles; Microsoft account sign-in is not provided.
+  Set MINECRAFT_OFFLINE_NAME before the first launch to choose the persistent identity.
+mounts:
+  - purpose: software
+    container_path: /opt/minecraft
+  - purpose: player
+    container_path: /home/player/.minecraft
+launch_profile:
+  width_px: 1280
+  height_px: 720
+  frames_per_second: 60
+  quality_preset: ""
+  arguments: []
+  environment: {}
+resource_estimates:
+  cpu_cores: 0
+  memory_gib: 0
+  graphics_memory_gib: 0
+  installation_gib: 0

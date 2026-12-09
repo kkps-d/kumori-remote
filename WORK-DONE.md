@@ -2,6 +2,8 @@
 
 ## 2026-12-09
 
+- Published and activated Minecraft 1.21.11 on the infrastructure repository with its exact tested runtime. Verified all 4,798 file checksums, internal symlinks, Java execution and rejected writes over LAN NFS as UID 1000.
+- Added the vanilla Minecraft runtime and catalog definition with shared read-only client files, assets and Java, plus writable player data. Verified local world save/load and player identity across container recreation.
 - Published and activated The Witcher 3 on the infrastructure repository with a runtime-only image and separate read-only installation. Verified all 1,808 file checksums, LAN NFS access and write rejection, and launcher initialization/restart/save-preservation checks. Preserved the original image and player profiles; full gameplay acceptance remains open.
 - Published and activated Cyberpunk’s prepared installation and exact runtime on the infrastructure repository. Verified all 173 game-file checksums, LAN NFS reads as UID 1000 and rejected writes; preserved the original installation and player data. Gameplay acceptance remains separate.
 
