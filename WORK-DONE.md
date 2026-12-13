@@ -2,7 +2,7 @@
 
 ## 2026-12-13
 
-- Merged Windows validation into `main`, preserving the Linux GPU video pipeline and applying the shared constrained-baseline requirement to its native encoder probes.
+- Merged Windows validation into `main`, preserving the Linux GPU video pipeline and applying the shared constrained-baseline requirement to its native encoder probes. Built matching Linux, Windows and viewer artifacts (`0.1.0-dev.eb0ec84`) in the [passing artifact workflow](https://github.com/kkps-d/kumori-remote/actions/runs/49080690088).
 - Documented the [Gamescope latency investigation](streamer-agent/docs/gamescope-latency.md), including measured capture/FIFO waits, workload limits, and the decision to avoid Gamescope source changes. Production code and existing runtime images remain unchanged. The independently capped 60 fps game/stream comparison remains open.
 
 ## 2026-12-12

@@ -14,7 +14,7 @@
 
 ## Release artifacts
 
-- Build fresh matching Linux, Windows and viewer artifacts from merged `main`; the [passing Windows-validation workflow](https://github.com/kkps-d/kumori-remote/actions/runs/47977627129) at `eeb198c` predates the Linux GPU changes. Defer publishing until the [release acceptance checks](docs/releases.md#acceptance-checks) pass.
+- Defer publishing until the [release acceptance checks](docs/releases.md#acceptance-checks) pass. Fresh matching Linux, Windows and viewer artifacts (`0.1.0-dev.eb0ec84`) are available from the [validated merged-main workflow](https://github.com/kkps-d/kumori-remote/actions/runs/49080690088) at `eb0ec84`.
 - The packaged Linux agent and viewer (`0.1.0-alpha.1`) streamed over loopback on Ubuntu 26.04.1 GNOME Wayland with RTX 5080/NVENC and Chrome 158. Investigate the initial capture timeout and repeated GStreamer RTCP timing diagnostics. Long-run stability remains unverified.
 - Windows `0.1.0-alpha.2` runtime-only startup and D3D12 streaming passed in Chrome 158 and the in-app browser on Radeon driver 32.0.21030.2001. Physical speaker audibility, physical touch, disconnect during held input and endurance remain unverified. Keep broader baseline-codec negotiation and the inactive-video-answer check deferred.
 - Investigate the [Microsoft CPU live-switch playback failure](streamer-agent/docs/known-issues.md#encoders). Full Windows acceptance remains incomplete. AMF live latency remains unverified while its output is incompatible with the selected browser profile.
