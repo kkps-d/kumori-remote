@@ -2,6 +2,7 @@
 
 ## 2026-12-13
 
+- Fixed browser-test screenshot paths on Windows by converting file URLs with `fileURLToPath`.
 - Migrated and activated OpenArena 0.8.8 with a runtime-only image, separate read-only installation and writable player data. Verified all 50 installation files over LAN NFS, NVIDIA video/audio streaming, browser input, settings persistence and saved-demo playback across container recreation. Retained the six games' alternate artwork and source credits; filled every missing live catalog cover/alternate image while preserving HoloCure's existing images and all prior active versions. Cover files stay outside Git. AMD, cross-node storage and lobby acceptance remain separate.
 - Merged Windows validation into `main`, preserving the Linux GPU video pipeline and applying the shared constrained-baseline requirement to its native encoder probes. Built matching Linux, Windows and viewer artifacts (`0.1.0-dev.eb0ec84`) in the [passing artifact workflow](https://github.com/kkps-d/kumori-remote/actions/runs/49080690088).
 - Documented the [Gamescope latency investigation](streamer-agent/docs/gamescope-latency.md), including measured capture/FIFO waits, workload limits, and the decision to avoid Gamescope source changes. Production code and existing runtime images remain unchanged. The independently capped 60 fps game/stream comparison remains open.

@@ -4,6 +4,7 @@ import { spawn } from "node:child_process"
 import { existsSync } from "node:fs"
 import { mkdir } from "node:fs/promises"
 import { setTimeout } from "node:timers/promises"
+import { fileURLToPath } from "node:url"
 import { chromium } from "playwright"
 import AxeBuilder from "@axe-core/playwright"
 
@@ -142,7 +143,7 @@ test("connect page uses Cirrus, remembers theme, validates addresses and forgets
         await assertAccessible(page)
         if (width === 390 || width === 1440)
           await page.screenshot({
-            path: new URL(`connect-${width}-${theme}.png`, screenshots).pathname,
+            path: fileURLToPath(new URL(`connect-${width}-${theme}.png`, screenshots)),
             fullPage: true,
           })
       }
@@ -198,13 +199,13 @@ test("viewer keeps all controls visible and the video fills the remaining viewpo
         await assertAccessible(page)
         if (width === 390 || width === 1440) {
           await page.screenshot({
-            path: new URL(`viewer-${width}-${theme}.png`, screenshots).pathname,
+            path: fileURLToPath(new URL(`viewer-${width}-${theme}.png`, screenshots)),
             fullPage: true,
           })
           await page.getByRole("button", { name: "Input", exact: true }).click()
           await assertAccessible(page)
           await page.screenshot({
-            path: new URL(`input-menu-${width}-${theme}.png`, screenshots).pathname,
+            path: fileURLToPath(new URL(`input-menu-${width}-${theme}.png`, screenshots)),
             fullPage: true,
           })
           await page.keyboard.press("Escape")
@@ -237,7 +238,7 @@ test("top bar collapses independently, restores keyboard controls and preserves 
         const identity = await page.locator(".viewer-identity").boundingBox()
         assert.ok(identity.x + identity.width <= openHandle.x)
         await page.screenshot({
-          path: new URL(`viewer-open-handle-${width}-${theme}.png`, screenshots).pathname,
+          path: fileURLToPath(new URL(`viewer-open-handle-${width}-${theme}.png`, screenshots)),
           fullPage: true,
         })
         await page.getByRole("button", { name: "Hide top bar", exact: true }).click()
@@ -272,7 +273,7 @@ test("top bar collapses independently, restores keyboard controls and preserves 
         await toggle.press("Space")
         await page.locator(".viewer-stage").focus()
         await page.screenshot({
-          path: new URL(`viewer-collapsed-${width}-${theme}.png`, screenshots).pathname,
+          path: fileURLToPath(new URL(`viewer-collapsed-${width}-${theme}.png`, screenshots)),
           fullPage: true,
         })
         await page.keyboard.press("Control+Alt+Home")
@@ -413,7 +414,7 @@ test("menus preserve settings, input, shortcuts, statistics, focus and fullscree
     await page.getByRole("dialog").waitFor()
     await assertAccessible(page)
     await page.screenshot({
-      path: new URL("statistics-help.png", screenshots).pathname,
+      path: fileURLToPath(new URL("statistics-help.png", screenshots)),
       fullPage: true,
     })
     await page.getByRole("button", { name: "Done", exact: true }).click()
@@ -549,8 +550,9 @@ test("nested resolution and encoder dropdowns remain distinct and inside the vie
           await assertNoOverflow(page)
           await assertAccessible(page)
           await page.screenshot({
-            path: new URL(`dropdown-${label.toLowerCase()}-${width}-${theme}.png`, screenshots)
-              .pathname,
+            path: fileURLToPath(
+              new URL(`dropdown-${label.toLowerCase()}-${width}-${theme}.png`, screenshots),
+            ),
             fullPage: true,
           })
           await page.keyboard.press("Escape")
