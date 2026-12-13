@@ -47,7 +47,8 @@ impl VideoBin {
     }
 }
 
-const H264_BASELINE_CAPS: &str = "video/x-h264,profile=(string){constrained-baseline,baseline}";
+pub(crate) const H264_CONSTRAINED_BASELINE_CAPS: &str =
+    "video/x-h264,profile=(string)constrained-baseline";
 
 #[cfg(target_os = "linux")]
 #[cfg(test)]
@@ -58,7 +59,7 @@ pub fn probe_encoder(encoder: &str, size: Resolution, framerate: i32) -> Result<
     let caps = platform::output_caps(Some(size), framerate);
     let pipeline = gst::parse::launch(&format!(
         "videotestsrc num-buffers=4 ! {caps},framerate={framerate}/1 ! {encoder} ! \
-         h264parse ! {H264_BASELINE_CAPS} ! fakesink name=probe_sink sync=false"
+         h264parse ! {H264_CONSTRAINED_BASELINE_CAPS} ! fakesink name=probe_sink sync=false"
     ))
     .map_err(|error| error.to_string())?
     .downcast::<gst::Pipeline>()
@@ -98,8 +99,9 @@ pub fn probe_encoder(encoder: &str, size: Resolution, framerate: i32) -> Result<
 // webrtcbin matches our stream to the offer by intersecting RTP caps exactly, so the payload
 // type and profile-level-id must be the browser's. Desktop resolutions need a higher H.264 level
 // than browsers offer; they accept it (level-asymmetry-allowed=1), so capssetter just relabels
-// the caps. AMF labels its constrained output plain "baseline", so accept both. A replaceable
-// video bin supplies H.264 to this transport without replacing audio or webrtcbin.
+// the caps. The stream must actually be constrained-baseline to match that offer, even with a
+// rewritten profile-level-id. Startup probes use the same constraint. A replaceable video bin
+// supplies H.264 without replacing audio or webrtcbin.
 pub fn pipeline_description(codec: &H264Codec, opus_payload_type: Option<u32>) -> String {
     let audio = opus_payload_type.map_or(String::new(), |payload_type| {
         format!(
@@ -115,7 +117,7 @@ pub fn pipeline_description(codec: &H264Codec, opus_payload_type: Option<u32>) -
         ""
     };
     format!(
-        "{timeline}h264parse name=parse ! {H264_BASELINE_CAPS} ! \
+        "{timeline}h264parse name=parse ! {H264_CONSTRAINED_BASELINE_CAPS} ! \
          rtph264pay pt={payload_type} config-interval=-1 aggregate-mode=zero-latency ! \
          capssetter caps=\"application/x-rtp,profile-level-id=(string){profile_level_id}\" ! \
          webrtcbin name=webrtc bundle-policy=max-bundle{audio}",
@@ -161,7 +163,7 @@ pub fn static_pad(element: &impl IsA<gst::Element>, name: &str) -> Result<gst::P
 #[cfg(all(test, target_os = "linux"))]
 #[test]
 #[ignore = "requires the GStreamer x264 and H.264 parser runtime plugins"]
-fn encoder_probe_requires_baseline_h264_output() {
+fn encoder_probe_requires_constrained_baseline_h264_output() {
     gst::init().unwrap();
     let size = Resolution {
         width: 320,
@@ -218,7 +220,9 @@ mod tests {
             profile_level_id: "42e01f".into(),
         };
         let video = pipeline_description(&codec, None);
-        assert!(video.contains("h264parse name=parse !"));
+        assert!(video.contains(
+            "h264parse name=parse ! video/x-h264,profile=(string)constrained-baseline !"
+        ));
         assert_eq!(
             video.contains("single-segment=true"),
             cfg!(target_os = "linux")

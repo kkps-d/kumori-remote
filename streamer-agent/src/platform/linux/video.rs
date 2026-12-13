@@ -8,7 +8,7 @@ use std::sync::Arc;
 use std::sync::atomic::{AtomicBool, Ordering};
 
 use super::Capture;
-use crate::pipeline::{by_name, probe_first_buffer, static_pad};
+use crate::pipeline::{H264_CONSTRAINED_BASELINE_CAPS, by_name, probe_first_buffer, static_pad};
 use crate::stream_settings::Resolution;
 
 #[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
@@ -158,10 +158,10 @@ pub fn probe(
     framerate: i32,
     path: &VideoPath,
 ) -> Result<(), String> {
-    let pipeline = gst::parse::launch(
-        "h264parse name=probe_parse ! video/x-h264,profile=(string){constrained-baseline,baseline} ! \
+    let pipeline = gst::parse::launch(&format!(
+        "h264parse name=probe_parse ! {H264_CONSTRAINED_BASELINE_CAPS} ! \
          fakesink name=probe sync=false"
-    )
+    ))
     .map_err(|error| error.to_string())?
     .downcast::<gst::Pipeline>()
     .map_err(|_| "Invalid video probe pipeline")?;

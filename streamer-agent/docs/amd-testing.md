@@ -67,7 +67,7 @@ use a mode that supplies the target and record it consistently for both paths.
 Repeat with `KUMORI_LINUX_VIDEO_PATH=gpu` and a new `amd-gpu-1` directory.
 A forced GPU run must succeed without fallback. Inspect `viewer.png` and each
 session's `metadata.json`: capture must use `dmabuf`, encoder input must use
-VA memory, and H.264 must be baseline/constrained-baseline. `summary.json`
+VA memory, and H.264 must be constrained-baseline. `summary.json`
 contains timing percentiles and CPU usage; `gpu.csv` contains GPU busy samples.
 No portable VA encoder-utilization counter is assumed.
 

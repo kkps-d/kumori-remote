@@ -2,6 +2,7 @@
 
 ## 2026-12-13
 
+- Merged Windows validation into `main`, preserving the Linux GPU video pipeline and applying the shared constrained-baseline requirement to its native encoder probes.
 - Documented the [Gamescope latency investigation](streamer-agent/docs/gamescope-latency.md), including measured capture/FIFO waits, workload limits, and the decision to avoid Gamescope source changes. Production code and existing runtime images remain unchanged. The independently capped 60 fps game/stream comparison remains open.
 
 ## 2026-12-12
@@ -19,6 +20,8 @@
 
 ## 2026-12-08
 
+- Required browser-selected constrained-baseline H.264 in encoder probes and live streams, fixed the Windows-only unused parameter and distribution-guide packaging paths, and built matching `0.1.0-alpha.2` agent/viewer artifacts on Linux and Windows.
+- Validated the Windows runtime-only packages outside the repository: D3D12 video at native 1600×900/60, keyboard/mouse/cursor input, Chrome pointer lock, live settings, reconnect/reload, and receiver audio rendering across output switches. Remaining acceptance checks and Microsoft CPU playback failures are tracked in [WORK.md](WORK.md).
 - Migrated the container repository, HoloCure installation/runtime and existing credentials to the infrastructure host; verified checksums, admin/catalog/artwork access and read-only NFS from a LAN client before removing the local deployment and data volume. Expanded the destination root filesystem to use its available LVM capacity.
 - Prepared the infrastructure host with Docker Engine, Compose, and Buildx; enabled startup and verified container execution and passwordless administrative access through the deployment account. Kept host access details in Git-ignored `.infra/`.
 - Configured and verified key-based SSH access to the remote setup host; kept connection details and the host deployment role in Git-ignored `.infra/`, referenced by `AGENTS.md`.

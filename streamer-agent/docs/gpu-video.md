@@ -6,7 +6,7 @@ uses its matching VA postprocessor. Conversion and scaling write GPU surfaces;
 this avoids raw-frame CPU readback/upload rather than promising no GPU copies.
 
 `KUMORI_LINUX_VIDEO_PATH` selects `auto` (default), `gpu`, or `cpu`. Automatic
-selection checks actual capture and baseline H.264 output, then retries failed
+selection checks actual capture and constrained-baseline H.264 output, then retries failed
 GPU preprocessing with system-memory preprocessing. `gpu` requires the GPU
 path; `cpu` preserves hardware encoding while forcing CPU preprocessing. The
 selected path and fallback reason appear in the agent log.
