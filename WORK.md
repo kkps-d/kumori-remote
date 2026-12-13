@@ -6,6 +6,12 @@
 - Run the [AMD hardware testing guide](streamer-agent/docs/amd-testing.md) on the user's other machine. The VA-API path is implemented; its hardware acceptance remains pending. Native Windows build/runtime acceptance remains on its own machine.
 - Retain the documented legacy-producer limitation: some linear-only gamescope builds destroy their PipeWire node on GPU negotiation failure. Use the updated runtime or force `cpu` before starting those builds. The pre-existing gamescope shutdown crash remains tracked under repository consolidation.
 
+## Streaming latency
+
+- Keep latency work diagnostic until implementation changes are requested. The [Gamescope investigation](streamer-agent/docs/gamescope-latency.md) identifies virtual-vblank capture scheduling and FIFO selection as the main measured source-side waits.
+- Keep Gamescope source and patches unchanged for this latency work. Limit follow-up options to supported runtime/game settings and Kumori-owned code; implementation remains deferred until requested. The faster mailbox workload is an isolation experiment, not an accepted fix or a demonstrated saving for every game. Client-side delays are outside the current investigation.
+- If investigation resumes, independently cap the game and encoded stream at 60 fps while comparing Gamescope at 60/120 Hz. Its latency benefit and CPU/GPU/power cost remain unmeasured; do not adopt a blanket 120 Hz default from the existing results.
+
 ## Release artifacts
 
 - Run the artifact-only workflow on GitHub Actions. Local Linux/viewer packaging and workflow linting pass. Defer publishing until the [release acceptance checks](docs/releases.md#acceptance-checks) pass.
