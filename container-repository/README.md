@@ -49,7 +49,8 @@ deletes the deployment's data.
    [Cyberpunk's definition](images/cyberpunk2077/software.yaml),
    [HoloCure's definition](images/holocure/software.yaml),
    [The Witcher 3's definition](images/witcher3/software.yaml),
-   [Minecraft's definition](images/minecraft/software.yaml) or
+   [Minecraft's definition](images/minecraft/software.yaml),
+   [OpenArena's definition](images/openarena/software.yaml) or
    [Warcraft III's definition](images/wc3/software.yaml). Runtime build and
    game preparation instructions live with each image. Installations are supplied
    independently; this service does not download or install games.
@@ -73,6 +74,8 @@ deletes the deployment's data.
 Cover and optional alternate artwork can use HTTPS URLs or uploaded PNG, JPEG,
 GIF or WebP files (up to 5 MiB). The alternate image can hold disc art or another
 secondary image. Clear its URL to remove it; saving artwork keeps the version name.
+The [artwork guide](artwork/README.md) includes bundled alternate images and
+source credits for all included games.
 
 Only admin actions create versions. Editing a definition does not create one.
 New named versions copy metadata without copying installations. Existing versions

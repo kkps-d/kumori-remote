@@ -1,0 +1,37 @@
+software_id: openarena
+software_version: 0.8.8
+software_name: OpenArena
+description: OpenArena with shared read-only game data and separate player settings, demos and downloaded maps.
+software_platform: Linux
+execution_environment: Linux amd64 with ioquake3, OpenGL and gamescope
+container_image: kumori/openarena:dev
+cover_image: ""
+alternate_image: ""
+instructions: |
+  Build kumori/base:dev, kumori/display:dev and kumori/streamer:dev first.
+  From the Kumori repository root:
+    docker build --platform linux/amd64 -t kumori/openarena:dev container-repository/images/openarena
+
+  Prepare the Ubuntu OpenArena 0.8.8 data and native game modules separately.
+  See images/openarena/README.md for the software build target and extraction.
+  Publish the prepared installation and mount it read-only at /opt/openarena.
+  Mount each player's writable data at /home/player/.openarena.
+  Existing Containerz player volumes use the same layout; stop the old session
+  before reusing or copying one, and preserve its settings, demos and downloads.
+mounts:
+  - purpose: software
+    container_path: /opt/openarena
+  - purpose: player
+    container_path: /home/player/.openarena
+launch_profile:
+  width_px: 1280
+  height_px: 720
+  frames_per_second: 60
+  quality_preset: ""
+  arguments: []
+  environment: {}
+resource_estimates:
+  cpu_cores: 0
+  memory_gib: 0
+  graphics_memory_gib: 0
+  installation_gib: 0.42

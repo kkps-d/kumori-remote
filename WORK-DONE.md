@@ -2,6 +2,8 @@
 
 ## 2026-12-13
 
+- Migrated and activated OpenArena 0.8.8 with a runtime-only image, separate read-only installation and writable player data. Verified all 50 installation files over LAN NFS, NVIDIA video/audio streaming, browser input, settings persistence and saved-demo playback across container recreation. Retained the six games' alternate artwork and source credits; filled every missing live catalog cover/alternate image while preserving HoloCure's existing images and all prior active versions. Cover files stay outside Git. AMD, cross-node storage and lobby acceptance remain separate.
+
 - Documented the [Gamescope latency investigation](streamer-agent/docs/gamescope-latency.md), including measured capture/FIFO waits, workload limits, and the decision to avoid Gamescope source changes. Production code and existing runtime images remain unchanged. The independently capped 60 fps game/stream comparison remains open.
 
 ## 2026-12-12

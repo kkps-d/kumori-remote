@@ -24,11 +24,9 @@
 
 ## Repository consolidation
 
-- Validate Warcraft III save/load and sequential sessions on two NFS launch nodes using its separate writable player mount.
-- Validate vanilla Minecraft world save/load and sequential sessions on two NFS launch nodes using its new read-only installation and writable player mount. Modded installations are out of scope.
-- Investigate gamescope's shutdown segmentation fault after Minecraft exits normally; the streamer retains the game's successful exit status.
-- Continue migrating `containerz` and `game-stream-service` along the [deployment boundaries](docs/configurations/SUMMARY.md). Preserve `GAME_STREAM_*` variables and `containerz-*` socket/audio names until their launchers migrate.
-- Complete the [container repository storage acceptance](container-repository/README.md#node-storage-and-acceptance): validate actual save/load behavior and sequential sessions on two native Linux nodes before accepting the managed game-storage model. Single-host NFS prefix initialization, intro streaming and settings persistence passed.
+- Investigate gamescope's shutdown segmentation fault after Minecraft and OpenArena exit normally; the streamer retains the game's successful exit status.
+- Continue migrating launch coordination and game-service components from `containerz` and `game-stream-service` along the [deployment boundaries](docs/configurations/SUMMARY.md). Preserve `GAME_STREAM_*` variables and `containerz-*` socket/audio names until their launchers migrate.
+- Complete the [container repository storage acceptance](container-repository/README.md#node-storage-and-acceptance): validate remaining NFS-backed save/load behavior and sequential sessions on two native Linux launch nodes, including Warcraft III and vanilla Minecraft. Warcraft III save/load over NFS on one node and local Minecraft world save/load across container recreation passed; both migrations are recorded in [completed work](WORK-DONE.md#2026-12-09). Modded Minecraft is out of scope.
 - Write the deployment guide for [configuration A](docs/configurations/A/README.md) under `docs/configurations/A/`.
 - When front-desk work resumes, build its viewer on `@kumori/web-stream-client` with `@kumori/ui` and Cirrus. Adopt the agent's [WebSocket session-end events and retained status](streamer-agent/docs/game-signaling.md). Changes to the existing receiver and browser adapter remain deferred.
 - Complete [configuration C’s prototype](docs/configurations/C/Design.md#deferred-prototype) before adopting Swarm networking.
