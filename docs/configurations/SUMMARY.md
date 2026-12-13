@@ -2,12 +2,12 @@
 
 [Draw a table below with two columns: Configuration name hyperlined to section header, and short description. Keep this instruction here, I'll manually remove it]
 
-| Configuration                                                                              | Status               | Deployment                                                        |
-| ------------------------------------------------------------------------------------------ | -------------------- | ----------------------------------------------------------------- |
-| [A: Direct streaming](#a-direct-streaming)                                                 | Protocol implemented | One viewer connects directly to an agent on a trusted LAN or VPN. |
-| [B: Front desk + Single node](#b-front-desk--single-node)                                  | Planned              | One standalone node hosts games for multiple users.               |
-| [C: Front desk + Node plexus + Multiple nodes](#c-front-desk--node-plexus--multiple-nodes) | Planned              | Managed nodes share storage and lobby networks.                   |
-| [Lightweight remote desktop](#planned-lightweight-remote-desktop-streaming)                | Planned, unlettered  | Internet access to a manually started desktop or container.       |
+| Configuration                                                                              | Status                 | Deployment                                                        |
+| ------------------------------------------------------------------------------------------ | ---------------------- | ----------------------------------------------------------------- |
+| [A: Direct streaming](#a-direct-streaming)                                                 | Protocol implemented   | One viewer connects directly to an agent on a trusted LAN or VPN. |
+| [B: Front desk + Single node](#b-front-desk--single-node)                                  | Local node implemented | One standalone node hosts games for multiple users.               |
+| [C: Front desk + Node plexus + Multiple nodes](#c-front-desk--node-plexus--multiple-nodes) | Planned                | Managed nodes share storage and lobby networks.                   |
+| [Lightweight remote desktop](#planned-lightweight-remote-desktop-streaming)                | Planned, unlettered    | Internet access to a manually started desktop or container.       |
 
 ## A: Direct streaming
 
@@ -36,7 +36,10 @@ flowchart TB
     Relay <-->|"Relayed WebRTC"| Containers
 ```
 
-Both the node and its streaming agents connect outbound to the VPS, so the host can run behind NAT or CGNAT without inbound port forwarding. All WebRTC video, audio, and input must pass through `turn-relay`. Node, workload, and stream telemetry is optional.
+Both the node and its streaming agents connect outbound to the VPS, so the host can run behind NAT or CGNAT without inbound port forwarding. All WebRTC video, audio, and input must pass through `turn-relay`. Current node health and resource reporting are part of node management. Historical metrics and detailed stream telemetry are optional.
+
+The [lifecycle contract](B/README.md) defines workload ownership, state, storage,
+launch/stop behavior and recovery. Implementation is tracked in [WORK.md](../../WORK.md#configuration-b).
 
 ## C: Front desk + Node plexus + Multiple nodes
 

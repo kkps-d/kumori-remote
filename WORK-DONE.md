@@ -2,6 +2,14 @@
 
 ## 2026-12-13
 
+- Added per-launch game display width/height/FPS overrides to node-agent's API, CLI and TUI. Omitted fields use catalog defaults; resolved settings persist with the workload while the catalog and existing workloads remain unchanged.
+
+- Added persistent local user profiles, a Catalog user picker and a Users management tab to node-agent. Existing workload owners migrate without changing saves; operators can create profiles, edit display names and archive/restore inactive IDs through the TUI or CLI.
+
+- Implemented the [standalone Go node-agent](node-agent/README.md) with private CLI/TUI control, catalog-driven workloads, persistent local player volumes, restart recovery and current host monitoring. Verified OpenArena on NVIDIA and AMD through the existing viewer, saved settings across container recreation, concurrent-user storage isolation, rejected software writes and uninterrupted NVIDIA playback across daemon restart. Added race-enabled lifecycle/platform/socket/TUI tests and CI; front-desk integration and resource management remain open.
+
+- Defined [configuration B's lifecycle contract](docs/configurations/B/README.md), including workload/session identity, standalone storage, launch/stop states, retry and recovery behavior. Recorded the node-agent-first implementation sequence and remaining configuration decisions in [WORK.md](WORK.md#configuration-b).
+
 - Added human-readable [configuration A deployment guides](docs/configurations/A/README.md) for Linux and Windows hosts, viewer hosting, network access, first connection and troubleshooting. Kept the shared direct-streaming contract in a separate protocol reference.
 - Rebuilt the display and streamer runtimes with Gamescope `containerz6` and completed AMD Gamescope smoke validation: DMA-BUF/VA GPU video, live 1080p60 ↔ 720p30 changes, automatic CPU preprocessing recovery at startup and during playback, and forced-GPU failure behavior. Recovery retained VA hardware encoding and the active WebRTC session during playback. Successful streams had no receiver drops or packet loss. Agent/viewer regression checks and live NVIDIA desktop streaming also passed. Remaining AMD coverage is tracked in [WORK.md](WORK.md#linux-gpu-video).
 - Migrated and activated OpenArena 0.8.8 with a runtime-only image, separate read-only installation and writable player data. Verified all 50 installation files over LAN NFS, NVIDIA video/audio streaming, browser input, settings persistence and saved-demo playback across container recreation. Retained the six games' alternate artwork and source credits; filled every missing live catalog cover/alternate image while preserving HoloCure's existing images and all prior active versions. Cover files stay outside Git. AMD, cross-node storage and lobby acceptance remain separate.

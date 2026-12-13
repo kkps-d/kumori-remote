@@ -1,0 +1,25 @@
+name: Node agent checks
+on:
+  pull_request:
+    paths: ["node-agent/**", ".github/workflows/node-agent.yml"]
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  daemon-cli-tui:
+    runs-on: ubuntu-26.04
+    defaults:
+      run:
+        working-directory: node-agent
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          persist-credentials: false
+      - uses: actions/setup-go@v6
+        with:
+          go-version: "1.27.4"
+          cache-dependency-path: node-agent/go.sum
+      - run: test -z "$(gofmt -l cmd internal)"
+      - run: go test -race ./...
+      - run: go vet ./...
+      - run: go build ./cmd/node-agent
