@@ -18,6 +18,8 @@
 
 ## Encoders
 
+- **Ordinary baseline output is unavailable** (all). The browser-selected H.264 profile requires constrained-baseline. Encoders that cannot produce it, including the tested AMF and AMD Media Foundation paths, fail the startup probe.
+- **Microsoft CPU live switching degrades playback** (Windows). With GStreamer 1.28.9, `mfh264device1enc` produced washed-out/ghosted video and about 26–29 decoded fps at a native 60 fps target in Chrome 158 and the in-app browser, while agent statistics counted about 60 encoded fps. Drops and freezes accumulated; switching back to D3D12 restored clean 59–60 fps.
 - **Media Foundation can break NVENC until the agent restarts** (Windows). After NVENC has run, using a Media Foundation encoder in the same process makes later NVENC sessions fail with `NV_ENC_ERR_INVALID_VERSION`. Reproduced with GStreamer 1.28.8 and NVIDIA driver 610.88. The agent disables the Media Foundation encoders when NVENC is available.
 - **AMF was slow on the tested Radeon iGPU** (Windows). About 17 ms per frame at 1080p60, close to the full frame budget. A discrete Radeon card is unverified.
 

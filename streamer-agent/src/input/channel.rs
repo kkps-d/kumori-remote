@@ -36,7 +36,7 @@ struct DesktopInput {
 impl Backend {
     fn open(
         capture: Option<&CaptureConfig>,
-        session_id: &str,
+        _session_id: &str,
         set_stream_cursor: impl Fn(bool) + Send + Sync + 'static,
     ) -> Result<Self, String> {
         match capture {
@@ -54,7 +54,7 @@ impl Backend {
                 capture.pipewire_cursor_socket.as_deref(),
                 capture.gaming_mouse,
                 capture.resolution(),
-                session_id,
+                _session_id,
             )?)),
             #[cfg(not(target_os = "linux"))]
             Some(_) => Err("Named PipeWire capture is only supported on Linux".into()),
