@@ -11,7 +11,7 @@
 
 ## A: Direct streaming
 
-Host the browser viewer separately. It must reach the agent directly for both HTTP signaling and WebRTC. A provides no authentication or relay. See the [direct protocol](A/README.md).
+Host the browser viewer separately. It must reach the agent directly for both HTTP signaling and WebRTC. A provides no authentication or relay. Start with the [deployment guides](A/README.md); client implementers can use the [direct protocol](A/protocol.md).
 
 ## B: Front desk + Single node
 

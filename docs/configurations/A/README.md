@@ -1,125 +1,172 @@
-# A: Direct streaming protocols
+# A: Deploy direct streaming
 
-In configuration A, the client runs in a browser. It uses HTTP for signaling and
-session control, SSE for lifecycle events, and WebRTC for video, audio, and input.
-Video uses H.264, and optional audio uses Opus. This configuration has no
-authentication, signaling proxy, TURN relay, or microphone input from the client.
+Configuration A lets you view and control a computer from a browser. Run the
+streaming agent on the computer you want to control, then open the web viewer
+on the device you want to use. The viewer is a separate website; the agent does
+not serve it.
+
+Use this setup on a **trusted LAN or VPN**. Anyone who can reach the agent can
+connect and control its desktop. There is no sign-in, and a new connection
+replaces the current viewer. The agent's HTTP connection is unencrypted, and
+there is no TURN relay to carry streams through otherwise unreachable networks.
 
 ```mermaid
 flowchart LR
-    Client["web-stream-client"] -->|"HTTP signaling"| Agent["streamer-agent"]
-    Agent -->|"WebRTC video and audio"| Client
-    Client -->|"WebRTC input"| Agent
+    Browser["Your browser"] -->|"Load the viewer website"| Web["Static web server"]
+    Browser <-->|"Direct connection: session control, video, audio and input"| Host["Computer running streamer-agent"]
 ```
 
-## Startup and sessions
+## 1. Prepare the host computer
 
-Read `/capabilities` before offering a session. Each authorization attempt has a 60-second deadline. The agent retries unresolved checks without interrupting active streams or discarding known results. A timeout leaves dependent capabilities unknown. A successful offer starts streaming with configured defaults and replaces any existing viewer. Apply the SDP answer, then use the returned session URL for settings and lifecycle events.
+Choose the guide for the computer whose screen you want to stream:
 
-## HTTP API
+| Host                                                            | Guide                               |
+| --------------------------------------------------------------- | ----------------------------------- |
+| Ubuntu 26.04 LTS x86-64, with a logged-in GNOME Wayland desktop | [Set up a Linux host](linux.md)     |
+| Windows 11 x86-64, with a logged-in desktop                     | [Set up a Windows host](windows.md) |
 
-| Request | Success |
-| --- | --- |
-| `GET /capabilities` | `200`, JSON capability snapshot, including unresolved values |
-| `POST /offer` | `201`, SDP answer and `Location: /sessions/{id}` |
-| `GET /sessions/{id}` | `200`, JSON active session information or a retained record for an ended session |
-| `GET /sessions/{id}/events` | `200`, SSE; `204` for unknown or expired sessions |
-| `PATCH /sessions/{id}` | `200`, updated JSON session information |
-| `GET /sessions/{id}/stats` | `200`, JSON encoding counters |
-| `DELETE /sessions/{id}` | `204`, no body |
+Both guides start from an agent archive. Obtain the agent and viewer archives
+from the same **Build release artifacts** workflow run, or build them using the
+[release instructions](../../releases.md). These are prerelease artifacts;
+remaining platform and browser acceptance work is tracked in
+[WORK.md](../../../WORK.md#release-artifacts).
 
-The client sends offers as raw SDP with `Content-Type: application/sdp` and
-settings updates as `application/json`. It resolves the returned `Location`
-relative to the offer URL. The agent allows cross-origin requests through CORS
-and exposes `Location` so the separately hosted client can read it.
+Keep the agent running in the desktop session. This setup needs the user to
+be logged in; it is not an unattended login-screen service. Once the host guide
+is complete, return here to set up the viewer.
 
-The agent returns `400` for invalid offers or settings, `415` for an unsupported
-content type, and `500` for capture or encoding failures. Error responses may
-include a text explanation. Session lookups return `404` for unknown or expired
-records. Updates, statistics, and deletion return `404` for unknown or ended
-sessions.
+## 2. Make the host reachable
 
-The statistics response, such as
-`{"totalEncodeTimeMs":1250.5,"framesEncoded":300}`, reports cumulative encoding
-time and the number of encoded frames. Encoding time includes queueing between
-encoder input and output, and the counters continue across encoder changes
-within a session. Clients calculate interval averages from successive samples
-and obtain browser playback and network statistics through `getStats()`.
+Find the host's LAN or VPN IPv4 address in its network settings. For example, if
+it is `192.168.1.20`, the agent's default address is `192.168.1.20:8080`.
+Replace that example address with your own throughout this guide.
 
-## Agent and session information
+The browser needs two connections to the host:
 
-Capability snapshots, active session lookups, and successful settings updates share these fields. Capability lookups return `200` even after authorization times out. Active sessions refresh cached values from actual capture.
+| Connection                              | What it does                                  | What to allow                                      |
+| --------------------------------------- | --------------------------------------------- | -------------------------------------------------- |
+| HTTP on TCP port `8080`, unless changed | Starts and ends sessions and changes settings | Browser device → agent                             |
+| WebRTC over UDP                         | Carries video, audio and input                | Direct traffic between the browser device and host |
 
-| Shared field | Meaning or shape |
-| --- | --- |
-| `protocolVersion` | `1` |
-| `codecs` | `{video: ["H264"], audio: ["opus"]}` |
-| `inputMessages` | Supported message names from the input table below |
-| `configuredLimits` | `{maxResolution: {width, height}, framerate, bitrateKbps}`; a null dimension means no configured ceiling |
-| `defaults` | `{framerate, bitrateKbps}` |
-| `sessionEvents` | `"sse"` |
-| `source` | `{width, height}` in pixels, or `null` if unknown |
-| `encoders` | Array of `{id, label, available, unavailableReason}`, or `null` if unresolved |
-| `audioAvailable`, `inputAvailable`, `touchSupported` | `true`, `false`, or `null` if unknown |
-| `audioUnavailableReason`, `inputUnavailableReason` | Explanation when the corresponding availability is `false`; otherwise `null` |
+WebRTC negotiates its UDP ports when connecting. Opening TCP `8080` alone is
+not enough, and the current agent settings do not provide a fixed UDP port
+range. Scope firewall access to trusted devices or your VPN. A VPN must carry
+both HTTP and the negotiated WebRTC traffic; an HTTP-only tunnel is insufficient.
 
-For encoders, `null` means discovery is unresolved and `[]` means no options were found. An entry’s `available` can be `null`. Only `false` supplies an unavailability reason. Codecs and message names describe protocol support. Configured limits are ceilings, independent of measured performance or display refresh rate.
-
-Only active session responses include these fields:
-
-| Session field | Meaning or shape |
-| --- | --- |
-| `state` | `"active"` |
-| `settings` | `{width, height, framerate, bitrateKbps, encoder}` |
-| `limits` | `{resolution: {width, height}, framerate, bitrateKbps}` |
-
-Resolution fits the source within configured bounds and encoder constraints. PATCH changes only supplied settings, without SDP renegotiation. Select an available encoder ID and derive resolution and FPS choices from the source and session limits.
-
-## Lifecycle events and reconnects
-
-The agent sends lifecycle events as UTF-8 text with
-`Content-Type: text/event-stream` and `Cache-Control: no-store`. Each event ends
-with a blank line:
+Before opening the viewer, visit this URL **from the device running the browser**:
 
 ```text
-event: sessionEnded
-data: {"sessionId":"example-session","reason":"replaced"}
-
+http://192.168.1.20:8080/capabilities
 ```
 
-End reasons are `replaced`, `userDisconnected`, `agentShutdown`, `captureFailed`, and `connectionLost`. On replacement, the agent records the reason and emits the event before stopping capture and releasing held input. A slow subscriber must not block shutdown indefinitely.
+You should see JSON describing the host's capture, audio and input capabilities.
+A `null` value means a check is unresolved; `false` means the feature is
+unavailable, with a reason in the response. This check confirms HTTP access;
+the first stream will confirm WebRTC access.
 
-- **Retention:** For 60 seconds, a session lookup returns a record such as `{"sessionId":"example-session","state":"ended","reason":"replaced"}`. Late or reconnecting SSE subscribers receive the event and the response closes. After expiry, lookup returns `404` and SSE returns `204`.
-- **Status checks:** An SSE error or WebRTC disconnect triggers a session lookup with a timeout. A `404` means the session is gone. Healthy media continues through an SSE failure. SSE may reconnect and the agent may send idle comment heartbeats.
-- **Recovery:** WebRTC `disconnected` starts one eight-second deadline. Repeated notifications cannot extend it. Recovery cancels it. On expiry, `failed`, or `closed`, close the connections and attempt a bounded DELETE.
-- **Terminal state:** An end event or ended record terminates recovery immediately. Surface the reason and close the peer connection and SSE subscription. Starting another session requires a manual retry because a successful offer replaces the current viewer.
+Do not forward the agent's port from a public router. For access from another
+network, connect the host and browser device through a trusted VPN first.
 
-## Media and input
+## 3. Serve the web viewer
 
-Before sending the SDP offer, the client creates receive-only video and audio
-transceivers and a reliable, ordered `input` data channel. It gathers ICE
-candidates before sending the offer, so signaling uses one offer/answer exchange
-without trickle ICE. The offer must include H.264 so the agent can match its RTP
-payload type and profile. Media flows from the agent to the client, and the
-`input` channel carries JSON text messages:
+Extract the matching `web-stream-client-<version>-static.tar.gz` archive into its
+own directory after [verifying its checksum](../../../web-stream-client/docs/distribution.md).
+The extracted `site/` directory is the website. It can be hosted on the browser
+device, the streaming host, or another computer the browser can reach.
 
-| Message example | Meaning |
-| --- | --- |
-| `{"type":"move","x":0.5,"y":0.5}` | Absolute position within video content, excluding letterboxing |
-| `{"type":"moveBy","dx":10,"dy":-5}` | Relative movement in pixels |
-| `{"type":"button","button":0,"down":true}` | DOM button: left `0`, middle `1`, right `2` |
-| `{"type":"wheel","dx":0,"dy":120}` | Scroll; 120 units/notch, positive right/down |
-| `{"type":"key","code":"KeyW","down":true}` | Physical key using `KeyboardEvent.code` |
-| `{"type":"touch","contacts":[{"id":1,"x":0.5,"y":0.5}],"canceled":false}` | Full active contact set; missing IDs lift; cancellation defaults to false |
-| `{"type":"releaseAll"}` | Release keys/buttons and cancel touches |
-| `{"type":"cursor","visible":false}` | Show/hide the captured cursor |
+For a first connection, the included preview server is convenient. With Go 1.24
+or newer installed, open a terminal in the extracted viewer directory and run:
 
-The `x` and `y` coordinates use normalized values from `0` to `1`, while other
-numeric input fields are integers. Setting `canceled` to `true` cancels touches.
-Clients can emulate mouse input when native touch is unavailable. The client
-releases held input when it loses focus or disconnects, and the agent releases
-it when the session or input channel closes.
+```sh
+go run serve.go
+```
 
-For gamescope gaming-mouse support, the agent sends
-`{"type":"gamingMouseState","mode":"relative"}` on the same channel. The mode
-can be `relative`, `absolute`, or `unavailable`.
+Leave it running and open `http://localhost:5173` **on that same device**. The
+preview server accepts only local connections by default.
+
+To serve the viewer to other devices on your trusted network, run this instead:
+
+```sh
+go run serve.go --listen 0.0.0.0:5173
+```
+
+Allow inbound TCP `5173` on that computer from the intended devices. On the
+browser device, open `http://<viewer-server-address>:5173`, replacing the
+placeholder with the web server's LAN or VPN address.
+
+For ongoing hosting, any static HTTP server can serve the **contents of `site/`
+at `/`**. Go and Node.js are not required for that option. Opening `index.html`
+directly from disk is unsupported. Hosting under a path such as `/viewer/`
+requires a [viewer build for that path](../../../web-stream-client/README.md#build-and-checks).
+
+Use an **HTTP viewer for the plain HTTP agent** in this guide. Browsers block
+an HTTPS page from connecting to a remote HTTP agent. The agent has no built-in
+TLS; putting only the viewer behind HTTPS does not solve this.
+
+### If you are working from source
+
+For local development, use Node.js 24 or newer and npm. From the repository root:
+
+```sh
+npm --prefix web ci
+npm --prefix web-stream-client ci
+npm --prefix web-stream-client run dev
+```
+
+Open the URL printed by Vite. This replaces the archive-hosting step above.
+See the [viewer development guide](../../../web-stream-client/README.md) for
+builds and checks.
+
+## 4. Connect and check the stream
+
+Enter `192.168.1.20:8080` in **Streamer agent address**, then select **Connect**.
+Enter the agent's address even when the viewer website lives on another server.
+`localhost` always means the device running the browser, so use it only when
+the browser and agent are on the same computer.
+
+For the first check, use Chrome or another Chromium browser. Firefox may need
+OpenH264 enabled; Safari/WebKit validation is pending.
+
+1. Move a window on the host and confirm the browser shows it moving.
+2. Click inside the stream and check mouse and keyboard input in a harmless
+   application, such as a text editor.
+3. Play a sound on the host, then enable audio in the viewer. A browser may
+   require a click before it plays sound. Test from a second device to avoid
+   capturing the viewer's own playback as an echo.
+4. Change the stream resolution or frame rate using the viewer controls and
+   check that playback continues.
+5. Disconnect, then connect again. Only one viewer can use the agent at a time;
+   connecting a second viewer ends the first session.
+
+The stream carries the host's sound, but does not send your microphone to the
+host. Clipboard and Keyboard Lock need a trustworthy browser origin; plain HTTP
+on a remote LAN address does not provide one. These limits do not prevent basic
+streaming.
+
+## Stop, restart or update
+
+Disconnect in the viewer to end a session. The agent stays running for the next
+connection. Press `Ctrl+C` in the agent's terminal to stop it, and in the preview
+server's terminal to stop serving the viewer.
+
+To update, disconnect, stop the agent, and extract a matching agent/viewer pair
+into new directories. Keep your local configuration separately, check it against
+the new example, then start the new agent and viewer. Recheck video, sound and
+input before removing the old installation.
+
+## If something does not work
+
+| Symptom                                                       | What to check first                                                                                                                                   |
+| ------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `/capabilities` does not load                                 | Confirm the agent is running, its address and port are correct, and the firewall allows TCP access. On Linux, finish the screen-sharing prompt first. |
+| The host can reach `/capabilities`, but another device cannot | Check for a loopback-only bind, the host firewall, VPN routes, or Wi-Fi client isolation.                                                             |
+| `/capabilities` loads, but the viewer cannot connect          | Serve the viewer over HTTP, check the browser console, and confirm H.264 support.                                                                     |
+| Session setup succeeds but no video arrives                   | Check direct UDP reachability and the agent's capture/encoder logs. An HTTP reverse proxy alone cannot carry WebRTC.                                  |
+| Video works but input does not                                | On Linux, check `/dev/uinput` permission. On Windows, try a normal application rather than an elevated window. Click inside the stream to focus it.   |
+| Audio is silent or echoes                                     | Enable viewer audio and play sound on the host. Test from a second device; the host's mute setting does not mute capture.                             |
+| The stream ends when another viewer connects                  | This is expected: configuration A permits one viewer. Reconnect manually when you want to take over.                                                  |
+
+For platform diagnostics, use the [Linux guide](linux.md#troubleshooting),
+[Windows guide](windows.md#troubleshooting), and
+[known issues](../../../streamer-agent/docs/known-issues.md). For client
+integration and exact request formats, see the [protocol reference](protocol.md).

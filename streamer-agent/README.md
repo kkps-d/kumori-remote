@@ -36,7 +36,7 @@ Without `--config`, the agent looks for `streamer-agent.toml` beside the executa
 
 The example TOML includes stream overrides. When lowering a bitrate or frame-rate ceiling, keep the corresponding default within it. Omit `[capture]` for desktop capture. Named PipeWire capture is Linux-only and requires the source’s native dimensions.
 
-Set `RUST_LOG=debug` for detailed diagnostics. See [known issues](docs/known-issues.md) for platform workarounds and [configuration A](../docs/configurations/A/README.md) for the direct client protocol.
+Set `RUST_LOG=debug` for detailed diagnostics. See [known issues](docs/known-issues.md) for platform workarounds, [configuration A deployment](../docs/configurations/A/README.md) for a first connection, and the [direct client protocol](../docs/configurations/A/protocol.md) for integration.
 
 ## Development
 
