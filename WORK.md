@@ -1,5 +1,11 @@
 # Work
 
+## Linux GPU video
+
+- NVIDIA implementation and acceptance are complete for gamescope and GNOME: all synthetic/game pairs, transfer verification, continuity/fallback checks and ten-minute GPU streams pass. See [results, limitations and commands](streamer-agent/docs/gpu-video-results.md); raw data remains under ignored `.local/gpu-video/`. Benchmark processes and temporary idle inhibition are stopped, and the desktop mode is restored.
+- Run the [AMD hardware testing guide](streamer-agent/docs/amd-testing.md) on the user's other machine. The VA-API path is implemented; its hardware acceptance remains pending. Native Windows build/runtime acceptance remains on its own machine.
+- Retain the documented legacy-producer limitation: some linear-only gamescope builds destroy their PipeWire node on GPU negotiation failure. Use the updated runtime or force `cpu` before starting those builds. The pre-existing gamescope shutdown crash remains tracked under repository consolidation.
+
 ## Release artifacts
 
 - Run the artifact-only workflow on GitHub Actions. Local Linux/viewer packaging and workflow linting pass. Defer publishing until the [release acceptance checks](docs/releases.md#acceptance-checks) pass.

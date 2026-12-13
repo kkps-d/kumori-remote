@@ -1,3 +1,4 @@
+ARG DISPLAY_IMAGE=kumori/display:dev
 FROM kumori/base:dev AS builder
 
 USER root
@@ -23,13 +24,13 @@ RUN apt-get update && apt-get install -y --no-install-recommends libx11-dev libs
     && cc -O2 -Wall -Wextra -Werror /build/input-visualizer.c -lX11 -o /build/input-visualizer \
     && cc -O2 -Wall -Wextra -Werror /build/piano-tester.c $(pkg-config --cflags --libs sdl3) -lm -o /build/piano-tester
 
-FROM kumori/display:dev
+FROM ${DISPLAY_IMAGE}
 
 USER root
 RUN apt-get update && apt-get install -y --no-install-recommends \
         gstreamer1.0-plugins-base gstreamer1.0-plugins-good gstreamer1.0-plugins-bad \
         gstreamer1.0-plugins-ugly gstreamer1.0-nice gstreamer1.0-pipewire \
-        gstreamer1.0-tools libei1 libsdl3-0 pipewire-pulse \
+        gstreamer1.0-tools gstreamer1.0-gl libei1 libsdl3-0 pipewire-pulse \
     && rm -rf /var/lib/apt/lists/*
 
 COPY --from=builder /build/agent/target/release/streamer-agent /usr/local/bin/streamer-agent

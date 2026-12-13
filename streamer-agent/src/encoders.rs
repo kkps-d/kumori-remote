@@ -106,7 +106,7 @@ impl EncoderInventory {
                     platform::probe_encoder(capture, &description, size, config.default_fps);
                 checked.map_err(|error| {
                     debug!(factory = %factory.name(), %error, "Encoder startup check failed");
-                    "The encoder failed its startup check".into()
+                    format!("The encoder failed its startup check: {error}")
                 })
             },
         )

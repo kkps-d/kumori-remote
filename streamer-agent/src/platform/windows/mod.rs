@@ -26,6 +26,10 @@ use crate::stream_settings::Resolution;
 pub struct Capture;
 
 impl Capture {
+    pub fn configure_pipeline(&self, _pipeline: &gst::Pipeline) -> Result<(), String> {
+        Ok(())
+    }
+
     pub fn gpu(&self) -> Option<DisplayGpu> {
         find_display_gpu()
     }
@@ -38,6 +42,49 @@ impl Capture {
     /// the output caps.
     pub fn description(&self, _framerate: i32) -> String {
         "d3d11screencapturesrc name=capture show-cursor=true ! d3d11convert".into()
+    }
+
+    pub fn video_description(
+        &self,
+        encoder: &str,
+        size: Option<Resolution>,
+        framerate: i32,
+    ) -> String {
+        format!(
+            "{} ! capsfilter name=output caps={} ! identity name=encode_input ! bin.( name=encoding {encoder} )",
+            self.description(framerate),
+            output_caps(size, framerate)
+        )
+    }
+
+    pub fn set_output_caps(
+        &self,
+        bin: &gst::Bin,
+        _encoder: &str,
+        size: Option<Resolution>,
+        framerate: i32,
+    ) -> Result<(), String> {
+        let caps = output_caps(size, framerate)
+            .parse::<gst::Caps>()
+            .map_err(|error| error.to_string())?;
+        bin.by_name("output")
+            .ok_or("Video output not found")?
+            .set_property("caps", &caps);
+        Ok(())
+    }
+
+    pub fn build_video(
+        &self,
+        encoder: &str,
+        size: Option<Resolution>,
+        framerate: i32,
+    ) -> Result<gst::Bin, String> {
+        gst::parse::bin_from_description(&self.video_description(encoder, size, framerate), true)
+            .map_err(|error| error.to_string())
+    }
+
+    pub fn fallback_to_cpu(&self, _encoder: &str) -> bool {
+        false
     }
 
     /// The output caps carry the frame rate on Windows, so there's nothing else to change.

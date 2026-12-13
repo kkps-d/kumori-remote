@@ -13,9 +13,11 @@ mod linux;
 #[cfg(target_os = "linux")]
 use self::linux as os;
 
+#[cfg(all(test, target_os = "linux"))]
+pub use os::output_caps;
 pub use os::{
     Capture, DisplayGpu, ENCODERS, InputInjector, TouchInjector, audio_capture, audio_unavailable,
-    output_caps, probe_encoder, runs_on, show_cursor, use_physical_pixels,
+    probe_encoder, runs_on, show_cursor, use_physical_pixels,
 };
 #[cfg(target_os = "linux")]
 pub use os::{EisConnection, open_pipewire_socket};
@@ -24,6 +26,13 @@ pub use os::{EisConnection, open_pipewire_socket};
 pub fn exit_on_driver_mismatch() {
     #[cfg(target_os = "linux")]
     os::exit_on_driver_mismatch();
+}
+
+pub fn validate_video_environment() -> Result<(), String> {
+    #[cfg(target_os = "linux")]
+    return os::validate_video_environment();
+    #[cfg(windows)]
+    Ok(())
 }
 
 /// An encoder this OS can use, if it is installed.

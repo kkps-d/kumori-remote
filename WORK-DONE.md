@@ -1,5 +1,9 @@
 # Completed work
 
+## 2026-12-12
+
+- Implemented Linux DMA-BUF GPU preprocessing with NVIDIA GL/NVENC, matched VA-API, automatic CPU retry and troubleshooting overrides. Completed all 60 NVIDIA synthetic/game samples and ten-minute streams for both capture modes, with zero receiver drops. Verified actual GPU memory/transfers, colors/static keepalive, live settings, delivered input, decoded audio, reconnects and injected-error recovery. [Measured results](streamer-agent/docs/gpu-video-results.md) include paired changes, variability, timing limits and commands; the [AMD handoff](streamer-agent/docs/amd-testing.md) remains ready for hardware testing. Rust/runtime/Python checks, Clippy, release, Windows-target checking and affected image builds pass. Preserved raw data under `.local/`, restored the desktop and stopped benchmark processes; the existing compositor shutdown crash remains documented.
+
 ## 2026-12-09
 
 - Added and published Warcraft III 1.26.0.6401 with shared read-only assets and separate player data. Verified NVIDIA gameplay, in-game save/load across container recreation, all 924 file checksums over LAN NFS and rejected software writes; activated the exact tested runtime and preserved existing installations and player profiles.

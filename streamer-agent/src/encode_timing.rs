@@ -79,7 +79,7 @@ impl EncodeTiming {
 }
 
 // GstVideoEncoder rebases output PTS. Segment running time matches both sides.
-fn running_time(pad: &gst::Pad, info: &gst::PadProbeInfo) -> Option<u64> {
+pub(crate) fn running_time(pad: &gst::Pad, info: &gst::PadProbeInfo) -> Option<u64> {
     let pts = info.buffer()?.pts()?;
     let event = pad.sticky_event::<gst::event::Segment>(0)?;
     let segment = event.segment().downcast_ref::<gst::ClockTime>()?;

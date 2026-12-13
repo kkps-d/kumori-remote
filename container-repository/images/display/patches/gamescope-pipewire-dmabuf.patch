@@ -1,0 +1,209 @@
+--- a/src/rendervulkan.hpp
++++ b/src/rendervulkan.hpp
+@@ -155,6 +155,7 @@
+ 		bool bOutputImage : 1;
+ 		bool bColorAttachment : 1;
+ 		VkImageType imageType;
++		std::optional<uint64_t> drmModifier;
+ 	};
+ 
+ 	bool BInit( uint32_t width, uint32_t height, uint32_t depth, uint32_t drmFormat, createFlags flags, wlr_dmabuf_attributes *pDMA = nullptr, uint32_t contentWidth = 0, uint32_t contentHeight = 0, CVulkanTexture *pExistingImageToReuseMemory = nullptr, gamescope::OwningRc<gamescope::IBackendFb> pBackendFb = nullptr );
+@@ -997,3 +998,6 @@
+ void vulkan_wait_idle();
+ 
+ extern CVulkanDevice g_device;
++
++// Single-plane device-local capture layouts that Vulkan can export through DMA-BUF.
++std::vector<uint64_t> GetSupportedCaptureModifiers( uint32_t drmFormat );
+--- a/src/rendervulkan.cpp
++++ b/src/rendervulkan.cpp
+@@ -2000,6 +2000,48 @@
+ 	return g_device.vk.GetPhysicalDeviceImageFormatProperties2(g_device.physDev(), &imageFormatInfo, &imageProps);
+ }
+ 
++std::vector<uint64_t> GetSupportedCaptureModifiers( uint32_t drmFormat )
++{
++	std::vector<uint64_t> modifiers;
++	if ( !g_device.supportsModifiers() )
++		return modifiers;
++
++	VkFormat format = DRMFormatToVulkan( drmFormat, false );
++	auto properties = DRMModifierProps.find( format );
++	if ( properties == DRMModifierProps.end() )
++		return modifiers;
++
++	std::array<VkFormat, 2> formats = { format, DRMFormatToVulkan( drmFormat, true ) };
++	VkImageFormatListCreateInfo formatList = {
++		.sType = VK_STRUCTURE_TYPE_IMAGE_FORMAT_LIST_CREATE_INFO,
++		.viewFormatCount = uint32_t( formats.size() ),
++		.pViewFormats = formats.data(),
++	};
++	VkImageCreateInfo imageInfo = {
++		.sType = VK_STRUCTURE_TYPE_IMAGE_CREATE_INFO,
++		.pNext = formats[0] != formats[1] ? &formatList : nullptr,
++		.flags = formats[0] != formats[1] ? VK_IMAGE_CREATE_MUTABLE_FORMAT_BIT : 0u,
++		.imageType = VK_IMAGE_TYPE_2D,
++		.format = format,
++		.usage = VK_IMAGE_USAGE_STORAGE_BIT | VK_IMAGE_USAGE_TRANSFER_DST_BIT,
++		.sharingMode = VK_SHARING_MODE_EXCLUSIVE,
++	};
++	for ( const auto &[modifier, layout] : properties->second )
++	{
++		// PipeWire's exporter currently describes one plane. Never advertise a layout
++		// whose auxiliary planes would be lost, or an implicit layout as an explicit one.
++		if ( modifier == DRM_FORMAT_MOD_INVALID || layout.drmFormatModifierPlaneCount != 1 )
++			continue;
++		VkExternalImageFormatProperties external = {
++			.sType = VK_STRUCTURE_TYPE_EXTERNAL_IMAGE_FORMAT_PROPERTIES,
++		};
++		if ( getModifierProps( &imageInfo, modifier, &external ) == VK_SUCCESS &&
++		     ( external.externalMemoryProperties.externalMemoryFeatures & VK_EXTERNAL_MEMORY_FEATURE_EXPORTABLE_BIT ) )
++			modifiers.push_back( modifier );
++	}
++	return modifiers;
++}
++
+ static VkImageViewType VulkanImageTypeToViewType(VkImageType type)
+ {
+ 	switch (type)
+@@ -2150,7 +2192,7 @@
+ 
+ 	std::vector<uint64_t> modifiers = {};
+ 	// TODO(JoshA): Move this code to backend for making flippable image.
+-	if ( GetBackend()->UsesModifiers() && flags.bFlippable && g_device.supportsModifiers() && !pDMA )
++	if ( ( flags.drmModifier.has_value() || ( GetBackend()->UsesModifiers() && flags.bFlippable ) ) && g_device.supportsModifiers() && !pDMA )
+ 	{
+ 		assert( drmFormat != DRM_FORMAT_INVALID );
+ 
+@@ -2158,7 +2200,12 @@
+ 
+ 		const uint64_t *possibleModifiers;
+ 		size_t numPossibleModifiers;
+-		if ( flags.bLinear )
++		if ( flags.drmModifier.has_value() )
++		{
++			possibleModifiers = &flags.drmModifier.value();
++			numPossibleModifiers = 1;
++		}
++		else if ( flags.bLinear )
+ 		{
+ 			possibleModifiers = &linear;
+ 			numPossibleModifiers = 1;
+--- a/src/pipewire.cpp
++++ b/src/pipewire.cpp
+@@ -89,14 +89,49 @@
+ 	}
+ }
+ 
++uint32_t spa_format_to_drm(uint32_t spa_format);
++
+ static void build_format_params(struct spa_pod_builder *builder, spa_video_format format, std::vector<const struct spa_pod *> &params) {
+ 	struct spa_rectangle size = SPA_RECTANGLE(s_nCaptureWidth, s_nCaptureHeight);
+ 	struct spa_rectangle min_requested_size = { 0, 0 };
+ 	struct spa_rectangle max_requested_size = { UINT32_MAX, UINT32_MAX };
+ 	struct spa_fraction framerate = SPA_FRACTION(0, 1);
+-	uint64_t modifier = DRM_FORMAT_MOD_LINEAR;
++	auto modifiers = GetSupportedCaptureModifiers( spa_format_to_drm( format ) );
+ 
+ 	struct spa_pod_frame obj_frame, choice_frame;
++	if ( !modifiers.empty() )
++	{
++		spa_pod_builder_push_object(builder, &obj_frame, SPA_TYPE_OBJECT_Format, SPA_PARAM_EnumFormat);
++		spa_pod_builder_add(builder,
++			SPA_FORMAT_mediaType, SPA_POD_Id(SPA_MEDIA_TYPE_video),
++			SPA_FORMAT_mediaSubtype, SPA_POD_Id(SPA_MEDIA_SUBTYPE_raw),
++			SPA_FORMAT_VIDEO_format, SPA_POD_Id(format),
++			SPA_FORMAT_VIDEO_size, SPA_POD_Rectangle(&size),
++			SPA_FORMAT_VIDEO_framerate, SPA_POD_Fraction(&framerate),
++			SPA_FORMAT_VIDEO_requested_size, SPA_POD_CHOICE_RANGE_Rectangle( &min_requested_size, &min_requested_size, &max_requested_size ),
++			SPA_FORMAT_VIDEO_gamescope_focus_appid, SPA_POD_CHOICE_RANGE_Long( 0ll, INT64_MIN, INT64_MAX ),
++			0);
++		if (format == SPA_VIDEO_FORMAT_NV12) {
++			spa_pod_builder_add(builder,
++				SPA_FORMAT_VIDEO_colorMatrix, SPA_POD_CHOICE_ENUM_Id(3,
++								SPA_VIDEO_COLOR_MATRIX_BT601,
++								SPA_VIDEO_COLOR_MATRIX_BT601,
++								SPA_VIDEO_COLOR_MATRIX_BT709),
++				SPA_FORMAT_VIDEO_colorRange, SPA_POD_CHOICE_ENUM_Id(3,
++								SPA_VIDEO_COLOR_RANGE_16_235,
++								SPA_VIDEO_COLOR_RANGE_16_235,
++								SPA_VIDEO_COLOR_RANGE_0_255),
++				0);
++		}
++		spa_pod_builder_prop(builder, SPA_FORMAT_VIDEO_modifier, SPA_POD_PROP_FLAG_MANDATORY);
++		spa_pod_builder_push_choice(builder, &choice_frame, SPA_CHOICE_Enum, 0);
++		spa_pod_builder_long(builder, modifiers.front()); // default
++		for ( uint64_t modifier : modifiers )
++			spa_pod_builder_long(builder, modifier);
++		spa_pod_builder_pop(builder, &choice_frame);
++		params.push_back((const struct spa_pod *) spa_pod_builder_pop(builder, &obj_frame));
++	}
++
+ 	spa_pod_builder_push_object(builder, &obj_frame, SPA_TYPE_OBJECT_Format, SPA_PARAM_EnumFormat);
+ 	spa_pod_builder_add(builder,
+ 		SPA_FORMAT_mediaType, SPA_POD_Id(SPA_MEDIA_TYPE_video),
+@@ -119,35 +154,6 @@
+ 							SPA_VIDEO_COLOR_RANGE_0_255),
+ 			0);
+ 	}
+-	spa_pod_builder_prop(builder, SPA_FORMAT_VIDEO_modifier, SPA_POD_PROP_FLAG_MANDATORY);
+-	spa_pod_builder_push_choice(builder, &choice_frame, SPA_CHOICE_Enum, 0);
+-	spa_pod_builder_long(builder, modifier); // default
+-	spa_pod_builder_long(builder, modifier);
+-	spa_pod_builder_pop(builder, &choice_frame);
+-	params.push_back((const struct spa_pod *) spa_pod_builder_pop(builder, &obj_frame));
+-
+-	spa_pod_builder_push_object(builder, &obj_frame, SPA_TYPE_OBJECT_Format, SPA_PARAM_EnumFormat);
+-	spa_pod_builder_add(builder,
+-		SPA_FORMAT_mediaType, SPA_POD_Id(SPA_MEDIA_TYPE_video),
+-		SPA_FORMAT_mediaSubtype, SPA_POD_Id(SPA_MEDIA_SUBTYPE_raw),
+-		SPA_FORMAT_VIDEO_format, SPA_POD_Id(format),
+-		SPA_FORMAT_VIDEO_size, SPA_POD_Rectangle(&size),
+-		SPA_FORMAT_VIDEO_framerate, SPA_POD_Fraction(&framerate),
+-		SPA_FORMAT_VIDEO_requested_size, SPA_POD_CHOICE_RANGE_Rectangle( &min_requested_size, &min_requested_size, &max_requested_size ),
+-		SPA_FORMAT_VIDEO_gamescope_focus_appid, SPA_POD_CHOICE_RANGE_Long( 0ll, INT64_MIN, INT64_MAX ),
+-		0);
+-	if (format == SPA_VIDEO_FORMAT_NV12) {
+-		spa_pod_builder_add(builder,
+-			SPA_FORMAT_VIDEO_colorMatrix, SPA_POD_CHOICE_ENUM_Id(3,
+-							SPA_VIDEO_COLOR_MATRIX_BT601,
+-							SPA_VIDEO_COLOR_MATRIX_BT601,
+-							SPA_VIDEO_COLOR_MATRIX_BT709),
+-			SPA_FORMAT_VIDEO_colorRange, SPA_POD_CHOICE_ENUM_Id(3,
+-							SPA_VIDEO_COLOR_RANGE_16_235,
+-							SPA_VIDEO_COLOR_RANGE_16_235,
+-							SPA_VIDEO_COLOR_RANGE_0_255),
+-			0);
+-	}
+ 	params.push_back((const struct spa_pod *) spa_pod_builder_pop(builder, &obj_frame));
+ 
+ //	for (auto& param : params)
+@@ -500,13 +506,16 @@
+ 
+ 	buffer->texture = new CVulkanTexture();
+ 	CVulkanTexture::createFlags screenshotImageFlags;
+-	screenshotImageFlags.bMappable = true;
++	// DMA-BUF consumers import the image on the GPU; only MemFd needs CPU mapping.
++	screenshotImageFlags.bMappable = !is_dmabuf;
+ 	screenshotImageFlags.bTransferDst = true;
+ 	screenshotImageFlags.bStorage = true;
+ 	if (is_dmabuf || drmFormat == DRM_FORMAT_NV12)
+ 	{
+ 		screenshotImageFlags.bExportable = true;
+-		screenshotImageFlags.bLinear = true; // TODO: support multi-planar DMA-BUF export via PipeWire
++		screenshotImageFlags.bLinear = !is_dmabuf;
++		if ( is_dmabuf )
++			screenshotImageFlags.drmModifier = state->video_info.modifier;
+ 	}
+ 	bool bImageInitSuccess = buffer->texture->BInit( s_nCaptureWidth, s_nCaptureHeight, 1u, drmFormat, screenshotImageFlags );
+ 	if ( !bImageInitSuccess )
+@@ -535,7 +544,8 @@
+ 		spa_data->type = SPA_DATA_DmaBuf;
+ 		spa_data->flags = SPA_DATA_FLAG_READABLE;
+ 		spa_data->fd = dmabuf.fd[0];
+-		spa_data->mapoffset = dmabuf.offset[0];
++		// The plane offset is carried by chunk->offset, not added twice.
++		spa_data->mapoffset = 0;
+ 		spa_data->maxsize = size;
+ 		spa_data->data = nullptr;
+ 	} else if (is_memfd) {

@@ -1,4 +1,4 @@
-//! The capture → encode → webrtcbin pipeline's description, its encoder bin, and helpers for
+//! The capture → encode → webrtcbin pipeline's description, its video bin, and helpers for
 //! finding its elements and pads.
 
 use gstreamer as gst;
@@ -8,37 +8,49 @@ use crate::platform;
 use crate::sdp::H264Codec;
 use crate::stream_settings::Resolution;
 
-/// An encoder bin and the parts of it the session uses.
-pub struct EncoderBin {
+/// A replaceable capture, preprocessing and encoding branch. Its output is H.264.
+pub struct VideoBin {
     pub bin: gst::Bin,
-    pub sink: gst::Pad,
     pub src: gst::Pad,
-    /// The element named "encoder", which takes bitrate changes.
+    pub capture: gst::Element,
+    pub capture_src: gst::Pad,
+    pub output_src: gst::Pad,
+    pub encode_sink: gst::Pad,
     pub encoder: gst::Element,
+    #[cfg(windows)]
+    pub encoding: gst::Bin,
 }
 
-impl EncoderBin {
-    pub fn create(description: &str) -> Result<Self, String> {
-        let bin = gst::parse::bin_from_description(description, true)
-            .map_err(|error| error.to_string())?;
+impl VideoBin {
+    pub fn create(
+        capture: &platform::Capture,
+        encoder: &str,
+        size: Option<Resolution>,
+        framerate: i32,
+    ) -> Result<Self, String> {
+        let bin = capture.build_video(encoder, size, framerate)?;
+        let source = by_name(&bin, "capture")?;
+        capture.attach(&source);
         Ok(Self {
-            sink: static_pad(&bin, "sink")?,
             src: static_pad(&bin, "src")?,
+            capture_src: static_pad(&source, "src")?,
+            output_src: static_pad(&by_name(&bin, "output")?, "src")?,
+            encode_sink: static_pad(&by_name(&bin, "encode_input")?, "sink")?,
             encoder: by_name(&bin, "encoder")?,
+            #[cfg(windows)]
+            encoding: by_name(&bin, "encoding")?
+                .downcast::<gst::Bin>()
+                .map_err(|_| "Invalid encoder bin")?,
+            capture: source,
             bin,
         })
-    }
-
-    // The bin goes between the capsfilter and h264parse, which the pipeline description leaves
-    // unlinked.
-    pub fn link(&self, output_src: &gst::Pad, parse_sink: &gst::Pad) -> bool {
-        output_src.link(&self.sink).is_ok() && self.src.link(parse_sink).is_ok()
     }
 }
 
 const H264_BASELINE_CAPS: &str = "video/x-h264,profile=(string){constrained-baseline,baseline}";
 
 #[cfg(target_os = "linux")]
+#[cfg(test)]
 pub fn probe_encoder(encoder: &str, size: Resolution, framerate: i32) -> Result<(), String> {
     use std::sync::Arc;
     use std::sync::atomic::{AtomicBool, Ordering};
@@ -86,29 +98,27 @@ pub fn probe_encoder(encoder: &str, size: Resolution, framerate: i32) -> Result<
 // webrtcbin matches our stream to the offer by intersecting RTP caps exactly, so the payload
 // type and profile-level-id must be the browser's. Desktop resolutions need a higher H.264 level
 // than browsers offer; they accept it (level-asymmetry-allowed=1), so capssetter just relabels
-// the caps. AMF labels its constrained output plain "baseline", so accept both. The encoder bin
-// goes between the two chains; see StreamSession::start. `capture` is the platform's capture
-// segment.
-pub fn pipeline_description(
-    codec: &H264Codec,
-    capture: &str,
-    opus_payload_type: Option<u32>,
-    size: Option<Resolution>,
-    framerate: i32,
-) -> String {
+// the caps. AMF labels its constrained output plain "baseline", so accept both. A replaceable
+// video bin supplies H.264 to this transport without replacing audio or webrtcbin.
+pub fn pipeline_description(codec: &H264Codec, opus_payload_type: Option<u32>) -> String {
     let audio = opus_payload_type.map_or(String::new(), |payload_type| {
         format!(
             "  {} ! webrtc.",
             audio_rtp_description(&platform::audio_capture(), payload_type)
         )
     });
+    // Encoders may rebase PTS (x264 uses a large offset). Normalize segments before
+    // bundled RTP shares a clock synchronizer with audio; encoder timing stays upstream.
+    let timeline = if cfg!(target_os = "linux") {
+        "identity name=video_timeline single-segment=true ! "
+    } else {
+        ""
+    };
     format!(
-        "{capture} ! capsfilter name=output caps={caps}  \
-         h264parse name=parse ! {H264_BASELINE_CAPS} ! \
+        "{timeline}h264parse name=parse ! {H264_BASELINE_CAPS} ! \
          rtph264pay pt={payload_type} config-interval=-1 aggregate-mode=zero-latency ! \
          capssetter caps=\"application/x-rtp,profile-level-id=(string){profile_level_id}\" ! \
          webrtcbin name=webrtc bundle-policy=max-bundle{audio}",
-        caps = platform::output_caps(size, framerate),
         payload_type = codec.payload_type,
         profile_level_id = codec.profile_level_id,
     )
@@ -163,52 +173,6 @@ fn encoder_probe_requires_baseline_h264_output() {
     assert!(probe_encoder(&drops_input, size, 30).is_err());
 }
 
-// The expected strings are the Windows capture and its D3D11 caps.
-#[cfg(all(test, windows))]
-mod tests {
-    use super::*;
-
-    #[test]
-    fn describes_the_capture_encode_and_webrtc_pipeline() {
-        let codec = H264Codec {
-            payload_type: 106,
-            profile_level_id: "42e01f".into(),
-        };
-        let size = Resolution {
-            width: 4096,
-            height: 2304,
-        };
-
-        let capture = "d3d11screencapturesrc name=capture show-cursor=true ! d3d11convert";
-        let video = "d3d11screencapturesrc name=capture show-cursor=true ! d3d11convert ! \
-             capsfilter name=output caps=video/x-raw(memory:D3D11Memory),format=NV12,width=4096,height=2304,framerate=30/1  \
-             h264parse name=parse ! video/x-h264,profile=(string){constrained-baseline,baseline} ! \
-             rtph264pay pt=106 config-interval=-1 aggregate-mode=zero-latency ! \
-             capssetter caps=\"application/x-rtp,profile-level-id=(string)42e01f\" ! \
-             webrtcbin name=webrtc bundle-policy=max-bundle";
-        assert_eq!(
-            pipeline_description(&codec, capture, None, Some(size), 30),
-            video
-        );
-        assert!(
-            pipeline_description(&codec, capture, None, None, 30)
-                .contains("caps=video/x-raw(memory:D3D11Memory),format=NV12,framerate=30/1  ")
-        );
-
-        let audio = format!(
-            "wasapi2src loopback=true loopback-mode=exclude-process-tree loopback-target-pid={} \
-             low-latency=true provide-clock=false continue-on-error=true ! audioconvert ! audioresample ! \
-             audio/x-raw,rate=48000,channels=2 ! opusenc bitrate=128000 frame-size=10 ! \
-             rtpopuspay pt=111 ! webrtc.",
-            std::process::id()
-        );
-        assert_eq!(
-            pipeline_description(&codec, capture, Some(111), Some(size), 30),
-            format!("{video}  {audio}")
-        );
-    }
-}
-
 pub fn probe_first_buffer(pipeline: &gst::Pipeline, pad: &gst::Pad) -> Result<(), String> {
     let (sender, receiver) = std::sync::mpsc::channel();
     pad.add_probe(gst::PadProbeType::BUFFER, move |_, _| {
@@ -216,7 +180,18 @@ pub fn probe_first_buffer(pipeline: &gst::Pipeline, pad: &gst::Pad) -> Result<()
         gst::PadProbeReturn::Remove
     });
     if pipeline.set_state(gst::State::Playing).is_err() {
-        return Err("Probe could not start".into());
+        let error = pipeline
+            .bus()
+            .and_then(|bus| bus.pop_filtered(&[gst::MessageType::Error]))
+            .and_then(|message| match message.view() {
+                gst::MessageView::Error(error) => Some(format!(
+                    "{} ({})",
+                    error.error(),
+                    error.debug().unwrap_or_default()
+                )),
+                _ => None,
+            });
+        return Err(error.unwrap_or_else(|| "Probe could not start".into()));
     }
     receiver
         .recv_timeout(std::time::Duration::from_secs(2))
@@ -230,4 +205,72 @@ pub fn probe_first_buffer(pipeline: &gst::Pipeline, pad: &gst::Pad) -> Result<()
                 })
                 .unwrap_or_else(|| "Probe produced no data within two seconds".into())
         })
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn transport_uses_the_offered_codec_and_platform_audio() {
+        let codec = H264Codec {
+            payload_type: 106,
+            profile_level_id: "42e01f".into(),
+        };
+        let video = pipeline_description(&codec, None);
+        assert!(video.contains("h264parse name=parse !"));
+        assert_eq!(
+            video.contains("single-segment=true"),
+            cfg!(target_os = "linux")
+        );
+        assert!(video.contains("rtph264pay pt=106"));
+        assert!(video.contains("profile-level-id=(string)42e01f"));
+        let audio = pipeline_description(&codec, Some(111));
+        assert!(audio.contains(&platform::audio_capture()));
+        assert!(audio.contains("rtpopuspay pt=111"));
+    }
+    #[test]
+    fn video_timeline_normalizes_rebased_encoder_timestamps() {
+        gst::init().unwrap();
+        let pipeline = gst::parse::launch(
+            "appsrc name=source format=time handle-segment-change=true ! \
+             identity single-segment=true ! fakesink name=sink sync=false",
+        )
+        .unwrap()
+        .downcast::<gst::Pipeline>()
+        .unwrap();
+        let (sender, received) = std::sync::mpsc::channel();
+        static_pad(&by_name(&pipeline, "sink").unwrap(), "sink")
+            .unwrap()
+            .add_probe(gst::PadProbeType::BUFFER, move |_, info| {
+                let _ = sender.send(info.buffer().unwrap().pts());
+                gst::PadProbeReturn::Ok
+            });
+        pipeline.set_state(gst::State::Playing).unwrap();
+        let source = by_name(&pipeline, "source").unwrap();
+        for (start, running_time) in [(0, 5), (3_600_000, 6), (0, 7)] {
+            let mut segment = gst::FormattedSegment::<gst::ClockTime>::new();
+            segment.set_start(gst::ClockTime::from_seconds(start));
+            let mut buffer = gst::Buffer::with_size(1).unwrap();
+            buffer
+                .get_mut()
+                .unwrap()
+                .set_pts(gst::ClockTime::from_seconds(start + running_time));
+            let sample = gst::Sample::builder()
+                .buffer(&buffer)
+                .segment(&segment)
+                .build();
+            assert_eq!(
+                source.emit_by_name::<gst::FlowReturn>("push-sample", &[&sample]),
+                gst::FlowReturn::Ok
+            );
+            assert_eq!(
+                received
+                    .recv_timeout(std::time::Duration::from_secs(2))
+                    .unwrap(),
+                Some(gst::ClockTime::from_seconds(running_time))
+            );
+        }
+        pipeline.set_state(gst::State::Null).unwrap();
+    }
 }

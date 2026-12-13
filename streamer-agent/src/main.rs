@@ -14,6 +14,7 @@ mod session_lifecycle;
 mod stream_session;
 mod stream_settings;
 mod telemetry;
+mod video_benchmark;
 mod viewer_sessions;
 
 use std::net::Ipv4Addr;
@@ -53,6 +54,10 @@ async fn main() {
         std::process::exit(2);
     }
 
+    if let Err(message) = platform::validate_video_environment() {
+        eprintln!("{message}");
+        std::process::exit(2);
+    }
     platform::exit_on_driver_mismatch();
     if let Err(error) = gstreamer::init() {
         eprintln!("Could not initialize GStreamer: {error}");

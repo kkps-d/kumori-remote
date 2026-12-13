@@ -8,6 +8,8 @@ The agent prefers NVENC, then VA-API, then x264. A hardware encoder must match t
 
 The agent discovers DRM devices under `/dev/dri` and resolves their physical GPU identities through sysfs. A card and render node on the same GPU count as one. GNOME portal capture requires an exact match between the compositor's Wayland DMA-BUF feedback and a visible DRM device. Named PipeWire capture uses hardware when exactly one GPU is visible. If capture GPU identity is missing or ambiguous, the agent uses x264.
 
+GPU preprocessing and its CPU fallback are described in [Linux GPU video](gpu-video.md).
+
 NVENC uses the NVIDIA driver and GStreamer's nvcodec plugin. VA-API uses the installed VA driver and GStreamer's va plugin. See [Linux development](linux-setup.md#hardware-encoders).
 
 ## Windows

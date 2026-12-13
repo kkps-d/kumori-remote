@@ -3,6 +3,210 @@ use std::sync::mpsc::sync_channel;
 use super::*;
 use crate::platform::{ENCODERS, output_caps};
 
+fn named_capture(mode: VideoMode) -> Capture {
+    Capture::new(
+        CaptureSource::PipeWireNode(CaptureConfig {
+            pipewire_node: "gamescope".into(),
+            width_px: 320,
+            height_px: 240,
+            eis_socket: None,
+            pipewire_cursor_socket: None,
+            gaming_mouse: false,
+            pipewire_audio_sink: None,
+        }),
+        mode,
+    )
+}
+
+#[test]
+fn retries_gpu_preprocessing_once_per_encoder_only_in_automatic_mode() {
+    for mode in [VideoMode::Auto, VideoMode::Gpu, VideoMode::Cpu] {
+        let capture = named_capture(mode);
+        capture.paths.lock().unwrap().extend([
+            ("nvh264enc".into(), VideoPath::Gl),
+            ("vah264enc".into(), VideoPath::Va("vapostproc".into())),
+        ]);
+        assert_eq!(
+            capture.fallback_to_cpu("nvh264enc name=encoder"),
+            mode == VideoMode::Auto
+        );
+        assert!(!capture.fallback_to_cpu("nvh264enc name=encoder"));
+        assert!(capture.path("vah264enc").is_gpu());
+    }
+}
+
+#[test]
+fn forced_gpu_rejects_a_software_encoder_before_opening_the_source() {
+    gst::init().unwrap();
+    let capture = named_capture(VideoMode::Gpu);
+    let error = capture
+        .probe_encoder("x264enc name=encoder", capture.size().unwrap(), 60)
+        .unwrap_err();
+    assert!(error.contains("GPU preprocessing requires a supported hardware encoder"));
+}
+
+#[test]
+fn named_keepalive_uses_running_time_and_shares_pixel_memory() {
+    gst::init().unwrap();
+    let source = gst::ElementFactory::make("identity").build().unwrap();
+    let clock = gst::SystemClock::obtain();
+    source.set_clock(Some(&clock)).unwrap();
+    source.set_base_time(gst::ClockTime::ZERO);
+    let mut original = gst::Buffer::with_size(16).unwrap();
+    original
+        .get_mut()
+        .unwrap()
+        .set_pts(gst::ClockTime::from_seconds(1_000_000));
+    let mut preroll = original.clone();
+    stamp_named_frame(&source, &mut preroll);
+    assert_eq!(preroll.pts(), Some(gst::ClockTime::ZERO));
+
+    source.set_base_time(clock.time() - gst::ClockTime::from_mseconds(500));
+    let mut keepalive = original.clone();
+    stamp_named_frame(&source, &mut keepalive);
+    let time = keepalive.pts().unwrap();
+    assert!(time >= gst::ClockTime::from_mseconds(500));
+    assert!(time < gst::ClockTime::from_seconds(1));
+    assert_eq!(keepalive.dts(), Some(time));
+    assert_eq!(
+        original.pts(),
+        Some(gst::ClockTime::from_seconds(1_000_000))
+    );
+    assert_eq!(
+        original.peek_memory(0).as_ptr(),
+        keepalive.peek_memory(0).as_ptr()
+    );
+}
+
+#[test]
+#[ignore = "run separately with empty GST_PLUGIN_SYSTEM_PATH_1_0 and GST_PLUGIN_PATH_1_0"]
+fn forced_gpu_explains_a_missing_gl_plugin_before_opening_the_source() {
+    gst::init().unwrap();
+    assert!(gst::ElementFactory::find("glupload").is_none());
+    let capture = named_capture(VideoMode::Gpu);
+    let error = capture
+        .probe_encoder("nvh264enc name=encoder", capture.size().unwrap(), 60)
+        .unwrap_err();
+    assert!(error.contains("needs glupload"));
+}
+
+#[test]
+fn limits_variable_rate_buffers_when_capture_starts_late_in_the_session() {
+    use std::sync::Arc;
+    use std::sync::atomic::{AtomicUsize, Ordering};
+    gst::init().unwrap();
+    let pipeline = gst::parse::launch(&format!(
+        "appsrc name=source format=time caps=video/x-raw,format=BGRx,width=2,height=2,framerate=0/1 ! \
+         {} ! fakesink name=sink sync=false", rate_description(60, false)
+    )).unwrap().downcast::<gst::Pipeline>().unwrap();
+    let count = Arc::new(AtomicUsize::new(0));
+    let received = count.clone();
+    pipeline
+        .by_name("sink")
+        .unwrap()
+        .static_pad("sink")
+        .unwrap()
+        .add_probe(gst::PadProbeType::BUFFER, move |_, info| {
+            assert!(info.buffer().unwrap().pts().unwrap() >= gst::ClockTime::from_seconds(10));
+            received.fetch_add(1, Ordering::Relaxed);
+            gst::PadProbeReturn::Ok
+        });
+    pipeline.set_state(gst::State::Playing).unwrap();
+    let source = pipeline.by_name("source").unwrap();
+    for frame in 0..120 {
+        let mut buffer = gst::Buffer::with_size(16).unwrap();
+        buffer
+            .get_mut()
+            .unwrap()
+            .set_pts(gst::ClockTime::from_nseconds(
+                10_000_000_000 + frame * 1_000_000_000 / 120,
+            ));
+        assert_eq!(
+            source.emit_by_name::<gst::FlowReturn>("push-buffer", &[&buffer]),
+            gst::FlowReturn::Ok
+        );
+    }
+    assert_eq!(
+        source.emit_by_name::<gst::FlowReturn>("end-of-stream", &[]),
+        gst::FlowReturn::Ok
+    );
+    let message = pipeline
+        .bus()
+        .unwrap()
+        .timed_pop_filtered(
+            gst::ClockTime::from_seconds(2),
+            &[gst::MessageType::Eos, gst::MessageType::Error],
+        )
+        .unwrap();
+    pipeline.set_state(gst::State::Null).unwrap();
+    assert_eq!(message.type_(), gst::MessageType::Eos);
+    assert_eq!(count.load(Ordering::Relaxed), 60);
+}
+
+#[test]
+#[ignore = "requires an EGL device and the GStreamer GL runtime plugin"]
+fn gpu_scaler_leaves_native_passthrough_and_can_return_to_it() {
+    use gl::prelude::*;
+    use gstreamer_gl as gl;
+    gst::init().unwrap();
+    let capture = named_capture(VideoMode::Gpu);
+    capture
+        .paths
+        .lock()
+        .unwrap()
+        .insert("nvh264enc".into(), VideoPath::Gl);
+    let pipeline = gst::parse::launch(
+        "gltestsrc is-live=true ! video/x-raw(memory:GLMemory),width=320,height=240,framerate=60/1 ! \
+         glcolorscale name=scale ! video/x-raw(memory:GLMemory),format=RGBA ! glcolorconvert ! \
+         capsfilter name=output caps=video/x-raw(memory:GLMemory),format=NV12,width=320,height=240 ! \
+         fakesink name=sink sync=false"
+    ).unwrap().downcast::<gst::Pipeline>().unwrap();
+    let display = gl::GLDisplay::with_type(gl::GLDisplayType::EGL_DEVICE).unwrap();
+    display.filter_gl_api(gl::GLAPI::OPENGL3);
+    let mut context = gst::Context::new("gst.gl.GLDisplay", true);
+    context.get_mut().unwrap().set_gl_display(&display);
+    pipeline.set_context(&context);
+    let (sender, frames) = std::sync::mpsc::channel();
+    pipeline
+        .by_name("sink")
+        .unwrap()
+        .static_pad("sink")
+        .unwrap()
+        .add_probe(gst::PadProbeType::BUFFER, move |pad, _| {
+            let _ = sender.send(crate::pipeline::caps_size(pad));
+            gst::PadProbeReturn::Ok
+        });
+    pipeline.set_state(gst::State::Playing).unwrap();
+    assert_eq!(
+        frames.recv_timeout(Duration::from_secs(2)).unwrap().width,
+        320
+    );
+    for width in [160, 320, 640, 320] {
+        capture
+            .set_output_caps(
+                pipeline.upcast_ref(),
+                "nvh264enc",
+                Some(Resolution {
+                    width,
+                    height: width * 3 / 4,
+                }),
+                60,
+            )
+            .unwrap();
+        let deadline = std::time::Instant::now() + Duration::from_secs(2);
+        loop {
+            let frame = frames
+                .recv_timeout(deadline.saturating_duration_since(std::time::Instant::now()))
+                .unwrap();
+            if frame.width == width {
+                assert_eq!(frame.height, width * 3 / 4);
+                break;
+            }
+        }
+    }
+    pipeline.set_state(gst::State::Null).unwrap();
+}
+
 #[test]
 #[ignore = "requires the GStreamer x264 runtime plugin"]
 fn changes_live_caps_with_a_frame_at_videorate_output() {
@@ -91,7 +295,10 @@ fn check_live_caps(old_fps: i32, new_fps: i32, width: i32) {
         .unwrap();
     in_flight.recv_timeout(timeout).unwrap();
     // A frame-rate update also rewrites output caps when the resolution stays the same.
-    rate.set_property("caps", gst::Caps::from_str(&rate_caps(new_fps)).unwrap());
+    rate.set_property(
+        "caps",
+        gst::Caps::from_str(&rate_caps(new_fps, false)).unwrap(),
+    );
     output.set_property(
         "caps",
         gst::Caps::from_str(&output_caps(Some(size), new_fps)).unwrap(),

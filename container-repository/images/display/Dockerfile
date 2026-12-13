@@ -16,14 +16,15 @@ RUN printf '%s\n' 'deb-src http://archive.ubuntu.com/ubuntu/ resolute multiverse
 
 COPY patches/gamescope-pipewire-loop-locking.patch patches/gamescope-pipewire-cursor.patch \
      patches/gamescope-xwayland-fullscreen.patch patches/gamescope-frame-telemetry.patch \
-     patches/gamescope-gaming-mouse.patch /build/
+     patches/gamescope-gaming-mouse.patch patches/gamescope-pipewire-dmabuf.patch /build/
 RUN cd gamescope-*/ \
     && patch --batch --fuzz=0 -p1 < ../gamescope-pipewire-loop-locking.patch \
     && patch --batch --fuzz=0 -p1 < ../gamescope-pipewire-cursor.patch \
     && patch --batch --fuzz=0 -p1 < ../gamescope-xwayland-fullscreen.patch \
     && patch --batch --fuzz=0 -p1 < ../gamescope-frame-telemetry.patch \
     && patch --batch --fuzz=0 -p1 < ../gamescope-gaming-mouse.patch \
-    && sed -i '1s/) /+containerz5) /' debian/changelog \
+    && patch --batch --fuzz=0 -p1 < ../gamescope-pipewire-dmabuf.patch \
+    && sed -i '1s/) /+containerz6) /' debian/changelog \
     && DEB_BUILD_OPTIONS=nocheck dpkg-buildpackage -b -uc -us -j8 \
     && install -D -m 0644 ../gamescope_*_amd64.deb /packages/gamescope.deb
 

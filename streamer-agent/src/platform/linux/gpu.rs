@@ -1,11 +1,12 @@
 //! Identifies the capture GPU and matches encoder devices to it through DRM and PCI.
 
-use std::ffi::{CStr, c_char, c_int, c_uint};
+use std::ffi::{CStr, c_char, c_int, c_uint, c_void};
 use std::fs;
 use std::os::unix::fs::{FileTypeExt, MetadataExt};
 use std::path::{Path, PathBuf};
 
 use gstreamer as gst;
+use gstreamer::glib::translate::from_glib_full;
 use gstreamer::prelude::*;
 use libloading::Library;
 use rustix::fs::{Dev, major, minor};
@@ -18,6 +19,78 @@ const DRM_MAJOR: u32 = 226;
 pub struct DisplayGpu {
     device: PathBuf,
     pub description: String,
+}
+
+impl DisplayGpu {
+    /// Bind EGL to the same physical device as capture, including on multi-GPU desktops.
+    pub fn egl_display(&self) -> Result<gstreamer_gl::GLDisplay, String> {
+        type QueryDevices = unsafe extern "C" fn(c_int, *mut *mut c_void, *mut c_int) -> c_uint;
+        type QueryString = unsafe extern "C" fn(*mut c_void, c_int) -> *const c_char;
+        const EGL_DRM_DEVICE_FILE_EXT: c_int = 0x3233;
+        const EGL_DRM_RENDER_NODE_FILE_EXT: c_int = 0x3377;
+
+        // SAFETY: EGL's extension functions use these published C signatures. Device handles
+        // remain owned by EGL. GstGLDisplay wraps the selected device;
+        // from_glib_full owns the newly created GObject, whose library is also linked by gst-gl.
+        unsafe {
+            let egl = Library::new("libEGL.so.1").map_err(|error| error.to_string())?;
+            let get_proc = egl
+                .get::<unsafe extern "C" fn(*const c_char) -> *const c_void>(b"eglGetProcAddress")
+                .map_err(|error| error.to_string())?;
+            let devices_fn = get_proc(c"eglQueryDevicesEXT".as_ptr());
+            let string_fn = get_proc(c"eglQueryDeviceStringEXT".as_ptr());
+            if devices_fn.is_null() || string_fn.is_null() {
+                return Err("EGL device enumeration is unavailable".into());
+            }
+            let query_devices: QueryDevices = std::mem::transmute(devices_fn);
+            let query_string: QueryString = std::mem::transmute(string_fn);
+            let mut count = 0;
+            if query_devices(0, std::ptr::null_mut(), &mut count) == 0
+                || !(1..=256).contains(&count)
+            {
+                return Err("Could not enumerate EGL devices".into());
+            }
+            let mut devices = vec![std::ptr::null_mut(); count as usize];
+            if query_devices(count, devices.as_mut_ptr(), &mut count) == 0 {
+                return Err("Could not read EGL devices".into());
+            }
+            let device_index = devices
+                .into_iter()
+                .take(count as usize)
+                .enumerate()
+                .find(|(_, device)| {
+                    [EGL_DRM_RENDER_NODE_FILE_EXT, EGL_DRM_DEVICE_FILE_EXT]
+                        .into_iter()
+                        .any(|attribute| {
+                            let value = query_string(*device, attribute);
+                            if value.is_null() {
+                                return false;
+                            }
+                            let Ok(path) = CStr::from_ptr(value).to_str() else {
+                                return false;
+                            };
+                            fs::metadata(path)
+                                .ok()
+                                .and_then(|metadata| drm_number(&metadata))
+                                .and_then(drm_device)
+                                .is_some_and(|physical| physical == self.device)
+                        })
+                })
+                .map(|(index, _)| index as c_uint)
+                .ok_or("No EGL device matched the capture GPU")?;
+            let gst_gl = Library::new("libgstgl-1.0.so.0").map_err(|error| error.to_string())?;
+            let create = gst_gl
+                .get::<unsafe extern "C" fn(c_uint) -> *mut gstreamer_gl::ffi::GstGLDisplay>(
+                    b"gst_gl_display_egl_device_new",
+                )
+                .map_err(|error| error.to_string())?;
+            let display = create(device_index);
+            if display.is_null() {
+                return Err("Could not create the capture GPU's EGL display".into());
+            }
+            Ok(from_glib_full(display))
+        }
+    }
 }
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]

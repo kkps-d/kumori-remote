@@ -1,7 +1,6 @@
 //! One viewer's stream: runs the pipeline from `pipeline`, answers the viewer's SDP offer,
 //! and runs until it is stopped or the connection ends.
 
-use std::str::FromStr;
 use std::sync::atomic::{AtomicBool, Ordering};
 use std::sync::mpsc::{self, RecvTimeoutError};
 use std::sync::{Arc, Mutex, OnceLock};
@@ -23,7 +22,7 @@ use crate::encode_timing::{EncodeTiming, EncodingStats};
 use crate::encoders::{EncoderCatalog, EncoderInventory, EncoderOption};
 use crate::input::InputChannel;
 use crate::named_audio::NamedAudio;
-use crate::pipeline::{EncoderBin, by_name, caps_size, pipeline_description, static_pad};
+use crate::pipeline::{VideoBin, by_name, caps_size, pipeline_description, static_pad};
 use crate::platform;
 use crate::sdp::{H264Codec, InvalidOffer, find_opus_payload_type};
 use crate::session_lifecycle::EndReason;
@@ -141,13 +140,14 @@ pub struct StreamSession {
     pipeline: gst::Pipeline,
     webrtc: gst::Element,
     relayed: bool,
-    capture_src: gst::Pad,
     source_size: OnceLock<Resolution>,
-    output_src: gst::Pad,
     parse_sink: gst::Pad,
     encoders: Arc<EncoderCatalog>,
-    encoder: Mutex<EncoderBin>,
+    video: Mutex<VideoBin>,
+    cursor_capture: Arc<Mutex<gst::Element>>,
+    retired_video: Mutex<Option<gst::Bin>>,
     encode_timing: Arc<EncodeTiming>,
+    benchmark: Option<Arc<crate::video_benchmark::VideoBenchmark>>,
     settings: Mutex<StreamSettings>,
     // Serializes settings changes.
     updating: Mutex<()>,
@@ -208,17 +208,12 @@ impl StreamSession {
             .default()
             .ok_or_else(|| failed("No H.264 encoder is available"))?;
         let size = initial_size(encoders.limits(encoder), config.max_size(), capture.size());
-        let description = pipeline_description(
-            codec,
-            &capture.description(config.default_fps),
-            desktop_audio,
-            size,
-            config.default_fps,
-        );
+        let description = pipeline_description(codec, desktop_audio);
         let pipeline = gst::parse::launch(&description)
             .map_err(failed)?
             .downcast::<gst::Pipeline>()
             .map_err(|_| failed("The pipeline description is not a pipeline."))?;
+        capture.configure_pipeline(&pipeline).map_err(failed)?;
         let webrtc = by_name(&pipeline, "webrtc")?;
         if let Some(turn_url) = turn_url {
             webrtc.set_property("ice-transport-policy", WebRTCICETransportPolicy::Relay);
@@ -226,28 +221,39 @@ impl StreamSession {
                 return Err(failed("Could not configure the TURN relay."));
             }
         }
-        let output_src = static_pad(&by_name(&pipeline, "output")?, "src")?;
-        let parse_sink = static_pad(&by_name(&pipeline, "parse")?, "sink")?;
-
-        let encoder_bin =
-            EncoderBin::create(&encoders.describe(encoder, config.default_bitrate_kbps))?;
-        pipeline.add(&encoder_bin.bin).map_err(failed)?;
-        if !encoder_bin.link(&output_src, &parse_sink) {
-            return Err(failed(format!("Could not link the {encoder} encoder.")));
-        }
+        let video_entry = if cfg!(target_os = "linux") {
+            "video_timeline"
+        } else {
+            "parse"
+        };
+        let parse_sink = static_pad(&by_name(&pipeline, video_entry)?, "sink")?;
+        let encoder_description = encoders.describe(encoder, config.default_bitrate_kbps);
+        let video = match VideoBin::create(&capture, &encoder_description, size, config.default_fps)
+        {
+            Ok(video) => video,
+            Err(error) if capture.fallback_to_cpu(&encoder_description) => {
+                warn!(%error, "GPU video setup failed; retrying system-memory preprocessing");
+                VideoBin::create(&capture, &encoder_description, size, config.default_fps)?
+            }
+            Err(error) => return Err(failed(error)),
+        };
+        pipeline.add(&video.bin).map_err(failed)?;
+        video.src.link(&parse_sink).map_err(failed)?;
         let encode_timing = Arc::new(EncodeTiming::default());
-        encode_timing.attach(&encoder_bin.sink, &encoder_bin.src);
+        encode_timing.attach(&video.encode_sink, &video.src);
 
         let id = uuid::Uuid::new_v4().simple().to_string();
         if let Some(reason) = audio_unavailable.get() {
             info!("Session {id}: streaming without audio: {reason}");
         }
-        let capture_element = by_name(&pipeline, "capture")?;
-        capture.attach(&capture_element);
-        let capture_src = static_pad(&capture_element, "src")?;
-        // The viewer hides the stream cursor while it shows its own (absolute pointer mode).
+        let benchmark = crate::video_benchmark::VideoBenchmark::open(&id);
+        if let Some(benchmark) = &benchmark {
+            benchmark.attach(&video.capture_src, &video.encode_sink, &video.src);
+        }
+        let cursor_capture = Arc::new(Mutex::new(video.capture.clone()));
+        let cursor_target = cursor_capture.clone();
         let input = InputChannel::connect(&webrtc, &id, capture_config, move |visible| {
-            platform::show_cursor(&capture_element, visible);
+            platform::show_cursor(&cursor_target.lock().unwrap(), visible);
         });
         if let Err(reason) = &input {
             info!("Session {id}: streaming without input: {reason}");
@@ -261,13 +267,14 @@ impl StreamSession {
             audio_requested: find_opus_payload_type(offer_sdp).is_some(),
             audio_unavailable,
             named_audio: Mutex::new(named_audio),
-            capture_src,
             source_size: OnceLock::new(),
-            output_src,
             parse_sink,
             encoders,
-            encoder: Mutex::new(encoder_bin),
+            video: Mutex::new(video),
+            cursor_capture,
+            retired_video: Mutex::new(None),
             encode_timing,
+            benchmark,
             pipeline,
             webrtc,
             relayed: turn_url.is_some(),
@@ -310,8 +317,10 @@ impl StreamSession {
         let answer = self.answer(offer_sdp, expected_source)?;
 
         // answer() waits for the first frame, so the output caps are known by now.
-        let _ = self.source_size.set(caps_size(&self.capture_src));
-        let size = caps_size(&self.output_src);
+        let _ = self
+            .source_size
+            .set(caps_size(&self.video.lock().unwrap().capture_src));
+        let size = caps_size(&self.video.lock().unwrap().output_src);
         let mut settings = self.settings.lock().unwrap();
         settings.width = size.width;
         settings.height = size.height;
@@ -339,7 +348,7 @@ impl StreamSession {
         self.source_size
             .get()
             .copied()
-            .unwrap_or_else(|| caps_size(&self.capture_src))
+            .unwrap_or_else(|| caps_size(&self.video.lock().unwrap().capture_src))
     }
 
     /// Why input cannot be injected, or None while it is available.
@@ -393,29 +402,34 @@ impl StreamSession {
             return Ok(());
         }
         let encoder_changed = next.encoder != current.encoder;
+        // Variable-rate PipeWire streams can keep delayed caps at the previous rate.
+        // A fresh limiter applies the requested cadence without reconnecting the portal.
+        let framerate_changed = cfg!(target_os = "linux") && next.framerate != current.framerate;
 
-        // A new encoder starts with the new bitrate. The others pick it up on their next frame.
-        if plan.switch_encoder_first {
-            self.swap_encoder(&next.encoder, next.bitrate_kbps)?;
-        }
-        if next.framerate != current.framerate {
-            self.capture
-                .lock()
-                .unwrap()
-                .as_ref()
-                .ok_or(UpdateError::Stopped)?
-                .set_framerate(&self.pipeline, next.framerate)?;
-        }
-        if next.size() != current.size() || next.framerate != current.framerate {
-            let caps = platform::output_caps(Some(next.size()), next.framerate);
-            let caps = gst::Caps::from_str(&caps).map_err(|error| error.to_string())?;
-            by_name(&self.pipeline, "output")?.set_property("caps", &caps);
-        }
-        if encoder_changed && !plan.switch_encoder_first {
-            self.swap_encoder(&next.encoder, next.bitrate_kbps)?;
-        } else if !encoder_changed && next.bitrate_kbps != current.bitrate_kbps {
-            let encoder = &self.encoder.lock().unwrap().encoder;
-            encoder.set_property("bitrate", next.bitrate_kbps as u32);
+        if encoder_changed || framerate_changed {
+            self.swap_video(&next)?;
+        } else {
+            let capture = self.capture.lock().unwrap();
+            let capture = capture.as_ref().ok_or(UpdateError::Stopped)?;
+            if next.framerate != current.framerate {
+                capture.set_framerate(&self.pipeline, next.framerate)?;
+            }
+            if next.size() != current.size() || next.framerate != current.framerate {
+                let encoder = encoders.describe(&next.encoder, next.bitrate_kbps);
+                capture.set_output_caps(
+                    &self.video.lock().unwrap().bin,
+                    &encoder,
+                    Some(next.size()),
+                    next.framerate,
+                )?;
+            }
+            if next.bitrate_kbps != current.bitrate_kbps {
+                self.video
+                    .lock()
+                    .unwrap()
+                    .encoder
+                    .set_property("bitrate", next.bitrate_kbps as u32);
+            }
         }
 
         info!("Session {} settings changed to {next:?}", self.id);
@@ -423,60 +437,205 @@ impl StreamSession {
         Ok(())
     }
 
-    // Swaps the encoder bin while streaming. Blocking the capsfilter's output holds the next
-    // frame while the bins are exchanged; the new encoder starts with a keyframe, and rtph264pay
-    // sends SPS/PPS with it, so the browser keeps decoding without renegotiating.
-    fn swap_encoder(self: &Arc<Self>, encoder: &str, bitrate_kbps: i32) -> Result<(), UpdateError> {
-        let next = Mutex::new(Some(EncoderBin::create(
-            &self.encoders.describe(encoder, bitrate_kbps),
-        )?));
-        let (sender, swapped) = mpsc::sync_channel(1);
-        // Weak, so a probe that never fires doesn't keep the session alive.
-        let session = Arc::downgrade(self);
-        let encoder_id = encoder.to_owned();
-        self.output_src
-            .add_probe(gst::PadProbeType::BLOCK_DOWNSTREAM, move |_, _| {
-                let next = next.lock().unwrap().take();
-                if let (Some(session), Some(next)) = (session.upgrade(), next)
-                    && !session.stopped.load(Ordering::SeqCst)
-                {
-                    let _ = sender.send(session.replace_encoder(next, &encoder_id));
+    #[cfg(target_os = "linux")]
+    fn swap_video(&self, settings: &StreamSettings) -> Result<(), UpdateError> {
+        let description = self
+            .encoders
+            .describe(&settings.encoder, settings.bitrate_kbps);
+        let attempt = (|| {
+            let next = {
+                let capture = self.capture.lock().unwrap();
+                let capture = capture.as_ref().ok_or("Capture stopped")?;
+                VideoBin::create(
+                    capture,
+                    &description,
+                    Some(settings.size()),
+                    settings.framerate,
+                )?
+            };
+            self.replace_video(next)
+        })();
+        let result = attempt.or_else(|error| {
+            let next = {
+                let capture = self.capture.lock().unwrap();
+                let capture = capture.as_ref().ok_or("Capture stopped")?;
+                if !capture.fallback_to_cpu(&description) {
+                    return Err(error);
                 }
-                gst::PadProbeReturn::Remove
-            });
-
-        // The probe fires on the next frame, which the capture source sends at the frame rate.
-        let failure = match swapped.recv_timeout(SETUP_TIMEOUT) {
-            Ok(Ok(())) => return Ok(()),
-            Ok(Err(failure)) => failure,
-            Err(_) => "The encoder switch timed out.".to_owned(),
-        };
-        // The old encoder is gone, so there's nothing to fall back to.
-        error!("Session {}: {failure}", self.id);
-        platform::exit_on_driver_mismatch();
-        self.end(EndReason::CaptureFailed);
-        Err(UpdateError::Failed(failure))
-    }
-
-    // Runs in the blocking probe, on the streaming thread.
-    fn replace_encoder(&self, next: EncoderBin, encoder: &str) -> Result<(), String> {
-        let mut current = self.encoder.lock().unwrap();
-        let previous = std::mem::replace(&mut *current, next);
-        let _ = self.output_src.unlink(&previous.sink);
-        let _ = previous.src.unlink(&self.parse_sink);
-        let _ = previous.bin.set_state(gst::State::Null);
-        let _ = self.pipeline.remove(&previous.bin);
-
-        self.pipeline
-            .add(&current.bin)
-            .map_err(|error| format!("Could not switch to the {encoder} encoder: {error}"))?;
-        self.encode_timing.attach(&current.sink, &current.src);
-        if !current.link(&self.output_src, &self.parse_sink)
-            || current.bin.sync_state_with_parent().is_err()
-        {
-            return Err(format!("Could not start the {encoder} encoder."));
+                warn!(%error, session = %self.id, "GPU video change failed; retrying system-memory preprocessing with the same encoder");
+                VideoBin::create(capture, &description, Some(settings.size()), settings.framerate)?
+            };
+            self.replace_video(next)
+        });
+        if let Err(error) = result {
+            error!("Session {}: {error}", self.id);
+            platform::exit_on_driver_mismatch();
+            self.end(EndReason::CaptureFailed);
+            return Err(UpdateError::Failed(error));
         }
         Ok(())
+    }
+
+    #[cfg(windows)]
+    fn swap_video(self: &Arc<Self>, settings: &StreamSettings) -> Result<(), UpdateError> {
+        let next = gst::parse::bin_from_description(
+            &self
+                .encoders
+                .describe(&settings.encoder, settings.bitrate_kbps),
+            true,
+        )
+        .map_err(|error| error.to_string())?;
+        next.set_property("name", "encoding");
+        let next = Mutex::new(Some(next));
+        let (sender, received) = mpsc::sync_channel(1);
+        let session = Arc::downgrade(self);
+        // Windows retains its capture/preprocessing branch and exchanges only the encoder,
+        // as before. Its source thread stays blocked until the new encoder is linked.
+        self.video.lock().unwrap().output_src.add_probe(
+            gst::PadProbeType::BLOCK_DOWNSTREAM,
+            move |_, _| {
+                if let Some(session) = session.upgrade()
+                    && let Some(next) = next.lock().unwrap().take()
+                    && !session.stopped.load(Ordering::SeqCst)
+                {
+                    let _ = sender.send(session.replace_windows_encoder(next));
+                }
+                gst::PadProbeReturn::Remove
+            },
+        );
+        match received.recv_timeout(SETUP_TIMEOUT) {
+            Ok(Ok(())) => {
+                let capture = self.capture.lock().unwrap();
+                let capture = capture.as_ref().ok_or(UpdateError::Stopped)?;
+                capture.set_output_caps(
+                    &self.video.lock().unwrap().bin,
+                    &self
+                        .encoders
+                        .describe(&settings.encoder, settings.bitrate_kbps),
+                    Some(settings.size()),
+                    settings.framerate,
+                )?;
+                Ok(())
+            }
+            result => {
+                let error = result
+                    .ok()
+                    .and_then(Result::err)
+                    .unwrap_or_else(|| "The encoder switch timed out".into());
+                self.end(EndReason::CaptureFailed);
+                Err(UpdateError::Failed(error))
+            }
+        }
+    }
+
+    #[cfg(windows)]
+    fn replace_windows_encoder(&self, next: gst::Bin) -> Result<(), String> {
+        let mut video = self.video.lock().unwrap();
+        let previous = std::mem::replace(&mut video.encoding, next);
+        let input = static_pad(&by_name(&video.bin, "encode_input")?, "src")?;
+        let _ = input.unlink(&static_pad(&previous, "sink")?);
+        let output = video
+            .src
+            .downcast_ref::<gst::GhostPad>()
+            .ok_or("Video output is not a ghost pad")?;
+        output
+            .set_target(None::<&gst::Pad>)
+            .map_err(|error| error.to_string())?;
+        previous
+            .set_state(gst::State::Null)
+            .map_err(|error| error.to_string())?;
+        video
+            .bin
+            .remove(&previous)
+            .map_err(|error| error.to_string())?;
+        video
+            .bin
+            .add(&video.encoding)
+            .map_err(|error| error.to_string())?;
+        input
+            .link(&static_pad(&video.encoding, "sink")?)
+            .map_err(|error| error.to_string())?;
+        output
+            .set_target(Some(&static_pad(&video.encoding, "src")?))
+            .map_err(|error| error.to_string())?;
+        video.encoder = by_name(&video.encoding, "encoder")?;
+        video
+            .encoding
+            .sync_state_with_parent()
+            .map_err(|error| error.to_string())?;
+        Ok(())
+    }
+
+    // Source elements own streaming threads. Stop them from the caller, never inside a pad probe.
+    fn replace_video(&self, next: VideoBin) -> Result<(), String> {
+        debug!(session = %self.id, "Replacing the video branch");
+        let mut current = self.video.lock().unwrap();
+        let previous = std::mem::replace(&mut *current, next);
+        *self.retired_video.lock().unwrap() = Some(previous.bin.clone());
+        let _ = previous.src.unlink(&self.parse_sink);
+        previous
+            .bin
+            .set_state(gst::State::Null)
+            .map_err(|error| error.to_string())?;
+        debug!(session = %self.id, "Stopped the previous video branch");
+        self.pipeline
+            .remove(&previous.bin)
+            .map_err(|error| error.to_string())?;
+        self.pipeline
+            .add(&current.bin)
+            .map_err(|error| error.to_string())?;
+        self.encode_timing
+            .attach(&current.encode_sink, &current.src);
+        if let Some(benchmark) = &self.benchmark {
+            benchmark.attach(&current.capture_src, &current.encode_sink, &current.src);
+        }
+        *self.cursor_capture.lock().unwrap() = current.capture.clone();
+        current
+            .src
+            .link(&self.parse_sink)
+            .map_err(|error| error.to_string())?;
+        let (sender, received) = mpsc::sync_channel(1);
+        current
+            .src
+            .add_probe(gst::PadProbeType::BUFFER, move |_, _| {
+                let _ = sender.try_send(());
+                gst::PadProbeReturn::Remove
+            });
+        current
+            .bin
+            .sync_state_with_parent()
+            .map_err(|error| error.to_string())?;
+        debug!(session = %self.id, "Started the replacement video branch");
+        received
+            .recv_timeout(SETUP_TIMEOUT)
+            .map_err(|_| "The replacement video path produced no H.264 frames".to_owned())
+    }
+
+    fn fallback_video(&self, reason: &str) -> Result<bool, String> {
+        let settings = self.settings();
+        let description = self
+            .encoders
+            .describe(&settings.encoder, settings.bitrate_kbps);
+        let next = {
+            let capture = self.capture.lock().unwrap();
+            let capture = capture.as_ref().ok_or("Capture stopped")?;
+            if !capture.fallback_to_cpu(&description) {
+                return Ok(false);
+            }
+            warn!(session = %self.id, reason, "GPU preprocessing failed; retrying system-memory preprocessing with the same encoder");
+            let size = if settings.width > 0 {
+                Some(settings.size())
+            } else {
+                capture.size()
+            };
+            VideoBin::create(capture, &description, size, settings.framerate)?
+        };
+        warn!(
+            "Session {}: retrying video with system-memory preprocessing",
+            self.id
+        );
+        self.replace_video(next)?;
+        Ok(true)
     }
 
     /// Why the session ended, or None while it runs.
@@ -507,6 +666,9 @@ impl StreamSession {
             input.stop();
         }
         self.capture.lock().unwrap().take();
+        if let Some(benchmark) = &self.benchmark {
+            benchmark.finish();
+        }
     }
 
     fn answer(
@@ -703,6 +865,13 @@ impl StreamSession {
         let source = message
             .src()
             .map_or_else(String::new, |source| source.name().to_string());
+        if let Some(retired) = self.retired_video.lock().unwrap().as_ref()
+            && message
+                .src()
+                .is_some_and(|source| source.has_as_ancestor(retired))
+        {
+            return true;
+        }
         // The message structure holds both the error text and the debug details.
         let details = message
             .structure()
@@ -741,6 +910,27 @@ impl StreamSession {
                 {
                     self.disable_named_audio(audio, &error);
                     return true;
+                }
+                let video_error = message
+                    .src()
+                    .is_some_and(|source| source.has_as_ancestor(&self.video.lock().unwrap().bin));
+                if video_error {
+                    let _updating = self.updating.lock().unwrap();
+                    // A settings change may already have retired this branch while the
+                    // bus thread waited for the update lock.
+                    if !message.src().is_some_and(|source| {
+                        source.has_as_ancestor(&self.video.lock().unwrap().bin)
+                    }) {
+                        return true;
+                    }
+                    if self.stopped.load(Ordering::SeqCst) {
+                        return false;
+                    }
+                    match self.fallback_video(&format!("{source}: {details}")) {
+                        Ok(true) => return true,
+                        Ok(false) => (),
+                        Err(error) => warn!(%error, "System-memory video retry failed"),
+                    }
                 }
                 let message = error;
                 error!(

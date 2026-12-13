@@ -8,6 +8,7 @@ mod input;
 mod key_codes;
 mod nvidia;
 mod touch;
+mod video;
 mod wayland_gpu;
 
 pub use capture::Capture;
@@ -92,6 +93,7 @@ pub fn show_cursor(_capture: &gst::Element, _visible: bool) {
 // videoscale scales to the output size. Changing these caps while playing renegotiates the
 // pipeline as on Windows. The frame rate is set in the capture segment instead; see
 // `Capture::description`.
+#[cfg(test)]
 pub fn output_caps(size: Option<Resolution>, _framerate: i32) -> String {
     let size = size.map_or(String::new(), |size| {
         format!(",width={},height={}", size.width, size.height)
@@ -137,15 +139,19 @@ pub static ENCODERS: &[EncoderDefinition] = &[
 /// Nothing to do: the portal stream and its size are already in physical pixels.
 pub fn use_physical_pixels() {}
 
+pub fn validate_video_environment() -> Result<(), String> {
+    video::VideoMode::from_env().map(|_| ())
+}
+
 /// Verify a candidate encoder with system-memory frames matching this platform's capture output.
 pub fn probe_encoder(
-    _capture: &Capture,
+    capture: &Capture,
     encoder: &str,
     size: Resolution,
     framerate: i32,
 ) -> Result<(), String> {
     exit_on_driver_mismatch();
-    let result = crate::pipeline::probe_encoder(encoder, size, framerate);
+    let result = capture.probe_encoder(encoder, size, framerate);
     if result.is_err() {
         exit_on_driver_mismatch();
     }

@@ -13,7 +13,7 @@ sudo apt install build-essential pkg-config \
   libgstreamer1.0-dev libgstreamer-plugins-base1.0-dev libgstreamer-plugins-bad1.0-dev \
   gstreamer1.0-tools gstreamer1.0-plugins-base gstreamer1.0-plugins-good \
   gstreamer1.0-plugins-bad gstreamer1.0-plugins-ugly gstreamer1.0-nice \
-  gstreamer1.0-pipewire
+  gstreamer1.0-pipewire gstreamer1.0-gl
 ```
 
 The agent needs `webrtcbin`, `nicesrc`, `dtlssrtpenc`, `h264parse`, `rtph264pay`,
@@ -53,7 +53,7 @@ Ambiguous GPU identity falls back to x264. A confirmed NVIDIA driver/library
 version mismatch is fatal: the agent prints a reboot diagnosis and exits with
 status 1, including when detected during later encoder checks or media failures.
 Reboot the host after updating NVIDIA drivers, then restart the agent. Other
-encoder failures keep their existing fallback behavior. See [encoder selection](encoders.md).
+encoder failures keep their existing fallback behavior. See [encoder selection](encoders.md) and [GPU capture and measurement](gpu-video.md).
 
 Direct viewers must reach the signaling address and WebRTC UDP ports over the
 LAN or VPN. Serve the viewer over HTTP for a plain HTTP agent.
