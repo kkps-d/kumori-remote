@@ -1,0 +1,9 @@
+{
+  "type": "lookup",
+  "connectionId": "connection-1",
+  "requestId": "lookup-1",
+  "commandIds": [
+    "command-1",
+    "command-2"
+  ]
+}

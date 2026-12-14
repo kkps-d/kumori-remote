@@ -1,0 +1,10 @@
+{
+  "type": "command",
+  "connectionId": "connection-1",
+  "operation": "stop",
+  "command": {
+    "commandId": "stop-1",
+    "workloadId": "work-1",
+    "expiresAt": "2026-12-14T09:00:00Z"
+  }
+}

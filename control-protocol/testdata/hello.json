@@ -1,0 +1,8 @@
+{
+  "type": "hello",
+  "nodeId": "gaming-host",
+  "stateId": "state-1",
+  "bootId": "boot-1",
+  "agentVersion": "0.1.0-dev",
+  "mode": "standalone"
+}

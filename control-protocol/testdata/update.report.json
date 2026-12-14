@@ -1,0 +1,44 @@
+{
+  "type": "update",
+  "connectionId": "connection-1",
+  "sequence": 3,
+  "observedAt": "2026-12-14T09:00:00Z",
+  "report": {
+    "sampleIntervalSeconds": 5,
+    "observedAt": "2026-12-14T09:00:00Z",
+    "cpuCores": 8,
+    "cpuPercent": null,
+    "cpuError": "counter unavailable",
+    "memoryTotalBytes": 34359738368,
+    "memoryAvailableBytes": null,
+    "playerStorage": {
+      "totalBytes": 1000000000,
+      "availableBytes": 500000000
+    },
+    "dockerStorage": {
+      "totalBytes": 0,
+      "availableBytes": 0,
+      "error": "unavailable"
+    },
+    "gpus": [
+      {
+        "pci": "0000:01:00.0",
+        "name": "GPU",
+        "vendor": "nvidia",
+        "capabilities": [
+          "utilization",
+          "vram"
+        ],
+        "ready": true,
+        "utilizationPercent": null,
+        "memoryTotalBytes": null,
+        "memoryUsedBytes": null
+      }
+    ],
+    "checks": {
+      "docker": {
+        "ready": true
+      }
+    }
+  }
+}

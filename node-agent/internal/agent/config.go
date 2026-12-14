@@ -10,6 +10,8 @@ import (
 	"path/filepath"
 	"regexp"
 	"time"
+
+	protocol "github.com/kkps-d/kumori-remote/control-protocol"
 )
 
 type Config struct {
@@ -24,10 +26,9 @@ type Config struct {
 	MonitorSeconds   int    `json:"monitor_interval_seconds"`
 }
 
-var identifier = regexp.MustCompile(`^[a-zA-Z0-9][a-zA-Z0-9._-]{0,79}$`)
 var pciAddress = regexp.MustCompile(`^[0-9a-f]{4}:[0-9a-f]{2}:[0-9a-f]{2}\.[0-7]$`)
 
-func ValidID(s string) bool { return identifier.MatchString(s) }
+func ValidID(s string) bool { return protocol.ValidID(s) }
 func LoadConfig(path string) (Config, error) {
 	var c Config
 	f, err := os.Open(path)

@@ -1,0 +1,17 @@
+{
+  "type": "command",
+  "connectionId": "connection-1",
+  "operation": "play",
+  "command": {
+    "commandId": "command-1",
+    "workloadId": "work-1",
+    "userId": "alice",
+    "softwareId": "openarena",
+    "softwareVersion": "0.8.8",
+    "catalogRevision": "digest-1",
+    "display": {
+      "fps": 45
+    },
+    "expiresAt": "2026-12-14T09:00:00Z"
+  }
+}

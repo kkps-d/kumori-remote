@@ -30,8 +30,8 @@ func TestInvalidDisplayOverridesDoNotCreateUsersOrWorkloads(t *testing.T) {
 		if _, err := m.Play(context.Background(), request); err == nil {
 			t.Fatalf("invalid overrides accepted: %+v", overrides)
 		}
-		if r.creates != 0 || len(store.state.Workloads) != 0 || len(store.state.Users) != 0 || len(store.state.Commands) != 0 {
-			t.Fatal("invalid display caused side effects")
+		if r.creates != 0 || len(store.state.Workloads) != 0 || len(store.state.Users) != 0 || len(store.state.Commands) != 1 {
+			t.Fatal("invalid display changed launch state or was not durably rejected")
 		}
 	}
 }

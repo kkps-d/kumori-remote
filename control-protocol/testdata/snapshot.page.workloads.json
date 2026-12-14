@@ -1,0 +1,24 @@
+{
+  "type": "snapshot.page",
+  "connectionId": "connection-1",
+  "snapshotId": "snapshot-1",
+  "sequence": 1,
+  "collection": "workloads",
+  "offset": 0,
+  "items": [
+    {
+      "workloadId": "work-1",
+      "userId": "alice",
+      "softwareId": "openarena",
+      "softwareVersion": "0.8.8",
+      "state": "running",
+      "display": {
+        "width": 1280,
+        "height": 720,
+        "fps": 60
+      },
+      "createdAt": "2026-12-14T09:00:00Z",
+      "updatedAt": "2026-12-14T09:00:00Z"
+    }
+  ]
+}

@@ -10,6 +10,11 @@ no account service. Front-desk/WSS integration, TURN and resource management rem
 planned. Operators control how many games run; CPU/RAM limits, reservations,
 quotas and automatic GPU selection are not implemented.
 
+The planned [node management protocol v1](../docs/configurations/B/node-protocol.md)
+adds outbound front-desk control and reporting around this daemon. Shared types
+and durable admission are implemented; the current executable still
+uses local control and has no upstream connection option.
+
 ## Prepare the host
 
 Use Go 1.27.4 and a local Docker Engine, with prepared Kumori runtime images,
@@ -189,10 +194,11 @@ on its first accepted launch, preserving existing scripts. It cannot reactivate
 an archived profile. Profiles are local operator identities; authentication and
 front-desk accounts remain outside this milestone.
 
-Profiles are stored alongside workloads in state format version 2. On startup,
-version 1 state is upgraded atomically by importing its workload owners. Save
-volume names and command/workload records are preserved. Subsequent restarts need
-the updated binary; the original version-1-only daemon cannot read the upgraded state.
+Profiles are stored alongside workloads in state format version 3. Startup
+atomically upgrades version 1/2 state, importing version 1 workload owners and
+adding a stable state-instance ID and typed command history. Save-volume names,
+workloads and accepted command IDs are preserved. Keep backups before upgrading;
+older binaries cannot read the upgraded state.
 
 The local API exposes `GET /v1/users`, `POST /v1/users` (`userId`, optional
 `displayName`), and `PATCH /v1/users/{userId}` (`displayName` and/or `archived`).
@@ -219,6 +225,12 @@ cleanup. Unexpected owned containers block launches for operator inspection;
 unrelated containers are untouched. A failed cleanup stays in Stopping and keeps
 the player-data lock. Fix the reported cause and allow reconciliation to retry.
 A persistence error blocks further mutations; repair storage and restart the daemon.
+
+Accepted commands and rejections are durable. Retrying an ID returns its original
+outcome even after expiry; changing its semantic payload returns a conflict. Use a
+new command ID for a deliberate new attempt after fixing a rejected launch. A
+persistence failure is uncertain rather than a rejection; recover storage and
+restart before resolving it. See the [shared command contract](../docs/configurations/B/node-protocol.md#results-and-command-history).
 
 The private state directory contains `state.json`, the daemon lock and the Unix
 socket. The socket and state file are mode 0600; the directory is 0700. Back up

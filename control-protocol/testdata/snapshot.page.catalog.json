@@ -1,0 +1,23 @@
+{
+  "type": "snapshot.page",
+  "connectionId": "connection-1",
+  "snapshotId": "snapshot-1",
+  "sequence": 1,
+  "collection": "catalog",
+  "offset": 0,
+  "items": [
+    {
+      "softwareId": "openarena",
+      "softwareVersion": "0.8.8",
+      "softwareName": "OpenArena",
+      "description": "Arena shooter",
+      "softwarePlatform": "Linux",
+      "executionEnvironment": "container",
+      "launchDefaults": {
+        "width": 1280,
+        "height": 720,
+        "fps": 60
+      }
+    }
+  ]
+}

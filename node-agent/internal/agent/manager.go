@@ -5,13 +5,15 @@ import (
 	"encoding/json"
 	"errors"
 	"fmt"
-	"reflect"
 	"sort"
 	"sync"
 	"time"
+
+	protocol "github.com/kkps-d/kumori-remote/control-protocol"
 )
 
 type State struct {
+	StateID   string              `json:"stateId"`
 	Users     map[string]User     `json:"users"`
 	Version   int                 `json:"version"`
 	NodeID    string              `json:"nodeId"`
@@ -23,18 +25,21 @@ type Persistence interface {
 	Save(State) error
 }
 type Manager struct {
-	mu           sync.Mutex
-	config       Config
-	runtime      Runtime
-	catalog      Catalog
-	monitor      Monitor
-	store        Persistence
-	state        State
-	inventory    Check
-	observed     time.Time
-	report       Report
-	catalogError string
-	storageError string
+	admissionMu          sync.Mutex
+	connectionID         string
+	connectionGeneration uint64
+	mu                   sync.Mutex
+	config               Config
+	runtime              Runtime
+	catalog              Catalog
+	monitor              Monitor
+	store                Persistence
+	state                State
+	inventory            Check
+	observed             time.Time
+	report               Report
+	catalogError         string
+	storageError         string
 }
 
 func NewManager(c Config, r Runtime, cat Catalog, monitor Monitor, store Persistence) (*Manager, error) {
@@ -46,7 +51,7 @@ func NewManager(c Config, r Runtime, cat Catalog, monitor Monitor, store Persist
 	if s.Version == 0 {
 		s = State{Version: 2, NodeID: c.NodeID, Users: map[string]User{}, Workloads: map[string]Workload{}, Commands: map[string]Result{}}
 	}
-	if (s.Version != 1 && s.Version != 2) || s.NodeID != c.NodeID || s.Workloads == nil || s.Commands == nil {
+	if (s.Version != 1 && s.Version != 2 && s.Version != 3) || s.NodeID != c.NodeID || s.Workloads == nil || s.Commands == nil {
 		return nil, fmt.Errorf("state version or node identity does not match configuration")
 	}
 	for id, w := range s.Workloads {
@@ -92,11 +97,30 @@ func NewManager(c Config, r Runtime, cat Catalog, monitor Monitor, store Persist
 			return nil, fmt.Errorf("workload %s refers to an unknown user", w.ID)
 		}
 	}
-	if originalVersion != 2 {
+	if s.Version < 3 {
+		if s.StateID == "" {
+			s.StateID, err = protocol.NewID()
+			if err != nil {
+				return nil, fmt.Errorf("generate state identity: %w", err)
+			}
+		}
+		if err := migrateCommands(&s); err != nil {
+			return nil, err
+		}
+		s.Version = 3
+	}
+	if !protocol.ValidID(s.StateID) {
+		return nil, fmt.Errorf("invalid state identity")
+	}
+	if err := validateCommandHistory(s); err != nil {
+		return nil, err
+	}
+	if originalVersion != 3 {
 		if err := store.Save(s); err != nil {
-			return nil, fmt.Errorf("could not initialize user registry: %w", err)
+			return nil, fmt.Errorf("could not initialize node state: %w", err)
 		}
 	}
+
 	return &Manager{config: c, runtime: r, catalog: cat, monitor: monitor, store: store, state: s, inventory: Check{Reason: "initial reconciliation pending"}}, nil
 }
 func clone[T any](v T) T {
@@ -141,6 +165,10 @@ func (m *Manager) Snapshot() Snapshot {
 }
 func (m *Manager) ListCatalog(ctx context.Context) ([]Entry, error) {
 	entries, err := m.catalog.List(ctx)
+	if err == nil {
+		_, err = CatalogRevision(entries)
+	}
+	entries = clone(entries)
 	m.mu.Lock()
 	if err != nil {
 		m.catalogError = err.Error()
@@ -149,142 +177,6 @@ func (m *Manager) ListCatalog(ctx context.Context) ([]Entry, error) {
 	}
 	m.mu.Unlock()
 	return entries, err
-}
-func sameCommand(a, b Command) bool {
-	a.Expires = time.Time{}
-	b.Expires = time.Time{}
-	return reflect.DeepEqual(a, b)
-}
-func (m *Manager) previous(op string, c Command) (Result, bool, error) {
-	m.mu.Lock()
-	defer m.mu.Unlock()
-	r, ok := m.state.Commands[c.ID]
-	if ok && (r.Operation != op || !sameCommand(r.Command, c)) {
-		return clone(r), true, fmt.Errorf("command ID already used for a different operation")
-	}
-	return clone(r), ok, nil
-}
-func validateCommand(c Command) error {
-	if !ValidID(c.ID) || !ValidID(c.WorkloadID) {
-		return fmt.Errorf("commandId and workloadId must be stable identifiers")
-	}
-	if c.Expires.IsZero() || time.Now().After(c.Expires) || time.Until(c.Expires) > 10*time.Minute {
-		return fmt.Errorf("command expired or validity exceeds ten minutes")
-	}
-	return nil
-}
-func (m *Manager) Play(ctx context.Context, c Command) (Result, error) {
-	c = clone(c)
-	if r, ok, err := m.previous("play", c); ok {
-		return r, err
-	}
-	if err := validateCommand(c); err != nil {
-		return Result{}, err
-	}
-	if err := c.Display.Validate(); err != nil {
-		return Result{}, err
-	}
-	if !ValidID(c.UserID) || !ValidID(c.SoftwareID) {
-		return Result{}, fmt.Errorf("userId and softwareId are required identifiers")
-	}
-	snapshot := m.Snapshot()
-	if !snapshot.Inventory.Ready {
-		return Result{}, fmt.Errorf("node unavailable: %s", snapshot.Inventory.Reason)
-	}
-	entries, err := m.ListCatalog(ctx)
-	if err != nil {
-		return Result{}, err
-	}
-	var entry Entry
-	found := false
-	for _, e := range entries {
-		if e.Definition.ID == c.SoftwareID {
-			entry = e
-			found = true
-			break
-		}
-	}
-	if !found {
-		return Result{}, fmt.Errorf("software is not active in the catalog")
-	}
-	if c.SoftwareVersion != "" && c.SoftwareVersion != entry.Definition.Version {
-		return Result{}, fmt.Errorf("active software version changed; refresh the catalog before launching")
-	}
-	display, err := ResolveDisplay(entry.Definition.Launch, c.Display)
-	if err != nil {
-		return Result{}, err
-	}
-	result := Result{Command: c, Operation: "play", WorkloadID: c.WorkloadID}
-	err = m.change(func(s *State) error {
-		if previous, ok := s.Commands[c.ID]; ok {
-			if previous.Operation != "play" || !sameCommand(previous.Command, c) {
-				return fmt.Errorf("command ID conflict")
-			}
-			result = previous
-			return nil
-		}
-		if _, ok := s.Workloads[c.WorkloadID]; ok {
-			return fmt.Errorf("workload ID has already been used")
-		}
-		if !m.inventory.Ready || time.Since(m.observed) > 3*time.Duration(m.config.ReconcileSeconds)*time.Second {
-			return fmt.Errorf("node inventory is unavailable or stale")
-		}
-		for _, w := range s.Workloads {
-			if w.UserID == c.UserID && w.Entry.Definition.ID == c.SoftwareID && !w.Terminal() {
-				result.WorkloadID = w.ID
-				s.Commands[c.ID] = result
-				return nil
-			}
-		}
-		now := time.Now().UTC()
-		// Keep existing CLI Play behavior: its first launch registers a new ID.
-		if user, exists := s.Users[c.UserID]; exists {
-			if user.Archived {
-				return fmt.Errorf("user ID is archived; restore it before launching")
-			}
-		} else {
-			s.Users[c.UserID] = User{ID: c.UserID, DisplayName: c.UserID, Created: now, Updated: now}
-		}
-		s.Workloads[c.WorkloadID] = Workload{Display: &display, ID: c.WorkloadID, UserID: c.UserID, Entry: entry, State: "starting", Created: now, Updated: now, Deadline: now.Add(m.config.StartupTimeout())}
-		s.Commands[c.ID] = result
-		return nil
-	})
-	return clone(result), err
-}
-func (m *Manager) Stop(_ context.Context, c Command) (Result, error) {
-	if r, ok, err := m.previous("stop", c); ok {
-		return r, err
-	}
-	if c.Display != nil {
-		return Result{}, fmt.Errorf("display overrides are only supported for play")
-	}
-	if err := validateCommand(c); err != nil {
-		return Result{}, err
-	}
-	result := Result{Command: c, Operation: "stop", WorkloadID: c.WorkloadID}
-	err := m.change(func(s *State) error {
-		if previous, ok := s.Commands[c.ID]; ok {
-			if previous.Operation != "stop" || !sameCommand(previous.Command, c) {
-				return fmt.Errorf("command ID conflict")
-			}
-			result = previous
-			return nil
-		}
-		w, ok := s.Workloads[c.WorkloadID]
-		if !ok {
-			return fmt.Errorf("unknown workload")
-		}
-		if !w.Terminal() && w.State != "stopping" {
-			w.State = "stopping"
-			w.Reason = "userStopped"
-			w.Failure = false
-			w.Updated = time.Now().UTC()
-			s.Workloads[w.ID] = w
-		}
-		s.Commands[c.ID] = result
-		return nil
-	})
-	return result, err
 }
 func (m *Manager) current(id string) Workload {
 	m.mu.Lock()

@@ -1,0 +1,9 @@
+{
+  "type": "result",
+  "connectionId": "connection-1",
+  "commandId": "command-2",
+  "operation": "stop",
+  "outcome": "rejected",
+  "code": "workloadNotFound",
+  "message": "unknown workload"
+}

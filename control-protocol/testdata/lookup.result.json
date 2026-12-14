@@ -1,0 +1,29 @@
+{
+  "type": "lookup.result",
+  "connectionId": "connection-1",
+  "requestId": "lookup-1",
+  "results": [
+    {
+      "commandId": "command-1",
+      "status": "accepted",
+      "result": {
+        "type": "result",
+        "connectionId": "connection-1",
+        "commandId": "command-1",
+        "operation": "play",
+        "outcome": "accepted",
+        "workloadId": "work-1",
+        "reused": false,
+        "display": {
+          "width": 1280,
+          "height": 720,
+          "fps": 60
+        }
+      }
+    },
+    {
+      "commandId": "command-2",
+      "status": "unknown"
+    }
+  ]
+}

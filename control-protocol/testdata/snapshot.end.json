@@ -1,0 +1,6 @@
+{
+  "type": "snapshot.end",
+  "connectionId": "connection-1",
+  "snapshotId": "snapshot-1",
+  "sequence": 1
+}

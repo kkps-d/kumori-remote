@@ -236,7 +236,7 @@ func TestUnavailableInventoryAndPersistenceFailClosed(t *testing.T) {
 	r.inventoryErr = nil
 	m.Reconcile(context.Background())
 	s.failure = errors.New("disk full")
-	if _, err := m.Play(context.Background(), command("play", "first")); err == nil {
+	if _, err := m.Play(context.Background(), command("new-play", "first")); err == nil {
 		t.Fatal("accepted without persistence")
 	}
 	if r.creates != 0 || m.Snapshot().Inventory.Ready {

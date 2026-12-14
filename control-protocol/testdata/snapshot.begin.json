@@ -1,0 +1,21 @@
+{
+  "type": "snapshot.begin",
+  "connectionId": "connection-1",
+  "snapshotId": "snapshot-1",
+  "sequence": 1,
+  "observedAt": "2026-12-14T09:00:00Z",
+  "inventory": {
+    "ready": true
+  },
+  "report": null,
+  "catalogStatus": {
+    "available": true,
+    "revision": "digest-1",
+    "observedAt": "2026-12-14T09:00:00Z"
+  },
+  "counts": {
+    "users": 1,
+    "workloads": 1,
+    "catalog": 1
+  }
+}

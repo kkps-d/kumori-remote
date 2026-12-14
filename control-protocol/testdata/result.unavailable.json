@@ -1,0 +1,9 @@
+{
+  "type": "result",
+  "connectionId": "connection-1",
+  "commandId": "command-3",
+  "operation": "play",
+  "outcome": "unavailable",
+  "code": "persistenceFailed",
+  "message": "repair storage"
+}

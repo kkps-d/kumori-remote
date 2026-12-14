@@ -4,6 +4,8 @@ import (
 	"context"
 	"encoding/json"
 	"time"
+
+	protocol "github.com/kkps-d/kumori-remote/control-protocol"
 )
 
 type Mount struct {
@@ -66,6 +68,7 @@ type Workload struct {
 func (w Workload) Terminal() bool { return w.State == "stopped" || w.State == "failed" }
 
 type Command struct {
+	CatalogRevision string            `json:"catalogRevision,omitempty"`
 	Display         *DisplayOverrides `json:"display,omitempty"`
 	SoftwareVersion string            `json:"softwareVersion,omitempty"`
 	ID              string            `json:"commandId"`
@@ -75,9 +78,14 @@ type Command struct {
 	Expires         time.Time         `json:"expiresAt"`
 }
 type Result struct {
-	Command    Command `json:"command"`
-	Operation  string  `json:"operation"`
-	WorkloadID string  `json:"workloadId"`
+	Outcome    protocol.Outcome `json:"outcome"`
+	Code       protocol.Code    `json:"code,omitempty"`
+	Message    string           `json:"message,omitempty"`
+	Reused     *bool            `json:"reused,omitempty"`
+	Display    *DisplaySettings `json:"display,omitempty"`
+	Command    Command          `json:"command"`
+	Operation  string           `json:"operation"`
+	WorkloadID string           `json:"workloadId"`
 }
 type Container struct {
 	Auxiliary  bool

@@ -4,6 +4,8 @@ Status: standalone node-agent with local CLI/TUI implemented; front-desk control
 and public streaming integration remain planned.
 See the [topology](../SUMMARY.md#b-front-desk--single-node) and
 [implementation plan](../../../WORK.md#configuration-b).
+The [node management protocol](node-protocol.md) defines the planned WSS messages,
+enrollment, observations, command results and recovery behavior.
 
 For the current local operator milestone, use the [node-agent guide](../../../node-agent/README.md).
 The CLI and TUI supply user/workload identity locally and use direct loopback
@@ -28,8 +30,9 @@ reporting are required as described below.
 
 Use separate identities for separate lifetimes:
 
-- `userId`: stable authenticated account identity. Display names and game-specific
-  usernames never identify ownership or storage.
+- `userId`: stable player-storage identity bound to an authenticated account.
+  Existing local IDs retain their save ownership through an explicit front-desk
+  account binding. Display names and game-specific usernames never identify storage.
 - `nodeId`: enrolled standalone node identity, authenticated independently of users.
 - `workloadId`: front-desk-generated identity for one launch attempt, bound to its
   user, software, selected version and node. A retry after a terminal attempt gets

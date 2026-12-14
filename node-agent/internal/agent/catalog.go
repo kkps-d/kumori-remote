@@ -1,7 +1,10 @@
 package agent
 
 import (
+	"bytes"
 	"context"
+	"crypto/sha256"
+	"encoding/hex"
 	"encoding/json"
 	"fmt"
 	"io"
@@ -9,6 +12,7 @@ import (
 	"net/http"
 	"net/url"
 	"path"
+	"sort"
 	"strconv"
 	"strings"
 	"time"
@@ -136,4 +140,39 @@ func validEnv(s string) bool {
 }
 func reservedEnv(s string) bool {
 	return strings.HasPrefix(s, "GAME_STREAM_") || strings.HasPrefix(s, "CONTAINERZ_AGENT_") || s == "DISPLAY_WIDTH" || s == "DISPLAY_HEIGHT" || s == "DISPLAY_FPS" || s == "ENABLE_SSH" || s == "LD_PRELOAD"
+}
+
+// CatalogRevision covers the complete validated launch input, not its public
+// projection. Sorting makes repository ordering irrelevant to the digest.
+func CatalogRevision(entries []Entry) (string, error) {
+	entries = clone(entries)
+	if entries == nil {
+		entries = []Entry{}
+	}
+	sort.Slice(entries, func(i, j int) bool { return entries[i].Definition.ID < entries[j].Definition.ID })
+	for i, e := range entries {
+		if err := ValidateEntry(e); err != nil {
+			return "", err
+		}
+		if i > 0 && entries[i-1].Definition.ID == e.Definition.ID {
+			return "", fmt.Errorf("duplicate catalog software")
+		}
+	}
+	data, err := json.Marshal(entries)
+	if err != nil {
+		return "", err
+	}
+	// Canonicalize RawMessage objects without rounding JSON numeric values.
+	decoder := json.NewDecoder(bytes.NewReader(data))
+	decoder.UseNumber()
+	var canonical any
+	if err := decoder.Decode(&canonical); err != nil {
+		return "", err
+	}
+	data, err = json.Marshal(canonical)
+	if err != nil {
+		return "", err
+	}
+	digest := sha256.Sum256(data)
+	return hex.EncodeToString(digest[:]), nil
 }

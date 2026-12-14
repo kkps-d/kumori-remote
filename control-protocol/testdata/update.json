@@ -1,0 +1,40 @@
+{
+  "type": "update",
+  "connectionId": "connection-1",
+  "sequence": 2,
+  "observedAt": "2026-12-14T09:00:00Z",
+  "inventory": {
+    "ready": false,
+    "reason": "inventory unavailable"
+  },
+  "users": [
+    {
+      "userId": "alice",
+      "displayName": "Alice",
+      "archived": false,
+      "createdAt": "2026-12-14T09:00:00Z",
+      "updatedAt": "2026-12-14T09:00:00Z"
+    }
+  ],
+  "workloads": [
+    {
+      "workloadId": "work-1",
+      "userId": "alice",
+      "softwareId": "openarena",
+      "softwareVersion": "0.8.8",
+      "state": "running",
+      "display": {
+        "width": 1280,
+        "height": 720,
+        "fps": 60
+      },
+      "createdAt": "2026-12-14T09:00:00Z",
+      "updatedAt": "2026-12-14T09:00:00Z"
+    }
+  ],
+  "catalogStatus": {
+    "available": true,
+    "revision": "digest-1",
+    "observedAt": "2026-12-14T09:00:00Z"
+  }
+}
