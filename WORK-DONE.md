@@ -2,6 +2,8 @@
 
 ## 2026-12-14
 
+- Simplified Warkey save feedback and added the native Inventory (F8) hint through generated player-local UI strings. Preserved saved bindings, custom UI files and the read-only shared installation; updated the hosted and local WC3 images.
+
 - Redesigned node-agent's TUI with adaptive terminal colors, resource meters, clearer forms and contextual help, and responsive list/detail views. Accepted launches open Workloads and select the returned workload; selection stays visible through resize and tab changes. Retained monochrome operation and existing daemon behavior.
 
 ## 2026-12-13

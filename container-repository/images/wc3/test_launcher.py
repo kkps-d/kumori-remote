@@ -75,6 +75,21 @@ class LauncherStorageTest(unittest.TestCase):
             Path("/usr/local/lib/wc3/containerz-warkey.mix").read_bytes(),
         )
         self.assertFalse(module.is_symlink())
+        inventory_text = game / "UI/FrameDef/containerz-warkey-strings.fdf"
+        self.assertTrue(inventory_text.is_symlink())
+        self.assertEqual(
+            inventory_text.resolve(),
+            game / "containerz-warkey-skin/containerz-warkey-strings.fdf",
+        )
+        self.assertRegex(
+            inventory_text.read_bytes(), rb'INVENTORY\s+"Inventory \(F8\)"'
+        )
+        inventory_manifest = game / "UI/FrameDef/FrameDef.toc"
+        self.assertTrue(inventory_manifest.is_symlink())
+        self.assertIn(
+            b"UI\\FrameDef\\containerz-warkey-strings.fdf",
+            inventory_manifest.read_bytes(),
+        )
         marker = game / "containerz-warkey-skin/source.json"
         original_marker_time = marker.stat().st_mtime_ns
         settings = game / "containerz-warkey.ini"
@@ -84,6 +99,8 @@ class LauncherStorageTest(unittest.TestCase):
         result = self.launch()
         self.assertEqual(result.returncode, 0, result.stderr)
         self.assertFalse(module.exists())
+        self.assertFalse(inventory_text.exists())
+        self.assertFalse(inventory_manifest.exists())
         self.assertEqual(settings.read_bytes(), original_settings)
         self.environment["WC3_WARKEY"] = "1"
         result = self.launch()
@@ -92,6 +109,17 @@ class LauncherStorageTest(unittest.TestCase):
         self.assertIn("using cached game menu skin", result.stdout)
         self.assertEqual(marker.stat().st_mtime_ns, original_marker_time)
         self.assertEqual(settings.read_bytes(), original_settings)
+
+    def test_existing_player_ui_override_is_preserved(self):
+        manifest = self.prefix / "game/UI/FrameDef/FrameDef.toc"
+        manifest.parent.mkdir(parents=True)
+        manifest.write_text("existing player UI manifest")
+        for flag in ("1", "0"):
+            self.environment["WC3_WARKEY"] = flag
+            result = self.launch()
+            self.assertEqual(result.returncode, 0, result.stderr)
+            self.assertEqual(manifest.read_text(), "existing player UI manifest")
+            self.assertFalse(manifest.is_symlink())
 
     def test_invalid_warkey_flag_is_rejected(self):
         self.environment["WC3_WARKEY"] = "yes"

@@ -3,6 +3,7 @@
 
 import hashlib
 import json
+import re
 from pathlib import Path
 import shutil
 import struct
@@ -25,6 +26,8 @@ TEXTURES = {
     "inventory-slot": "UI/Widgets/Console/Human/human-inventory-slotfiller.blp",
 }
 FONT = "Fonts/FRIZQT__.TTF"
+INFO_PANEL_STRINGS = "UI/FrameDef/InfoPanelStrings.fdf"
+FRAME_DEFINITIONS = "UI/FrameDef/FrameDef.toc"
 
 
 def decode_texture(path):
@@ -95,7 +98,13 @@ def prepare(source, destination):
     identity = [hashlib.sha256(Path(__file__).read_bytes()).hexdigest()]
     identity += [(p.name, p.stat().st_size, p.stat().st_mtime_ns) for p in archives]
     signature = json.dumps(identity)
-    outputs = ["font.ttf", "font.txt", *(name + ".rgba" for name in TEXTURES)]
+    outputs = [
+        "font.ttf",
+        "font.txt",
+        "containerz-warkey-strings.fdf",
+        "FrameDef.toc",
+        *(name + ".rgba" for name in TEXTURES),
+    ]
     marker = destination / "source.json"
     if (
         marker.exists()
@@ -112,7 +121,16 @@ def prepare(source, destination):
         for archive in archives:
             # Missing members are normal in patch/local archives. Required files are checked below.
             subprocess.run(
-                ["smpq", "-x", "-f", str(archive), *TEXTURES.values(), FONT],
+                [
+                    "smpq",
+                    "-x",
+                    "-f",
+                    str(archive),
+                    *TEXTURES.values(),
+                    FONT,
+                    INFO_PANEL_STRINGS,
+                    FRAME_DEFINITIONS,
+                ],
                 cwd=stage,
                 stdout=subprocess.DEVNULL,
                 stderr=subprocess.DEVNULL,
@@ -122,6 +140,27 @@ def prepare(source, destination):
             (stage / (name + ".rgba")).write_bytes(decode_texture(stage / member))
         shutil.copyfile(stage / FONT, stage / "font.ttf")
         (stage / "font.txt").write_bytes(font_family(stage / FONT))
+        # Keep the native label's font, position and visibility by changing its text only.
+        strings = (stage / INFO_PANEL_STRINGS).read_bytes()
+        strings, replacements = re.subn(
+            rb'(?m)^([ \t]*INVENTORY[ \t]+"[^"\r\n]*)"',
+            rb'\1 (F8)"',
+            strings,
+            count=1,
+        )
+        if replacements != 1:
+            raise ValueError("Game UI strings have no Inventory label")
+        (stage / "containerz-warkey-strings.fdf").write_bytes(strings)
+        # Classic WC3 bypasses local-file lookup for its built-in string-table names.
+        # A distinct name makes the native parser read our player-local copy.
+        frames = (stage / FRAME_DEFINITIONS).read_bytes()
+        original_table = INFO_PANEL_STRINGS.replace("/", "\\").encode("ascii")
+        if frames.count(original_table) != 1:
+            raise ValueError("Game UI manifest has no unique Inventory string table")
+        frames = frames.replace(
+            original_table, b"UI\\FrameDef\\containerz-warkey-strings.fdf", 1
+        )
+        (stage / "FrameDef.toc").write_bytes(frames)
         destination.mkdir(exist_ok=True)
         # Publish the marker last, so interrupted preparation is retried before launching.
         for name in outputs:

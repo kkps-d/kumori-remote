@@ -55,8 +55,17 @@ mkdir -p "$XDG_CACHE_HOME" "$__GL_SHADER_DISK_CACHE_PATH"
 
 # The module and its settings belong to the player, beside the linked game files.
 # Keep the legacy filenames so existing Warkey bindings continue to load.
+inventory_ui=$game_dir/UI/FrameDef
+inventory_skin=$game_dir/containerz-warkey-skin
 case ${WC3_WARKEY:-1} in
-0) rm -f -- "$game_dir/containerz-warkey.mix" ;;
+0)
+    rm -f -- "$game_dir/containerz-warkey.mix"
+    for file in FrameDef.toc containerz-warkey-strings.fdf; do
+        if [[ -L $inventory_ui/$file && $(readlink -- "$inventory_ui/$file") == "$inventory_skin/$file" ]]; then
+            rm -f -- "$inventory_ui/$file"
+        fi
+    done
+    ;;
 1)
     expected=6d21bd9a0f9fbc8446f455c9e89ac994fed68174426fe608fcb9baefd4dec53c
     actual=$(sha256sum "$game_dir/game.dll")
@@ -67,6 +76,15 @@ case ${WC3_WARKEY:-1} in
     /usr/local/lib/wc3/prepare-skin /opt/wc3 "$game_dir/containerz-warkey-skin"
     rm -f -- "$game_dir/containerz-warkey.mix"
     install -m 0644 /usr/local/lib/wc3/containerz-warkey.mix "$game_dir/containerz-warkey.mix"
+    if [[ -e $inventory_ui/FrameDef.toc && ! -L $inventory_ui/FrameDef.toc ]] ||
+        [[ -e $inventory_ui/containerz-warkey-strings.fdf && ! -L $inventory_ui/containerz-warkey-strings.fdf ]]; then
+        log 'Keeping the existing player UI text override'
+    else
+        install -d -m 0700 "$inventory_ui"
+        for file in FrameDef.toc containerz-warkey-strings.fdf; do
+            ln -sfn -- "$inventory_skin/$file" "$inventory_ui/$file"
+        done
+    fi
     ;;
 *) fail 'WC3_WARKEY must be 0 or 1' ;;
 esac
@@ -121,6 +139,9 @@ start-streamer bash -ec '
     wine --version
     # The classic intro movie hangs in this Wine runtime; skip it on every launch.
     key="HKCU\Software\Blizzard Entertainment\Warcraft III"
+    if [[ ${WC3_WARKEY:-1} == 1 ]]; then
+        wine reg add "$key" /v "Allow Local Files" /t REG_DWORD /d 1 /f
+    fi
     wine reg add "$key\Misc" /v seenintromovie /t REG_DWORD /d 1 /f
     # Match gamescope so absolute browser clicks land on the game cursor.
     wine reg add "$key\Video" /v reswidth /t REG_DWORD /d "$DISPLAY_WIDTH" /f

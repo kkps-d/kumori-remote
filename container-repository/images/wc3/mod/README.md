@@ -11,7 +11,8 @@ optionally with Ctrl, Alt or Shift. Slots follow Num7/8, Num4/5, Num1/2.
 Backspace clears a selected binding; Esc cancels capture. Duplicates and reserved
 keys are rejected. Click **Save**, then **Enable**. F8, Esc or **Close** closes
 the panel. Remapping starts disabled every session and disables on game focus loss.
-Original numpad keys remain available.
+Original numpad keys remain available. The native Inventory label includes
+**(F8)** as a reminder.
 
 Bindings and diagnostics are `$WINEPREFIX/game/containerz-warkey.ini` and
 `containerz-warkey.log`. These legacy names preserve existing settings. The
@@ -20,6 +21,12 @@ nine menu textures and the font from the read-only mounted game archives in
 `containerz-warkey-skin/`; no Blizzard assets are baked into the image. Metadata
 and extractor changes invalidate that cache. Delete the cache while stopped to
 force extraction. Extraction failure stops startup with an error.
+
+The same cache derives a native UI manifest and string table from the mounted
+archives. Player-local links under `game/UI/FrameDef/` change only the Inventory
+caption; the launcher enables Wine's per-player **Allow Local Files** setting.
+Opting out removes only those managed links. Existing regular player UI override
+files are preserved, so a custom manifest takes precedence over the hint.
 
 ## Compatibility
 

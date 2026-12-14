@@ -185,8 +185,7 @@ static void save_config(void) {
              "Save failed; previous settings preserved.");
     return;
   }
-  snprintf(status, sizeof(status),
-           "Bindings saved. Enable state is session-only in this prototype.");
+  snprintf(status, sizeof(status), "Bindings saved.");
   record("saved bindings");
 }
 #include "warkey-skin.h"
