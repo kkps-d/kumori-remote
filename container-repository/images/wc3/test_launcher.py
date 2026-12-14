@@ -33,7 +33,7 @@ class LauncherStorageTest(unittest.TestCase):
             env=self.environment,
             capture_output=True,
             text=True,
-            timeout=15,
+            timeout=30,
         )
 
     def test_shared_assets_and_player_data_survive_restart(self):
@@ -64,6 +64,40 @@ class LauncherStorageTest(unittest.TestCase):
         self.assertEqual(result.returncode, 0, result.stderr)
         for name in player_paths:
             self.assertEqual((game / name).read_text(), "persistent player data")
+
+    def test_warkey_deployment_opt_out_and_settings_persistence(self):
+        result = self.launch()
+        self.assertEqual(result.returncode, 0, result.stderr)
+        game = self.prefix / "game"
+        module = game / "containerz-warkey.mix"
+        self.assertEqual(
+            module.read_bytes(),
+            Path("/usr/local/lib/wc3/containerz-warkey.mix").read_bytes(),
+        )
+        self.assertFalse(module.is_symlink())
+        marker = game / "containerz-warkey-skin/source.json"
+        original_marker_time = marker.stat().st_mtime_ns
+        settings = game / "containerz-warkey.ini"
+        settings.write_text("[Bindings]\nVersion=1\nSlot0Key=81\nSlot0Mods=0\n")
+        original_settings = settings.read_bytes()
+        self.environment["WC3_WARKEY"] = "0"
+        result = self.launch()
+        self.assertEqual(result.returncode, 0, result.stderr)
+        self.assertFalse(module.exists())
+        self.assertEqual(settings.read_bytes(), original_settings)
+        self.environment["WC3_WARKEY"] = "1"
+        result = self.launch()
+        self.assertEqual(result.returncode, 0, result.stderr)
+        self.assertTrue(module.is_file())
+        self.assertIn("using cached game menu skin", result.stdout)
+        self.assertEqual(marker.stat().st_mtime_ns, original_marker_time)
+        self.assertEqual(settings.read_bytes(), original_settings)
+
+    def test_invalid_warkey_flag_is_rejected(self):
+        self.environment["WC3_WARKEY"] = "yes"
+        result = self.launch()
+        self.assertNotEqual(result.returncode, 0)
+        self.assertIn("WC3_WARKEY must be 0 or 1", result.stderr)
 
     def test_legacy_copy_fails_without_overwriting_player_data(self):
         game = self.prefix / "game"

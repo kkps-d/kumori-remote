@@ -53,6 +53,24 @@ for directory in save replay Screenshots Errors Logs Maps/Download; do
 done
 mkdir -p "$XDG_CACHE_HOME" "$__GL_SHADER_DISK_CACHE_PATH"
 
+# The module and its settings belong to the player, beside the linked game files.
+# Keep the legacy filenames so existing Warkey bindings continue to load.
+case ${WC3_WARKEY:-1} in
+0) rm -f -- "$game_dir/containerz-warkey.mix" ;;
+1)
+    expected=6d21bd9a0f9fbc8446f455c9e89ac994fed68174426fe608fcb9baefd4dec53c
+    actual=$(sha256sum "$game_dir/game.dll")
+    if [[ ${actual%% *} != "$expected" ]]; then
+        rm -f -- "$game_dir/containerz-warkey.mix"
+        fail 'Warkey requires the verified Game.dll 1.26.0.6401; set WC3_WARKEY=0 for other binaries'
+    fi
+    /usr/local/lib/wc3/prepare-skin /opt/wc3 "$game_dir/containerz-warkey-skin"
+    rm -f -- "$game_dir/containerz-warkey.mix"
+    install -m 0644 /usr/local/lib/wc3/containerz-warkey.mix "$game_dir/containerz-warkey.mix"
+    ;;
+*) fail 'WC3_WARKEY must be 0 or 1' ;;
+esac
+
 wine_server=/usr/lib/x86_64-linux-gnu/wine/wineserver
 server_pid=
 streamer_pid=

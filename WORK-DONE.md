@@ -8,6 +8,8 @@
 
 - Added per-launch game display width/height/FPS overrides to node-agent's API, CLI and TUI. Omitted fields use catalog defaults; resolved settings persist with the workload while the catalog and existing workloads remain unchanged.
 
+- Added Warkey inventory hotkeys to the hosted and local Warcraft III runtime, with F8 settings and persistent player bindings. Fixed inherited bitmap-font state across container recreation. Replaced the active image while retaining rollback copies and preserving the shared installation, saves, artwork and catalog version.
+
 - Added persistent local user profiles, a Catalog user picker and a Users management tab to node-agent. Existing workload owners migrate without changing saves; operators can create profiles, edit display names and archive/restore inactive IDs through the TUI or CLI.
 
 - Implemented the [standalone Go node-agent](node-agent/README.md) with private CLI/TUI control, catalog-driven workloads, persistent local player volumes, restart recovery and current host monitoring. Verified OpenArena on NVIDIA and AMD through the existing viewer, saved settings across container recreation, concurrent-user storage isolation, rejected software writes and uninterrupted NVIDIA playback across daemon restart. Added race-enabled lifecycle/platform/socket/TUI tests and CI; front-desk integration and resource management remain open.

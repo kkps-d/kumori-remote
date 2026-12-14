@@ -30,8 +30,14 @@ preserving saves, custom maps, replays, hotkeys and Wine registry settings.
 
 The game runs as `war3.exe -opengl` with a resolution matching gamescope. The
 launcher skips the intro movie because it hangs with this Wine runtime. Use
-absolute mouse input in the viewer. The predecessor's experimental Warkey module
-is not included in this runtime.
+absolute mouse input in the viewer.
+
+Warkey loads by default for the verified 1.26.0.6401 Game.dll. Press **F8** to
+open its inventory hotkey panel, select a slot, press a key combination, then
+click **Save** and **Enable**. Remapping starts disabled every session and disables
+on game focus loss. Set `WC3_WARKEY=0` to launch without the module.
+Bindings and the generated menu skin stay in the player volume; shared game files
+are unchanged. See [Warkey controls and compatibility](mod/README.md).
 
 Run launcher storage regression checks with prepared software mounted read-only:
 

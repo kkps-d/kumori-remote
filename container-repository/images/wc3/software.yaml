@@ -17,6 +17,8 @@ instructions: |
   See images/wc3/README.md for preparation and launch instructions.
   Publish it and mount the installation read-only at /opt/wc3.
   Mount each player's writable data at /home/player/.wine-wc3.
+  Warkey loads by default: press F8, bind inventory keys, then Save and Enable.
+  Remapping starts disabled every session. Set WC3_WARKEY=0 to opt out.
   Assets are linked into writable directories without copying game files.
   Legacy player volumes containing copied assets require manual migration;
   preserve saves, replays, custom maps, hotkeys and Wine registry settings.
