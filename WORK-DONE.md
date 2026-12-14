@@ -2,6 +2,14 @@
 
 ## 2026-12-14
 
+- Simplified the front desk to one enrolled execution authority (standalone node or plexus), one report/catalog and account-level player identities. Removed worker registries, per-node bindings and host selection. Added atomic legacy-state migration and standalone/plexus enrollment, ownership and recovery tests.
+
+- Removed the per-node catalog read endpoint and catalog-entry copies in node administration responses. Preserved internal snapshot reporting, game-library access and operator readiness metadata.
+
+- Replaced player-facing node APIs with a game catalog, game Play and explicit workload projections. Host/player bindings and management details remain internal or admin-only; verified hidden identities, ownership, aliases, stable save routing and existing recovery behavior.
+
+- Added the single-instance Go front-desk backend with SQLite persistence, local accounts, admin/player APIs, node enrollment and bindings, authenticated management WSS, coherent observations and durable Play/Stop recovery. Verified the control path against persistent simulated nodes; real node connectivity, streaming and UI remain separate milestones.
+
 - Recorded node-plexus reuse and front-desk product-policy boundaries in the management protocol. Kept streaming entitlements deferred and noted requested container replacement as the tentative runtime display-change approach.
 
 - Implemented shared node management v1 types, strict codecs and fixtures, plus node state v3 with stable identity, durable positive/negative outcomes, fenced FIFO admission and lookup barriers. Existing state upgrades preserve workloads, player identities and saves; catalog revision/version checks freeze the same validated launch input. Front-desk/WSS integration remains open.

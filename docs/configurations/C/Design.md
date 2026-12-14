@@ -8,6 +8,10 @@ The front desk authorizes lobby membership. The plexus chooses nodes using Kumor
 
 Run one Swarm manager alongside the plexus. During a manager outage, existing containers can continue running, but network changes that need the manager must wait for restoration. This design has no manager failover. [Docker manager guidance](https://docs.docker.com/engine/swarm/admin_guide/#maintain-the-quorum-of-managers)
 
+The front desk enrolls only the plexus as its execution authority. Player identity
+and catalog ownership follow the [shared authority contract](../B/node-protocol.md);
+worker registration and placement remain behind the plexus.
+
 ## Deployment and connections
 
 ```mermaid

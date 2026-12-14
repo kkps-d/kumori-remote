@@ -1,0 +1,8 @@
+{
+  "type": "hello",
+  "authorityId": "gaming-plexus",
+  "stateId": "state-1",
+  "bootId": "boot-1",
+  "agentVersion": "0.1.0-dev",
+  "kind": "plexus"
+}

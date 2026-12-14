@@ -292,7 +292,7 @@ func validate(value any) error {
 			field, fv := t.Field(i), v.Field(i)
 			name := strings.Split(field.Tag.Get("json"), ",")[0]
 			switch name {
-			case "nodeId", "stateId", "bootId", "frontDeskId", "connectionId", "snapshotId", "requestId", "commandId", "workloadId", "userId", "softwareId", "softwareVersion":
+			case "authorityId", "stateId", "bootId", "frontDeskId", "connectionId", "snapshotId", "requestId", "commandId", "workloadId", "userId", "softwareId", "softwareVersion":
 				if fv.String() != "" || field.Tag.Get("required") == "true" {
 					if !ValidID(fv.String()) {
 						return fmt.Errorf("invalid %s", name)
@@ -323,7 +323,7 @@ func validate(value any) error {
 			return fmt.Errorf("error requires code and message")
 		}
 	case *Hello:
-		if m.Mode != "standalone" || m.AgentVersion == "" {
+		if m.Kind != "standalone" && m.Kind != "plexus" || m.AgentVersion == "" {
 			return fmt.Errorf("invalid hello")
 		}
 	case *CommandMessage:

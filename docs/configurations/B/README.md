@@ -1,13 +1,14 @@
 # Configuration B lifecycle contract
 
-Status: standalone node-agent with local CLI/TUI implemented; front-desk control
+Status: standalone node-agent and front-desk backend implemented; node outbound control
 and public streaming integration remain planned.
 See the [topology](../SUMMARY.md#b-front-desk--single-node) and
 [implementation plan](../../../WORK.md#configuration-b).
-The [node management protocol](node-protocol.md) defines the planned WSS messages,
+The [execution authority protocol](node-protocol.md) defines the shared WSS messages,
 enrollment, observations, command results and recovery behavior.
 
-For the current local operator milestone, use the [node-agent guide](../../../node-agent/README.md).
+Use the [front-desk guide](../../../front-desk/README.md) for the backend and the
+[node-agent guide](../../../node-agent/README.md) for local operation.
 The CLI and TUI supply user/workload identity locally and use direct loopback
 streaming through the existing configuration A viewer. The front-desk ownership,
 authentication and TURN-only behavior below describe the full B target.
@@ -30,12 +31,13 @@ reporting are required as described below.
 
 Use separate identities for separate lifetimes:
 
-- `userId`: stable player-storage identity bound to an authenticated account.
-  Existing local IDs retain their save ownership through an explicit front-desk
-  account binding. Display names and game-specific usernames never identify storage.
-- `nodeId`: enrolled standalone node identity, authenticated independently of users.
+- `userId`: the account's stable deployment player-storage identity. An operator
+  can adopt an existing local ID at account creation to preserve saves. Display
+  names and game-specific usernames never identify storage.
+- `authorityId`: the one enrolled execution backend identity, authenticated
+  independently of accounts. B uses the standalone node as that authority.
 - `workloadId`: front-desk-generated identity for one launch attempt, bound to its
-  user, software, selected version and node. A retry after a terminal attempt gets
+  user, software and selected version in the deployment. A retry after a terminal attempt gets
   a new ID; reconnecting services retain the current ID.
 - `commandId`: identifies a launch or stop operation across delivery retries. An
   acknowledgement means accepted or rejected, not that Docker has finished.

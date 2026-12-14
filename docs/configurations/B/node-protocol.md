@@ -1,27 +1,32 @@
-# Node management protocol v1
+# Execution authority protocol v1
 
-Status: shared types and durable node admission implemented; WSS transport is pending.
+Status: shared types, durable node admission and front-desk WSS implemented;
+node-agent outbound WSS is pending.
 The [lifecycle contract](README.md) defines workload behavior. This document owns
-its shared node/front-desk wire contract; [WORK.md](../../../WORK.md#configuration-b)
+the shared execution-authority/front-desk wire contract; [WORK.md](../../../WORK.md#configuration-b)
 tracks delivery.
 
 ## Purpose and ownership
 
-A standalone `node-agent` opens one outbound connection to `front-desk`. It receives
-Play/Stop commands and reports workloads, local user profiles, catalog metadata
-and current health/resources. The front desk persists authorized intent; the node
-persists acceptance and reports what actually happened. An accepted command is not
-proof that a game is running or stopped.
+Each front-desk deployment enrolls exactly one execution authority: the standalone
+`node-agent` in B, or `node-plexus` in C. That authority opens one outbound WSS
+connection, receives Play/Stop and reports the deployment catalog, player profiles,
+workloads and current readiness/resources. The front desk persists authorized
+intent; the authority persists acceptance and reports what actually happened.
+Acceptance is not proof that a game is running or stopped. There is no front-desk
+worker registry, per-node account binding or host-selection/failover path.
 
 Local CLI/TUI control remains available through the same lifecycle manager and
 command history. Locally started games appear in remote observations too. A
-front desk may associate them with an account only through its explicit user-ID
-binding; it must not create replacement launches when importing observations.
+front desk associates them through the account's stable deployment player
+identity; it must not create replacement launches when importing observations.
 
 This protocol carries no browser signaling, SDP, TURN secrets or media. Streamers
 keep their separate [signaling connection](../../../streamer-agent/docs/game-signaling.md).
-Resource management, remote user-profile editing, artwork transfer and managed
-configuration C are outside v1. Managed nodes must not bypass their node-plexus.
+Resource management, remote user-profile editing and artwork transfer are outside
+v1. The plexus uses this upstream authority contract; its worker management,
+placement, shared storage and lobby networking still require implementation.
+Managed nodes must not bypass their node-plexus.
 
 ## Reuse and policy boundaries
 
@@ -34,57 +39,58 @@ specific display settings resolves the optional fields explicitly before Play.
 Billing and enforced streaming entitlements remain deferred; launch display
 settings do not establish stream-quality limits.
 
-Each deployment has one front-desk authority. In configuration B the standalone
-node connects directly to that front desk. In [configuration C](../C/Design.md),
-managed nodes connect exclusively to node-plexus, and the plexus connects upstream
-to the chosen front desk. Product variants do not require simultaneous connections
-to multiple front desks or alternative node launchers.
+Players use a game catalog and their own workload views. Their launch requests
+name a game and optional display settings. Authority enrollment, health and player
+identity adoption are operator-only; player responses omit management identities
+and details. The authority reports the deployment catalog. The front desk exposes
+one game library and no per-node catalog read API.
 
-Reuse the workload lifecycle, Play/Stop concepts, display types, durable outcomes,
-deduplication, lookup barriers, connection fencing and snapshot/report mechanisms
-on node-to-plexus connections. Connection IDs, observation sequences and command
-history are scoped to their respective peers; the plexus terminates each hop and
-persists the mapping from upstream intent to selected node, command and actual
-workload. It resolves uncertain acceptance before considering another placement.
-Node-local deduplication alone cannot enforce cluster-wide user/software exclusion.
+In B the standalone node owns local player data. In [C](../C/Design.md), plexus owns
+shared player data, placement, cluster-wide user/software exclusion and aggregate
+observations. Moving a workload among workers keeps the same player identity.
+The front desk sends no worker selection, mount path or storage assignment.
+Plexus persists the upstream-to-worker command/workload mapping and resolves
+uncertain acceptance before considering another placement. Node-local
+deduplication alone cannot enforce cluster-wide exclusion.
 
-The plexus owns placement, cluster-wide exclusion, shared player-storage identity
-and allocation, lobby networking and aggregated observations. Preserve each node's
-catalog revision when validating its selected launch. Managed controller identity,
-handshake, storage/network assignments and the plexus/front-desk contract need
-explicit future design. Current v1's `mode: "standalone"`, `frontDeskId` and local
-player-volume ownership remain unchanged; reuse does not enable configuration C.
+Reuse lifecycle, command outcomes, lookup barriers, fencing and snapshot concepts
+for future node-to-plexus management. Those are separate connections with their
+own credentials and history. Their handshake, placement, storage/network
+assignments and detailed worker telemetry remain future C work. Accepting a
+`plexus` authority kind does not implement those subsystems.
 
 ## Connection and enrollment
 
-- Endpoint: `GET /api/v1/nodes/connect`, upgraded to WebSocket with subprotocol
-  `kumori.node.v1`. Use WSS with normal certificate/hostname verification. Plain WS
+- Endpoint: `GET /api/v1/authority/connect`, upgraded to WebSocket with subprotocol
+  `kumori.authority.v1`. Use WSS with normal certificate/hostname verification. Plain WS
   is permitted only to literal loopback addresses for development tests.
-- Initial enrollment is operator provisioning: the front desk creates an enabled
-  node record and a unique random 256-bit bearer token. The operator installs the
-  node ID, expected front-desk ID, connection URL and credential-file path on the
-  node. There is no automatic discovery or public enrollment endpoint in v1.
-- The node sends `Authorization: Bearer TOKEN`. The token identifies exactly one
-  node; the front desk stores its digest, and the node reads the secret from a
-  private file. Never reuse repository or streamer credentials. Tokens, URLs with
-  credentials and raw Authorization headers must not enter snapshots or logs.
-- Return HTTP 401 for missing/invalid credentials, 403 for a disabled node, and
+- Initial enrollment is operator provisioning: create the one enabled authority
+  record with its stable ID, expected state ID, kind (`standalone` or `plexus`) and
+  a unique random 256-bit bearer token. A second enrollment is rejected, even when
+  the first authority is offline or disabled. Replacement requires explicit
+  recovery/migration; changing kind never silently switches storage ownership.
+- The authority sends `Authorization: Bearer TOKEN` and stores its secret in a
+  private file. The front desk stores only the digest. Configure the expected
+  front-desk ID and connection URL on the authority. Never reuse repository,
+  worker or streamer credentials. Credentials and raw Authorization headers must
+  not enter snapshots or logs.
+- Return HTTP 401 for missing/invalid credentials, 403 for a disabled authority, and
   426 when the required subprotocol is unavailable. Failed authentication never
   replaces an existing valid connection. Revocation also closes the active socket.
 - Credential rotation is operator-driven. Authentication, protocol or identity
   rejection pauses remote reconnect attempts until configuration/credentials are
   corrected and the daemon restarted. Local control and existing games continue.
 
-The first node message is `hello`; the front desk replies `welcome`:
+The first authority message is `hello`; the front desk replies `welcome`:
 
 ```json
 {
   "type": "hello",
-  "nodeId": "gaming-host",
+  "authorityId": "gaming-host",
   "stateId": "7c04ca45bd6548b1b69f6edb78e15634",
   "bootId": "23148ba85bc744dc96cb9dfcb6df60eb2",
   "agentVersion": "0.1.0-dev",
-  "mode": "standalone"
+  "kind": "standalone"
 }
 ```
 
@@ -96,17 +102,23 @@ The first node message is `hello`; the front desk replies `welcome`:
 }
 ```
 
-`nodeId` must match the authenticated record. `stateId` is generated once and
-persisted with node state, including when upgrading existing state. `bootId` is
-new for each daemon process. The front desk binds the first approved `stateId` to
-its node record; a changed value requires operator recovery/re-enrollment, not
-silent acceptance of an apparently empty node. A restored older backup can keep
-its state ID, so contradictory command history still requires recovery below.
-`frontDeskId` is a stable, persisted service identity and must match node configuration.
+`authorityId` and `kind` must match the single enrolled peer. The authority
+persists `stateId` once, including on state upgrades, and generates a new `bootId`
+for each process. Front desk requires the enrolled state ID: a changed value
+requires operator recovery, never silent acceptance of an apparently empty
+execution backend. A restored older backup can keep its state ID, so contradictory
+command history still requires recovery below. `frontDeskId` is the persisted
+service identity and must match the authority's configuration.
+
+For B, `authorityId` can retain the configured node ID and `stateId` is the node's
+persisted state ID. For C they identify the plexus and its durable state. Worker IDs
+are not part of front-desk enrollment or player-storage identity. Earlier
+standalone-only `/api/v1/nodes/connect`, `kumori.node.v1`, `nodeId`/`mode` hello forms are
+replaced by this unreleased v1 contract and are not accepted as aliases.
 
 Every subsequent JSON message carries the current `connectionId`. A valid new
 connection fences the old one, which closes with code 4001. Both peers discard
-messages from superseded sockets. The node checks the active connection again in
+messages from superseded sockets. The authority checks the active connection again in
 the same critical section that commits command acceptance. Already accepted work
 continues; queued old-socket commands cannot become new mutations after fencing.
 A changed state ID or failed hello must not displace a valid bound connection.
@@ -114,12 +126,13 @@ A changed state ID or failed hello must not displace a valid bound connection.
 ## Synchronization and readiness
 
 1. Authenticate, exchange hello/welcome, and activate the connection fence.
-2. The node reconciles Docker with durable records and sends a coherent full
-   snapshot. If inspection fails, it sends retained records with unavailable
+2. The authority reconciles its execution state and sends a coherent full
+   snapshot (Docker records in B, retained worker observations in C). If inspection
+   fails, it sends retained records with unavailable
    inventory rather than claiming there are no games.
 3. The front desk validates and durably records the complete snapshot, then sends
    `snapshot.ack`. Partial snapshots never replace its previous observation.
-4. The node flushes changes made during synchronization and sends a fresh readiness
+4. The authority flushes changes made during synchronization and sends a fresh readiness
    update. Only then may the front desk dispatch new launches, and only while
    inventory is ready, catalog metadata is current and account ownership is known.
 5. Both sides resolve previously uncertain commands before admitting a conflicting
@@ -169,14 +182,14 @@ through another full snapshot, so its revision and entries become visible togeth
 Publish workload/profile changes promptly; the existing reconciliation interval
 bounds detection of Docker changes. Publish inventory and cached health at least
 every five seconds, including unchanged readiness. Sample resources independently
-of clients using the node's configured sampler. Preserve original sample timestamps;
+of clients using the authority's configured sampler. Preserve original sample timestamps;
 re-sending a cached report must not pretend it was freshly measured. Coalesce pending
 upserts by ID and health to its latest value before assigning an outgoing sequence.
 
 The front desk uses its own receipt clock for connection/report freshness and
 marks readiness stale after 15 seconds without an inventory update, even if ping/pong
 still works. Old resource samples are marked stale separately; unavailable counters
-remain unavailable. The node also rechecks current prerequisites when accepting Play.
+remain unavailable. The authority also rechecks current prerequisites when accepting Play.
 On disconnect, keep the last observation with an offline/stale marker. Never clear
 it into an empty node or infer that its containers stopped.
 
@@ -189,21 +202,21 @@ Do not serialize that entire response as the network contract.
 | -------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | `users`              | `userId`, `displayName`, `archived`, `createdAt`, `updatedAt`, using the local profile semantics.                                                                                                                                                                                        |
 | `workloads`          | `workloadId`, `userId`, `softwareId`, `softwareVersion`, lifecycle `state`, effective `display`, `createdAt`, `updatedAt`; optional `reason`, sanitized `diagnostic`, `imageId`, `forcedTermination`. Include every retained workload, including terminal and locally started workloads. |
-| `catalog`            | `softwareId`, `softwareVersion`, `softwareName`, `description`, `softwarePlatform`, `executionEnvironment`, and `launchDefaults` (`width`, `height`, `fps`). These are the active published versions available through the node's configured repository.                                 |
+| `catalog`            | `softwareId`, `softwareVersion`, `softwareName`, `description`, `softwarePlatform`, `executionEnvironment`, and `launchDefaults` (`width`, `height`, `fps`). These are the active published versions available through the authority's configured repository.                            |
 | `inventory`          | `ready` and optional `reason`, with the same fail-closed meaning as local inventory readiness.                                                                                                                                                                                           |
-| `report`             | The existing [node report](../../../node-agent/internal/agent/types.go) fields: sampling interval/time, CPU/RAM, Docker/player filesystem capacity, GPUs and readiness checks. Metric units and null/error semantics stay unchanged. Use null until the first sample.                    |
+| `report`             | The authority resource summary, using the existing [node report](../../../node-agent/internal/agent/types.go) fields and units for B. Use null until available; per-worker C telemetry is separate future work.                                                                          |
 | `catalogStatus`      | `available`, opaque `revision`, `observedAt` for the last successful fetch, and optional sanitized `reason`. Initial unavailable catalogs have no revision and an empty collection.                                                                                                      |
 
 Exclude loopback agent URLs, container IDs, full software definitions, runtime
 arguments/environment, installation/player mount paths and credentials. Sanitize
 errors at the transport boundary. Detailed reports and unmapped profiles are for
-operators; player responses are filtered by the authenticated account binding.
+operators; player responses are filtered by the authenticated account's player ID.
 
-The node supplies catalog metadata because the front desk cannot assume direct
+The authority supplies catalog metadata because the front desk cannot assume direct
 access to the LAN repository. Refresh it every 30 seconds and before accepting a
 new Play. A revision changes whenever validated launch definitions, active versions
 or software storage change, and remains stable across restart for identical data.
-Use a node-computed content digest; front desk treats it as opaque and only echoes
+Use a authority-computed content digest; front desk treats it as opaque and only echoes
 it. A failed refresh marks the catalog unavailable while retaining its last known
 entries/revision as stale. After 90 seconds without a successful fetch it is also
 unavailable. Catalog publication does not prove a runtime image, mount or GPU is ready.
@@ -229,7 +242,7 @@ A command message wraps the existing command concepts:
     "userId": "alice",
     "softwareId": "openarena",
     "softwareVersion": "0.8.8",
-    "catalogRevision": "node-issued-catalog-revision",
+    "catalogRevision": "authority-issued-catalog-revision",
     "display": { "fps": 45 },
     "expiresAt": "2026-12-14T09:05:00Z"
   }
@@ -240,12 +253,12 @@ Identifiers and times above are illustrative. Play requires all command fields
 except `display`. Display width/height/FPS are independent optional overrides;
 [validation and default resolution](../../../node-agent/README.md#game-display-settings)
 are unchanged. Required software version and catalog revision prevent launching a
-selection that changed after the player saw it. The node still selects the image,
+selection that changed after the player saw it. The execution backend still selects the image,
 mounts and runtime itself; front desk cannot supply Docker options or file paths.
 
 Stop uses `operation: "stop"` and only `commandId`, `workloadId`, `expiresAt` in
 its command. It targets the exact workload, never a user/game wildcard. Front desk
-authorizes the target using observed ownership; node credentials authenticate the
+authorizes the target using observed ownership; authority credentials authenticate the
 controller, not the browser user. A known terminal workload accepts Stop as a no-op.
 An unknown workload is rejected; it is not a terminal-state observation.
 
@@ -268,7 +281,7 @@ failure, and does not introduce streaming-entitlement enforcement.
 
 ### Results and command history
 
-The node persists an accepted command and its lifecycle intent before emitting:
+The authority persists an accepted command and its lifecycle intent before emitting:
 
 ```json
 {
@@ -357,20 +370,21 @@ of socket liveness. Local commands continue to use the same exclusion/cleanup ru
 
 ## Account ownership
 
-Wire `userId` is the stable node player-storage identity. Front desk persists an
-operator-approved binding from `(nodeId, userId)` to an authenticated account.
-A profile name, browser-provided ID or catalog request cannot create that binding.
-Existing local IDs can be claimed explicitly without renaming their volumes; new
-accounts receive a stable generated player ID before their first remote launch.
-One account has one player identity per node, and each `(nodeId, userId)` identity
-binds to at most one account. Binding changes require explicit migration/operator work.
+Front desk owns accounts and authentication. Each account has one immutable player
+ID for the deployment, separate from its login name. New accounts receive an ID
+at creation; an operator may instead specify an existing player ID to adopt local
+save ownership. Each player ID belongs to at most one account. Front desk stores
+this identity on the account, without a node key or a separate binding registry.
 
-Unknown IDs may still be created by the shared Play path, but only after front
-desk has persisted their authorized binding. Archived node profiles block launches;
-front desk must not unarchive or rename them implicitly. Locally started workloads
-with no account binding stay visible to operators only. Auth/session provisioning
-and remote profile administration are separate implementation work, not new wire
-commands in this version.
+Wire `userId` carries that player ID. The standalone node owns its local player
+storage in B; plexus owns shared storage in C and keeps that ID across worker
+placement changes. Display-name edits do not move saves. Reassignment, deployment
+replacement and B-to-C storage migration require explicit operator work.
+
+The execution backend may register a previously unknown ID on an authorized Play.
+Archived profiles block Play; the front desk must not unarchive or rename them
+implicitly. Local profiles not associated with an account remain operator-only.
+Browser requests cannot select a player ID, authority ID or worker node.
 
 ## Timing, limits and errors
 
@@ -425,8 +439,10 @@ identity and positive/negative command outcomes; its shared manager provides a
 bounded FIFO admission queue, lookup barriers, commit-time connection fencing and
 same-fetch catalog revision/version checks. Local CLI/TUI use that command history.
 
-WSS enrollment/authentication, snapshot assembly/streaming, catalog refresh/cache
-and the front-desk service/store remain to be implemented. The connection adapter
+The [front-desk backend](../../../front-desk/README.md) implements enrollment,
+authentication, snapshot assembly, observations and command recovery, tested with
+durable simulated nodes. Node-agent outbound WSS, snapshot streaming and catalog
+refresh/cache remain to be implemented. The node connection adapter
 must authenticate and approve hello/welcome before activating admission, close it
 on disconnect/overflow, and enforce synchronization/readiness before dispatch.
 It must reuse the shared manager rather than proxy through a second launcher or

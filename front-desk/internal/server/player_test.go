@@ -1,0 +1,253 @@
+package server
+
+import (
+	"context"
+	"encoding/json"
+	"path/filepath"
+	"testing"
+	"time"
+
+	protocol "github.com/kkps-d/kumori-remote/control-protocol"
+	"github.com/kkps-d/kumori-remote/front-desk/internal/domain"
+)
+
+func assertPlayerProjection(t *testing.T, data []byte) {
+	t.Helper()
+	var value any
+	if err := json.Unmarshal(data, &value); err != nil {
+		t.Fatal(err)
+	}
+	forbidden := map[string]bool{}
+	for _, key := range []string{"nodeId", "authorityId", "playerId", "stateId", "bindingId", "userId", "accountId", "connectionId", "frontDeskId", "inventory", "report", "gpus", "playerStorage", "dockerStorage", "diagnostic", "imageId", "executionEnvironment", "intentId", "requestedWorkloadId", "actualWorkloadId"} {
+		forbidden[key] = true
+	}
+	var walk func(any)
+	walk = func(value any) {
+		switch value := value.(type) {
+		case map[string]any:
+			for key, child := range value {
+				if forbidden[key] {
+					t.Errorf("player response exposes %s: %s", key, data)
+				}
+				walk(child)
+			}
+		case []any:
+			for _, child := range value {
+				walk(child)
+			}
+		}
+	}
+	walk(value)
+}
+func TestPlayerAPIHidesInfrastructureInAllWorkloadResponses(t *testing.T) {
+	f := setup(t)
+	f.account(t, "alice", "alice-private-save")
+	bob := f.account(t, "bob", "bob-private-save")
+	token := f.enroll(t)
+	startAuthority(t, f, token, filepath.Join(t.TempDir(), "ledger.json"))
+	eventually(t, f.ready)
+	player := newBrowser(t, f.http.URL, "alice")
+	other := newBrowser(t, f.http.URL, "bob")
+	for _, client := range []*browser{player, f.admin} {
+		for _, path := range []string{"/api/v1/nodes", "/api/v1/nodes/node/catalog", "/api/v1/admin/nodes/node/catalog"} {
+			client.expect(t, "GET", path, "", nil, 404)
+		}
+		client.expect(t, "POST", "/api/v1/nodes/node/play", "obsolete", launchBody(t, player), 404)
+	}
+	catalog := player.expect(t, "GET", "/api/v1/catalog", "", nil, 200)
+	assertPlayerProjection(t, catalog)
+	var listing struct {
+		Games []playerGame `json:"games"`
+	}
+	if err := json.Unmarshal(catalog, &listing); err != nil {
+		t.Fatal(err)
+	}
+	if len(listing.Games) != 1 || !listing.Games[0].Available || listing.Games[0].CatalogRevision == "catalog" {
+		t.Fatal("game catalog did not hide node revision behind a player selection")
+	}
+	for _, key := range []string{"nodeId", "authorityId", "playerId", "userId", "bindingId", "accountId"} {
+		body := launchBody(t, player)
+		body[key] = "some-private-identity"
+		player.expect(t, "POST", "/api/v1/play", "inject-"+key, body, 400)
+	}
+	emptyIdentity := launchBody(t, player)
+	emptyIdentity["accountId"] = ""
+	player.expect(t, "POST", "/api/v1/play", "empty-identity", emptyIdentity, 400)
+	body := launchBody(t, player)
+	body["catalogRevision"] = "catalog"
+	player.expect(t, "POST", "/api/v1/play", "raw-node-revision", body, 409)
+	response := player.expect(t, "POST", "/api/v1/play", "launch", launchBody(t, player), 202)
+	assertPlayerProjection(t, response)
+	var workload playerWorkload
+	if err := json.Unmarshal(response, &workload); err != nil {
+		t.Fatal(err)
+	}
+	eventually(t, func() bool { return intentStatus(f, workload.ID, "accepted") })
+	assertPlayerProjection(t, player.expect(t, "POST", "/api/v1/play", "launch", launchBody(t, player), 202))
+	observed := player.expect(t, "GET", "/api/v1/workloads", "", nil, 200)
+	assertPlayerProjection(t, observed)
+	var workloads struct {
+		Workloads []playerWorkload `json:"workloads"`
+	}
+	if err := json.Unmarshal(observed, &workloads); err != nil {
+		t.Fatal(err)
+	}
+	if len(workloads.Workloads) != 1 || workloads.Workloads[0].ID != workload.ID || workloads.Workloads[0].State != "running" || workloads.Workloads[0].Display.FPS != 45 {
+		t.Fatalf("missing game workload details: %s", observed)
+	}
+	assertPlayerProjection(t, other.expect(t, "GET", "/api/v1/workloads", "", nil, 200))
+	other.expect(t, "POST", "/api/v1/workloads/"+workload.ID+"/stop", "steal-stop", map[string]any{}, 404)
+	response = player.expect(t, "POST", "/api/v1/workloads/"+workload.ID+"/stop", "stop", map[string]any{}, 202)
+	assertPlayerProjection(t, response)
+	eventually(t, func() bool { return intentStatus(f, workload.ID, "stopped") })
+	assertPlayerProjection(t, player.expect(t, "POST", "/api/v1/workloads/"+workload.ID+"/stop", "stop", map[string]any{}, 202))
+	assertPlayerProjection(t, player.expect(t, "GET", "/api/v1/workloads", "", nil, 200))
+	// Administrative routes retain infrastructure views, without catalog entries.
+	nodeData := f.admin.expect(t, "GET", "/api/v1/admin/authority", "", nil, 200)
+	var authority struct {
+		Observation map[string]json.RawMessage `json:"observation"`
+	}
+	if err := json.Unmarshal(nodeData, &authority); err != nil {
+		t.Fatal(err)
+	}
+	if _, exists := authority.Observation["catalog"]; exists {
+		t.Fatal("authority details exposed catalog entries")
+	}
+	var status protocol.CatalogStatus
+	if err := json.Unmarshal(authority.Observation["catalogStatus"], &status); err != nil {
+		t.Fatal(err)
+	}
+	if !status.Available || status.Revision != "catalog" {
+		t.Fatal("catalog readiness metadata lost")
+	}
+
+	data := f.admin.expect(t, "GET", "/api/v1/admin/workloads", "", nil, 200)
+	var admin struct {
+		Intents []domain.Intent `json:"intents"`
+	}
+	if err := json.Unmarshal(data, &admin); err != nil {
+		t.Fatal(err)
+	}
+	if len(admin.Intents) != 1 || admin.Intents[0].UserID != "alice-private-save" {
+		t.Fatal("admin workload details lost")
+	}
+	adminBody := map[string]any{"accountId": bob.ID, "softwareId": "openarena", "softwareVersion": "0.8.8", "catalogRevision": "catalog"}
+	adminResponse := f.admin.expect(t, "POST", "/api/v1/admin/play", "admin-launch", adminBody, 202)
+	var adminIntent domain.Intent
+	if err := json.Unmarshal(adminResponse, &adminIntent); err != nil {
+		t.Fatal(err)
+	}
+	if adminIntent.UserID != "bob-private-save" {
+		t.Fatal("admin Play did not retain explicit infrastructure control")
+	}
+	eventually(t, func() bool { return intentStatus(f, adminIntent.ID, "accepted") })
+	assertPlayerProjection(t, other.expect(t, "GET", "/api/v1/workloads", "", nil, 200))
+
+}
+func TestNewAccountSeesDeploymentLibraryWithoutBinding(t *testing.T) {
+	f := setup(t)
+	account := f.account(t, "alice")
+	token := f.enroll(t)
+	startAuthority(t, f, token, filepath.Join(t.TempDir(), "ledger.json"))
+	eventually(t, f.ready)
+	player := newBrowser(t, f.http.URL, "alice")
+	data := player.expect(t, "GET", "/api/v1/catalog", "", nil, 200)
+	assertPlayerProjection(t, data)
+	var catalog struct {
+		Games []playerGame `json:"games"`
+	}
+	if err := json.Unmarshal(data, &catalog); err != nil {
+		t.Fatal(err)
+	}
+	if len(catalog.Games) != 1 || !catalog.Games[0].Available {
+		t.Fatal("account did not receive the deployment library")
+	}
+	state, _ := f.store.Read(context.Background())
+	if state.Accounts[account.ID].PlayerID == "" {
+		t.Fatal("account has no stable player identity")
+	}
+	intent := createLaunch(t, f, player, "first")
+	eventually(t, func() bool { return intentStatus(f, intent.ID, "accepted") })
+	f.app.disconnectAuthority()
+	player.expect(t, "POST", "/api/v1/play", "offline", launchBody(t, player), 409)
+}
+func TestGameSelectionFingerprintIsAccountScoped(t *testing.T) {
+	f := setup(t)
+	f.account(t, "alice", "alice-save")
+	f.account(t, "bob", "bob-save")
+	token := f.enroll(t)
+	startAuthority(t, f, token, filepath.Join(t.TempDir(), "ledger.json"))
+	eventually(t, f.ready)
+	player := newBrowser(t, f.http.URL, "alice")
+	other := newBrowser(t, f.http.URL, "bob")
+	body := launchBody(t, player)
+	other.expect(t, "POST", "/api/v1/play", "wrong-account-selection", body, 409)
+	// A metadata edit without a version change also changes the public selection.
+	err := f.store.Transact(context.Background(), func(s *domain.State) error {
+		observation := s.Observation
+		entry := observation.Catalog["openarena"]
+		entry.LaunchDefaults.FPS = 120
+		observation.Catalog["openarena"] = entry
+		observation.CatalogStatus.Revision = "edited-catalog"
+		s.Observation = observation
+		return nil
+	})
+	if err != nil {
+		t.Fatal(err)
+	}
+	player.expect(t, "POST", "/api/v1/play", "stale-selection", body, 409)
+}
+func TestLocalWorkloadProjectionAndStopRetainPublicIdentity(t *testing.T) {
+	f := setup(t)
+	f.account(t, "alice", "save")
+	token := f.enroll(t)
+	node := startAuthority(t, f, token, filepath.Join(t.TempDir(), "ledger.json"))
+	eventually(t, f.ready)
+	player := newBrowser(t, f.http.URL, "alice")
+	now := time.Now().UTC()
+	user := protocol.User{UserID: "save", DisplayName: "save", CreatedAt: now, UpdatedAt: now}
+	workload := protocol.Workload{WorkloadID: "local-game", UserID: "save", SoftwareID: "openarena", SoftwareVersion: "0.8.8", State: "running", Display: protocol.Display{Width: 1280, Height: 720, FPS: 60}, Diagnostic: "/private/player-volume", ImageID: "private-image-id", CreatedAt: now, UpdatedAt: now}
+	node.mu.Lock()
+	node.state.Users[user.UserID] = user
+	node.state.Workloads[workload.WorkloadID] = workload
+	node.sequence++
+	update := protocol.Update{Header: node.header("update"), Sequence: node.sequence, ObservedAt: now, Users: []protocol.User{user}, Workloads: []protocol.Workload{workload}}
+	if err := node.save(); err != nil {
+		t.Fatal(err)
+	}
+	node.mu.Unlock()
+	if err := node.write(&update); err != nil {
+		t.Fatal(err)
+	}
+	eventually(t, func() bool {
+		state, _ := f.store.Read(context.Background())
+		_, exists := state.Observation.Workloads["local-game"]
+		return exists
+	})
+	data := player.expect(t, "GET", "/api/v1/workloads", "", nil, 200)
+	assertPlayerProjection(t, data)
+	response := player.expect(t, "POST", "/api/v1/workloads/local-game/stop", "stop-local", map[string]any{}, 202)
+	assertPlayerProjection(t, response)
+	var stopped playerWorkload
+	if err := json.Unmarshal(response, &stopped); err != nil {
+		t.Fatal(err)
+	}
+	if stopped.ID != "local-game" {
+		t.Fatal("imported local workload changed public identity")
+	}
+	eventually(t, func() bool {
+		state, _ := f.store.Read(context.Background())
+		return state.Observation.Workloads["local-game"].State == "stopped"
+	})
+	data = player.expect(t, "GET", "/api/v1/workloads", "", nil, 200)
+	assertPlayerProjection(t, data)
+	var listing struct {
+		Workloads []playerWorkload `json:"workloads"`
+	}
+	if err := json.Unmarshal(data, &listing); err != nil {
+		t.Fatal(err)
+	}
+	if len(listing.Workloads) != 1 || listing.Workloads[0].ID != "local-game" || listing.Workloads[0].State != "stopped" {
+		t.Fatalf("local stop lost public identity: %s", data)
+	}
+}

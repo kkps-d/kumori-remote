@@ -1,4 +1,4 @@
-// Package protocol defines the platform-independent node management v1 wire format.
+// Package protocol defines the platform-independent execution authority v1 wire format.
 package protocol
 
 import (
@@ -10,8 +10,8 @@ import (
 )
 
 const (
-	Subprotocol            = "kumori.node.v1"
-	Endpoint               = "/api/v1/nodes/connect"
+	Subprotocol            = "kumori.authority.v1"
+	Endpoint               = "/api/v1/authority/connect"
 	MaxMessageBytes        = 1 << 20
 	MaxJSONDepth           = 64
 	MaxPageBytes           = 256 << 10
@@ -87,11 +87,11 @@ type Header struct {
 }
 type Hello struct {
 	Type         string `json:"type" required:"true"`
-	NodeID       string `json:"nodeId" required:"true"`
+	AuthorityID  string `json:"authorityId" required:"true"`
 	StateID      string `json:"stateId" required:"true"`
 	BootID       string `json:"bootId" required:"true"`
 	AgentVersion string `json:"agentVersion" required:"true"`
-	Mode         string `json:"mode" required:"true"`
+	Kind         string `json:"kind" required:"true"`
 }
 type Welcome struct {
 	Header

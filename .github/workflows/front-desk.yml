@@ -1,0 +1,25 @@
+name: Front desk checks
+on:
+  pull_request:
+    paths: ["front-desk/**", "control-protocol/**", ".github/workflows/front-desk.yml"]
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  backend:
+    runs-on: ubuntu-26.04
+    defaults:
+      run:
+        working-directory: front-desk
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          persist-credentials: false
+      - uses: actions/setup-go@v6
+        with:
+          go-version: "1.27.4"
+          cache-dependency-path: front-desk/go.sum
+      - run: test -z "$(gofmt -l cmd internal)"
+      - run: go test -race ./...
+      - run: go vet ./...
+      - run: CGO_ENABLED=0 go build ./cmd/front-desk

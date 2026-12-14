@@ -189,3 +189,18 @@ func TestDisplayAdmissionPolicyIsNotEnvelopeValidation(t *testing.T) {
 		t.Fatalf("valid envelope must reach durable invalidDisplay admission: %v", err)
 	}
 }
+
+func TestAuthorityHandshakeRejectsWorkerAndLegacyForms(t *testing.T) {
+	for _, data := range []string{
+		`{"type":"hello","nodeId":"node","stateId":"state","bootId":"boot","agentVersion":"test","mode":"standalone"}`,
+		`{"type":"hello","authorityId":"node","stateId":"state","bootId":"boot","agentVersion":"test","kind":"worker"}`,
+		`{"type":"hello","authorityId":"node","stateId":"state","bootId":"boot","agentVersion":"test","kind":""}`,
+	} {
+		if _, err := Decode([]byte(data)); err == nil {
+			t.Fatalf("unsupported authority hello accepted: %s", data)
+		}
+	}
+	if Endpoint != "/api/v1/authority/connect" || Subprotocol != "kumori.authority.v1" {
+		t.Fatal("management interface is not authority-scoped")
+	}
+}
