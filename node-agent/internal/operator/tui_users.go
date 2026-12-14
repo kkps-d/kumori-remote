@@ -1,7 +1,6 @@
 package operator
 
 import (
-	"fmt"
 	"sort"
 	"strings"
 
@@ -308,11 +307,11 @@ func (m tuiModel) userContent() (string, bool) {
 	case "launch":
 		return m.launchDisplayContent(), true
 	case "user-id":
-		return "Create user\n\nStable user ID (cannot be renamed)\n" + m.input.View() + "\n\nEnter: choose display name    Esc: cancel", true
+		return "Create user\n\nStable user ID (cannot be renamed)\n[ " + m.input.View() + " ]\n\nEnter: choose display name    Esc: cancel", true
 	case "user-name":
-		return "Create user\n\nUser ID: " + m.newUserID + "\nDisplay name\n" + m.input.View() + "\n\nEnter: create    Esc: cancel", true
+		return "Create user\n\nUser ID: " + m.newUserID + "\nDisplay name\n[ " + m.input.View() + " ]\n\nEnter: create    Esc: cancel", true
 	case "user-edit":
-		return "Edit display name\n\nUser ID: " + Clean(m.managedUser.ID) + "\n" + m.input.View() + "\n\nThe user ID and saved data stay unchanged.\nEnter: save    Esc: cancel", true
+		return "Edit display name\n\nUser ID: " + Clean(m.managedUser.ID) + "\n[ " + m.input.View() + " ]\n\nThe user ID and saved data stay unchanged.\nEnter: save    Esc: cancel", true
 	case "user-archive":
 		verb := "Archive"
 		if m.managedUser.Archived {
@@ -320,29 +319,7 @@ func (m tuiModel) userContent() (string, bool) {
 		}
 		return verb + " " + userLabel(m.managedUser) + "?\n\nArchiving hides this ID from the Catalog picker and blocks new launches.\nRestoring makes the same ID and saves available again.\nNo containers, save volumes or workload records are deleted.\n\nEnter/y: confirm    Esc/n: cancel", true
 	}
-	if m.tab != 3 {
-		return "", false
-	}
-	body := "User IDs\n\n"
-	if len(m.snapshot.Users) == 0 {
-		return body + "No users yet. Press n to create your first user.", true
-	}
-	for _, u := range m.snapshot.Users {
-		marker := "  "
-		if u.ID == m.selected[3] {
-			marker = "> "
-		}
-		status := "active"
-		if u.Archived {
-			status = "archived"
-		}
-		body += fmt.Sprintf("%s%s  (%s)\n", marker, userLabel(u), status)
-	}
-	if u, ok := m.user(m.selected[3]); ok {
-		body += fmt.Sprintf("\nUser ID: %s\nDisplay name: %s\nActive workloads: %d\n", Clean(u.ID), Clean(u.DisplayName), m.activeWorkloads(u.ID))
-	}
-	body += "\nEnter: use in Catalog    n: new    e: edit name    a: archive/restore"
-	return body, true
+	return "", false
 }
 
 func (m *tuiModel) ensurePickerSelection() {

@@ -1,5 +1,9 @@
 # Completed work
 
+## 2026-12-14
+
+- Redesigned node-agent's TUI with adaptive terminal colors, resource meters, clearer forms and contextual help, and responsive list/detail views. Accepted launches open Workloads and select the returned workload; selection stays visible through resize and tab changes. Retained monochrome operation and existing daemon behavior.
+
 ## 2026-12-13
 
 - Added per-launch game display width/height/FPS overrides to node-agent's API, CLI and TUI. Omitted fields use catalog defaults; resolved settings persist with the workload while the catalog and existing workloads remain unchanged.

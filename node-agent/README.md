@@ -82,10 +82,15 @@ In another terminal:
 The TUI has Overview, Workloads, Catalog and Users views. Use Tab or 1–4 to
 switch, arrows to select, and Page Up/Down to scroll. In Catalog, press `u` to
 choose a user, `/` to search games, then Enter to review and launch. If no user is
-selected, launching opens the picker first. In Workloads, Enter opens details
+selected, launching opens the picker first. An accepted launch opens Workloads
+and selects the returned workload as its state arrives. In Workloads, Enter opens details
 and `s` opens Stop confirmation. Escape cancels; `q` or Ctrl+C exits.
-`NO_COLOR=1` disables colors. An interactive terminal is required; 80×24 and
-120×40 are verified sizes. Long output scrolls, and terminal state is restored on exit.
+Colors adapt to light/dark terminal backgrounds; `NO_COLOR=1` uses text markers
+instead. Resource meters distinguish unavailable counters from zero usage.
+Details stack at 80×24 and sit beside lists at 120×40. Long output scrolls, with
+the scroll position shown in the panel border. An interactive terminal of at
+least 60×18 is required; 80×24 and 120×40 are verified sizes. Terminal state is
+restored on exit.
 
 Equivalent CLI operations:
 

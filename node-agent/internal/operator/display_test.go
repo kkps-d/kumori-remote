@@ -29,6 +29,7 @@ func TestLaunchDisplayFieldsDefaultAndPartialOverride(t *testing.T) {
 	if c.last.Display != nil {
 		t.Fatal("blank form sent overrides")
 	}
+	m, _ = send(m, tuiKey("3"))
 	m, _ = send(m, tuiKey("enter"))
 	m, _ = send(m, tuiKey("tab"))
 	if m.displayFocus != 0 {
@@ -78,6 +79,7 @@ func TestDisplayDraftSurvivesUserPickerAndRefresh(t *testing.T) {
 	if c.last.UserID != "bob" || c.last.Display.Height == nil || *c.last.Display.Height != 1080 {
 		t.Fatal("wrong owner/display submitted")
 	}
+	m, _ = send(m, tuiKey("3"))
 	m, _ = send(m, tuiKey("enter"))
 	if m.displayInputs[1].Value() != "" {
 		t.Fatal("next launch reused prior overrides")

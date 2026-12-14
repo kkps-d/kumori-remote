@@ -147,7 +147,7 @@ func (m tuiModel) launchDisplayContent() string {
 		if i == m.displayFocus {
 			marker = "> "
 		}
-		body += fmt.Sprintf("%s%-12s %s\n", marker, name, m.displayInputs[i].View())
+		body += fmt.Sprintf("%s%-12s [ %s ]\n", marker, name, m.displayInputs[i].View())
 	}
 	overrides, err := m.displayOverrides()
 	if err == nil {
@@ -164,6 +164,6 @@ func (m tuiModel) launchDisplayContent() string {
 	if m.displayFocus == 3 {
 		marker = "> "
 	}
-	body += marker + "Launch\n\nTab/Shift+Tab: fields    Enter: next/launch\nu: user    r: defaults    Esc: cancel\nRunning games keep their current display settings."
+	body += marker + "Launch\n\nRunning games keep their current display settings."
 	return body
 }

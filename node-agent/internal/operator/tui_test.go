@@ -9,6 +9,7 @@ import (
 	"time"
 
 	tea "charm.land/bubbletea/v2"
+	"github.com/charmbracelet/x/ansi"
 	"github.com/kkps-d/kumori-remote/node-agent/internal/agent"
 )
 
@@ -91,7 +92,9 @@ func TestTUILaunchAndStopAreExplicit(t *testing.T) {
 	if c.plays != 1 || c.last.UserID != "alice" || c.last.SoftwareVersion != "0.8.8" {
 		t.Fatalf("wrong launch: %+v", c.last)
 	}
-	m.snapshot.Workloads = []agent.Workload{{ID: "work", UserID: "alice", Entry: tuiEntry("first"), State: "running"}}
+	launched := c.last.WorkloadID
+	m.snapshot.Workloads = []agent.Workload{{ID: launched, UserID: "alice", Entry: tuiEntry("first"), State: "running"}}
+	m, _ = send(m, refreshMsg{snapshot: m.snapshot})
 	m, _ = send(m, tuiKey("2"))
 	m, _ = send(m, tuiKey("s"))
 	if m.mode != "stop" || c.stops != 0 || !strings.Contains(m.View().Content, "Save inside the game") {
@@ -104,13 +107,65 @@ func TestTUILaunchAndStopAreExplicit(t *testing.T) {
 	m, _ = send(m, tuiKey("s"))
 	m, cmd = send(m, tuiKey("enter"))
 	m, _ = send(m, cmd())
-	if c.stops != 1 || c.last.WorkloadID != "work" {
+	if c.stops != 1 || c.last.WorkloadID != launched {
 		t.Fatal("wrong stop target")
 	}
 	m, cmd = send(m, tuiKey("q"))
 	_ = m
 	if cmd == nil || c.stops != 1 {
 		t.Fatal("quit changed workload")
+	}
+}
+
+func TestAcceptedLaunchSelectsReturnedWorkloadAfterSnapshotArrives(t *testing.T) {
+	m, c := launchForm(t)
+	m, cmd := send(m, tuiKey("enter"))
+	result := cmd().(actionMsg)
+	// The daemon can return an existing workload instead of the requested ID.
+	result.result.WorkloadID = "accepted-workload"
+	m, _ = send(m, result)
+	if m.tab != 1 || m.mode != "" || m.selected[1] != "accepted-workload" {
+		t.Fatal("accepted launch did not select the returned workload in Workloads")
+	}
+	if !strings.Contains(m.viewport.View(), "Waiting for workload accepted-workload") {
+		t.Fatal("missing snapshot must show an explicit waiting state")
+	}
+	for i := range 40 {
+		m.snapshot.Workloads = append(m.snapshot.Workloads, agent.Workload{ID: fmt.Sprintf("older-%02d", i), UserID: "bob", Entry: tuiEntry("older"), State: "stopped"})
+	}
+	m, _ = send(m, refreshMsg{snapshot: m.snapshot})
+	if m.selected[1] != "accepted-workload" || m.awaitingWorkloadID != "accepted-workload" {
+		t.Fatal("an earlier snapshot replaced the launch selection")
+	}
+	m.snapshot.Workloads = append(m.snapshot.Workloads, agent.Workload{ID: "accepted-workload", UserID: "alice", Entry: tuiEntry("launched"), State: "starting"})
+	m, _ = send(m, refreshMsg{snapshot: m.snapshot})
+	if m.selected[1] != "accepted-workload" || m.awaitingWorkloadID != "" || !strings.Contains(ansi.Strip(m.viewport.View()), "> alice / OpenArena launched") {
+		t.Fatal("observed launch must be selected and scrolled into view")
+	}
+	if c.plays != 1 {
+		t.Fatal("observing the workload resubmitted the launch")
+	}
+}
+
+func TestLaunchFailureKeepsFormAndManualSelectionOverridesWaiting(t *testing.T) {
+	m, c := launchForm(t)
+	c.err = errors.New("daemon unavailable")
+	m, cmd := send(m, tuiKey("enter"))
+	m, _ = send(m, cmd())
+	if m.tab != 2 || m.mode != "launch" || m.awaitingWorkloadID != "" {
+		t.Fatal("failed launch must keep its form without redirecting")
+	}
+	c.err = nil
+	m, cmd = send(m, tuiKey("enter"))
+	m, _ = send(m, cmd())
+	launched := m.selected[1]
+	m.snapshot.Workloads = []agent.Workload{{ID: "other", UserID: "bob", Entry: tuiEntry("other"), State: "running"}}
+	m, _ = send(m, refreshMsg{snapshot: m.snapshot})
+	m, _ = send(m, tuiKey("down"))
+	m.snapshot.Workloads = append(m.snapshot.Workloads, agent.Workload{ID: launched, State: "starting"})
+	m, _ = send(m, refreshMsg{snapshot: m.snapshot})
+	if m.selected[1] != "other" || m.awaitingWorkloadID != "" {
+		t.Fatal("a later snapshot stole the operator's selection")
 	}
 }
 func TestTUISearchSelectionResizeAndDisconnect(t *testing.T) {

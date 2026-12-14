@@ -9,6 +9,7 @@ import (
 	"os/exec"
 	"path/filepath"
 	"strconv"
+	"sync"
 	"testing"
 	"time"
 
@@ -38,6 +39,8 @@ func TestTUIRestoresTerminalAtSupportedSizes(t *testing.T) {
 	}
 	mux := http.NewServeMux()
 	launchCommands := make(chan agent.Command, 2)
+	var workloadsMutex sync.Mutex
+	workloads := []agent.Workload{{ID: "work", UserID: "alice", State: "running", Entry: tuiEntry("openarena")}}
 	mux.HandleFunc("POST /v1/play", func(w http.ResponseWriter, r *http.Request) {
 		var command agent.Command
 		if err := json.NewDecoder(r.Body).Decode(&command); err != nil {
@@ -46,11 +49,16 @@ func TestTUIRestoresTerminalAtSupportedSizes(t *testing.T) {
 			return
 		}
 		launchCommands <- command
+		workloadsMutex.Lock()
+		workloads = append(workloads, agent.Workload{ID: command.WorkloadID, UserID: command.UserID, State: "running", Entry: tuiEntry("openarena")})
+		workloadsMutex.Unlock()
 		w.WriteHeader(202)
 		_ = json.NewEncoder(w).Encode(agent.Result{WorkloadID: command.WorkloadID})
 	})
 	mux.HandleFunc("GET /v1/status", func(w http.ResponseWriter, r *http.Request) {
-		_ = json.NewEncoder(w).Encode(agent.Snapshot{NodeID: "pty-test", Users: []agent.User{{ID: "alice", DisplayName: "Alice"}}, Inventory: agent.Check{Ready: true}, Report: agent.Report{Observed: time.Now()}, Workloads: []agent.Workload{{ID: "work", UserID: "alice", State: "running", Entry: tuiEntry("openarena")}}})
+		workloadsMutex.Lock()
+		defer workloadsMutex.Unlock()
+		_ = json.NewEncoder(w).Encode(agent.Snapshot{NodeID: "pty-test", Users: []agent.User{{ID: "alice", DisplayName: "Alice"}}, Inventory: agent.Check{Ready: true}, Report: agent.Report{Observed: time.Now()}, Workloads: workloads})
 	})
 	mux.HandleFunc("GET /v1/catalog", func(w http.ResponseWriter, r *http.Request) {
 		_ = json.NewEncoder(w).Encode([]agent.Entry{tuiEntry("openarena")})
@@ -63,7 +71,9 @@ import os,pty,subprocess,sys,termios,fcntl,struct,select,time
 master,slave=pty.openpty()
 fcntl.ioctl(slave,termios.TIOCSWINSZ,struct.pack('HHHH',int(sys.argv[2]),int(sys.argv[3]),0,0))
 before=termios.tcgetattr(slave)
-env=dict(os.environ,TERM='xterm-256color',NO_COLOR='1',KUMORI_TUI_TEST_HELPER='1',KUMORI_TUI_TEST_SOCKET=sys.argv[4])
+env=dict(os.environ,TERM='xterm-256color',KUMORI_TUI_TEST_HELPER='1',KUMORI_TUI_TEST_SOCKET=sys.argv[4])
+env.pop('NO_COLOR',None)
+if sys.argv[5]=='mono': env['NO_COLOR']='1'
 child=subprocess.Popen([sys.argv[1],'-test.run=^TestTUIPTYHelper$'],stdin=slave,stdout=slave,stderr=slave,env=env,start_new_session=True)
 data=b''
 def pump(seconds):
@@ -91,6 +101,8 @@ try:
  os.write(master,b'\t1920\t1080\t120\t');pump(.4)
  os.write(master,b'\r');pump(.4)
  assert b'Accepted for workload' in data, data[-5000:]
+ assert b'Game sessions' in data, data[-5000:]
+ pump(2.2)
  os.write(master,b'\x1b');pump(.3)
  os.write(master,b'2s');pump(.4)
  assert b'Save inside the game' in data, data[-5000:]
@@ -105,9 +117,12 @@ finally:
  if child.poll() is None: child.kill();child.wait()
  os.close(master);os.close(slave)
 `
-	for _, size := range [][2]int{{80, 24}, {120, 40}} {
-		t.Run(strconv.Itoa(size[0])+"x"+strconv.Itoa(size[1]), func(t *testing.T) {
-			cmd := exec.Command(python, "-c", script, os.Args[0], strconv.Itoa(size[1]), strconv.Itoa(size[0]), socket)
+	for _, screen := range []struct {
+		width, height int
+		mode          string
+	}{{80, 24, "mono"}, {120, 40, "mono"}, {80, 24, "color"}, {120, 40, "color"}} {
+		t.Run(strconv.Itoa(screen.width)+"x"+strconv.Itoa(screen.height)+"/"+screen.mode, func(t *testing.T) {
+			cmd := exec.Command(python, "-c", script, os.Args[0], strconv.Itoa(screen.height), strconv.Itoa(screen.width), socket, screen.mode)
 			if output, err := cmd.CombinedOutput(); err != nil {
 				t.Fatalf("%s\n%v", output, err)
 			} else {

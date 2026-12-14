@@ -13,6 +13,7 @@ import (
 	tea "charm.land/bubbletea/v2"
 	"charm.land/lipgloss/v2"
 	"github.com/charmbracelet/colorprofile"
+	"github.com/charmbracelet/x/ansi"
 	"github.com/charmbracelet/x/term"
 	"github.com/kkps-d/kumori-remote/node-agent/internal/agent"
 )
@@ -38,40 +39,42 @@ type actionMsg struct {
 }
 type tickMsg time.Time
 type tuiModel struct {
-	ctx           context.Context
-	client        operatorClient
-	snapshot      agent.Snapshot
-	entries       []agent.Entry
-	tab           int
-	selectedRow   int
-	selected      [4]string
-	mode          string
-	query         string
-	input         textinput.Model
-	viewport      viewport.Model
-	width, height int
-	loaded        bool
-	connected     bool
-	pending       bool
-	message       string
-	catalogError  string
-	lastCatalog   time.Time
-	launchEntry   agent.Entry
-	stopWorkload  agent.Workload
-	lastUser      string
-	pickerID      string
-	pickerLaunch  bool
-	newUserID     string
-	managedUser   agent.User
-	displayInputs [3]textinput.Model
-	displayFocus  int
+	darkBackground     bool
+	ctx                context.Context
+	client             operatorClient
+	snapshot           agent.Snapshot
+	entries            []agent.Entry
+	tab                int
+	selectedRow        int
+	selected           [4]string
+	awaitingWorkloadID string
+	mode               string
+	query              string
+	input              textinput.Model
+	viewport           viewport.Model
+	width, height      int
+	loaded             bool
+	connected          bool
+	pending            bool
+	message            string
+	catalogError       string
+	lastCatalog        time.Time
+	launchEntry        agent.Entry
+	stopWorkload       agent.Workload
+	lastUser           string
+	pickerID           string
+	pickerLaunch       bool
+	newUserID          string
+	managedUser        agent.User
+	displayInputs      [3]textinput.Model
+	displayFocus       int
 }
 
 func newTUI(ctx context.Context, c operatorClient) tuiModel {
 	input := textinput.New()
 	input.CharLimit = 80
 	input.Placeholder = "stable-user-id"
-	return tuiModel{ctx: ctx, client: c, input: input, viewport: viewport.New(viewport.WithWidth(80), viewport.WithHeight(15)), width: 80, height: 24}
+	return tuiModel{darkBackground: true, ctx: ctx, client: c, input: input, viewport: viewport.New(viewport.WithWidth(74), viewport.WithHeight(17)), width: 80, height: 24}
 }
 func RunTUI(ctx context.Context, client *Client) error {
 	if !term.IsTerminal(os.Stdin.Fd()) || !term.IsTerminal(os.Stdout.Fd()) {
@@ -98,21 +101,24 @@ func (m tuiModel) fetch(catalog bool) tea.Cmd {
 	}
 }
 func tick() tea.Cmd              { return tea.Tick(2*time.Second, func(t time.Time) tea.Msg { return tickMsg(t) }) }
-func (m tuiModel) Init() tea.Cmd { return m.fetch(true) }
+func (m tuiModel) Init() tea.Cmd { return tea.Batch(m.fetch(true), tea.RequestBackgroundColor) }
 func (m tuiModel) Update(msg tea.Msg) (tea.Model, tea.Cmd) {
 	switch msg := msg.(type) {
+	case tea.BackgroundColorMsg:
+		m.darkBackground = msg.IsDark()
+		m.renderContent()
+		return m, nil
 	case tea.WindowSizeMsg:
 		m.width, m.height = msg.Width, msg.Height
-		m.viewport.SetWidth(max(10, msg.Width-2))
-		m.viewport.SetHeight(max(1, msg.Height-9))
+		m.viewport.SetWidth(m.bodyWidth())
+		m.viewport.SetHeight(m.bodyHeight())
 		m.input.SetWidth(max(5, min(50, msg.Width-8)))
 		m.renderContent()
-		if m.mode == "launch" {
-			m.scrollSelection()
-		}
+		m.scrollSelection()
 		return m, nil
 	case refreshMsg:
 		previousPickerID := m.pickerID
+		previousAwaitingWorkloadID := m.awaitingWorkloadID
 		m.loaded = true
 		m.connected = msg.err == nil
 		if msg.err != nil {
@@ -141,6 +147,9 @@ func (m tuiModel) Update(msg tea.Msg) (tea.Model, tea.Cmd) {
 		if m.mode == "pick-user" && m.pickerID != previousPickerID {
 			m.scrollSelection()
 		}
+		if m.tab == 1 && previousAwaitingWorkloadID != "" && m.awaitingWorkloadID == "" {
+			m.scrollSelection()
+		}
 		return m, tick()
 	case tickMsg:
 		return m, m.fetch(m.tab == 2 && time.Since(m.lastCatalog) > 30*time.Second || m.lastCatalog.IsZero())
@@ -167,10 +176,20 @@ func (m tuiModel) Update(msg tea.Msg) (tea.Model, tea.Cmd) {
 			m.message = "Action not confirmed: " + Clean(msg.err.Error()) + ". Inspect workload status before retrying."
 		} else {
 			m.message = "Accepted for workload " + msg.result.WorkloadID + "; waiting for observed state."
+			if m.mode == "launch" {
+				m.tab = 1
+				m.selected[1] = msg.result.WorkloadID
+				m.awaitingWorkloadID = msg.result.WorkloadID
+				m.viewport.GotoTop()
+				m.ensureSelection()
+			}
 			m.mode = ""
 			m.input.Blur()
 		}
 		m.renderContent()
+		if msg.err == nil {
+			m.scrollSelection()
+		}
 		return m, nil
 	case tea.KeyPressMsg:
 		key := msg.String()
@@ -228,6 +247,7 @@ func (m tuiModel) Update(msg tea.Msg) (tea.Model, tea.Cmd) {
 			m.ensureSelection()
 			m.viewport.GotoTop()
 			m.renderContent()
+			m.scrollSelection()
 			return m, nil
 		case "up", "k", "down", "j":
 			if m.tab != 0 {
@@ -244,6 +264,9 @@ func (m tuiModel) Update(msg tea.Msg) (tea.Model, tea.Cmd) {
 					index++
 				}
 				if len(ids) > 0 {
+					if m.tab == 1 {
+						m.awaitingWorkloadID = ""
+					}
 					m.selected[m.tab] = ids[max(0, min(index, len(ids)-1))]
 				}
 				m.renderContent()
@@ -344,6 +367,18 @@ func (m tuiModel) visibleIDs() []string {
 	return ids
 }
 func (m *tuiModel) ensureSelection() {
+	if m.tab == 1 && m.awaitingWorkloadID != "" {
+		m.selected[1] = m.awaitingWorkloadID
+		for _, workload := range m.snapshot.Workloads {
+			if workload.ID == m.awaitingWorkloadID {
+				m.awaitingWorkloadID = ""
+				break
+			}
+		}
+		if m.awaitingWorkloadID != "" {
+			return
+		}
+	}
 	ids := m.visibleIDs()
 	for _, id := range ids {
 		if id == m.selected[m.tab] {
@@ -356,12 +391,13 @@ func (m *tuiModel) ensureSelection() {
 	}
 }
 func (m *tuiModel) renderContent() {
+	m.styleInputs()
 	body := ""
 	switch m.mode {
 	case "details":
 		for _, w := range m.snapshot.Workloads {
 			if w.ID == m.selected[1] {
-				body = WorkloadText(w) + "\nEsc: back    s: stop"
+				body = m.section("Selected workload") + WorkloadText(w) + "\nEsc: back    s: stop"
 			}
 		}
 	case "stop":
@@ -369,61 +405,27 @@ func (m *tuiModel) renderContent() {
 	default:
 		switch m.tab {
 		case 0:
-			body = SnapshotText(m.snapshot)
+			body = m.overviewContent()
 		case 1:
-			if len(m.snapshot.Workloads) == 0 {
-				body = "No workloads yet. Open Catalog to launch a game."
-			}
-			for _, w := range m.snapshot.Workloads {
-				marker := "  "
-				if w.ID == m.selected[1] {
-					marker = "> "
-				}
-				body += fmt.Sprintf("%s%s / %s (%s)  [%s]\n", marker, Clean(w.UserID), Clean(w.Entry.Definition.Name), Clean(w.Entry.Definition.Version), w.State)
-			}
-			for _, w := range m.snapshot.Workloads {
-				if w.ID == m.selected[1] {
-					body += "\n" + WorkloadText(w)
-				}
-			}
+			body = m.workloadsContent()
 		case 2:
-			label := "not selected (u to choose)"
-			if u, ok := m.user(m.lastUser); ok && !u.Archived {
-				label = userLabel(u) + " (u to change)"
-			}
-			body = "User: " + label + "\n\n"
-			if m.mode == "search" {
-				body += "Search: " + m.input.View() + "\n\n"
-			} else {
-				body += "Filter: " + Clean(m.query) + "  (/ to search, Esc to clear)\n\n"
-			}
-			if m.catalogError != "" {
-				body += "Catalog unavailable: " + m.catalogError + "\nCached entries cannot be launched until refreshed.\n\n"
-			}
-			entries := m.filtered()
-			if len(entries) == 0 {
-				body += "No matching catalog entries. Publish/activate software in the repository."
-			}
-			for _, e := range entries {
-				marker := "  "
-				if e.Definition.ID == m.selected[2] {
-					marker = "> "
-				}
-				body += fmt.Sprintf("%s%s  %s  [%s]\n", marker, Clean(e.Definition.Name), Clean(e.Definition.Version), Clean(e.Definition.ID))
-			}
+			body = m.catalogContent()
+		case 3:
+			body = m.usersContent()
 		}
 	}
-	if content, handled := m.userContent(); handled {
-		body = content
+	if m.mode != "" {
+		if content, handled := m.userContent(); handled {
+			body = content
+		}
 	}
 	if !m.loaded {
-		body = "Connecting to node-agent..."
+		body = "Connecting to node-agent…\n\nWaiting for the local daemon's first snapshot."
 	}
-
-	rendered := lipgloss.NewStyle().Width(max(10, m.width-2)).Render(body)
+	rendered := m.presentBody(body)
 	m.selectedRow = -1
 	for row, line := range strings.Split(rendered, "\n") {
-		if strings.HasPrefix(line, "> ") {
+		if strings.HasPrefix(ansi.Strip(line), "> ") {
 			m.selectedRow = row
 			break
 		}
@@ -431,38 +433,13 @@ func (m *tuiModel) renderContent() {
 	m.viewport.SetContent(rendered)
 }
 func (m tuiModel) View() tea.View {
-	status := "connecting"
-	if m.loaded {
-		status = "disconnected"
-		if m.connected {
-			status = "connected"
-		}
+	if m.width < 60 || m.height < 18 {
+		view := tea.NewView(lipgloss.NewStyle().MaxWidth(max(1, m.width)).MaxHeight(max(1, m.height)).Render("Kumori node console\n\nResize terminal to at least 60 columns × 18 rows.\nRecommended: 80×24 or larger.\n\nCtrl+C exits; games keep running."))
+		view.AltScreen = true
+		return view
 	}
-	header := fmt.Sprintf("Kumori node-agent | %s | %s", Clean(m.snapshot.NodeID), status)
-	tabs := []string{"1 Overview", "2 Workloads", "3 Catalog", "4 Users"}
-	tabs[m.tab] = "[" + tabs[m.tab] + "]"
-	footer := "Tab/1-4: view  Arrows: select/scroll  PgUp/PgDn: scroll\nq/Ctrl+C: quit"
-	if m.tab == 1 {
-		footer += "  s: stop  Enter: details"
-	}
-	if m.tab == 2 {
-		footer += "  /: search  u: user  Enter: launch"
-	}
-	if m.tab == 3 {
-		footer += "  n: new  e: name  a: archive  Enter: use"
-	}
-	if m.mode != "" {
-		footer = "Enter: confirm  Esc: cancel  Ctrl+C: quit"
-	}
-	if m.pending {
-		footer = "Waiting for daemon acknowledgement; Ctrl+C exits without stopping games."
-	}
-	message := Clean(m.message)
-	if message == "" {
-		message = "Closing this interface leaves games running."
-	}
-	content := header + "\n" + strings.Join(tabs, " | ") + "\n\n" + m.viewport.View() + "\n\n" + lipgloss.NewStyle().Width(max(10, m.width-2)).MaxHeight(2).Render(message) + "\n" + footer
-	view := tea.NewView(lipgloss.NewStyle().MaxWidth(max(1, m.width)).MaxHeight(max(1, m.height)).Render(content))
+	content := m.header() + "\n\n" + m.frame(m.viewport.View()) + "\n" + m.footer()
+	view := tea.NewView(lipgloss.NewStyle().MaxWidth(m.width).MaxHeight(m.height).Render(content))
 	view.AltScreen = true
 	return view
 }
