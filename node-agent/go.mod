@@ -9,6 +9,7 @@ require (
 	github.com/charmbracelet/colorprofile v0.4.3
 	github.com/charmbracelet/x/ansi v0.12.0
 	github.com/charmbracelet/x/term v0.2.2
+	github.com/coder/websocket v1.8.16
 	github.com/kkps-d/kumori-remote/control-protocol v0.0.0
 )
 

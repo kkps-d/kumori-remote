@@ -473,7 +473,13 @@ func SnapshotText(s agent.Snapshot) string {
 			age += " (stale)"
 		}
 	}
-	text := fmt.Sprintf("Node: %s\nInventory: %s\nMetrics: %s\n\nCPU: %d cores, %s utilization\nRAM: %s available / %s total\nPlayer storage: %s\nDocker storage: %s\n", Clean(s.NodeID), inventory, age, s.Report.CPUCores, percent(s.Report.CPUPercent), bytesValue(s.Report.MemoryAvailable), bytesValue(s.Report.MemoryTotal), diskText(s.Report.PlayerDisk), diskText(s.Report.DockerDisk))
+	text := fmt.Sprintf("Node: %s\nState ID: %s\nFront desk: %s\nInventory: %s\nMetrics: %s\n\nCPU: %d cores, %s utilization\nRAM: %s available / %s total\nPlayer storage: %s\nDocker storage: %s\n", Clean(s.NodeID), Clean(s.StateID), Clean(s.Upstream.State), inventory, age, s.Report.CPUCores, percent(s.Report.CPUPercent), bytesValue(s.Report.MemoryAvailable), bytesValue(s.Report.MemoryTotal), diskText(s.Report.PlayerDisk), diskText(s.Report.DockerDisk))
+	if s.Upstream.Reason != "" {
+		text += "Front desk: " + Clean(s.Upstream.Reason) + "\n"
+	}
+	if s.Upstream.RetryAt != nil {
+		text += "Retry at: " + s.Upstream.RetryAt.Local().Format(time.RFC3339) + "\n"
+	}
 	for _, gpu := range s.Report.GPUs {
 		text += fmt.Sprintf("GPU: %s [%s] %s, VRAM %s / %s used\n", Clean(gpu.Name), Clean(gpu.PCI), percent(gpu.Utilization), bytesValue(gpu.MemoryUsed), bytesValue(gpu.MemoryTotal))
 		if gpu.Error != "" {

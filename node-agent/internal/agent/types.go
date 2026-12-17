@@ -144,11 +144,13 @@ type Report struct {
 }
 type Monitor interface{ Sample(context.Context) Report }
 type Snapshot struct {
-	Users        []User     `json:"users"`
-	NodeID       string     `json:"nodeId"`
-	Observed     time.Time  `json:"observedAt"`
-	Inventory    Check      `json:"inventory"`
-	CatalogError string     `json:"catalogError,omitempty"`
-	Workloads    []Workload `json:"workloads"`
-	Report       Report     `json:"report"`
+	StateID      string         `json:"stateId"`
+	Upstream     UpstreamStatus `json:"upstream"`
+	Users        []User         `json:"users"`
+	NodeID       string         `json:"nodeId"`
+	Observed     time.Time      `json:"observedAt"`
+	Inventory    Check          `json:"inventory"`
+	CatalogError string         `json:"catalogError,omitempty"`
+	Workloads    []Workload     `json:"workloads"`
+	Report       Report         `json:"report"`
 }

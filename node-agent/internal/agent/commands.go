@@ -131,6 +131,7 @@ func (m *Manager) admit(ctx context.Context, op string, c Command, generation ui
 		return r, resultError(r)
 	}
 	m.state = next
+	m.notify()
 	return clone(result), resultError(result)
 }
 func (m *Manager) preparePlay(ctx context.Context, c Command) (Entry, DisplaySettings, protocol.Code, string) {

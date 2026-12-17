@@ -25,6 +25,12 @@ type Persistence interface {
 	Save(State) error
 }
 type Manager struct {
+	catalogMu            sync.Mutex
+	catalogEntries       []Entry
+	catalogStatus        protocol.CatalogStatus
+	changes              chan struct{}
+	reconcileRequested   chan struct{}
+	upstream             UpstreamStatus
 	admissionMu          sync.Mutex
 	connectionID         string
 	connectionGeneration uint64
@@ -121,7 +127,12 @@ func NewManager(c Config, r Runtime, cat Catalog, monitor Monitor, store Persist
 		}
 	}
 
-	return &Manager{config: c, runtime: r, catalog: cat, monitor: monitor, store: store, state: s, inventory: Check{Reason: "initial reconciliation pending"}}, nil
+	return &Manager{
+		config: c, runtime: r, catalog: cat, monitor: monitor, store: store, state: s,
+		inventory: Check{Reason: "initial reconciliation pending"},
+		changes:   make(chan struct{}, 1), reconcileRequested: make(chan struct{}, 1),
+		upstream: UpstreamStatus{State: "disabled", ChangedAt: time.Now().UTC()},
+	}, nil
 }
 func clone[T any](v T) T {
 	data, _ := json.Marshal(v)
@@ -144,11 +155,15 @@ func (m *Manager) change(fn func(*State) error) error {
 		return errors.New(m.storageError)
 	}
 	m.state = next
+	m.notify()
 	return nil
 }
 func (m *Manager) Snapshot() Snapshot {
 	m.mu.Lock()
 	defer m.mu.Unlock()
+	return m.snapshotLocked()
+}
+func (m *Manager) snapshotLocked() Snapshot {
 	workloads := make([]Workload, 0, len(m.state.Workloads))
 	for _, w := range m.state.Workloads {
 		workloads = append(workloads, w)
@@ -161,20 +176,29 @@ func (m *Manager) Snapshot() Snapshot {
 	if time.Since(m.observed) > 3*time.Duration(m.config.ReconcileSeconds)*time.Second && check.Ready {
 		check = Check{Reason: "container inventory report is stale"}
 	}
-	return clone(Snapshot{Users: userList(m.state.Users), NodeID: m.config.NodeID, Observed: m.observed, Inventory: check, CatalogError: m.catalogError, Workloads: workloads, Report: m.report})
+	return clone(Snapshot{StateID: m.state.StateID, Upstream: m.upstream, Users: userList(m.state.Users), NodeID: m.config.NodeID, Observed: m.observed, Inventory: check, CatalogError: m.catalogError, Workloads: workloads, Report: m.report})
 }
 func (m *Manager) ListCatalog(ctx context.Context) ([]Entry, error) {
+	m.catalogMu.Lock()
+	defer m.catalogMu.Unlock()
 	entries, err := m.catalog.List(ctx)
+	var revision string
 	if err == nil {
-		_, err = CatalogRevision(entries)
+		revision, err = CatalogRevision(entries)
 	}
 	entries = clone(entries)
 	m.mu.Lock()
 	if err != nil {
 		m.catalogError = err.Error()
+		m.catalogStatus.Available = false
+		m.catalogStatus.Reason = "catalog refresh failed; check local catalog status"
 	} else {
 		m.catalogError = ""
+		m.catalogEntries = clone(entries)
+		now := time.Now().UTC()
+		m.catalogStatus = protocol.CatalogStatus{Available: true, Revision: revision, ObservedAt: &now}
 	}
+	m.notify()
 	m.mu.Unlock()
 	return entries, err
 }
@@ -218,6 +242,8 @@ func (m *Manager) Run(ctx context.Context) {
 			return
 		case <-ticker.C:
 			m.Reconcile(ctx)
+		case <-m.reconcileRequested:
+			m.Reconcile(ctx)
 		}
 	}
 }
@@ -229,6 +255,7 @@ func (m *Manager) sampleLoop(ctx context.Context) {
 		report.SampleIntervalSeconds = m.config.MonitorSeconds
 		m.mu.Lock()
 		m.report = report
+		m.notify()
 		m.mu.Unlock()
 		select {
 		case <-ctx.Done():
@@ -265,6 +292,7 @@ func (m *Manager) Reconcile(ctx context.Context) {
 	m.mu.Lock()
 	m.inventory = check
 	m.observed = time.Now().UTC()
+	m.notify()
 	storageFailed := m.storageError != ""
 	m.mu.Unlock()
 	if err != nil || storageFailed {

@@ -15,15 +15,22 @@ import (
 )
 
 type Config struct {
-	NodeID           string `json:"node_id"`
-	StateDir         string `json:"state_directory"`
-	RepositoryURL    string `json:"repository_url"`
-	TokenFile        string `json:"catalog_token_file"`
-	GPUPCI           string `json:"gpu_pci"`
-	StartupSeconds   int    `json:"startup_timeout_seconds"`
-	StopSeconds      int    `json:"stop_timeout_seconds"`
-	ReconcileSeconds int    `json:"reconcile_interval_seconds"`
-	MonitorSeconds   int    `json:"monitor_interval_seconds"`
+	Upstream         *UpstreamConfig `json:"upstream,omitempty"`
+	NodeID           string          `json:"node_id"`
+	StateDir         string          `json:"state_directory"`
+	RepositoryURL    string          `json:"repository_url"`
+	TokenFile        string          `json:"catalog_token_file"`
+	GPUPCI           string          `json:"gpu_pci"`
+	StartupSeconds   int             `json:"startup_timeout_seconds"`
+	StopSeconds      int             `json:"stop_timeout_seconds"`
+	ReconcileSeconds int             `json:"reconcile_interval_seconds"`
+	MonitorSeconds   int             `json:"monitor_interval_seconds"`
+}
+
+type UpstreamConfig struct {
+	URL            string `json:"url"`
+	FrontDeskID    string `json:"front_desk_id"`
+	CredentialFile string `json:"credential_file"`
 }
 
 var pciAddress = regexp.MustCompile(`^[0-9a-f]{4}:[0-9a-f]{2}:[0-9a-f]{2}\.[0-7]$`)
@@ -58,6 +65,22 @@ func LoadConfig(path string) (Config, error) {
 	for _, p := range []*string{&c.StateDir, &c.TokenFile} {
 		if !filepath.IsAbs(*p) {
 			*p = filepath.Join(base, *p)
+		}
+	}
+	if c.Upstream != nil {
+		u, err := url.Parse(c.Upstream.URL)
+		if err != nil || u.Hostname() == "" || u.User != nil || u.RawQuery != "" || u.ForceQuery || u.Fragment != "" || u.Path != protocol.Endpoint || u.RawPath != "" {
+			return c, fmt.Errorf("upstream.url must name the execution authority endpoint without credentials or query")
+		}
+		ip := net.ParseIP(u.Hostname())
+		if u.Scheme != "wss" && !(u.Scheme == "ws" && ip != nil && ip.IsLoopback()) {
+			return c, fmt.Errorf("upstream.url requires WSS; WS is allowed only on literal loopback")
+		}
+		if !ValidID(c.Upstream.FrontDeskID) || c.Upstream.CredentialFile == "" {
+			return c, fmt.Errorf("upstream.front_desk_id and credential_file are required")
+		}
+		if !filepath.IsAbs(c.Upstream.CredentialFile) {
+			c.Upstream.CredentialFile = filepath.Join(base, c.Upstream.CredentialFile)
 		}
 	}
 	if len(c.Socket()) > 100 {

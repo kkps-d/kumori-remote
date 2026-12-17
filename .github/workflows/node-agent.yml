@@ -1,7 +1,8 @@
 name: Node agent checks
 on:
   pull_request:
-    paths: ["node-agent/**", "control-protocol/**", ".github/workflows/node-agent.yml"]
+    paths:
+      ["node-agent/**", "front-desk/**", "control-protocol/**", ".github/workflows/node-agent.yml"]
   workflow_dispatch:
 permissions:
   contents: read
@@ -35,7 +36,9 @@ jobs:
       - uses: actions/setup-go@v6
         with:
           go-version: "1.27.4"
-          cache-dependency-path: node-agent/go.sum
+          cache-dependency-path: |
+            node-agent/go.sum
+            front-desk/go.sum
       - run: test -z "$(gofmt -l cmd internal)"
       - run: go test -race ./...
       - run: go vet ./...

@@ -5,8 +5,9 @@ standalone node in B or node-plexus in C. Provides local accounts, admin/player
 HTTP APIs, authority enrollment, deployment observations and durable Play/Stop
 delivery over [execution authority v1](../docs/configurations/B/node-protocol.md).
 It uses SQLite and a separate storage adapter; PostgreSQL requires a future adapter
-and data migration. The browser UI, node-agent's outbound WSS client, streamer
-signaling/TURN, the plexus implementation, billing and display-restart flow remain separate milestones.
+and data migration. The browser UI, streamer signaling/TURN, the plexus
+implementation, billing and display-restart flow remain separate milestones.
+
 
 ## Run
 
@@ -90,8 +91,9 @@ authority is disabled or offline. Token rotation does not replace authority/stat
 identity. The peer connects to `/api/v1/authority/connect` using WSS subprotocol
 `kumori.authority.v1`; see the shared protocol for reporting and recovery.
 
-The real node-agent outbound option and node-plexus worker/storage implementation
-remain pending. Integration tests use durable simulated authorities of both kinds.
+For a standalone authority, [configure node-agent upstream](../node-agent/README.md#connect-to-a-front-desk)
+with this credential, the returned front-desk identity and the public WSS endpoint.
+Node-plexus worker/storage implementation remains pending.
 
 | API                                    | Method and request                                                                                                                                |
 | -------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------- |
@@ -187,4 +189,7 @@ CGO_ENABLED=0 go build -o /tmp/front-desk ./cmd/front-desk
 
 Tests exercise real HTTP and WebSocket endpoints with durable simulated standalone/plexus authorities,
 including two-user ownership, display overrides, reconnect and restart recovery.
-They do not validate Docker/GPU playback or a deployed reverse proxy.
+The node-agent suite also exercises this service with the real outbound adapter.
+NVIDIA OpenArena control-plane acceptance covers playback/input, saved settings,
+service restarts and offline Stop through the local viewer. A deployed HTTPS
+reverse proxy and public streaming remain separate acceptance work.

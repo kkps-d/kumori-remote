@@ -14,6 +14,7 @@ import (
 	"github.com/kkps-d/kumori-remote/node-agent/internal/agent"
 	"github.com/kkps-d/kumori-remote/node-agent/internal/linuxhost"
 	"github.com/kkps-d/kumori-remote/node-agent/internal/operator"
+	"github.com/kkps-d/kumori-remote/node-agent/internal/upstream"
 )
 
 func main() {
@@ -107,8 +108,17 @@ func run() error {
 		}
 		workerDone := make(chan struct{})
 		go func() { defer close(workerDone); manager.Run(ctx) }()
+		connection, err := upstream.New(config, manager)
+		if err != nil {
+			cancel()
+			<-workerDone
+			return err
+		}
+		upstreamDone := make(chan struct{})
+		go func() { defer close(upstreamDone); connection.Run(ctx) }()
 		err = operator.Serve(ctx, config.Socket(), operator.Handler(manager))
 		cancel()
+		<-upstreamDone
 		<-workerDone
 		return err
 	case "tui":

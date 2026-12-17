@@ -107,6 +107,14 @@ func (m tuiModel) overviewContent() string {
 		}
 	}
 	body += "\n" + m.section("Node health")
+	body += "State ID   " + Clean(m.snapshot.StateID) + "\n"
+	body += "Front desk " + Clean(m.snapshot.Upstream.State) + "\n"
+	if m.snapshot.Upstream.Reason != "" {
+		body += Clean(m.snapshot.Upstream.Reason) + "\n"
+	}
+	if m.snapshot.Upstream.RetryAt != nil {
+		body += "Retry at   " + m.snapshot.Upstream.RetryAt.Local().Format(time.RFC3339) + "\n"
+	}
 	if !m.snapshot.Inventory.Ready {
 		body += p.ink(p.warning).Render("Inventory  "+Clean(m.snapshot.Inventory.Reason)) + "\n"
 	} else {

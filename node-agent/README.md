@@ -5,15 +5,12 @@ host. Includes a scriptable CLI and a keyboard-operated TUI. It manages local
 player storage, container cleanup and restart recovery, and reports current host
 health/resources. See [configuration B's lifecycle contract](../docs/configurations/B/README.md).
 
-This first milestone is an operator tool. User IDs are supplied locally; there is
-no account service. Front-desk/WSS integration, TURN and resource management remain
-planned. Operators control how many games run; CPU/RAM limits, reservations,
-quotas and automatic GPU selection are not implemented.
-
-The planned [node management protocol v1](../docs/configurations/B/node-protocol.md)
-adds outbound front-desk control and reporting around this daemon. Shared types
-and durable admission are implemented; the current executable still
-uses local control and has no upstream connection option.
+Local operators supply player IDs through the CLI/TUI. An optional front-desk
+connection adds authenticated remote Play/Stop and deployment reporting through
+the [execution authority protocol](../docs/configurations/B/node-protocol.md).
+Both interfaces share durable command history and the same lifecycle manager.
+TURN and resource management remain planned. Operators control how many games run;
+CPU/RAM limits, reservations, quotas and automatic GPU selection are not implemented.
 
 ## Prepare the host
 
@@ -68,6 +65,54 @@ local client requests after twenty. Most Docker commands time out after fifteen
 seconds; startup probes/create/start allow thirty seconds, and stop allows the
 configured grace period plus fifteen seconds. An uncertain operation remains
 subject to reconciliation and cleanup.
+
+## Connect to a front desk
+
+[Bootstrap and start the front desk](../front-desk/README.md#run), then start this
+node locally with the configuration above. Run
+`node-agent --config /private/node.json status --json` to obtain `nodeId` and the
+persistent `stateId`; both also appear in the TUI Overview. Enroll those identities with `kind: "standalone"` through the
+[admin authority API](../front-desk/README.md#http-api). Save its one-time `token`
+in a mode-0600 file and keep the returned `frontDeskId`.
+
+Stop the node daemon, add this optional object to its configuration, and restart:
+
+```json
+{
+  "upstream": {
+    "url": "wss://games.example.com/api/v1/authority/connect",
+    "front_desk_id": "FRONT_DESK_ID_FROM_ENROLLMENT",
+    "credential_file": "front-desk-token"
+  }
+}
+```
+
+This object extends the complete node configuration; it is not a separate config.
+The credential path resolves relative to that file. Normal TLS certificate and
+hostname verification is required. Development may use `ws://127.0.0.1:8080` or
+literal IPv6 loopback with the same endpoint; plaintext LAN connections and
+redirects are rejected. This token is separate from the repository catalog token.
+Omitting `upstream` retains local-only operation.
+
+The front desk receives a frozen, paged snapshot before new launches, then current
+workload/profile changes, cached health and the deployment catalog. Resource
+publication does not collect extra metrics. Catalog refresh failures retain the
+previous entries as unavailable; launch validation still fetches current definitions.
+The node's startup reconciliation and player-data exclusion apply to local and
+remote launches alike.
+
+Status/monitor JSON includes `upstream` state, change/connection/synchronization
+timestamps, retry time and a sanitized reason. The CLI and TUI Overview display
+connection state independently of local node health. Transient failures reconnect
+with bounded backoff. Rejected credentials, identity/protocol errors, oversized
+history or a superseding instance pause remote retries; fix the cause and restart.
+For token rotation, install the newly returned token and restart the node. Never
+change or delete state to resolve enrollment or command-history contradictions.
+
+Games continue through a disconnect or either service's restart. The front desk
+recovers uncertain outcomes from the node's durable command ledger; accepted games
+are not relaunched automatically. New offline Play is rejected; an offline Stop
+remains pending until reconnect and confirmed cleanup. Local CLI/TUI stays available.
 
 ## Run and control games
 
@@ -247,7 +292,9 @@ go build -o ../.local/bin/node-agent ./cmd/node-agent
 ```
 
 Tests cover lifecycle failures, catalog validation, Linux GPU adapters, storage
-persistence, private-socket integration and TUI behavior. Python 3 enables the PTY
+persistence, private-socket integration, outbound WSS and TUI behavior. The upstream
+integration suite builds the sibling front-desk module and runs its actual HTTP/WSS
+service with temporary durable state and controlled runtime adapters. Python 3 enables the PTY
 checks at both supported sizes. Hardware acceptance uses isolated player data and
 the existing repository/viewer; remaining acceptance work is tracked in
 [WORK.md](../WORK.md#configuration-b).

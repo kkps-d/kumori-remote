@@ -1,7 +1,7 @@
 # Execution authority protocol v1
 
-Status: shared types, durable node admission and front-desk WSS implemented;
-node-agent outbound WSS is pending.
+Status: shared types, durable node admission, front-desk WSS and node-agent
+outbound management are implemented.
 The [lifecycle contract](README.md) defines workload behavior. This document owns
 the shared execution-authority/front-desk wire contract; [WORK.md](../../../WORK.md#configuration-b)
 tracks delivery.
@@ -421,7 +421,9 @@ On transport errors, reconnect after 1, 2, 4, 8, 16, then 30 seconds, adding up 
 a successful full synchronization. Use close code 4001 for a superseded socket,
 4003 for revoked authorization, 1008 for invalid protocol/binding, 1009 for oversized
 messages and 1011 for transient service failure. Authentication/binding failures
-pause remote retries as described above; transient failures do not exit the daemon.
+pause remote retries as described above. A superseded authority also pauses until
+operator restart to avoid competing instances reconnecting indefinitely. Transient
+failures do not exit the daemon.
 
 An `error` message may carry `connectionId`, `code` and a safe `message` before
 closing; it never stands in for a command result. Snapshot overflow or invalid
@@ -431,7 +433,7 @@ merge state upserts, keep only the latest pending health sample, and close a slo
 connection when results cannot be written within the deadline. Durable records
 make recovery possible without holding game resources on a socket queue.
 
-## Implementation gap
+## Implementation status
 
 The [shared module](../../../control-protocol/README.md) implements wire types,
 individual-frame codecs and fixtures. Node state v3 persists its state-instance
@@ -440,10 +442,13 @@ bounded FIFO admission queue, lookup barriers, commit-time connection fencing an
 same-fetch catalog revision/version checks. Local CLI/TUI use that command history.
 
 The [front-desk backend](../../../front-desk/README.md) implements enrollment,
-authentication, snapshot assembly, observations and command recovery, tested with
-durable simulated nodes. Node-agent outbound WSS, snapshot streaming and catalog
-refresh/cache remain to be implemented. The node connection adapter
-must authenticate and approve hello/welcome before activating admission, close it
-on disconnect/overflow, and enforce synchronization/readiness before dispatch.
-It must reuse the shared manager rather than proxy through a second launcher or
-serialize local HTTP structs as the wire schema.
+authentication, snapshot assembly, observations and command recovery. The
+[node-agent adapter](../../../node-agent/README.md#connect-to-a-front-desk) provides
+outbound WSS, bounded snapshot/update delivery, catalog refresh and ordered remote
+admission/lookups. It authenticates hello/welcome before activating admission and
+fences it on disconnect or overflow. Integration tests use the actual front desk
+and controlled runtime adapters; NVIDIA OpenArena acceptance verifies the remote
+control path with preserved saves and games surviving both service restarts.
+
+Browser signaling/TURN and the node-plexus worker/storage implementation remain
+separate milestones.

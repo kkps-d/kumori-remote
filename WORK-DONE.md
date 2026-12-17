@@ -2,6 +2,8 @@
 
 ## 2026-12-14
 
+- Connected node-agent outbound to the front desk with fenced WSS, coherent catalog/health snapshots, bounded updates, durable remote Play/Stop and reconnect recovery. NVIDIA OpenArena verified authenticated launch/input/playback, display overrides/defaults, preserved settings/player volumes, uninterrupted gameplay across both service restarts and pending offline Stop. Local CLI/TUI reports connection state independently of game lifetime.
+
 - Simplified the front desk to one enrolled execution authority (standalone node or plexus), one report/catalog and account-level player identities. Removed worker registries, per-node bindings and host selection. Added atomic legacy-state migration and standalone/plexus enrollment, ownership and recovery tests.
 
 - Removed the per-node catalog read endpoint and catalog-entry copies in node administration responses. Preserved internal snapshot reporting, game-library access and operator readiness metadata.

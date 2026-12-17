@@ -1,7 +1,8 @@
 name: Front desk checks
 on:
   pull_request:
-    paths: ["front-desk/**", "control-protocol/**", ".github/workflows/front-desk.yml"]
+    paths:
+      ["front-desk/**", "node-agent/**", "control-protocol/**", ".github/workflows/front-desk.yml"]
   workflow_dispatch:
 permissions:
   contents: read
