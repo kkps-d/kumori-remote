@@ -5,8 +5,9 @@ standalone node in B or node-plexus in C. Provides local accounts, admin/player
 HTTP APIs, authority enrollment, deployment observations and durable Play/Stop
 delivery over [execution authority v1](../docs/configurations/B/node-protocol.md).
 It uses SQLite and a separate storage adapter; PostgreSQL requires a future adapter
-and data migration. The browser UI, streamer signaling/TURN, the plexus
-implementation, billing and display-restart flow remain separate milestones.
+and data migration. Includes a Cirrus browser UI for players and administrators.
+Embedded browser gameplay, streamer signaling/TURN, plexus implementation, billing
+and display-restart flow remain separate milestones.
 
 
 ## Run
@@ -53,6 +54,57 @@ Every account receives a stable deployment player ID automatically. To adopt
 existing local saves, supply `playerId` when an administrator creates the account.
 The ID is unique and immutable; there is no per-node binding operation. Login
 accounts/passwords remain at front desk, while the execution authority owns saves.
+
+## Browser UI
+
+Use Node.js 24 or newer to build the UI. From the checkout root:
+
+```sh
+npm ci --prefix web
+npm ci --prefix front-desk
+npm --prefix front-desk run build
+```
+
+Set `ui_directory` in the private front-desk config to the absolute path of
+`front-desk/ui/dist`, or to a copy of that built directory. Relative paths resolve
+beside the config file. Restart `front-desk serve` and open its configured public
+origin. Go serves the UI and API on the same origin; Node.js is not needed at
+runtime. Omitting `ui_directory` keeps API-only operation. A configured directory
+without a built `index.html` stops service startup with an actionable error.
+
+Sign in with an existing account. Players browse the published library, launch
+with optional display overrides and stop their own games. Administrators also
+manage accounts, authority enrollment/credentials, observations and account-bound
+workloads. Unmapped local workloads remain read-only. Credentials returned by
+enrollment or rotation are shown once: save them privately, restrict the node
+credential file to mode 0600 and restart the authority. Re-enabling a previously
+disabled authority also requires restarting it after its authorization pause.
+
+HTTP acceptance is shown separately from observed game state. Connection failures
+retain stale observations; pending Stops wait for confirmed cleanup. An uncertain
+Play/Stop can be retried explicitly with its original idempotency key. Pending
+request bodies/keys are kept per tab and account; passwords, session credentials
+and CSRF tokens are not written to browser storage. Closing the page or signing
+out does not stop games. Browser playback is not included yet; use the separate
+local viewer on the game host.
+
+For Vite development, set `public_origin` to `http://127.0.0.1:5174`, keep the Go
+listener at `127.0.0.1:8080`, enable `development`, and run:
+
+```sh
+npm --prefix front-desk run dev
+```
+
+The browser uses port 5174 and Vite proxies `/api` to the backend. This origin
+setting is required for CSRF/origin validation; do not open the UI on another
+hostname. The shared components and licensed fonts come from the `web` workspace.
+
+For same-machine testing before embedded playback, optionally set
+`"local_viewer_origin": "http://127.0.0.1:5198"` and run the separate local viewer
+there. This setting is accepted only for literal-loopback development origins.
+Running owned games then show an **Open local viewer** link and the full URL in
+My games. Links target the game host, disappear when observations become stale or
+Stop is requested, and are omitted by default and in production deployments.
 
 ## HTTP API
 
@@ -128,7 +180,9 @@ curl -sS -b cookies.txt -H 'Content-Type: application/json' \
 Use the version and opaque `catalogRevision` returned for the game by
 `GET /api/v1/catalog`. It is scoped to the signed-in account and selected game;
 the front desk validates it, then supplies the authority's report revision internally.
-Display fields remain independent optional launch overrides.
+Display fields remain independent optional launch overrides. Optional `coverUrl`
+points to an authenticated same-origin artwork route; source repository addresses
+and credentials are never included.
 
 Players see the deployment game library and their own workloads. Explicit
 projections, including Play/Stop responses, omit authority/player identities,
@@ -174,6 +228,11 @@ receive stable IDs. Old node/binding tables are removed. Multi-node or conflicti
 ownership state stops the upgrade without changing the database; consolidate it
 explicitly before retrying. Back up before upgrading; old binaries cannot read v2.
 
+Schema v3 adds durable artwork mappings and content-deduplicated raster bytes in
+the same SQLite database. Migration preserves accounts, sessions, service identity,
+observations and command history. Include artwork in database backups; there is no
+separate image directory. Back up before upgrading; schema v2 binaries cannot read v3.
+
 The abandoned node registry/binding HTTP routes and standalone-only management
 handshake have been removed. Update experimental clients to the singular authority
 API and new protocol; there are no compatibility aliases.
@@ -189,6 +248,11 @@ CGO_ENABLED=0 go build -o /tmp/front-desk ./cmd/front-desk
 
 Tests exercise real HTTP and WebSocket endpoints with durable simulated standalone/plexus authorities,
 including two-user ownership, display overrides, reconnect and restart recovery.
+After building the UI, run `npm run test:browser` from this module. Playwright starts
+a real temporary front-desk service with durable simulated execution and tests
+player/admin flows, access isolation, idempotent recovery, artwork and accessibility.
+Install Chromium with `npx playwright install chromium`, or set
+`KUMORI_BROWSER_PATH` to an existing Chrome/Chromium executable.
 The node-agent suite also exercises this service with the real outbound adapter.
 NVIDIA OpenArena control-plane acceptance covers playback/input, saved settings,
 service restarts and offline Stop through the local viewer. A deployed HTTPS

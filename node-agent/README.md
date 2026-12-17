@@ -99,7 +99,11 @@ workload/profile changes, cached health and the deployment catalog. Resource
 publication does not collect extra metrics. Catalog refresh failures retain the
 previous entries as unavailable; launch validation still fetches current definitions.
 The node's startup reconciliation and player-data exclusion apply to local and
-remote launches alike.
+remote launches alike. Repository-uploaded covers are delivered separately after
+synchronization through the [artwork contract](../docs/configurations/B/node-protocol.md#cover-artwork-delivery).
+Missing, oversized or externally hosted artwork falls back to a placeholder and
+does not affect launch readiness. Upgrading to the artwork projection changes the
+catalog revision once; existing command history and player storage are preserved.
 
 Status/monitor JSON includes `upstream` state, change/connection/synchronization
 timestamps, retry time and a sanitized reason. The CLI and TUI Overview display

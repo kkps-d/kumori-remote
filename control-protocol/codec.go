@@ -403,6 +403,9 @@ func validate(value any) error {
 			return fmt.Errorf("invalid GPU utilization")
 		}
 	case *CatalogEntry:
+		if m.CoverID != "" && !ValidCoverID(m.CoverID) {
+			return fmt.Errorf("invalid cover identity")
+		}
 		if m.SoftwareName == "" || m.SoftwarePlatform == "" {
 			return fmt.Errorf("invalid catalog metadata")
 		}
@@ -415,6 +418,9 @@ func validate(value any) error {
 	return nil
 }
 func validateWorkload(w Workload) error {
+	if w.LocalAgentURL != "" && !ValidLocalAgentURL(w.LocalAgentURL) {
+		return fmt.Errorf("invalid local agent URL")
+	}
 	switch w.State {
 	case "starting", "running", "stopping", "stopped", "failed":
 	default:

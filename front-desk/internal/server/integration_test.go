@@ -363,7 +363,7 @@ func (s *simAuthority) handle(message any) error {
 				if _, exists := s.state.Users[command.UserID]; !exists {
 					s.state.Users[command.UserID] = protocol.User{UserID: command.UserID, DisplayName: command.UserID, CreatedAt: now, UpdatedAt: now}
 				}
-				s.state.Workloads[command.WorkloadID] = protocol.Workload{WorkloadID: command.WorkloadID, UserID: command.UserID, SoftwareID: command.SoftwareID, SoftwareVersion: command.SoftwareVersion, State: "running", Display: display, CreatedAt: now, UpdatedAt: now}
+				s.state.Workloads[command.WorkloadID] = protocol.Workload{LocalAgentURL: "http://127.0.0.1:45678", WorkloadID: command.WorkloadID, UserID: command.UserID, SoftwareID: command.SoftwareID, SoftwareVersion: command.SoftwareVersion, State: "running", Display: display, CreatedAt: now, UpdatedAt: now}
 			} else {
 				workload, ok := s.state.Workloads[command.WorkloadID]
 				if !ok {

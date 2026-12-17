@@ -2,6 +2,7 @@ package domain
 
 import (
 	"context"
+	"errors"
 	protocol "github.com/kkps-d/kumori-remote/control-protocol"
 	"time"
 )
@@ -83,7 +84,17 @@ type State struct {
 
 // Repository transactions expose business records, never SQL handles or dialects.
 // The callback is committed atomically or has no visible effect.
+type Artwork struct {
+	Data        []byte
+	ContentType string
+	Digest      string
+}
+
 type Repository interface {
+	Artwork(context.Context, string) (Artwork, error)
+	PutArtwork(context.Context, string, Artwork, func(State) error) error
 	Read(context.Context) (State, error)
 	Transact(context.Context, func(*State) error) error
 }
+
+var ErrArtworkNotFound = errors.New("artwork not found")

@@ -18,10 +18,12 @@ import (
 )
 
 type Config struct {
-	Origin         string `json:"public_origin"`
-	Listen         string `json:"listen"`
-	StateDirectory string `json:"state_directory"`
-	Development    bool   `json:"development"`
+	LocalViewerOrigin string `json:"local_viewer_origin,omitempty"`
+	UIDirectory       string `json:"ui_directory,omitempty"`
+	Origin            string `json:"public_origin"`
+	Listen            string `json:"listen"`
+	StateDirectory    string `json:"state_directory"`
+	Development       bool   `json:"development"`
 }
 
 func (c *Config) Validate() error {
@@ -32,6 +34,16 @@ func (c *Config) Validate() error {
 	ip := net.ParseIP(u.Hostname())
 	if u.Scheme != "https" && !(c.Development && u.Scheme == "http" && ip != nil && ip.IsLoopback()) {
 		return fmt.Errorf("HTTPS public_origin is required outside explicit loopback development")
+	}
+	if c.LocalViewerOrigin != "" {
+		viewer, err := url.Parse(c.LocalViewerOrigin)
+		if err != nil {
+			return fmt.Errorf("invalid local_viewer_origin")
+		}
+		viewerIP := net.ParseIP(viewer.Hostname())
+		if !c.Development || ip == nil || !ip.IsLoopback() || viewerIP == nil || !viewerIP.IsLoopback() || viewer.Scheme != "http" || viewer.User != nil || viewer.RawQuery != "" || viewer.ForceQuery || viewer.Fragment != "" || viewer.Path != "" {
+			return fmt.Errorf("local_viewer_origin requires literal-loopback HTTP development origins")
+		}
 	}
 	if c.Listen == "" {
 		c.Listen = "127.0.0.1:8080"
@@ -57,6 +69,9 @@ type App struct {
 }
 
 func New(repo domain.Repository, config Config) (*App, error) {
+	if err := validateUI(config.UIDirectory); err != nil {
+		return nil, fmt.Errorf("ui_directory must contain a built index.html: %w", err)
+	}
 	if err := config.Validate(); err != nil {
 		return nil, err
 	}
@@ -197,6 +212,11 @@ func (a *App) Handler() http.Handler {
 	mux.HandleFunc("GET /api/v1/workloads", a.protected(false, a.playerWorkloads))
 	mux.HandleFunc("POST /api/v1/workloads/{id}/stop", a.protected(false, a.stop))
 	mux.HandleFunc("GET /api/v1/authority/connect", a.connect)
+	mux.HandleFunc("PUT /api/v1/authority/artwork/{id}", a.uploadArtwork)
+	mux.HandleFunc("GET /api/v1/artwork/{id}", a.protected(false, a.artwork))
+	if a.config.UIDirectory != "" {
+		mux.Handle("/", uiHandler(a.config.UIDirectory))
+	}
 	return mux
 }
 func isAdminRoute(r *http.Request) bool { return strings.HasPrefix(r.URL.Path, "/api/v1/admin/") }

@@ -158,7 +158,12 @@ func CatalogRevision(entries []Entry) (string, error) {
 			return "", fmt.Errorf("duplicate catalog software")
 		}
 	}
-	data, err := json.Marshal(entries)
+	// Version the public projection too: upgrading an older node that reported
+	// no artwork must publish a new revision before adding cover references.
+	data, err := json.Marshal(struct {
+		Projection string  `json:"projection"`
+		Entries    []Entry `json:"entries"`
+	}{"catalog-with-artwork-v1", entries})
 	if err != nil {
 		return "", err
 	}

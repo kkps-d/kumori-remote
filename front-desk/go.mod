@@ -6,6 +6,7 @@ require (
 	github.com/coder/websocket v1.8.16
 	github.com/kkps-d/kumori-remote/control-protocol v0.0.0
 	golang.org/x/crypto v0.61.0
+	golang.org/x/image v0.48.0
 	modernc.org/sqlite v1.64.0
 )
 

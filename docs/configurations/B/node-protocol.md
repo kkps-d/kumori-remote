@@ -23,8 +23,7 @@ identity; it must not create replacement launches when importing observations.
 
 This protocol carries no browser signaling, SDP, TURN secrets or media. Streamers
 keep their separate [signaling connection](../../../streamer-agent/docs/game-signaling.md).
-Resource management, remote user-profile editing and artwork transfer are outside
-v1. The plexus uses this upstream authority contract; its worker management,
+Resource management and remote user-profile editing are outside v1. The plexus uses this upstream authority contract; its worker management,
 placement, shared storage and lobby networking still require implementation.
 Managed nodes must not bypass their node-plexus.
 
@@ -198,16 +197,23 @@ it into an empty node or infer that its containers stopped.
 The wire projection is deliberately smaller than the local `/v1/status` response.
 Do not serialize that entire response as the network contract.
 
-| Collection/component | Required contents                                                                                                                                                                                                                                                                        |
-| -------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `users`              | `userId`, `displayName`, `archived`, `createdAt`, `updatedAt`, using the local profile semantics.                                                                                                                                                                                        |
-| `workloads`          | `workloadId`, `userId`, `softwareId`, `softwareVersion`, lifecycle `state`, effective `display`, `createdAt`, `updatedAt`; optional `reason`, sanitized `diagnostic`, `imageId`, `forcedTermination`. Include every retained workload, including terminal and locally started workloads. |
-| `catalog`            | `softwareId`, `softwareVersion`, `softwareName`, `description`, `softwarePlatform`, `executionEnvironment`, and `launchDefaults` (`width`, `height`, `fps`). These are the active published versions available through the authority's configured repository.                            |
-| `inventory`          | `ready` and optional `reason`, with the same fail-closed meaning as local inventory readiness.                                                                                                                                                                                           |
-| `report`             | The authority resource summary, using the existing [node report](../../../node-agent/internal/agent/types.go) fields and units for B. Use null until available; per-worker C telemetry is separate future work.                                                                          |
-| `catalogStatus`      | `available`, opaque `revision`, `observedAt` for the last successful fetch, and optional sanitized `reason`. Initial unavailable catalogs have no revision and an empty collection.                                                                                                      |
+| Collection/component | Required contents                                                                                                                                                                                                                                                                                                                     |
+| -------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `users`              | `userId`, `displayName`, `archived`, `createdAt`, `updatedAt`, using the local profile semantics.                                                                                                                                                                                                                                     |
+| `workloads`          | `workloadId`, `userId`, `softwareId`, `softwareVersion`, lifecycle `state`, effective `display`, `createdAt`, `updatedAt`; optional `reason`, sanitized `diagnostic`, `imageId`, `forcedTermination`. Include every retained workload, including terminal and locally started workloads.                                              |
+| `catalog`            | `softwareId`, `softwareVersion`, `softwareName`, `description`, `softwarePlatform`, `executionEnvironment`, and `launchDefaults` (`width`, `height`, `fps`); optional opaque `coverId` references repository-uploaded cover artwork. These are the active published versions available through the authority's configured repository. |
+| `inventory`          | `ready` and optional `reason`, with the same fail-closed meaning as local inventory readiness.                                                                                                                                                                                                                                        |
+| `report`             | The authority resource summary, using the existing [node report](../../../node-agent/internal/agent/types.go) fields and units for B. Use null until available; per-worker C telemetry is separate future work.                                                                                                                       |
+| `catalogStatus`      | `available`, opaque `revision`, `observedAt` for the last successful fetch, and optional sanitized `reason`. Initial unavailable catalogs have no revision and an empty collection.                                                                                                                                                   |
 
-Exclude loopback agent URLs, container IDs, full software definitions, runtime
+The optional `localAgentUrl` on running workloads may report a credential-free,
+literal-loopback HTTP listener with an explicit port. Front desk exposes a derived
+viewer link only to the workload owner when `local_viewer_origin` explicitly opts
+into same-host development, and only while observations are current and no Stop
+is pending. It is omitted by default from player responses and cannot be enabled
+for production origins. This temporary path does not implement public streaming.
+
+Exclude container IDs, full software definitions, runtime
 arguments/environment, installation/player mount paths and credentials. Sanitize
 errors at the transport boundary. Detailed reports and unmapped profiles are for
 operators; player responses are filtered by the authenticated account's player ID.
@@ -225,6 +231,40 @@ A successful refreshed catalog is published with a full snapshot when its revisi
 changes; an unchanged revision needs only a `catalogStatus` update. Required-version
 and revision checks use the same validated fetch that supplies the accepted workload
 snapshot. Do not check against one fetch and then launch a different definition.
+
+## Cover artwork delivery
+
+Catalog entries may carry `coverId`, a lowercase SHA-256 reference derived from
+software ID, version and the repository-owned cover path. It contains no source
+URL or credential. Missing/unsupported artwork omits the reference. New artwork
+projection support versions the node catalog digest so upgrades trigger a complete
+snapshot rather than contradicting a previously retained same-revision catalog.
+Identical inputs remain stable across restart; recorded command retries still
+resolve before current-catalog validation.
+
+After synchronization and fresh readiness publication, the authority may send
+`PUT /api/v1/authority/artwork/{coverId}` over HTTPS, with its bearer credential
+and `X-Kumori-Connection-Id`. Literal-loopback HTTP follows the existing development
+exception. The receiver requires the current approved connection and a cover in
+its acknowledged catalog, rechecking enrollment, fencing and catalog membership
+before durable commit. Success is HTTP 204; bad credentials return 401, stale or
+unpublished references 409, invalid raster data 400 and oversized uploads 413.
+Redirects are not followed. Image bytes never enter management WebSocket frames.
+
+Support repository-relative `/api/v1/artwork/` covers initially; external HTTPS
+artwork remains a placeholder. The node fetches with its catalog credential only
+from the configured repository, without redirects. Limit each image to 5 MiB,
+10,000 pixels per side and 16 million pixels total; validate PNG, JPEG, GIF or WebP
+raster data and reject SVG. Artwork failures never block commands or readiness.
+Retry missing uploads every 30 seconds and on a new management connection.
+
+Front desk retains content-deduplicated bytes and reference mappings without
+pruning. Authenticated `GET /api/v1/artwork/{coverId}` serves only references in the
+published deployment catalog, with a detected content type, private revalidation
+and a content-digest ETag. Game responses expose optional same-origin `coverUrl`;
+missing images use a placeholder. Browsers receive no repository credentials or
+LAN addresses. This delivery belongs to the one execution authority and adds no
+worker registry or per-node catalog API.
 
 ## Play and Stop
 

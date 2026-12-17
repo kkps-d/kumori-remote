@@ -5,7 +5,10 @@ import (
 	"crypto/rand"
 	"encoding/hex"
 	"encoding/json"
+	"net"
+	"net/url"
 	"regexp"
+	"strconv"
 	"time"
 )
 
@@ -141,6 +144,7 @@ type User struct {
 	UpdatedAt   time.Time `json:"updatedAt" required:"true"`
 }
 type Workload struct {
+	LocalAgentURL     string    `json:"localAgentUrl,omitempty"`
 	WorkloadID        string    `json:"workloadId" required:"true"`
 	UserID            string    `json:"userId" required:"true"`
 	SoftwareID        string    `json:"softwareId" required:"true"`
@@ -155,6 +159,7 @@ type Workload struct {
 	ForcedTermination bool      `json:"forcedTermination,omitempty"`
 }
 type CatalogEntry struct {
+	CoverID              string  `json:"coverId,omitempty"`
 	SoftwareID           string  `json:"softwareId" required:"true"`
 	SoftwareVersion      string  `json:"softwareVersion" required:"true"`
 	SoftwareName         string  `json:"softwareName" required:"true"`
@@ -290,4 +295,20 @@ func (u Update) MarshalJSON() ([]byte, error) {
 		}
 	}
 	return json.Marshal(object)
+}
+
+// ValidCoverID accepts the opaque SHA-256 artwork reference shared by both peers.
+var coverIdentity = regexp.MustCompile(`^[a-f0-9]{64}$`)
+
+func ValidCoverID(id string) bool { return coverIdentity.MatchString(id) }
+
+// ValidLocalAgentURL allows only the credential-free loopback HTTP listener.
+func ValidLocalAgentURL(value string) bool {
+	u, err := url.Parse(value)
+	if err != nil {
+		return false
+	}
+	ip := net.ParseIP(u.Hostname())
+	port, err := strconv.Atoi(u.Port())
+	return err == nil && port > 0 && port <= 65535 && ip != nil && ip.IsLoopback() && u.Scheme == "http" && u.User == nil && u.RawQuery == "" && !u.ForceQuery && u.Fragment == "" && (u.Path == "" || u.Path == "/")
 }

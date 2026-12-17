@@ -204,3 +204,31 @@ func TestAuthorityHandshakeRejectsWorkerAndLegacyForms(t *testing.T) {
 		t.Fatal("management interface is not authority-scoped")
 	}
 }
+
+func TestOptionalCoverReferenceValidation(t *testing.T) {
+	for _, id := range []string{"", strings.Repeat("a", 64), "https://repository/private.png", strings.Repeat("A", 64), "short"} {
+		var page map[string]any
+		if err := json.Unmarshal(fixture(t, "snapshot.page.catalog"), &page); err != nil {
+			t.Fatal(err)
+		}
+		page["items"].([]any)[0].(map[string]any)["coverId"] = id
+		encoded, _ := json.Marshal(page)
+		_, err := Decode(encoded)
+		if (err == nil) != (id == "" || id == strings.Repeat("a", 64)) {
+			t.Fatalf("cover reference %q validation: %v", id, err)
+		}
+	}
+}
+
+func TestLocalAgentURLValidation(t *testing.T) {
+	for _, value := range []string{"http://127.0.0.1:1234", "http://[::1]:1234/"} {
+		if !ValidLocalAgentURL(value) {
+			t.Fatal("valid loopback endpoint rejected", value)
+		}
+	}
+	for _, value := range []string{"http://192.168.0.2:1234", "http://localhost:1234", "http://user:secret@127.0.0.1:1234", "http://127.0.0.1:1234/?token=secret", "javascript:alert(1)", "http://127.0.0.1:1234/path", "http://127.0.0.1:70000"} {
+		if ValidLocalAgentURL(value) {
+			t.Fatal("unsafe endpoint accepted", value)
+		}
+	}
+}

@@ -60,6 +60,9 @@ func run() error {
 	if err := config.Validate(); err != nil {
 		return err
 	}
+	if config.UIDirectory != "" && !filepath.IsAbs(config.UIDirectory) {
+		config.UIDirectory = filepath.Join(filepath.Dir(*configPath), config.UIDirectory)
+	}
 	store, err := sqlstore.Open(config.StateDirectory)
 	if err != nil {
 		return err

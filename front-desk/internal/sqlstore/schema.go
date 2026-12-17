@@ -55,9 +55,18 @@ func (s *Store) migrate() error {
 		if err := migrateLegacy(tx); err != nil {
 			return err
 		}
-	case "2":
+	case "2", "3":
 	default:
 		return fmt.Errorf("unsupported database schema")
+	}
+	if _, err := tx.Exec(`CREATE TABLE IF NOT EXISTS artwork_blobs(digest TEXT PRIMARY KEY NOT NULL, content_type TEXT NOT NULL, data BLOB NOT NULL)`); err != nil {
+		return err
+	}
+	if _, err := tx.Exec(`CREATE TABLE IF NOT EXISTS artwork(id TEXT PRIMARY KEY NOT NULL, digest TEXT NOT NULL REFERENCES artwork_blobs(digest))`); err != nil {
+		return err
+	}
+	if _, err := tx.Exec(`UPDATE metadata SET value='3' WHERE id='schemaVersion'`); err != nil {
+		return err
 	}
 	return tx.Commit()
 }

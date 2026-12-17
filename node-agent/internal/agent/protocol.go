@@ -186,6 +186,9 @@ func WireUser(u User) protocol.User {
 }
 func WireWorkload(w Workload) protocol.Workload {
 	result := protocol.Workload{WorkloadID: w.ID, UserID: w.UserID, SoftwareID: w.Entry.Definition.ID, SoftwareVersion: w.Entry.Definition.Version, State: w.State, Display: wireDisplay(w.EffectiveDisplay()), CreatedAt: w.Created, UpdatedAt: w.Updated, Reason: w.Reason, ImageID: w.ImageID, ForcedTermination: w.Forced}
+	if w.State == "running" && protocol.ValidLocalAgentURL(w.AgentURL) {
+		result.LocalAgentURL = w.AgentURL
+	}
 	if w.Diagnostic != "" {
 		result.Diagnostic = "details available in local node status"
 	}
@@ -193,7 +196,7 @@ func WireWorkload(w Workload) protocol.Workload {
 }
 func WireCatalog(e Entry) protocol.CatalogEntry {
 	d := e.Definition
-	return protocol.CatalogEntry{SoftwareID: d.ID, SoftwareVersion: d.Version, SoftwareName: d.Name, Description: d.Description, SoftwarePlatform: d.Platform, ExecutionEnvironment: d.Runtime, LaunchDefaults: protocol.Display{Width: d.Launch.Width, Height: d.Launch.Height, FPS: d.Launch.FPS}}
+	return protocol.CatalogEntry{CoverID: CoverID(e), SoftwareID: d.ID, SoftwareVersion: d.Version, SoftwareName: d.Name, Description: d.Description, SoftwarePlatform: d.Platform, ExecutionEnvironment: d.Runtime, LaunchDefaults: protocol.Display{Width: d.Launch.Width, Height: d.Launch.Height, FPS: d.Launch.FPS}}
 }
 func safeDetail(detail string) string {
 	if detail != "" {

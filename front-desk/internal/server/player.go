@@ -2,6 +2,7 @@ package server
 
 import (
 	"net/http"
+	"net/url"
 	"sort"
 	"time"
 
@@ -12,6 +13,7 @@ import (
 // Player projections deliberately omit infrastructure identity and raw errors.
 // Keep them separate from the operator and node-management wire models.
 type playerGame struct {
+	CoverURL        string           `json:"coverUrl,omitempty"`
 	SoftwareID      string           `json:"softwareId"`
 	SoftwareVersion string           `json:"softwareVersion"`
 	SoftwareName    string           `json:"softwareName"`
@@ -21,6 +23,7 @@ type playerGame struct {
 	Available       bool             `json:"available"`
 }
 type playerWorkload struct {
+	LocalViewerURL  string            `json:"localViewerUrl,omitempty"`
 	ID              string            `json:"workloadId"`
 	SoftwareID      string            `json:"softwareId"`
 	SoftwareVersion string            `json:"softwareVersion,omitempty"`
@@ -63,7 +66,7 @@ func (a *App) games(w http.ResponseWriter, r *http.Request) {
 	a.mu.Lock()
 	available := a.gameAvailable(state, account.PlayerID)
 	for _, entry := range state.Observation.Catalog {
-		games = append(games, playerGame{SoftwareID: entry.SoftwareID, SoftwareVersion: entry.SoftwareVersion, SoftwareName: entry.SoftwareName, Description: entry.Description, LaunchDefaults: entry.LaunchDefaults, CatalogRevision: gameRevision(state, account, entry), Available: available})
+		games = append(games, playerGame{CoverURL: coverURL(entry.CoverID), SoftwareID: entry.SoftwareID, SoftwareVersion: entry.SoftwareVersion, SoftwareName: entry.SoftwareName, Description: entry.Description, LaunchDefaults: entry.LaunchDefaults, CatalogRevision: gameRevision(state, account, entry), Available: available})
 	}
 	a.mu.Unlock()
 	sort.Slice(games, func(i, j int) bool { return games[i].SoftwareID < games[j].SoftwareID })
@@ -93,6 +96,7 @@ func (a *App) projectIntent(state domain.State, intent domain.Intent) playerWork
 		}
 		value.SoftwareVersion = workload.SoftwareVersion
 		value.State = workload.State
+		value.LocalViewerURL = a.localViewerURL(workload, value.Stale, intent.Desired)
 		display := workload.Display
 		value.Display = &display
 		updated := workload.UpdatedAt
@@ -158,7 +162,7 @@ func (a *App) playerWorkloads(w http.ResponseWriter, r *http.Request) {
 		}
 		display := workload.Display
 		updated := workload.UpdatedAt
-		values = append(values, playerWorkload{ID: id, SoftwareID: workload.SoftwareID, SoftwareVersion: workload.SoftwareVersion, Desired: "running", Status: workload.State, State: workload.State, Display: &display, Created: workload.CreatedAt, Updated: &updated, Stale: state.Authority == nil || !state.Authority.Enabled || !a.ready(observation)})
+		values = append(values, playerWorkload{LocalViewerURL: a.localViewerURL(workload, state.Authority == nil || !state.Authority.Enabled || !a.ready(observation), "running"), ID: id, SoftwareID: workload.SoftwareID, SoftwareVersion: workload.SoftwareVersion, Desired: "running", Status: workload.State, State: workload.State, Display: &display, Created: workload.CreatedAt, Updated: &updated, Stale: state.Authority == nil || !state.Authority.Enabled || !a.ready(observation)})
 	}
 
 	a.mu.Unlock()
@@ -169,4 +173,12 @@ func (a *App) playerWorkloads(w http.ResponseWriter, r *http.Request) {
 		return values[i].Created.Before(values[j].Created)
 	})
 	respond(w, 200, map[string]any{"workloads": values})
+}
+
+func (a *App) localViewerURL(w protocol.Workload, stale bool, desired string) string {
+	if a.config.LocalViewerOrigin == "" || stale || desired != "running" || w.State != "running" || !protocol.ValidLocalAgentURL(w.LocalAgentURL) {
+		return ""
+	}
+	endpoint, _ := url.Parse(w.LocalAgentURL)
+	return a.config.LocalViewerOrigin + "/?localAgent=" + url.QueryEscape(endpoint.Host)
 }

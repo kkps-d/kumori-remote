@@ -1,7 +1,7 @@
 # Configuration B lifecycle contract
 
-Status: standalone node-agent and front-desk backend implemented; node outbound control
-and public streaming integration remain planned.
+Status: node-agent outbound control and front-desk management UI are implemented;
+public streaming integration remains planned.
 See the [topology](../SUMMARY.md#b-front-desk--single-node) and
 [implementation plan](../../../WORK.md#configuration-b).
 The [execution authority protocol](node-protocol.md) defines the shared WSS messages,

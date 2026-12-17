@@ -155,6 +155,7 @@ func (c *Client) session(parent context.Context, conn *websocket.Conn, id string
 	var pending []any
 	var busy bool
 	var inflight int
+	artworkStarted := false
 	dirty := true
 	lastPublication := time.Time{}
 	connectedAt := time.Now().UTC()
@@ -187,6 +188,11 @@ func (c *Client) session(parent context.Context, conn *websocket.Conn, id string
 			}
 			if result.kind == "fresh" && phase == "publishing_fresh" {
 				phase = "ready"
+				if !artworkStarted {
+					artworkStarted = true
+					workers.Add(1)
+					go func() { defer workers.Done(); c.publishArtwork(ctx, id) }()
+				}
 				synchronized = true
 				now := time.Now().UTC()
 				c.manager.SetUpstream(agent.UpstreamStatus{State: "connected", ConnectedAt: &connectedAt, SynchronizedAt: &now})

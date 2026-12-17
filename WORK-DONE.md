@@ -2,6 +2,10 @@
 
 ## 2026-12-14
 
+- Added opt-in same-host local-viewer URLs for running owned games while embedded playback is deferred. Validated loopback endpoints, ownership and stale/Stop gating; production player responses remain unchanged.
+
+- Added the Cirrus front-desk management UI for players and administrators, same-origin serving and authenticated authority-delivered covers with durable deduplicated storage. Verified browser authorization/retry/admin flows and NVIDIA OpenArena launch/stop, input/playback through the local viewer, display defaults/overrides and preserved settings. Embedded public streaming remains deferred.
+
 - Connected node-agent outbound to the front desk with fenced WSS, coherent catalog/health snapshots, bounded updates, durable remote Play/Stop and reconnect recovery. NVIDIA OpenArena verified authenticated launch/input/playback, display overrides/defaults, preserved settings/player volumes, uninterrupted gameplay across both service restarts and pending offline Stop. Local CLI/TUI reports connection state independently of game lifetime.
 
 - Simplified the front desk to one enrolled execution authority (standalone node or plexus), one report/catalog and account-level player identities. Removed worker registries, per-node bindings and host selection. Added atomic legacy-state migration and standalone/plexus enrollment, ownership and recovery tests.
