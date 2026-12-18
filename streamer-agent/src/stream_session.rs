@@ -733,10 +733,6 @@ impl StreamSession {
         Ok(answer)
     }
 
-    pub fn is_relayed(&self) -> bool {
-        self.relayed
-    }
-
     fn start_named_audio(&self) {
         let deadline = Instant::now() + AUDIO_TIMEOUT;
         let pad = {

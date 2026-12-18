@@ -211,9 +211,9 @@ while the workload may continue. Target B behavior is authenticated streamer
 reconnection to the same live workload, followed by a fresh viewer session. Only
 one signaling connection may own a workload at a time; superseded connections
 cannot affect its new sessions. Terminal workloads reject registration and retries.
-The current streamer makes only one registration attempt: implementing reconnect
-is required before claiming this recovery behavior. Until then, report the stream
-unavailable and require explicit workload Stop/Play rather than silently restarting.
+Streamer reconnect and generation-scoped viewer cleanup are implemented as defined
+in the [streaming contract](../../../streamer-agent/docs/game-signaling.md). Embedded
+playback and real public TURN acceptance remain pending.
 
 ## Acceptance boundary
 

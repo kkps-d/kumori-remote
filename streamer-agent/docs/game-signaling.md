@@ -60,9 +60,8 @@ A valid retained grant permits registration after a front-desk restart before
 management reconnects. Temporary inventory failure or staleness preserves that
 socket. New viewer attachment must still wait for fresh management
 synchronization. A replacement socket receives a new generation; old frames and
-cleanup cannot affect its replacement. The current receiver drains bounded
-frames without processing replies/events; request forwarding, viewer sessions,
-heartbeat/reconnect policy and TURN belong to the next implementation step.
+cleanup cannot affect its replacement. The receiver multiplexes bounded typed replies and session-end events independently.
+It sends pings every 15 seconds with a 30-second pong deadline (45-second expiry).
 Revocation/disablement closes connected sockets on the receiver's bounded
 100 ms authorization check. No registration or playback disconnect stops a game.
 
@@ -110,9 +109,73 @@ Notifications and SSE observe the same resource-free lifecycle records. A slow
 WebSocket cannot hold capture or input resources open. Graceful shutdown drains
 pending replies and end events before closing, with a two-second process-level
 limit. Delivery is best-effort if the connection fails; use `info` to recover a
-missed event while its record is retained. Registration currently makes one
-connection attempt and does not reconnect automatically. Losing the WebSocket
-ends its relayed session while leaving an independent direct session running.
+missed event while its record is retained. Registration uses a five-second connection deadline and reconnects after
+1, 2, 4, 8, 16, then 30 seconds, plus 0–510 ms jitter. Temporary registration
+errors and transport loss retry with the original bearer; 401/403/409/410 pause
+until relaunch/configuration repair. Shutdown cancels retry waits. The agent
+expires an idle signaling connection after 45 seconds. Losing the WebSocket
+cancels its in-flight setup and ends only session IDs owned by that connection
+generation, including late successful setup; independent direct/replacement
+sessions remain untouched. Each direction bounds messages to 256 KiB, native
+setup runs off the async reader, and the agent accepts at most 16 concurrent
+requests while continuing to process pings and close frames. Writes have a
+five-second deadline.
 
-The front-desk forwarding layer and browser adapter must consume these events
-and terminal records when viewer sessions are implemented.
+## Authenticated front-desk viewer contract
+
+All routes below share `/api/v1/workloads/{id}/stream`. IDs resolve public launch
+intents and reused actual workload aliases through the same durable mapping as
+Stop. Players own workloads through their authenticated account's deployment
+player identity; no host, authority, storage selection or internal endpoints are
+accepted or returned.
+
+| Method / suffix | Contract |
+| --- | --- |
+| GET `/status` | `{ready, reason}` safe playback availability |
+| GET `/ice` | `{iceServers: [{urls, username, credential}], iceTransportPolicy: "relay"}` |
+| POST `/offer` | Raw `application/sdp`; 201 SDP answer and same-origin session `Location` |
+| GET `/sessions/{sessionId}` | Active information or retained ended information |
+| PATCH `/sessions/{sessionId}` | JSON stream settings, same shape as direct HTTP |
+| GET `/sessions/{sessionId}/stats` | Active encoding statistics |
+| DELETE `/sessions/{sessionId}` | 204 viewer teardown; never workload Stop |
+| GET `/sessions/{sessionId}/events` | SSE `sessionEnded`, with `{sessionId, reason}` data |
+
+Requests use the same-origin login cookie. POST, PATCH and DELETE require the
+login's `X-CSRF-Token`; supplied Origin must match the public origin on every
+stream route, including reads. Offers are reauthorized before forwarding and
+after completion. Current synchronized, fresh running observation, enabled
+account/authority, no pending Stop and matching streamer grant/socket are
+required for NEW attachment. Workload projections add `streamReady` and safe
+`streamUnavailableReason` for an explicit Open stream action; these are hints,
+not authorization. One offer per workload may be in flight (409 when busy).
+
+Each viewer binds actual workload, account, LOGIN SESSION and streamer generation.
+Another login, including the same account, cannot inspect or control its ID.
+A new authorized offer may replace the workload's viewer. Old DELETE cannot
+stop the replacement. Session lookup/ended status does not require new-attachment
+readiness. Terminal records last 60 seconds and preserve the first reason,
+including events received before offer completion. SSE loss and cancellation of
+read-only requests do not end media. Ended mutations/stats return 404.
+
+The receiver allows 16 pending requests per streamer, with a 30-second deadline
+and five-second bounded writes. Superseded/disconnected sockets fail pending work.
+Offer cancellation/deadline fences its signaling generation so late blocking
+setup cannot retain capture/input. A cancelled info/stats request merely removes
+its waiter. Logout, login expiry/revocation, password/role/enabled changes and
+Stop end affected viewers on the 100 ms authorization check. Temporary management
+staleness preserves existing sockets/media but blocks new attachments. Late
+successful offers after authorization loss are stopped by ID. Viewer failures
+never imply workload failure or trigger relaunch. Front-desk restart loses volatile
+viewer records; durable workload grants permit streamer reconnect, then a fresh
+viewer after current management synchronization.
+
+TURN credentials use the predecessor coturn REST scheme: HMAC-SHA1 of an expiry
+username with a random suffix, Base64 encoded, with ten-minute validity. Each
+browser ICE request and agent offer receive distinct fresh credentials. Browser
+responses never include agent credentials or the shared secret. Browser transport
+must enforce `iceTransportPolicy: "relay"`; agent offers receive only authenticated
+IPv4 UDP `turn://user:password@IPv4:port` (percent-encoded user/password). There
+is no STUN/direct fallback. Configuration and private-file requirements live in
+the [front-desk operational guide](../../front-desk/README.md#turn-and-viewer-operation).
+The generic headless client retains its direct WHEP-style connector; authenticated
+request integration and embedded UI belong to the following implementation step.

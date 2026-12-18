@@ -18,6 +18,8 @@ import (
 )
 
 type Config struct {
+	TURNAddress       string `json:"turn_address,omitempty"`
+	TURNSecretFile    string `json:"turn_secret_file,omitempty"`
 	LocalViewerOrigin string `json:"local_viewer_origin,omitempty"`
 	UIDirectory       string `json:"ui_directory,omitempty"`
 	Origin            string `json:"public_origin"`
@@ -59,6 +61,8 @@ type loginBucket struct {
 	Until    time.Time
 }
 type App struct {
+	turn               *turnConfig
+	viewers            map[string]*viewerSession
 	streamers          map[string]*streamerLink
 	streamerGeneration uint64
 	repo               domain.Repository
@@ -77,11 +81,15 @@ func New(repo domain.Repository, config Config) (*App, error) {
 	if err := config.Validate(); err != nil {
 		return nil, err
 	}
+	turn, err := loadTURN(config)
+	if err != nil {
+		return nil, err
+	}
 	hash, err := domain.HashPassword("missing-account-dummy-password")
 	if err != nil {
 		return nil, err
 	}
-	return &App{streamers: map[string]*streamerLink{}, repo: repo, config: config, attempts: map[string]loginBucket{}, hashing: make(chan struct{}, 2), dummyHash: hash}, nil
+	return &App{turn: turn, viewers: map[string]*viewerSession{}, streamers: map[string]*streamerLink{}, repo: repo, config: config, attempts: map[string]loginBucket{}, hashing: make(chan struct{}, 2), dummyHash: hash}, nil
 }
 func (a *App) Close() {
 	a.mu.Lock()
@@ -217,6 +225,13 @@ func (a *App) Handler() http.Handler {
 	mux.HandleFunc("POST /api/v1/play", a.protected(false, a.play))
 	mux.HandleFunc("GET /api/v1/workloads", a.protected(false, a.playerWorkloads))
 	mux.HandleFunc("POST /api/v1/workloads/{id}/stop", a.protected(false, a.stop))
+	for _, route := range []string{
+		"GET /api/v1/workloads/{id}/stream/status", "GET /api/v1/workloads/{id}/stream/ice", "POST /api/v1/workloads/{id}/stream/offer",
+		"GET /api/v1/workloads/{id}/stream/sessions/{sessionId}", "PATCH /api/v1/workloads/{id}/stream/sessions/{sessionId}", "DELETE /api/v1/workloads/{id}/stream/sessions/{sessionId}",
+		"GET /api/v1/workloads/{id}/stream/sessions/{sessionId}/stats", "GET /api/v1/workloads/{id}/stream/sessions/{sessionId}/events",
+	} {
+		mux.HandleFunc(route, a.protected(false, a.stream))
+	}
 	mux.HandleFunc("GET /api/v1/authority/connect", a.connect)
 	mux.HandleFunc("PUT /api/v1/authority/artwork/{id}", a.uploadArtwork)
 	mux.HandleFunc("PUT /api/v1/authority/streamers/{id}", a.uploadStreamer)

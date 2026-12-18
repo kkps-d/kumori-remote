@@ -157,10 +157,11 @@ func (a *App) stop(w http.ResponseWriter, r *http.Request) {
 			result = previous
 			return err
 		}
+		resolvedTarget := resolveWorkload(*s, target)
 		intent, found := s.Intents[target]
 		if !found {
 			for _, candidate := range s.Intents {
-				if candidate.ActualWorkloadID == target {
+				if candidate.ActualWorkloadID == resolvedTarget {
 					intent = candidate
 					found = true
 					break
@@ -168,14 +169,14 @@ func (a *App) stop(w http.ResponseWriter, r *http.Request) {
 			}
 		}
 		if !found {
-			if workload, exists := s.Observation.Workloads[target]; exists {
+			if workload, exists := s.Observation.Workloads[resolvedTarget]; exists {
 				for _, account := range s.Accounts {
 					if account.PlayerID == workload.UserID && (admin || account.ID == actor(r).Account.ID) {
 						id, err := protocol.NewID()
 						if err != nil {
 							return err
 						}
-						intent = domain.Intent{ID: id, AccountID: account.ID, UserID: account.PlayerID, SoftwareID: workload.SoftwareID, RequestedWorkloadID: target, ActualWorkloadID: target, Created: time.Now().UTC(), Status: "accepted"}
+						intent = domain.Intent{ID: id, AccountID: account.ID, UserID: account.PlayerID, SoftwareID: workload.SoftwareID, RequestedWorkloadID: resolvedTarget, ActualWorkloadID: resolvedTarget, Created: time.Now().UTC(), Status: "accepted"}
 						found = true
 						break
 					}

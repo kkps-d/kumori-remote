@@ -113,10 +113,25 @@ pub(crate) async fn start_stream(
     offer: String,
     turn_url: Option<String>,
 ) -> Response {
+    start_stream_scoped(sessions, offer, turn_url, None).await
+}
+
+pub(crate) async fn start_stream_scoped(
+    sessions: Arc<ViewerSessions>,
+    offer: String,
+    turn_url: Option<String>,
+    connected: Option<Arc<std::sync::atomic::AtomicBool>>,
+) -> Response {
     // Session setup blocks on GStreamer for up to a few seconds; keep it off the async workers.
-    let started = tokio::task::spawn_blocking(move || sessions.start(&offer, turn_url.as_deref()))
-        .await
-        .unwrap_or_else(|panic| Err(StartError::Failed(panic.to_string())));
+    let started = tokio::task::spawn_blocking(move || {
+        if let Some(connected) = connected {
+            sessions.start_scoped(&offer, turn_url.as_deref(), Some(&connected))
+        } else {
+            sessions.start(&offer, turn_url.as_deref())
+        }
+    })
+    .await
+    .unwrap_or_else(|panic| Err(StartError::Failed(panic.to_string())));
     match started {
         Ok((id, answer)) => {
             let headers = [
@@ -330,6 +345,7 @@ mod tests {
         let response = crate::game_signaling::respond(
             sessions(),
             r#"{"requestId":"test", "operation":"info", "sessionId":"old"}"#,
+            Arc::new(std::sync::atomic::AtomicBool::new(true)),
         )
         .await
         .unwrap();

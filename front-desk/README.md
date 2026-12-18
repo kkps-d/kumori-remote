@@ -267,6 +267,33 @@ Schema v4 adds durable streamer digests and revocation tombstones while retainin
 service identity, accounts, deployment player IDs and history. Back up the entire
 state directory before upgrading; older binaries cannot read v4. The
 [registration contract](../streamer-agent/docs/game-signaling.md#configuration-b-registration-contract)
-defines authentication and restart behavior. This receiver authenticates and
-fences streamer connections; viewer forwarding and public TURN acceptance remain
+defines authentication, viewer routes and restart behavior. This receiver forwards
+authenticated viewer signaling; embedded playback and public TURN acceptance remain
 pending.
+
+
+### TURN and viewer operation
+
+Set both `turn_address` (`IPv4:port`, for example `203.0.113.10:3478`) and
+`turn_secret_file` in the front-desk JSON configuration, or neither. The file must
+be a private regular file (0600, no group/world permissions) containing coturn's
+64 lowercase hexadecimal `static-auth-secret`, optionally followed by a newline.
+Keep the file and machine-specific configuration outside tracked files. A missing
+pair keeps management operational and makes playback unavailable; configure both
+and restart front desk to enable playback. Partial/invalid configuration fails
+startup with an operator-specific error. Never put the secret in a URL or logs.
+
+Initial support matches the existing coturn deployment: IPv4, UDP relay only.
+Hostnames, IPv6, TCP/TLS TURN and STUN/direct fallback are unsupported. Provision
+coturn with REST shared-secret authentication, the matching secret, reachable UDP
+3478 (or the selected port), and its configured UDP relay port range. These notes
+do not authorize infrastructure changes or deployment.
+
+The [shared viewer contract](../streamer-agent/docs/game-signaling.md#authenticated-front-desk-viewer-contract)
+defines endpoints, limits and recovery. HTTP forwarding works with raw SDP and
+WHEP-style Location responses for authenticated headless clients. Browsers need
+the subsequent embedded-viewer integration; the existing generic client does not
+acquire product authentication automatically. Keep the temporary local viewer
+option disabled in production. Sessions are volatile and may be reopened after
+service restart once management is fresh; durable grants, workload identities and
+save volumes are preserved. Viewer teardown/logout does not stop games.

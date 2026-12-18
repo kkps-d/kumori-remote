@@ -4,6 +4,7 @@ import (
 	"context"
 	"crypto/subtle"
 	"encoding/hex"
+	"encoding/json"
 	"net/http"
 	"strings"
 	"time"
@@ -14,8 +15,13 @@ import (
 )
 
 type streamerLink struct {
+	closed     bool
+	attachment *viewerSession
 	conn       *websocket.Conn
 	generation uint64
+	pending    map[string]chan streamReply
+	writes     chan struct{}
+	terminals  map[string]string
 }
 
 func validStreamerSecret(value string) bool {
@@ -128,10 +134,11 @@ func (a *App) connectStreamer(w http.ResponseWriter, r *http.Request) {
 		a.mu.Unlock()
 		return
 	}
-	conn.SetReadLimit(1 << 20)
+	conn.SetReadLimit(256 << 10)
 	a.streamerGeneration++
-	link := &streamerLink{conn: conn, generation: a.streamerGeneration}
+	link := &streamerLink{conn: conn, generation: a.streamerGeneration, pending: map[string]chan streamReply{}, writes: make(chan struct{}, 1), terminals: map[string]string{}}
 	if old := a.streamers[id]; old != nil {
+		a.endLinkViewers(old, "connectionLost")
 		old.conn.CloseNow()
 	}
 	a.streamers[id] = link
@@ -140,6 +147,7 @@ func (a *App) connectStreamer(w http.ResponseWriter, r *http.Request) {
 		a.mu.Lock()
 		if a.streamers[id] == link {
 			delete(a.streamers, id)
+			a.endLinkViewers(link, "connectionLost")
 		}
 		a.mu.Unlock()
 		conn.CloseNow()
@@ -150,14 +158,57 @@ func (a *App) connectStreamer(w http.ResponseWriter, r *http.Request) {
 	go func() {
 		defer close(done)
 		for {
-			// Unsolicited frames cannot mutate receiver state before forwarding is implemented.
-			if _, _, err := conn.Read(ctx); err != nil {
+			_, data, err := conn.Read(ctx)
+			if err != nil {
 				cancel()
 				return
 			}
+			var reply streamReply
+			if json.Unmarshal(data, &reply) != nil {
+				cancel()
+				return
+			}
+			a.mu.Lock()
+			if a.streamers[id] == link {
+				if reply.Event == "sessionEnded" && reply.SessionID != "" {
+					reason := safeReason(reply.Reason)
+					if viewer := a.viewers[reply.SessionID]; viewer != nil && viewer.link == link {
+						viewer.end(reason)
+					} else if link.attachment != nil {
+						// Preserve a terminal event that races the HTTP offer commit.
+						if len(link.terminals) >= 64 && link.terminals[reply.SessionID] == "" {
+							cancel()
+						} else if link.terminals[reply.SessionID] == "" {
+							link.terminals[reply.SessionID] = reason
+						}
+					}
+				} else if channel := link.pending[reply.RequestID]; channel != nil {
+					delete(link.pending, reply.RequestID)
+					channel <- reply
+				}
+			}
+			a.mu.Unlock()
 		}
 	}()
 	defer func() { cancel(); conn.CloseNow(); <-done }()
+	go func() {
+		ticker := time.NewTicker(15 * time.Second)
+		defer ticker.Stop()
+		for {
+			select {
+			case <-ctx.Done():
+				return
+			case <-ticker.C:
+				pingCtx, stop := context.WithTimeout(ctx, 30*time.Second)
+				err := conn.Ping(pingCtx)
+				stop()
+				if err != nil {
+					cancel()
+					return
+				}
+			}
+		}
+	}()
 	ticker := time.NewTicker(100 * time.Millisecond)
 	defer ticker.Stop()
 	for {
@@ -171,6 +222,7 @@ func (a *App) connectStreamer(w http.ResponseWriter, r *http.Request) {
 			if err == nil {
 				err = authorizeStreamer(state, id, token)
 			}
+			a.reconcileViewers(state, link)
 			a.mu.Unlock()
 			if !current || err != nil {
 				return

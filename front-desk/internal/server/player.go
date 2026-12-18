@@ -23,17 +23,19 @@ type playerGame struct {
 	Available       bool             `json:"available"`
 }
 type playerWorkload struct {
-	LocalViewerURL  string            `json:"localViewerUrl,omitempty"`
-	ID              string            `json:"workloadId"`
-	SoftwareID      string            `json:"softwareId"`
-	SoftwareVersion string            `json:"softwareVersion,omitempty"`
-	Desired         string            `json:"desired"`
-	Status          string            `json:"status"`
-	State           string            `json:"state,omitempty"`
-	Display         *protocol.Display `json:"display,omitempty"`
-	Created         time.Time         `json:"createdAt"`
-	Updated         *time.Time        `json:"updatedAt,omitempty"`
-	Stale           bool              `json:"stale"`
+	StreamReady             bool              `json:"streamReady"`
+	StreamUnavailableReason string            `json:"streamUnavailableReason,omitempty"`
+	LocalViewerURL          string            `json:"localViewerUrl,omitempty"`
+	ID                      string            `json:"workloadId"`
+	SoftwareID              string            `json:"softwareId"`
+	SoftwareVersion         string            `json:"softwareVersion,omitempty"`
+	Desired                 string            `json:"desired"`
+	Status                  string            `json:"status"`
+	State                   string            `json:"state,omitempty"`
+	Display                 *protocol.Display `json:"display,omitempty"`
+	Created                 time.Time         `json:"createdAt"`
+	Updated                 *time.Time        `json:"updatedAt,omitempty"`
+	Stale                   bool              `json:"stale"`
 }
 
 func activeIntent(intent domain.Intent) bool {
@@ -102,6 +104,8 @@ func (a *App) projectIntent(state domain.State, intent domain.Intent) playerWork
 		updated := workload.UpdatedAt
 		value.Updated = &updated
 	}
+	value.StreamUnavailableReason = a.streamReady(state, actual)
+	value.StreamReady = value.StreamUnavailableReason == ""
 	return value
 }
 func (a *App) respondIntent(w http.ResponseWriter, r *http.Request, intent domain.Intent) {
@@ -165,6 +169,11 @@ func (a *App) playerWorkloads(w http.ResponseWriter, r *http.Request) {
 		values = append(values, playerWorkload{LocalViewerURL: a.localViewerURL(workload, state.Authority == nil || !state.Authority.Enabled || !a.ready(observation), "running"), ID: id, SoftwareID: workload.SoftwareID, SoftwareVersion: workload.SoftwareVersion, Desired: "running", Status: workload.State, State: workload.State, Display: &display, Created: workload.CreatedAt, Updated: &updated, Stale: state.Authority == nil || !state.Authority.Enabled || !a.ready(observation)})
 	}
 
+	for index := range values {
+		actual := resolveWorkload(state, values[index].ID)
+		values[index].StreamUnavailableReason = a.streamReady(state, actual)
+		values[index].StreamReady = values[index].StreamUnavailableReason == ""
+	}
 	a.mu.Unlock()
 	sort.Slice(values, func(i, j int) bool {
 		if values[i].Created.Equal(values[j].Created) {

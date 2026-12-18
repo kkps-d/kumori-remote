@@ -54,7 +54,11 @@ fn registration_request(url: &str, token: &str) -> Result<Request, &'static str>
     {
         return Err(URL_ERROR);
     }
-    if token.len() != 64 || !token.bytes().all(|byte| byte.is_ascii_hexdigit()) {
+    if token.len() != 64
+        || !token
+            .bytes()
+            .all(|byte| byte.is_ascii_digit() || (b'a'..=b'f').contains(&byte))
+    {
         return Err("Invalid GAME_STREAM_LAUNCH_TOKEN.");
     }
     let mut bearer = HeaderValue::from_str(&format!("Bearer {token}"))
@@ -68,29 +72,51 @@ pub async fn run(request: Request, sessions: Arc<ViewerSessions>) {
     if request.uri().scheme_str() == Some("wss") {
         let _ = rustls::crypto::ring::default_provider().install_default();
     }
-    let config = WebSocketConfig::default()
-        .max_message_size(Some(256 * 1024))
-        .max_frame_size(Some(256 * 1024));
-    let connection = timeout(
-        Duration::from_secs(5),
-        connect_async_with_config(request, Some(config), false),
-    )
-    .await;
-    let Ok(Ok((socket, _))) = connection else {
-        warn!(
-            "Could not register with the game session service. Stop and relaunch the game to retry."
-        );
-        return;
-    };
-    info!("Registered with the game session service.");
-    GameConnection::new(sessions.clone()).run(socket).await;
-    // An independent direct desktop session can still use the agent.
-    let _ = tokio::task::spawn_blocking(move || sessions.stop_relayed()).await;
-    info!("Game session service connection closed.");
+    let mut shutdown = sessions.subscribe_shutdown();
+    let mut attempt = 0;
+    loop {
+        if *shutdown.borrow() {
+            return;
+        }
+        let config = WebSocketConfig::default()
+            .max_message_size(Some(256 * 1024))
+            .max_frame_size(Some(256 * 1024));
+        let connection = tokio::select! {
+            _ = shutdown.wait_for(|done| *done) => return,
+            result = timeout(Duration::from_secs(5), connect_async_with_config(request.clone(), Some(config), false)) => result,
+        };
+        match connection {
+            Ok(Ok((socket, _))) => {
+                info!("Registered with the game session service.");
+                attempt = 0;
+                GameConnection::new(sessions.clone()).run(socket).await;
+            }
+            Ok(Err(tokio_tungstenite::tungstenite::Error::Http(response)))
+                if matches!(response.status().as_u16(), 401 | 403 | 409 | 410) =>
+            {
+                warn!("Streamer registration credential rejected; registration paused.");
+                return;
+            }
+            _ => {}
+        }
+        let jitter = u64::from(uuid::Uuid::new_v4().as_bytes()[0]) * 2;
+        let delay = Duration::from_secs(retry_delay(attempt)) + Duration::from_millis(jitter);
+        attempt = attempt.saturating_add(1);
+        tokio::select! {
+            _ = shutdown.wait_for(|done| *done) => return,
+            _ = tokio::time::sleep(delay) => {}
+        }
+    }
+}
+
+fn retry_delay(attempt: u32) -> u64 {
+    1_u64.checked_shl(attempt).unwrap_or(30).min(30)
 }
 
 struct GameConnection {
     sessions: Arc<ViewerSessions>,
+    connected: Arc<std::sync::atomic::AtomicBool>,
+    owned: Arc<std::sync::Mutex<std::collections::HashSet<String>>>,
     endings: FuturesUnordered<BoxFuture<'static, Option<EndedSession>>>,
 }
 
@@ -98,11 +124,14 @@ impl GameConnection {
     fn new(sessions: Arc<ViewerSessions>) -> Self {
         Self {
             sessions,
+            connected: Arc::new(std::sync::atomic::AtomicBool::new(true)),
+            owned: Arc::new(std::sync::Mutex::new(std::collections::HashSet::new())),
             endings: FuturesUnordered::new(),
         }
     }
 
     fn watch_session(&mut self, id: &str) {
+        self.owned.lock().unwrap().insert(id.to_owned());
         if let Some(mut receiver) = self.sessions.subscribe(id) {
             self.endings.push(Box::pin(async move {
                 loop {
@@ -122,20 +151,23 @@ impl GameConnection {
         S: AsyncRead + AsyncWrite + Unpin,
     {
         let (mut outgoing, mut incoming) = socket.split();
-        let mut pending: Option<BoxFuture<'static, Option<game_signaling::Reply>>> = None;
+        let mut pending: FuturesUnordered<BoxFuture<'static, Option<game_signaling::Reply>>> =
+            FuturesUnordered::new();
+        let idle = tokio::time::sleep(Duration::from_secs(45));
+        tokio::pin!(idle);
         let mut shutdown = self.sessions.subscribe_shutdown();
         let mut shutting_down = *shutdown.borrow();
 
         loop {
             // Complete an in-flight offer and deliver its terminal event before closing.
-            if shutting_down && pending.is_none() && self.endings.is_empty() {
-                let _ = outgoing.close().await;
+            if shutting_down && pending.is_empty() && self.endings.is_empty() {
+                let _ = timeout(Duration::from_secs(5), outgoing.close()).await;
                 break;
             }
             tokio::select! {
-                response = async { pending.as_mut().unwrap().await }, if pending.is_some() => {
-                    pending = None;
-                    let Some(response) = response else {
+                _ = &mut idle => break,
+                response = pending.next(), if !pending.is_empty() => {
+                    let Some(Some(response)) = response else {
                         warn!("Invalid game signaling request.");
                         break;
                     };
@@ -144,18 +176,19 @@ impl GameConnection {
                         self.watch_session(id);
                     }
                     let text = serde_json::to_string(&response).expect("Game replies are serializable");
-                    if outgoing.send(Message::Text(text.into())).await.is_err() {
+                    if !timeout(Duration::from_secs(5), outgoing.send(Message::Text(text.into()))).await.is_ok_and(|result| result.is_ok()) {
                         break;
                     }
                 }
                 Some(ended) = self.endings.next(), if !self.endings.is_empty() => {
                     if let Some(ended) = ended {
+                        self.owned.lock().unwrap().remove(&ended.session_id);
                         let event = serde_json::json!({
                             "event": "sessionEnded",
                             "sessionId": ended.session_id,
                             "reason": ended.reason,
                         });
-                        if outgoing.send(Message::Text(event.to_string().into())).await.is_err() {
+                        if !timeout(Duration::from_secs(5), outgoing.send(Message::Text(event.to_string().into()))).await.is_ok_and(|result| result.is_ok()) {
                             break;
                         }
                     }
@@ -163,25 +196,51 @@ impl GameConnection {
                 _ = async { let _ = shutdown.wait_for(|complete| *complete).await; }, if !shutting_down => {
                     shutting_down = true;
                 }
-                message = incoming.next(), if pending.is_none() && !shutting_down => {
+                message = incoming.next(), if !shutting_down => {
+                    idle.as_mut().reset(tokio::time::Instant::now() + Duration::from_secs(45));
                     match message {
-                        Some(Ok(Message::Text(request))) => {
+                        Some(Ok(Message::Text(request))) if pending.len() < 16 => {
                             let sessions = self.sessions.clone();
-                            pending = Some(Box::pin(async move {
-                                game_signaling::respond(sessions, &request).await
-                            }));
+                            let connected = self.connected.clone();
+                            let owned = self.owned.clone();
+                            let task = tokio::spawn(async move {
+                                let response = game_signaling::respond(sessions.clone(), &request, connected.clone()).await;
+                                if let Some(id) = response.as_ref().and_then(|reply| reply.session_id.as_ref()) {
+                                    owned.lock().unwrap().insert(id.clone());
+                                }
+                                if !connected.load(std::sync::atomic::Ordering::SeqCst)
+                                    && let Some(id) = response.as_ref().and_then(|reply| reply.session_id.as_ref()) {
+                                        let id = id.clone();
+                                        let _ = tokio::task::spawn_blocking(move || sessions.stop_connection_session(&id)).await;
+                                }
+                                response
+                            });
+                            pending.push(Box::pin(async move { task.await.ok().flatten() }));
                         }
+                        Some(Ok(Message::Text(_))) => break,
                         Some(Ok(Message::Close(_))) => {
-                            let _ = outgoing.flush().await;
+                            let _ = timeout(Duration::from_secs(5), outgoing.flush()).await;
                             break;
                         }
                         Some(Ok(_)) => {
-                            let _ = outgoing.flush().await;
+                            let _ = timeout(Duration::from_secs(5), outgoing.flush()).await;
                         }
                         _ => break,
                     }
                 }
             }
+        }
+    }
+}
+
+impl Drop for GameConnection {
+    fn drop(&mut self) {
+        self.connected
+            .store(false, std::sync::atomic::Ordering::SeqCst);
+        for id in self.owned.lock().unwrap().iter() {
+            let sessions = self.sessions.clone();
+            let id = id.clone();
+            tokio::task::spawn_blocking(move || sessions.stop_connection_session(&id));
         }
     }
 }
@@ -331,6 +390,105 @@ mod tests {
             .await
             .unwrap()
             .unwrap();
+    }
+
+    // Holding the setup gate deliberately simulates blocking native capture setup.
+    #[allow(clippy::await_holding_lock)]
+    #[tokio::test(flavor = "multi_thread", worker_threads = 2)]
+    async fn blocked_offer_keeps_reading_requests_and_close_fences_setup() {
+        let sessions = sessions();
+        let gate = sessions.hold_setup_for_test();
+        let connection = GameConnection::new(sessions.clone());
+        let connected = connection.connected.clone();
+        let (agent, mut service) = socket_pair().await;
+        let task = tokio::spawn(connection.run(agent));
+        let offer = serde_json::json!({"requestId":"offer","operation":"offer", "turnUrl":"turn://user:pass@127.0.0.1:3478", "sdp":"v=0\r\no=- 1 1 IN IP4 127.0.0.1\r\ns=-\r\nt=0 0\r\nm=video 9 UDP/TLS/RTP/SAVPF 96\r\na=rtpmap:96 H264/90000\r\na=fmtp:96 packetization-mode=1;profile-level-id=42e01f\r\n"});
+        service
+            .send(Message::Text(offer.to_string().into()))
+            .await
+            .unwrap();
+        service.send(Message::Ping(vec![1].into())).await.unwrap();
+        assert!(matches!(
+            timeout(Duration::from_secs(2), service.next())
+                .await
+                .unwrap(),
+            Some(Ok(Message::Pong(_)))
+        ));
+        for operation in ["info", "stop"] {
+            service.send(Message::Text(serde_json::json!({"requestId":operation,"operation":operation,"sessionId":"missing"}).to_string().into())).await.unwrap();
+            let reply = receive_json(&mut service).await;
+            assert_eq!(reply["requestId"], operation);
+            assert_eq!(reply["status"], 404);
+        }
+        service.close(None).await.unwrap();
+        timeout(Duration::from_secs(2), task)
+            .await
+            .unwrap()
+            .unwrap();
+        assert!(!connected.load(std::sync::atomic::Ordering::SeqCst));
+        drop(gate);
+        // A new generation remains independently usable while late setup exits.
+        let connection = GameConnection::new(sessions.clone());
+        let next = connection.connected.clone();
+        let (agent, mut service) = socket_pair().await;
+        let task = tokio::spawn(connection.run(agent));
+        service
+            .send(Message::Text(
+                r#"{"requestId":"next","operation":"info","sessionId":"missing"}"#.into(),
+            ))
+            .await
+            .unwrap();
+        assert_eq!(receive_json(&mut service).await["requestId"], "next");
+        assert!(next.load(std::sync::atomic::Ordering::SeqCst));
+        assert!(!sessions.has_active_viewer());
+        service.close(None).await.unwrap();
+        task.await.unwrap();
+    }
+
+    #[tokio::test]
+    async fn registration_retries_temporary_rejection_and_pauses_invalid_credentials() {
+        use std::sync::atomic::{AtomicUsize, Ordering};
+        let calls = Arc::new(AtomicUsize::new(0));
+        let handler_calls = calls.clone();
+        let token = "a".repeat(64);
+        let handler_token = token.clone();
+        let router = axum::Router::new().route(
+            "/api/agents/connect/game",
+            axum::routing::get(move |headers: axum::http::HeaderMap| {
+                let calls = handler_calls.clone();
+                let token = handler_token.clone();
+                async move {
+                    assert_eq!(headers["authorization"], format!("Bearer {token}"));
+                    if calls.fetch_add(1, Ordering::SeqCst) == 0 {
+                        axum::http::StatusCode::SERVICE_UNAVAILABLE
+                    } else {
+                        axum::http::StatusCode::UNAUTHORIZED
+                    }
+                }
+            }),
+        );
+        let listener = tokio::net::TcpListener::bind("127.0.0.1:0").await.unwrap();
+        let address = listener.local_addr().unwrap();
+        let server = tokio::spawn(async move {
+            axum::serve(listener, router).await.unwrap();
+        });
+        let sessions = sessions();
+        let request =
+            registration_request(&format!("ws://{address}/api/agents/connect/game"), &token)
+                .unwrap();
+        timeout(Duration::from_secs(4), run(request, sessions))
+            .await
+            .unwrap();
+        assert_eq!(calls.load(Ordering::SeqCst), 2);
+        server.abort();
+    }
+
+    #[test]
+    fn reconnect_backoff_is_capped() {
+        assert_eq!(
+            (0..8).map(retry_delay).collect::<Vec<_>>(),
+            vec![1, 2, 4, 8, 16, 30, 30, 30]
+        );
     }
 
     #[test]

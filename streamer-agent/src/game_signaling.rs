@@ -42,16 +42,22 @@ pub struct Reply {
     status: u16,
     body: String,
     pub session_id: Option<String>,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    retry_after_seconds: Option<u64>,
 }
 
-pub async fn respond(sessions: Arc<ViewerSessions>, text: &str) -> Option<Reply> {
+pub async fn respond(
+    sessions: Arc<ViewerSessions>,
+    text: &str,
+    connected: Arc<std::sync::atomic::AtomicBool>,
+) -> Option<Reply> {
     let Request {
         request_id,
         operation,
     } = serde_json::from_str(text).ok()?;
     let response = match operation {
         Operation::Offer { sdp, turn_url } => {
-            http::start_stream(sessions, sdp, Some(turn_url)).await
+            http::start_stream_scoped(sessions, sdp, Some(turn_url), Some(connected)).await
         }
         Operation::Info { session_id } => http::info(State(sessions), Path(session_id)).await,
         Operation::Stats { session_id } => http::stats(State(sessions), Path(session_id)).await,
@@ -80,5 +86,9 @@ pub async fn respond(sessions: Arc<ViewerSessions>, text: &str) -> Option<Reply>
         status: parts.status.as_u16(),
         body: String::from_utf8(body.to_vec()).ok()?,
         session_id,
+        retry_after_seconds: parts
+            .headers
+            .get("retry-after")
+            .and_then(|value| value.to_str().ok()?.parse().ok()),
     })
 }

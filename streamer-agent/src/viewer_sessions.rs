@@ -88,13 +88,24 @@ impl ViewerSessions {
         offer_sdp: &str,
         turn_url: Option<&str>,
     ) -> Result<(String, String), StartError> {
+        self.start_scoped(offer_sdp, turn_url, None)
+    }
+
+    pub fn start_scoped(
+        self: &Arc<Self>,
+        offer_sdp: &str,
+        turn_url: Option<&str>,
+        connected: Option<&std::sync::atomic::AtomicBool>,
+    ) -> Result<(String, String), StartError> {
         // Reject an unusable offer before it disconnects the current viewer.
         gstreamer_sdp::SDPMessage::parse_buffer(offer_sdp.as_bytes())
             .map_err(|_| StartError::InvalidOffer("The offer is not valid SDP.".into()))?;
         let codec = sdp::find_h264_codec(offer_sdp)?;
 
         let _setup = lock(&self.setup);
-        if self.shutting_down.load(std::sync::atomic::Ordering::SeqCst) {
+        if self.shutting_down.load(std::sync::atomic::Ordering::SeqCst)
+            || connected.is_some_and(|alive| !alive.load(std::sync::atomic::Ordering::SeqCst))
+        {
             return Err(StartError::Failed("The agent is shutting down".into()));
         }
         let previous_id = lock(&self.state)
@@ -122,6 +133,10 @@ impl ViewerSessions {
             on_ended,
         )?;
 
+        if connected.is_some_and(|alive| !alive.load(std::sync::atomic::Ordering::SeqCst)) {
+            session.stop();
+            return Err(StartError::Failed("Signaling connection closed".into()));
+        }
         let mut state = lock(&self.state);
         // stop() ignores a session that isn't current yet, so catch one that already ended.
         if let Some(reason) = session.end_reason() {
@@ -187,6 +202,11 @@ impl ViewerSessions {
 
     pub fn subscribe_shutdown(&self) -> tokio::sync::watch::Receiver<bool> {
         self.shutdown_complete.subscribe()
+    }
+
+    #[cfg(test)]
+    pub fn hold_setup_for_test(&self) -> MutexGuard<'_, ()> {
+        lock(&self.setup)
     }
 
     #[cfg(test)]
@@ -291,15 +311,8 @@ impl ViewerSessions {
         });
     }
 
-    pub fn stop_relayed(&self) {
-        let id = lock(&self.state)
-            .current
-            .as_ref()
-            .filter(|session| session.is_relayed())
-            .map(|session| session.id().to_owned());
-        if let Some(id) = id {
-            self.finish(&id, EndReason::ConnectionLost);
-        }
+    pub fn stop_connection_session(&self, id: &str) {
+        self.finish(id, EndReason::ConnectionLost);
     }
 
     pub fn shutdown(&self) {

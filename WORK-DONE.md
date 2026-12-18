@@ -2,6 +2,8 @@
 
 ## 2026-12-18
 
+- Implemented Thread 2 authenticated streaming signaling: bounded front-desk request forwarding, login/workload/generation-bound viewers, owner-safe status/ICE/WHEP/SSE routes, prompt revocation and offline Stop cleanup, private coturn REST credentials, and Rust reconnect with generation-scoped late-setup cleanup. Management staleness and viewer observer loss preserve healthy media. Shared contracts and operator configuration are documented. Embedded viewer and public TURN acceptance remain pending; no deployment or game cutover occurred.
+
 - Implemented durable streamer registration: private node state v4 credentials and Docker environment-file delivery, independent fenced hash publication, front-desk schema v4 digest grants/revocation tombstones, and authenticated replacement-safe streamer sockets. Existing identities/history and containers are preserved; relaunch adopts credentials. Signaling forwarding, reconnect/TURN, embedded playback and real public acceptance remain pending.
 
 - Fixed early streaming attachment during source initialization: no-frame probes remain unresolved, while absent encoders and explicit pipeline errors stay distinct. Retryable offers create no session; the viewer reuses its offer with cancellation and a bounded retry budget. Live AMD Witcher attachment recovered through five automatic retries into VA-API playback without a reconnect, and normal attachment passed. Rust/client regression suites, Clippy, release/viewer builds and formatting passed. Windows cross-check remains blocked by the missing MinGW C compiler; Windows runtime behavior was not tested.
