@@ -10,7 +10,10 @@ Run one Swarm manager alongside the plexus. During a manager outage, existing co
 
 The front desk enrolls only the plexus as its execution authority. Player identity
 and catalog ownership follow the [shared authority contract](../B/node-protocol.md);
-worker registration and placement remain behind the plexus.
+worker registration and placement remain behind the plexus. The proposed
+[plexus admin extension](plexus-admin.md) exposes operator worker management
+through front-desk forwarding on that connection; it is not implemented and adds
+no player-facing node APIs.
 
 ## Deployment and connections
 

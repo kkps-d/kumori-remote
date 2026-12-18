@@ -47,7 +47,7 @@ one game library and no per-node catalog read API.
 In B the standalone node owns local player data. In [C](../C/Design.md), plexus owns
 shared player data, placement, cluster-wide user/software exclusion and aggregate
 observations. Moving a workload among workers keeps the same player identity.
-The front desk sends no worker selection, mount path or storage assignment.
+Base player Play carries no worker selection, mount path or storage assignment.
 Plexus persists the upstream-to-worker command/workload mapping and resolves
 uncertain acceptance before considering another placement. Node-local
 deduplication alone cannot enforce cluster-wide exclusion.
@@ -57,6 +57,20 @@ for future node-to-plexus management. Those are separate connections with their
 own credentials and history. Their handshake, placement, storage/network
 assignments and detailed worker telemetry remain future C work. Accepting a
 `plexus` authority kind does not implement those subsystems.
+
+## Optional plexus administration
+
+The proposed [plexus administration extension](../C/plexus-admin.md) documents
+admin-only worker inventory/enrollment, enabled-state changes, worker credential
+rotation and explicit worker placement. Front desk forwards these operations to
+its one plexus authority over the existing WSS connection. Plexus owns worker
+records and placement; the front desk gains no independent worker registry.
+
+Support requires the versioned `plexus-admin.v1` capability negotiated by both
+peers with `kind: "plexus"`. It is unavailable to standalone node-agents and
+ordinary players. Explicit admin placement is separate from base Play. Bindings
+and per-worker catalog APIs are excluded. This extension is documentation only;
+its routes, negotiation and messages are not implemented.
 
 ## Connection and enrollment
 
@@ -424,7 +438,9 @@ replacement and B-to-C storage migration require explicit operator work.
 The execution backend may register a previously unknown ID on an authorized Play.
 Archived profiles block Play; the front desk must not unarchive or rename them
 implicitly. Local profiles not associated with an account remain operator-only.
-Browser requests cannot select a player ID, authority ID or worker node.
+Player requests cannot select a player ID, authority ID or worker node. The
+optional plexus admin extension permits an authorized operator to request a
+specific worker while retaining that deployment player identity.
 
 ## Timing, limits and errors
 
@@ -491,4 +507,5 @@ and controlled runtime adapters; NVIDIA OpenArena acceptance verifies the remote
 control path with preserved saves and games surviving both service restarts.
 
 Browser signaling/TURN and the node-plexus worker/storage implementation remain
-separate milestones.
+separate milestones. The proposed optional plexus administration extension is
+still documentation only.

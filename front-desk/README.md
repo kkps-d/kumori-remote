@@ -9,6 +9,9 @@ and data migration. Includes a Cirrus browser UI for players and administrators.
 Embedded browser gameplay, streamer signaling/TURN, plexus implementation, billing
 and display-restart flow remain separate milestones.
 
+The proposed [plexus administration extension](../docs/configurations/C/plexus-admin.md)
+will add admin-only worker operations forwarded to a capable plexus. Those routes
+are not implemented and do not apply to standalone nodes; bindings remain excluded.
 
 ## Run
 

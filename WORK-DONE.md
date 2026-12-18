@@ -1,5 +1,9 @@
 # Completed work
 
+## 2026-12-17
+
+- Documented the optional plexus administration APIs and `plexus-admin.v1` authority extension, including front-desk forwarding, worker credential ownership, durable mutation recovery and explicit placement. Kept bindings excluded and implementation deferred.
+
 ## 2026-12-14
 
 - Added opt-in same-host local-viewer URLs for running owned games while embedded playback is deferred. Validated loopback endpoints, ownership and stale/Stop gating; production player responses remain unchanged.
@@ -95,8 +99,6 @@
 
 ## 2026-12-18
 
-- Closed the [game runtime shutdown investigation](container-repository/images/streamer/lifecycle.md) as a one-off observation: all six games exited successfully through their menus, and Witcher also exited after loading an existing save. No runtime fix is planned; original saves were preserved.
-
-## 2026-12-18
-
 - Investigated [live service game support](docs/live-service-games.md) using Genshin Impact: documented Linux container constraints, shared read-only assets, operator-managed base/hotfix releases, selective writable state and maintenance/retention gaps. Archived as low-priority future work; no game was downloaded or installed, and compatibility remains unverified.
+
+- Closed the [game runtime shutdown investigation](container-repository/images/streamer/lifecycle.md) as a one-off observation: all six games exited successfully through their menus, and Witcher also exited after loading an existing save. No runtime fix is planned; original saves were preserved.

@@ -18,6 +18,11 @@
 - Preserve each account's deployment player ID when connecting the execution authority, retaining existing save ownership; plexus keeps that ID across worker placement changes. Local profile display names and archive state are persisted; neither renaming a label nor restoring an ID moves saves.
 - Initial front-desk defaults are fresh operator-created local accounts, eight-hour sessions, SQLite and authenticated admin HTTP operations; first-admin bootstrap is local. New accounts receive a deployment player ID automatically, with an optional existing ID at creation for adopting saves. A future hosted PostgreSQL adapter needs an explicit data migration. Use the v1 enrollment, timing, retry and no-pruning baseline from the protocol; define bounded long-term retention before sustained production use or exceeding snapshot limits. Signaling credential lifetime/rotation belongs to the streaming milestone. Local player volumes remain stable across software versions; version changes need an explicit compatibility warning, with automatic migration deferred.
 
+## Configuration C administration
+
+- The proposed [plexus admin APIs and optional authority-protocol extension](docs/configurations/C/plexus-admin.md) are documented only. Future implementation must negotiate `plexus-admin.v1` for plexus peers, authorize operators at front desk and forward worker inventory/enrollment, enabled-state, credential-rotation and explicit-placement operations over the existing WSS connection. Plexus owns the registry, worker credentials and placement; keep standalone authorities and player APIs free of these operations. Bindings and per-worker catalog APIs remain excluded.
+- Before enabling this extension, verify its documented negotiation, forwarding, credential delivery, durable mutation recovery and placement/exclusion cases. Worker management, storage/network assignment and resource policy remain separate configuration C work; this documentation does not authorize their implementation now.
+
 ## Linux GPU video
 
 - Validate the remaining AMD coverage: GNOME desktop capture, 4K/120 fps cases and real-game workloads, including the user's other machine. Use the [AMD hardware testing guide](streamer-agent/docs/amd-testing.md).
