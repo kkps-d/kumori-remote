@@ -85,8 +85,9 @@ export function parseStreamerAgentAddress(address: string): URL {
 }
 
 /**
- * Connects to the streamer agent with WHEP-style signaling: one POST with the complete offer
+ * Connects to the streamer agent with WHEP-style signaling: POST the complete offer
  * (non-trickle ICE), answered with the streamer agent's SDP and a session URL for ending it.
+ * Retries source-initialization responses for up to 90 seconds using the same offer.
  * Aborting `signal` cancels the attempt and ends any session it already started.
  */
 export async function connectToStreamerAgent(
@@ -191,7 +192,7 @@ export async function connectHttpSession(
       )
     }
 
-    const response = await postOffer(offerUrl, offer).catch((error) => {
+    const response = await postOffer(offerUrl, offer, signal).catch((error) => {
       if (relayOnly) throw new RelayConnectionError(error.message)
       throw error
     })
@@ -303,18 +304,50 @@ function endSession(sessionUrl: URL | null) {
     }).catch(() => {})
 }
 
-async function postOffer(offerUrl: URL, sdp: string): Promise<Response> {
-  try {
-    return await fetch(offerUrl, {
-      method: "POST",
-      headers: { "Content-Type": "application/sdp" },
-      body: sdp,
-    })
-  } catch {
-    throw new Error(
-      `Couldn't reach the streamer agent at ${offerUrl.host}. Check the address and that the streamer agent is running.`,
-    )
+// Keep the same peer/offer while the source initializes. No session exists on a retryable
+// response; successful late replies still reach the caller so cancellation can DELETE them.
+async function postOffer(offerUrl: URL, sdp: string, signal: AbortSignal): Promise<Response> {
+  const deadline = Date.now() + 90000
+  const timeoutMessage =
+    "The capture source did not become ready within 90 seconds. Try opening the stream again."
+  while (true) {
+    signal.throwIfAborted()
+    if (Date.now() >= deadline) throw new Error(timeoutMessage)
+    let response: Response
+    try {
+      response = await fetch(offerUrl, {
+        method: "POST",
+        headers: { "Content-Type": "application/sdp" },
+        body: sdp,
+      })
+    } catch {
+      throw new Error(
+        `Couldn't reach the streamer agent at ${offerUrl.host}. Check the address and that the streamer agent is running.`,
+      )
+    }
+    if (response.status !== 503 || response.headers.get("Retry-After") !== "1") return response
+    await response.text()
+    signal.throwIfAborted()
+    if (Date.now() >= deadline) {
+      throw new Error(timeoutMessage)
+    }
+    await waitForCaptureRetry(Math.min(1000, deadline - Date.now()), signal)
   }
+}
+
+function waitForCaptureRetry(delay: number, signal: AbortSignal): Promise<void> {
+  signal.throwIfAborted()
+  return new Promise((resolve, reject) => {
+    const timer = setTimeout(() => {
+      signal.removeEventListener("abort", abort)
+      resolve()
+    }, delay)
+    function abort() {
+      clearTimeout(timer)
+      reject(signal.reason)
+    }
+    signal.addEventListener("abort", abort, { once: true })
+  })
 }
 
 function waitForIceGathering(

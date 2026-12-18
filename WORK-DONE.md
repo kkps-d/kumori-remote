@@ -2,7 +2,11 @@
 
 ## 2026-12-18
 
-- Added the [new-node setup checklist](node-agent/docs/new-node.md) for existing repository credentials/NFS, local runtime images, authority enrollment and LAN HTTPS access. Prepared the fresh AMD node's Witcher 3 runtime and verified front-desk launch, read-only game storage, Vulkan, local 1080p menu playback and keyboard input; gameplay/save-load acceptance remains open. Machine-specific configuration and credentials stay outside tracked files.
+- Fixed early streaming attachment during source initialization: no-frame probes remain unresolved, while absent encoders and explicit pipeline errors stay distinct. Retryable offers create no session; the viewer reuses its offer with cancellation and a bounded retry budget. Live AMD Witcher attachment recovered through five automatic retries into VA-API playback without a reconnect, and normal attachment passed. Rust/client regression suites, Clippy, release/viewer builds and formatting passed. Windows cross-check remains blocked by the missing MinGW C compiler; Windows runtime behavior was not tested.
+
+- Verified fresh AMD Witcher 3 gameplay through the local 1080p60 VA-API viewer: loaded Kaer Morhen, moved the character, created separate manual/quick saves, stopped and recreated the container, loaded the new gameplay save and verified Master Volume 92 in the settings UI. Save/settings hashes matched across recreation; the original checkpoint and companion files remained unchanged. Reproduced no-frame encoder probes on three launches and the early-viewer error on a controlled trial; later reconnect recovered hardware playback without runtime changes. Broader AMD and public streaming acceptance remain separate.
+
+- Added the [new-node setup checklist](node-agent/docs/new-node.md) for existing repository credentials/NFS, local runtime images, authority enrollment and LAN HTTPS access. Prepared the fresh AMD node's Witcher 3 runtime and verified front-desk launch, read-only game storage, Vulkan, local 1080p menu playback and keyboard input; subsequent gameplay/save-load acceptance is recorded above. Machine-specific configuration and credentials stay outside tracked files.
 
 ## 2026-12-17
 

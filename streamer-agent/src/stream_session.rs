@@ -44,6 +44,7 @@ pub enum StartError {
     /// The viewer's offer can't be answered.
     InvalidOffer(String),
     Failed(String),
+    NotReady,
 }
 
 impl From<InvalidOffer> for StartError {
@@ -204,6 +205,9 @@ impl StreamSession {
         }
         let capture = platform::Capture::open(capture_config).map_err(failed)?;
         let encoders = inventory.for_capture(&capture, config).map_err(failed)?;
+        if encoders.default().is_none() && encoders.waiting_for_frames() {
+            return Err(StartError::NotReady);
+        }
         let encoder = encoders
             .default()
             .ok_or_else(|| failed("No H.264 encoder is available"))?;

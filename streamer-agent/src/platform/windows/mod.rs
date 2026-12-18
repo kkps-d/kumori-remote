@@ -296,12 +296,12 @@ pub fn probe_encoder(
     encoder: &str,
     size: Resolution,
     framerate: i32,
-) -> Result<(), String> {
+) -> Result<(), crate::pipeline::ProbeError> {
     let pipeline = gst::parse::launch(&format!("{} ! {} ! {encoder} ! h264parse ! {H264_CONSTRAINED_BASELINE_CAPS} ! fakesink name=probe sync=false",
         capture.description(framerate), output_caps(Some(size), framerate)))
         .map_err(|error| error.to_string())?.downcast::<gst::Pipeline>().map_err(|_| "Invalid encoder probe")?;
     let pad = crate::pipeline::static_pad(&crate::pipeline::by_name(&pipeline, "probe")?, "sink")?;
-    let result = crate::pipeline::probe_first_buffer(&pipeline, &pad);
+    let result = crate::pipeline::probe_first_buffer_status(&pipeline, &pad);
     let _ = pipeline.set_state(gst::State::Null);
     result
 }

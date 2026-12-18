@@ -31,7 +31,7 @@ pub fn router(sessions: Arc<ViewerSessions>) -> Router {
         .allow_origin(Any)
         .allow_methods(AllowMethods::mirror_request())
         .allow_headers(AllowHeaders::mirror_request())
-        .expose_headers([LOCATION]);
+        .expose_headers([LOCATION, axum::http::header::RETRY_AFTER]);
     Router::new()
         .route("/capabilities", get(capabilities))
         .route("/sessions/{id}/events", get(events))
@@ -125,6 +125,12 @@ pub(crate) async fn start_stream(
             ];
             (StatusCode::CREATED, headers, answer).into_response()
         }
+        Err(StartError::NotReady) => (
+            StatusCode::SERVICE_UNAVAILABLE,
+            [("Retry-After", "1")],
+            "The capture source is still starting. Waiting for frames.",
+        )
+            .into_response(),
         Err(StartError::InvalidOffer(message)) => {
             (StatusCode::BAD_REQUEST, message).into_response()
         }

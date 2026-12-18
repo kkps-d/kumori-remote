@@ -149,7 +149,7 @@ pub fn probe_encoder(
     encoder: &str,
     size: Resolution,
     framerate: i32,
-) -> Result<(), String> {
+) -> Result<(), crate::pipeline::ProbeError> {
     exit_on_driver_mismatch();
     let result = capture.probe_encoder(encoder, size, framerate);
     if result.is_err() {

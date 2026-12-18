@@ -292,3 +292,93 @@ test("cancelling an in-flight offer closes the peer and deletes its late session
   await assert.rejects(pending, { name: "AbortError" })
   assert.equal(requests.filter((r) => r.method === "DELETE").length, 1)
 })
+
+const starting = () =>
+  new Response("The capture source is still starting. Waiting for frames.", {
+    status: 503,
+    headers: { "Retry-After": "1" },
+  })
+const settle = () => new Promise((resolve) => setImmediate(resolve))
+
+test("retries source initialization with the same offer and peer until ready", async (t) => {
+  t.mock.timers.enable({ apis: ["setTimeout", "Date"] })
+  let attempts = 0
+  const requests = stubFetch(t, (request) => {
+    if (request.method === "POST" && ++attempts < 3) return starting()
+    return agent(request)
+  })
+  const pending = connectTransport("pc", new AbortController().signal)
+  await settle()
+  t.mock.timers.tick(1000)
+  await settle()
+  t.mock.timers.tick(1000)
+  const connection = await pending
+  assert.equal(attempts, 3)
+  assert.deepEqual(
+    requests.filter((r) => r.method === "POST").map((r) => r.init.body),
+    ["offer-sdp", "offer-sdp", "offer-sdp"],
+  )
+  assert.equal(FakePeerConnection.last.steps.filter((step) => step === "offer").length, 1)
+  connection.close()
+})
+
+test("permanent encoder failure and unrelated service unavailability are not retried", async (t) => {
+  for (const status of [500, 503]) {
+    const requests = stubFetch(t, () => new Response("No H.264 encoder is available", { status }))
+    await assert.rejects(connectTransport("pc", new AbortController().signal), /No H.264 encoder/)
+    assert.equal(requests.length, 1)
+    assert.equal(FakePeerConnection.last.closed, true)
+    t.mock.restoreAll()
+  }
+})
+
+test("cancelling while waiting for source readiness closes the peer and stops retries", async (t) => {
+  t.mock.timers.enable({ apis: ["setTimeout", "Date"] })
+  const requests = stubFetch(t, starting)
+  const controller = new AbortController()
+  const pending = connectTransport("pc", controller.signal)
+  const rejected = assert.rejects(pending, { name: "AbortError" })
+  await settle()
+  controller.abort()
+  await rejected
+  t.mock.timers.tick(90000)
+  await settle()
+  assert.equal(requests.length, 1)
+  assert.equal(FakePeerConnection.last.closed, true)
+})
+
+test("source readiness has a 90 second retry deadline and cleans up the peer", async (t) => {
+  t.mock.timers.enable({ apis: ["setTimeout", "Date"] })
+  const requests = stubFetch(t, starting)
+  const pending = connectTransport("pc", new AbortController().signal)
+  const rejected = assert.rejects(pending, /did not become ready within 90 seconds/)
+  await settle()
+  t.mock.timers.tick(90000)
+  await rejected
+  assert.equal(requests.length, 1)
+  assert.equal(FakePeerConnection.last.closed, true)
+})
+
+test("cancelling a retry deletes a session returned after cancellation exactly once", async (t) => {
+  t.mock.timers.enable({ apis: ["setTimeout", "Date"] })
+  let attempts = 0
+  let respond
+  const requests = stubFetch(t, (request) => {
+    if (request.method !== "POST") return agent(request)
+    if (++attempts === 1) return starting()
+    return new Promise((resolve) => {
+      respond = resolve
+    })
+  })
+  const controller = new AbortController()
+  const pending = connectTransport("pc", controller.signal)
+  const rejected = assert.rejects(pending, { name: "AbortError" })
+  await settle()
+  t.mock.timers.tick(1000)
+  await settle()
+  controller.abort()
+  assert.equal(FakePeerConnection.last.closed, true)
+  respond(answer())
+  await rejected
+  assert.equal(requests.filter((request) => request.method === "DELETE").length, 1)
+})

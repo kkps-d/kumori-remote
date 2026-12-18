@@ -18,6 +18,8 @@ flowchart LR
 
 Read `/capabilities` before offering a session. Each authorization attempt has a 60-second deadline. The agent retries unresolved checks without interrupting active streams or discarding known results. A timeout leaves dependent capabilities unknown. A successful offer starts streaming with configured defaults and replaces any existing viewer. Apply the SDP answer, then use the returned session URL for settings and lifecycle events.
 
+A probe that receives no buffers leaves encoder availability unknown; missing factories and explicit pipeline errors remain unavailable. If no encoder is usable yet because a probe has no data, the offer returns `503` with `Retry-After: 1` and no session. The client keeps its peer and SDP offer, retrying after one second for a 90-second retry budget. Cancellation stops further attempts and deletes any session returned by an in-flight successful offer. Exhaustion reports that capture did not become ready; it does not report missing hardware. An in-flight attempt may finish after the retry budget.
+
 ## HTTP API
 
 | Request                     | Success                                                                          |
@@ -33,7 +35,7 @@ Read `/capabilities` before offering a session. Each authorization attempt has a
 The client sends offers as raw SDP with `Content-Type: application/sdp` and
 settings updates as `application/json`. It resolves the returned `Location`
 relative to the offer URL. The agent allows cross-origin requests through CORS
-and exposes `Location` so the separately hosted client can read it.
+and exposes `Location` and `Retry-After` so the separately hosted client can read them.
 
 The agent returns `400` for invalid offers or settings, `415` for an unsupported
 content type, and `500` for capture or encoding failures. Error responses may

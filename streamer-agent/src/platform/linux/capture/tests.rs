@@ -42,7 +42,11 @@ fn forced_gpu_rejects_a_software_encoder_before_opening_the_source() {
     let error = capture
         .probe_encoder("x264enc name=encoder", capture.size().unwrap(), 60)
         .unwrap_err();
-    assert!(error.contains("GPU preprocessing requires a supported hardware encoder"));
+    assert!(
+        error
+            .to_string()
+            .contains("GPU preprocessing requires a supported hardware encoder")
+    );
 }
 
 #[test]
@@ -87,7 +91,7 @@ fn forced_gpu_explains_a_missing_gl_plugin_before_opening_the_source() {
     let error = capture
         .probe_encoder("nvh264enc name=encoder", capture.size().unwrap(), 60)
         .unwrap_err();
-    assert!(error.contains("needs glupload"));
+    assert!(error.to_string().contains("needs glupload"));
 }
 
 #[test]

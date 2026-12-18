@@ -301,6 +301,31 @@ mod tests {
     use super::*;
 
     #[test]
+    fn transient_encoder_results_remain_unknown_until_a_successful_probe() {
+        let mut snapshot = CapabilityService::new(&StreamConfig::default()).snapshot();
+        snapshot.source = Some(Resolution {
+            width: 1920,
+            height: 1080,
+        });
+        let mut encoder = EncoderOption {
+            id: "va",
+            label: "VA-API",
+            available: false,
+            unresolved: true,
+            unavailable_reason: Some("Waiting for frames".into()),
+        };
+        snapshot.resolve_encoders(&[encoder.clone()]);
+        assert!(snapshot.encoders_unresolved());
+        assert_eq!(snapshot.encoders.as_ref().unwrap()[0].available, None);
+        encoder.available = true;
+        encoder.unresolved = false;
+        encoder.unavailable_reason = None;
+        snapshot.resolve_encoders(&[encoder]);
+        assert!(!snapshot.encoders_unresolved());
+        assert_eq!(snapshot.encoders.as_ref().unwrap()[0].available, Some(true));
+    }
+
+    #[test]
     fn timeout_preserves_independent_results_and_unknown_video() {
         let service = CapabilityService::new(&StreamConfig::default());
         service.update(|snapshot| snapshot.observe_input(Some("Permission denied".into()), false));

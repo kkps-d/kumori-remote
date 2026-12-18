@@ -24,6 +24,7 @@ use super::video::{self, VideoMode, VideoPath};
 
 use super::gpu::{DisplayGpu, find_capture_gpu};
 use crate::config::CaptureConfig;
+use crate::pipeline::ProbeError;
 use crate::stream_settings::Resolution;
 
 // GNOME sends frames only when the screen changes; pipewiresrc resends the last one this often
@@ -246,15 +247,18 @@ impl Capture {
         encoder: &str,
         size: Resolution,
         framerate: i32,
-    ) -> Result<(), String> {
+    ) -> Result<(), ProbeError> {
         let mut path = VideoPath::Cpu;
         if self.mode != VideoMode::Cpu {
-            let checked = VideoPath::gpu(self, encoder).and_then(|gpu_path| {
-                video::probe(self, encoder, size, framerate, &gpu_path)?;
-                Ok(gpu_path)
-            });
+            let checked = VideoPath::gpu(self, encoder)
+                .map_err(ProbeError::from)
+                .and_then(|gpu_path| {
+                    video::probe(self, encoder, size, framerate, &gpu_path)?;
+                    Ok(gpu_path)
+                });
             match checked {
                 Ok(gpu_path) => path = gpu_path,
+                Err(error @ ProbeError::NoData) => return Err(error),
                 Err(error) if self.mode == VideoMode::Gpu => return Err(error),
                 Err(error) => {
                     info!(factory = video::encoder_factory(encoder), %error, "GPU preprocessing unavailable; checking system-memory path")

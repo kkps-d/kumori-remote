@@ -175,7 +175,39 @@ fn encoder_probe_requires_constrained_baseline_h264_output() {
     assert!(probe_encoder(&drops_input, size, 30).is_err());
 }
 
+#[derive(Debug, Clone)]
+pub enum ProbeError {
+    NoData,
+    Failed(String),
+}
+
+impl From<String> for ProbeError {
+    fn from(message: String) -> Self {
+        Self::Failed(message)
+    }
+}
+impl From<&str> for ProbeError {
+    fn from(message: &str) -> Self {
+        Self::Failed(message.into())
+    }
+}
+impl std::fmt::Display for ProbeError {
+    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        match self {
+            Self::NoData => f.write_str("Capture is not producing frames yet"),
+            Self::Failed(message) => f.write_str(message),
+        }
+    }
+}
+
 pub fn probe_first_buffer(pipeline: &gst::Pipeline, pad: &gst::Pad) -> Result<(), String> {
+    probe_first_buffer_status(pipeline, pad).map_err(|error| error.to_string())
+}
+
+pub fn probe_first_buffer_status(
+    pipeline: &gst::Pipeline,
+    pad: &gst::Pad,
+) -> Result<(), ProbeError> {
     let (sender, receiver) = std::sync::mpsc::channel();
     pad.add_probe(gst::PadProbeType::BUFFER, move |_, _| {
         let _ = sender.send(());
@@ -193,7 +225,9 @@ pub fn probe_first_buffer(pipeline: &gst::Pipeline, pad: &gst::Pad) -> Result<()
                 )),
                 _ => None,
             });
-        return Err(error.unwrap_or_else(|| "Probe could not start".into()));
+        return Err(ProbeError::Failed(
+            error.unwrap_or_else(|| "Probe could not start".into()),
+        ));
     }
     receiver
         .recv_timeout(std::time::Duration::from_secs(2))
@@ -205,13 +239,38 @@ pub fn probe_first_buffer(pipeline: &gst::Pipeline, pad: &gst::Pad) -> Result<()
                     gst::MessageView::Error(error) => Some(error.error().to_string()),
                     _ => None,
                 })
-                .unwrap_or_else(|| "Probe produced no data within two seconds".into())
+                .map(ProbeError::Failed)
+                .unwrap_or(ProbeError::NoData)
         })
 }
 
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn a_silent_probe_is_transient_but_a_pipeline_error_is_permanent() {
+        gst::init().unwrap();
+        for (description, transient) in [
+            ("appsrc ! fakesink name=probe", true),
+            (
+                "videotestsrc ! identity error-after=1 ! fakesink name=probe",
+                false,
+            ),
+        ] {
+            let pipeline = gst::parse::launch(description)
+                .unwrap()
+                .downcast::<gst::Pipeline>()
+                .unwrap();
+            let result = probe_first_buffer_status(
+                &pipeline,
+                &static_pad(&by_name(&pipeline, "probe").unwrap(), "sink").unwrap(),
+            );
+            let _ = pipeline.set_state(gst::State::Null);
+            assert_eq!(matches!(result, Err(ProbeError::NoData)), transient);
+            assert!(result.is_err());
+        }
+    }
 
     #[test]
     fn transport_uses_the_offered_codec_and_platform_audio() {

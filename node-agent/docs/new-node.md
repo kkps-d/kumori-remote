@@ -150,13 +150,13 @@ image`, install the exact catalog image tag before retrying. A failure with
 mount failures, check the storage server's export permissions, network reachability
 and NFS client support; preserve existing player volumes while investigating.
 
-A viewer's `No H.264 encoder is available` error can also mean the capture-based
-encoder probe received no frames during game initialization. Inspect the agent's
-`/capabilities` response and logs for installed factories and probe failures.
-On the fresh AMD Witcher 3 setup, a connection during initialization failed this
-probe; reconnecting after startup delivered VA-API video and keyboard input to
-the main menu. This establishes startup/menu playback, not full gameplay or
-save/load acceptance.
+During game initialization, capture may not produce frames yet. The agent keeps
+no-frame encoder checks unresolved, and the current viewer automatically retries
+without requiring a reconnect; see the [startup contract](../../docs/configurations/A/protocol.md#startup-and-sessions).
+Inspect `/capabilities` and logs if startup exceeds the retry budget. Missing
+encoder factories and explicit pipeline failures remain separate errors. Fresh
+AMD Witcher 3 gameplay, separate save/reload across container recreation and
+retained settings passed; menu playback alone is still insufficient acceptance.
 
 Embedded/LAN browser playback remains a separate streaming milestone. The current
 direct viewer can be used on the game host for acceptance; publishing the front

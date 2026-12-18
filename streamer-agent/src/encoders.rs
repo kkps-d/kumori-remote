@@ -9,6 +9,7 @@ use regex::Regex;
 use tracing::debug;
 use tracing::info;
 
+use crate::pipeline::ProbeError;
 use crate::platform::{self, EncoderDefinition};
 use crate::stream_settings::initial_size;
 use crate::stream_settings::{SizeLimits, StreamConfig};
@@ -32,6 +33,7 @@ pub struct EncoderCatalog {
     available: HashMap<&'static str, Available>,
     options: Vec<EncoderOption>,
     default: Option<&'static str>,
+    waiting_for_frames: bool,
 }
 
 struct EncoderCandidates {
@@ -96,9 +98,7 @@ impl EncoderInventory {
             &self.candidates,
             gpu.as_ref(),
             |definition, factory, limits| {
-                let source = capture
-                    .size()
-                    .ok_or("Couldn't verify the encoder because the capture size is unknown")?;
+                let source = capture.size().ok_or(ProbeError::NoData)?;
                 let size = initial_size(limits, config.max_size(), Some(source)).unwrap_or(source);
                 let description =
                     (definition.describe)(factory.name().as_str(), config.default_bitrate_kbps);
@@ -106,7 +106,12 @@ impl EncoderInventory {
                     platform::probe_encoder(capture, &description, size, config.default_fps);
                 checked.map_err(|error| {
                     debug!(factory = %factory.name(), %error, "Encoder startup check failed");
-                    format!("The encoder failed its startup check: {error}")
+                    match error {
+                        ProbeError::NoData => ProbeError::NoData,
+                        ProbeError::Failed(message) => ProbeError::Failed(format!(
+                            "The encoder failed its startup check: {message}"
+                        )),
+                    }
                 })
             },
         )
@@ -118,7 +123,7 @@ impl EncoderCatalog {
     fn select(
         candidates: &[EncoderCandidates],
         gpu: Option<&platform::DisplayGpu>,
-        verify: impl Fn(&EncoderDefinition, &gst::ElementFactory, SizeLimits) -> Result<(), String>,
+        verify: impl Fn(&EncoderDefinition, &gst::ElementFactory, SizeLimits) -> Result<(), ProbeError>,
     ) -> Result<Self, String> {
         Self::select_with(
             candidates,
@@ -141,10 +146,11 @@ impl EncoderCatalog {
             &EncoderDefinition,
             &gst::ElementFactory,
             SizeLimits,
-        ) -> Option<Result<(), String>>,
+        ) -> Option<Result<(), ProbeError>>,
     ) -> Result<Self, String> {
         let mut available = HashMap::new();
         let mut options = Vec::new();
+        let mut waiting_for_frames = false;
         for &EncoderCandidates {
             definition,
             ref factories,
@@ -166,12 +172,14 @@ impl EncoderCatalog {
                 continue;
             }
             let mut failure = None;
+            let mut transient = false;
             for factory in factories {
                 let limits = size_limits(factory);
                 match check(definition, factory, limits) {
                     Some(Ok(())) => (),
                     Some(Err(reason)) => {
-                        failure = Some(reason);
+                        transient |= matches!(reason, ProbeError::NoData);
+                        failure = Some(reason.to_string());
                         continue;
                     }
                     None => continue,
@@ -188,7 +196,9 @@ impl EncoderCatalog {
             if available.contains_key(definition.id) {
                 options.push(option(definition, None));
             } else {
-                let unresolved = failure.is_none() && gpu.is_none() && definition.on_gpu;
+                waiting_for_frames |= transient;
+                let unresolved =
+                    transient || (failure.is_none() && gpu.is_none() && definition.on_gpu);
                 let reason = failure.unwrap_or_else(|| match gpu {
                     Some(gpu) => format!("No encoder matched the capture GPU ({gpu})"),
                     None => "Couldn't identify the capture GPU".into(),
@@ -219,7 +229,12 @@ impl EncoderCatalog {
             available,
             options,
             default,
+            waiting_for_frames,
         })
+    }
+
+    pub fn waiting_for_frames(&self) -> bool {
+        self.waiting_for_frames
     }
 
     pub fn options(&self) -> &[EncoderOption] {
@@ -368,12 +383,49 @@ mod tests {
         );
     }
     #[test]
+    fn no_frames_stays_unresolved_and_a_later_probe_can_succeed() {
+        let candidates = candidates();
+        let pending = EncoderCatalog::select_with(&candidates, Some("gpu"), |_, _, _| {
+            Some(Err(ProbeError::NoData))
+        })
+        .unwrap();
+        assert!(pending.waiting_for_frames());
+        assert!(pending.options().iter().all(|option| option.unresolved));
+        assert_eq!(pending.default(), None);
+        let ready =
+            EncoderCatalog::select_with(&candidates, Some("gpu"), |_, _, _| Some(Ok(()))).unwrap();
+        assert!(!ready.waiting_for_frames());
+        assert!(ready.is_available("va"));
+        assert!(ready.options().iter().all(|option| !option.unresolved));
+    }
+
+    #[test]
+    fn missing_factories_are_permanent() {
+        let candidates = candidates()
+            .into_iter()
+            .map(|mut candidate| {
+                candidate.factories.clear();
+                candidate
+            })
+            .collect::<Vec<_>>();
+        let catalog = EncoderCatalog::select_with(&candidates, Some("gpu"), |_, _, _| {
+            panic!("absent factory was probed")
+        })
+        .unwrap();
+        assert_eq!(catalog.default(), None);
+        assert!(!catalog.waiting_for_frames());
+        assert!(catalog.options().iter().all(|option| !option.unresolved));
+    }
+
+    #[test]
     fn reports_a_completed_inventory_even_when_every_encoder_fails() {
         let catalog = EncoderCatalog::select_with(&candidates(), Some("gpu"), |_, _, _| {
             Some(Err("Cannot encode".into()))
         })
         .unwrap();
         assert_eq!(catalog.default(), None);
+        assert!(!catalog.waiting_for_frames());
+        assert!(catalog.options().iter().all(|option| !option.unresolved));
         assert!(catalog.options().iter().all(|option| !option.available));
         assert!(
             catalog
