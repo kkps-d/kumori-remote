@@ -2,6 +2,8 @@
 
 ## 2026-12-18
 
+- Implemented durable streamer registration: private node state v4 credentials and Docker environment-file delivery, independent fenced hash publication, front-desk schema v4 digest grants/revocation tombstones, and authenticated replacement-safe streamer sockets. Existing identities/history and containers are preserved; relaunch adopts credentials. Signaling forwarding, reconnect/TURN, embedded playback and real public acceptance remain pending.
+
 - Fixed early streaming attachment during source initialization: no-frame probes remain unresolved, while absent encoders and explicit pipeline errors stay distinct. Retryable offers create no session; the viewer reuses its offer with cancellation and a bounded retry budget. Live AMD Witcher attachment recovered through five automatic retries into VA-API playback without a reconnect, and normal attachment passed. Rust/client regression suites, Clippy, release/viewer builds and formatting passed. Windows cross-check remains blocked by the missing MinGW C compiler; Windows runtime behavior was not tested.
 
 - Verified fresh AMD Witcher 3 gameplay through the local 1080p60 VA-API viewer: loaded Kaer Morhen, moved the character, created separate manual/quick saves, stopped and recreated the container, loaded the new gameplay save and verified Master Volume 92 in the settings UI. Save/settings hashes matched across recreation; the original checkpoint and companion files remained unchanged. Reproduced no-frame encoder probes on three launches and the early-viewer error on a controlled trial; later reconnect recovered hardware playback without runtime changes. Broader AMD and public streaming acceptance remain separate.

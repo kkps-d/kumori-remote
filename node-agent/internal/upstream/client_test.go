@@ -116,10 +116,13 @@ func eventuallyWithin(t *testing.T, timeout time.Duration, f func() bool) {
 	}
 	t.Fatal("condition did not become true")
 }
-func newManager(t *testing.T, r *runtimeStub, cat *catalogStub) (*agent.Manager, agent.Config) {
+func newManager(t *testing.T, r *runtimeStub, cat *catalogStub, upstream ...*agent.UpstreamConfig) (*agent.Manager, agent.Config) {
 	t.Helper()
 	dir := t.TempDir()
 	config := agent.Config{NodeID: "test-node", StateDir: dir, ReconcileSeconds: 1, MonitorSeconds: 5, StartupSeconds: 180, StopSeconds: 15}
+	if len(upstream) > 0 {
+		config.Upstream = upstream[0]
+	}
 	store, err := linuxhost.OpenStore(dir)
 	if err != nil {
 		t.Fatal(err)

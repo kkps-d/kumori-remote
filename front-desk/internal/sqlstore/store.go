@@ -118,6 +118,9 @@ func read(ctx context.Context, tx *sql.Tx) (domain.State, error) {
 	if state.Requests, err = load[domain.Request](ctx, tx, "requests"); err != nil {
 		return state, err
 	}
+	if state.StreamerGrants, err = load[domain.StreamerGrant](ctx, tx, "streamer_grants"); err != nil {
+		return state, err
+	}
 	return state, nil
 }
 func (s *Store) Read(ctx context.Context) (domain.State, error) {
@@ -183,6 +186,7 @@ func (s *Store) Transact(ctx context.Context, fn func(*domain.State) error) erro
 	if err := fn(&state); err != nil {
 		return err
 	}
+	domain.RevokeStreamers(&state)
 	if state.ServiceID != before.ServiceID {
 		return fmt.Errorf("service identity is immutable")
 	}
@@ -192,6 +196,9 @@ func (s *Store) Transact(ctx context.Context, fn func(*domain.State) error) erro
 	return tx.Commit()
 }
 func save(ctx context.Context, tx *sql.Tx, before, state domain.State) error {
+	if err := syncRecords(ctx, tx, "streamer_grants", before.StreamerGrants, state.StreamerGrants, "", func(domain.StreamerGrant) []any { return nil }); err != nil {
+		return err
+	}
 	if err := validateState(state, before); err != nil {
 		return err
 	}
@@ -233,6 +240,13 @@ func syncSingleton(ctx context.Context, tx *sql.Tx, table string, before, after 
 	return err
 }
 func validateState(state, before domain.State) error {
+	for id, old := range before.StreamerGrants {
+		next, exists := state.StreamerGrants[id]
+		if !exists || old.Revoked && !next.Revoked || old.TokenHash != "" && old.TokenHash != next.TokenHash || old.AuthorityID != next.AuthorityID || old.StateID != next.StateID {
+			return fmt.Errorf("streamer grant identity and revocation are immutable")
+		}
+	}
+
 	if before.Authority != nil && (state.Authority == nil || state.Authority.ID != before.Authority.ID || state.Authority.Kind != before.Authority.Kind || state.Authority.StateID != before.Authority.StateID) {
 		return fmt.Errorf("execution authority identity is immutable")
 	}

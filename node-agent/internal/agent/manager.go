@@ -2,10 +2,12 @@ package agent
 
 import (
 	"context"
+	"encoding/hex"
 	"encoding/json"
 	"errors"
 	"fmt"
 	"sort"
+	"strings"
 	"sync"
 	"time"
 
@@ -13,12 +15,13 @@ import (
 )
 
 type State struct {
-	StateID   string              `json:"stateId"`
-	Users     map[string]User     `json:"users"`
-	Version   int                 `json:"version"`
-	NodeID    string              `json:"nodeId"`
-	Workloads map[string]Workload `json:"workloads"`
-	Commands  map[string]Result   `json:"commands"`
+	StreamerCredentials map[string]Registration `json:"streamerCredentials"`
+	StateID             string                  `json:"stateId"`
+	Users               map[string]User         `json:"users"`
+	Version             int                     `json:"version"`
+	NodeID              string                  `json:"nodeId"`
+	Workloads           map[string]Workload     `json:"workloads"`
+	Commands            map[string]Result       `json:"commands"`
 }
 type Persistence interface {
 	Load() (State, error)
@@ -57,7 +60,7 @@ func NewManager(c Config, r Runtime, cat Catalog, monitor Monitor, store Persist
 	if s.Version == 0 {
 		s = State{Version: 2, NodeID: c.NodeID, Users: map[string]User{}, Workloads: map[string]Workload{}, Commands: map[string]Result{}}
 	}
-	if (s.Version != 1 && s.Version != 2 && s.Version != 3) || s.NodeID != c.NodeID || s.Workloads == nil || s.Commands == nil {
+	if (s.Version != 1 && s.Version != 2 && s.Version != 3 && s.Version != 4) || s.NodeID != c.NodeID || s.Workloads == nil || s.Commands == nil {
 		return nil, fmt.Errorf("state version or node identity does not match configuration")
 	}
 	for id, w := range s.Workloads {
@@ -121,7 +124,18 @@ func NewManager(c Config, r Runtime, cat Catalog, monitor Monitor, store Persist
 	if err := validateCommandHistory(s); err != nil {
 		return nil, err
 	}
-	if originalVersion != 3 {
+	if s.StreamerCredentials == nil {
+		s.StreamerCredentials = map[string]Registration{}
+	}
+	for id, credential := range s.StreamerCredentials {
+		token := credential.Token
+		decoded, err := hex.DecodeString(token)
+		if err != nil || len(decoded) != 32 || token != strings.ToLower(token) || s.Workloads[id].ID != id || strings.ContainsAny(credential.URL, "\r\n") {
+			return nil, fmt.Errorf("invalid private streamer credential record")
+		}
+	}
+	s.Version = 4
+	if originalVersion != 4 {
 		if err := store.Save(s); err != nil {
 			return nil, fmt.Errorf("could not initialize node state: %w", err)
 		}
@@ -287,7 +301,7 @@ func (m *Manager) Reconcile(ctx context.Context) {
 		owned[c.WorkloadID] = c
 	}
 	if len(conflicts) > 0 {
-		check = Check{Reason: "conflicting or unrecognized owned containers require operator resolution"}
+		check = Check{Reason: protocol.InventoryOwnershipConflictReason}
 	}
 	m.mu.Lock()
 	m.inventory = check
@@ -325,6 +339,9 @@ func (m *Manager) Reconcile(ctx context.Context) {
 					}
 					continue
 				}
+				if err := m.prepareStreamer(w.ID); err != nil {
+					return
+				}
 				if err := m.update(w.ID, func(current *Workload) {
 					if current.State == "starting" {
 						current.ImageID = image
@@ -337,7 +354,7 @@ func (m *Manager) Reconcile(ctx context.Context) {
 				if w.State != "starting" {
 					continue
 				}
-				if err := m.runtime.Create(ctx, w); err != nil {
+				if err := m.createWithStreamer(ctx, w); err != nil {
 					if ctx.Err() == nil {
 						m.fail(w.ID, "createFailed", err)
 					}

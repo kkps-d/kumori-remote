@@ -190,7 +190,8 @@ func (c *Client) session(parent context.Context, conn *websocket.Conn, id string
 				phase = "ready"
 				if !artworkStarted {
 					artworkStarted = true
-					workers.Add(1)
+					workers.Add(2)
+					go func() { defer workers.Done(); c.publishStreamers(ctx, id) }()
 					go func() { defer workers.Done(); c.publishArtwork(ctx, id) }()
 				}
 				synchronized = true

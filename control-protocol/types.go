@@ -12,6 +12,10 @@ import (
 	"time"
 )
 
+// InventoryOwnershipConflictReason is retained in v1's Check reason field so
+// receivers can distinguish ownership conflicts from transient inventory loss.
+const InventoryOwnershipConflictReason = "conflicting or unrecognized owned containers require operator resolution"
+
 const (
 	Subprotocol            = "kumori.authority.v1"
 	Endpoint               = "/api/v1/authority/connect"

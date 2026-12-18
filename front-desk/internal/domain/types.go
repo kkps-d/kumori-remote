@@ -72,14 +72,15 @@ type Request struct {
 	IntentID string `json:"intentId"`
 }
 type State struct {
-	ServiceID   string
-	Accounts    map[string]StoredAccount
-	Sessions    map[string]Session
-	Authority   *StoredAuthority
-	Observation Observation
-	Intents     map[string]Intent
-	Commands    map[string]Dispatch
-	Requests    map[string]Request
+	StreamerGrants map[string]StreamerGrant
+	ServiceID      string
+	Accounts       map[string]StoredAccount
+	Sessions       map[string]Session
+	Authority      *StoredAuthority
+	Observation    Observation
+	Intents        map[string]Intent
+	Commands       map[string]Dispatch
+	Requests       map[string]Request
 }
 
 // Repository transactions expose business records, never SQL handles or dialects.

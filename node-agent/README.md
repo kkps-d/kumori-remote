@@ -306,3 +306,12 @@ service with temporary durable state and controlled runtime adapters. Python 3 e
 checks at both supported sizes. Hardware acceptance uses isolated player data and
 the existing repository/viewer; remaining acceptance work is tracked in
 [WORK.md](../WORK.md#configuration-b).
+
+### Streamer credentials
+
+State v4 preserves existing users, workloads, command history and state identity,
+and adds private per-workload registration records. Protect and back up the
+entire state directory; older binaries cannot read v4. Existing containers need
+relaunch to receive credentials. Credential preparation needs no front-desk
+connection. See the shared [registration contract](../streamer-agent/docs/game-signaling.md#configuration-b-registration-contract)
+for publication, digest encoding and retry semantics.

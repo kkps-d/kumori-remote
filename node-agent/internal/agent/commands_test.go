@@ -201,7 +201,7 @@ func TestVersionTwoMigrationPreservesSavesAndLegacyCommandResults(t *testing.T) 
 	if err != nil {
 		t.Fatal(err)
 	}
-	if restored.StateID() == "" || store.state.Version != 3 || !reflect.DeepEqual(s.Workloads, store.state.Workloads) || !reflect.DeepEqual(s.Users, store.state.Users) {
+	if restored.StateID() == "" || store.state.Version != 4 || !reflect.DeepEqual(s.Workloads, store.state.Workloads) || !reflect.DeepEqual(s.Users, store.state.Users) {
 		t.Fatal("migration lost identity or launch/save data")
 	}
 	c := legacy.Command

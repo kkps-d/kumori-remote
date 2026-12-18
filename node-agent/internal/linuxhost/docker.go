@@ -8,6 +8,7 @@ import (
 	"encoding/json"
 	"errors"
 	"fmt"
+	"os"
 	"os/exec"
 	"sort"
 	"strconv"
@@ -211,6 +212,9 @@ func (d *Docker) ensureVolume(ctx context.Context, name string, labels, options 
 	return err
 }
 func (d *Docker) Create(ctx context.Context, w agent.Workload) error {
+	return d.CreateWithRegistration(ctx, w, agent.Registration{})
+}
+func (d *Docker) CreateWithRegistration(ctx context.Context, w agent.Workload, registration agent.Registration) error {
 	if w.ImageID == "" {
 		return fmt.Errorf("runtime image has not been resolved")
 	}
@@ -281,6 +285,9 @@ func (d *Docker) Create(ctx context.Context, w agent.Workload) error {
 	display := w.EffectiveDisplay()
 	environment := map[string]string{"CONTAINERZ_AGENT_PORT": "8080", "CONTAINERZ_AGENT_BIND_ADDRESS": "0.0.0.0", "DISPLAY_WIDTH": strconv.Itoa(display.Width), "DISPLAY_HEIGHT": strconv.Itoa(display.Height), "DISPLAY_FPS": strconv.Itoa(display.FPS), "ENABLE_SSH": "0"}
 	for key, value := range profile.Environment {
+		if key == "GAME_STREAM_AGENT_URL" || key == "GAME_STREAM_LAUNCH_TOKEN" {
+			continue
+		}
 		environment[key] = value
 	}
 	keys := []string{}
@@ -290,6 +297,19 @@ func (d *Docker) Create(ctx context.Context, w agent.Workload) error {
 	sort.Strings(keys)
 	for _, key := range keys {
 		args = append(args, "--env", key+"="+environment[key])
+	}
+	if registration.Token != "" {
+		file, err := os.CreateTemp("", "kumori-streamer-*.env")
+		if err != nil {
+			return fmt.Errorf("create private streamer environment")
+		}
+		defer os.Remove(file.Name())
+		_, writeErr := fmt.Fprintf(file, "GAME_STREAM_AGENT_URL=%s\nGAME_STREAM_LAUNCH_TOKEN=%s\n", registration.URL, registration.Token)
+		closeErr := file.Close()
+		if writeErr != nil || closeErr != nil {
+			return fmt.Errorf("write private streamer environment")
+		}
+		args = append(args, "--env-file", file.Name())
 	}
 	args = append(args, w.ImageID)
 	if len(profile.Arguments) > 0 {
@@ -305,6 +325,9 @@ func (d *Docker) Create(ctx context.Context, w agent.Workload) error {
 		args = append(args, profile.Arguments...)
 	}
 	_, err = d.run(ctx, 30*time.Second, args...)
+	if err != nil && registration.Token != "" {
+		return fmt.Errorf("container creation failed with private streamer environment")
+	}
 	return err
 }
 func (d *Docker) Start(ctx context.Context, w agent.Workload) error {

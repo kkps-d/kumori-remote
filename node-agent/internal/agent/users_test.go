@@ -24,7 +24,7 @@ func TestUserRegistryMigratesExistingStateAndPersists(t *testing.T) {
 	if len(users) != 1 || users[0].ID != "alice" || users[0].Archived {
 		t.Fatalf("wrong migrated users: %+v", users)
 	}
-	if store.state.Version != 3 || !reflect.DeepEqual(store.state.Workloads, original.Workloads) || !reflect.DeepEqual(store.state.Commands, original.Commands) {
+	if store.state.Version != 4 || !reflect.DeepEqual(store.state.Workloads, original.Workloads) || !reflect.DeepEqual(store.state.Commands, original.Commands) {
 		t.Fatal("migration changed workload ownership or command history")
 	}
 	if _, err := migrated.CreateUser("bob", "Bob Example"); err != nil {

@@ -260,3 +260,13 @@ The node-agent suite also exercises this service with the real outbound adapter.
 NVIDIA OpenArena control-plane acceptance covers playback/input, saved settings,
 service restarts and offline Stop through the local viewer. A deployed HTTPS
 reverse proxy and public streaming remain separate acceptance work.
+
+### Streamer registration storage
+
+Schema v4 adds durable streamer digests and revocation tombstones while retaining
+service identity, accounts, deployment player IDs and history. Back up the entire
+state directory before upgrading; older binaries cannot read v4. The
+[registration contract](../streamer-agent/docs/game-signaling.md#configuration-b-registration-contract)
+defines authentication and restart behavior. This receiver authenticates and
+fences streamer connections; viewer forwarding and public TURN acceptance remain
+pending.

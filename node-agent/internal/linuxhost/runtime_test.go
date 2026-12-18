@@ -196,3 +196,53 @@ func TestRemoveRefusesUnownedContainer(t *testing.T) {
 		t.Fatal("ownership check absent")
 	}
 }
+
+func TestStreamerEnvironmentFileIsPrivateAndRemoved(t *testing.T) {
+	for _, createFails := range []bool{false, true} {
+		t.Run(fmt.Sprint(createFails), func(t *testing.T) {
+			sys, dev := gpuFixture(t, "0x1002")
+			token := strings.Repeat("a", 64)
+			environmentPath := ""
+			d := Docker{Config: agent.Config{NodeID: "node", GPUPCI: "0000:01:00.0"}, SysRoot: sys, DevRoot: dev, Execute: func(_ context.Context, _ string, args ...string) ([]byte, error) {
+				for i, arg := range args {
+					if strings.Contains(arg, token) {
+						t.Fatal("token in process arguments")
+					}
+					if arg != "--env-file" {
+						continue
+					}
+					environmentPath = args[i+1]
+					info, err := os.Stat(environmentPath)
+					if err != nil || info.Mode().Perm() != 0600 {
+						t.Fatal("environment file not private")
+					}
+					data, err := os.ReadFile(environmentPath)
+					if err != nil || !strings.Contains(string(data), "GAME_STREAM_LAUNCH_TOKEN="+token) {
+						t.Fatal("credential missing")
+					}
+					if createFails {
+						return nil, fmt.Errorf("runtime echoed %s", token)
+					}
+				}
+				if len(args) > 2 && args[0] == "inspect" && args[1] == "--format" {
+					return []byte("0"), nil
+				}
+				return nil, nil
+			}}
+			w := agent.Workload{ID: "private", UserID: "alice", Entry: runtimeEntry(), ImageID: "sha256:fixed"}
+			err := d.CreateWithRegistration(context.Background(), w, agent.Registration{URL: "wss://example.test/api/agents/connect/private", Token: token})
+			if createFails && (err == nil || strings.Contains(err.Error(), token)) {
+				t.Fatal("create error exposed credential")
+			}
+			if !createFails && err != nil {
+				t.Fatal(err)
+			}
+			if environmentPath == "" {
+				t.Fatal("no environment file used")
+			}
+			if _, err := os.Stat(environmentPath); !os.IsNotExist(err) {
+				t.Fatal("environment file retained")
+			}
+		})
+	}
+}

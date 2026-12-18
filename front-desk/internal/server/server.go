@@ -59,13 +59,15 @@ type loginBucket struct {
 	Until    time.Time
 }
 type App struct {
-	repo      domain.Repository
-	config    Config
-	mu        sync.Mutex
-	link      *authorityLink
-	attempts  map[string]loginBucket
-	hashing   chan struct{}
-	dummyHash string
+	streamers          map[string]*streamerLink
+	streamerGeneration uint64
+	repo               domain.Repository
+	config             Config
+	mu                 sync.Mutex
+	link               *authorityLink
+	attempts           map[string]loginBucket
+	hashing            chan struct{}
+	dummyHash          string
 }
 
 func New(repo domain.Repository, config Config) (*App, error) {
@@ -79,11 +81,15 @@ func New(repo domain.Repository, config Config) (*App, error) {
 	if err != nil {
 		return nil, err
 	}
-	return &App{repo: repo, config: config, attempts: map[string]loginBucket{}, hashing: make(chan struct{}, 2), dummyHash: hash}, nil
+	return &App{streamers: map[string]*streamerLink{}, repo: repo, config: config, attempts: map[string]loginBucket{}, hashing: make(chan struct{}, 2), dummyHash: hash}, nil
 }
 func (a *App) Close() {
 	a.mu.Lock()
 	defer a.mu.Unlock()
+	for _, streamer := range a.streamers {
+		streamer.conn.CloseNow()
+	}
+	a.streamers = map[string]*streamerLink{}
 	if a.link != nil {
 		a.link.conn.CloseNow()
 		a.link = nil
@@ -213,6 +219,8 @@ func (a *App) Handler() http.Handler {
 	mux.HandleFunc("POST /api/v1/workloads/{id}/stop", a.protected(false, a.stop))
 	mux.HandleFunc("GET /api/v1/authority/connect", a.connect)
 	mux.HandleFunc("PUT /api/v1/authority/artwork/{id}", a.uploadArtwork)
+	mux.HandleFunc("PUT /api/v1/authority/streamers/{id}", a.uploadStreamer)
+	mux.HandleFunc("GET /api/agents/connect/{id}", a.connectStreamer)
 	mux.HandleFunc("GET /api/v1/artwork/{id}", a.protected(false, a.artwork))
 	if a.config.UIDirectory != "" {
 		mux.Handle("/", uiHandler(a.config.UIDirectory))
