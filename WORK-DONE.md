@@ -92,3 +92,7 @@
 - Migrated the headless browser client and full React viewer. Verified the existing game-service and TURN integration in Chrome and Firefox.
 - Established the shared web workspace, Cirrus design system, Fold branding, and general and gaming landing pages.
 - Defined direct, single-node, and managed deployments in the [configuration summary](docs/configurations/SUMMARY.md). Recorded the proposed Swarm networking design and its outstanding prototype.
+
+## 2026-12-18
+
+- Closed the [game runtime shutdown investigation](container-repository/images/streamer/lifecycle.md) as a one-off observation: all six games exited successfully through their menus, and Witcher also exited after loading an existing save. No runtime fix is planned; original saves were preserved.
