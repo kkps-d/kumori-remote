@@ -91,7 +91,7 @@ type fixtureServer struct {
 	failure   *failingRepository
 }
 
-func setup(t *testing.T) *fixtureServer {
+func setup(t *testing.T, configure ...func(*Config)) *fixtureServer {
 	t.Helper()
 	directory := t.TempDir()
 	store, err := sqlstore.Open(directory)
@@ -102,11 +102,19 @@ func setup(t *testing.T) *fixtureServer {
 		t.Fatal(err)
 	}
 	wrapper := &failingRepository{Repository: store}
-	app, err := New(wrapper, Config{Origin: "http://127.0.0.1:8080", StateDirectory: directory, Development: true})
+	config := Config{Origin: "http://127.0.0.1:8080", StateDirectory: directory, Development: true}
+	for _, apply := range configure {
+		apply(&config)
+	}
+	app, err := New(wrapper, config)
 	if err != nil {
 		t.Fatal(err)
 	}
-	httpServer := httptest.NewServer(app.Handler())
+	httpServer := httptest.NewUnstartedServer(app.Handler())
+	if config.UIDirectory != "" {
+		app.config.Origin = "http://" + httpServer.Listener.Addr().String()
+	}
+	httpServer.Start()
 	f := &fixtureServer{store: store, app: app, http: httpServer, directory: directory, failure: wrapper}
 	f.admin = newBrowser(t, httpServer.URL, "operator")
 	t.Cleanup(func() { f.app.Close(); f.http.Close(); _ = f.store.Close() })

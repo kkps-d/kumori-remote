@@ -15,7 +15,11 @@ const reasons = new Set([
 ])
 
 /** Owns direct-session HTTP/SSE observation independently of queued settings requests. */
-export function observeSession(sessionUrl: URL, onEnded: () => void) {
+export function observeSession(
+  sessionUrl: URL,
+  onEnded: () => void,
+  request: typeof fetch = fetch,
+) {
   const lifetime = new AbortController()
   const listeners = new Set<(ended: SessionEnded) => void>()
   let terminal: SessionEnded | undefined
@@ -46,7 +50,7 @@ export function observeSession(sessionUrl: URL, onEnded: () => void) {
       ...(init.method === "PATCH" ? [] : [AbortSignal.timeout(STATUS_TIMEOUT_MS)]),
       ...(init.signal ? [init.signal] : []),
     ])
-    const response = await fetch(sessionUrl, { ...init, signal })
+    const response = await request(sessionUrl, { ...init, signal })
     if (response.status === 404) {
       finish({ sessionId: sessionUrl.pathname.split("/").at(-1)!, reason: null })
     } else if (!response.ok) {

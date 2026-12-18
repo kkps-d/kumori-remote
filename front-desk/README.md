@@ -6,8 +6,8 @@ HTTP APIs, authority enrollment, deployment observations and durable Play/Stop
 delivery over [execution authority v1](../docs/configurations/B/node-protocol.md).
 It uses SQLite and a separate storage adapter; PostgreSQL requires a future adapter
 and data migration. Includes a Cirrus browser UI for players and administrators.
-Embedded browser gameplay, streamer signaling/TURN, plexus implementation, billing
-and display-restart flow remain separate milestones.
+Includes authenticated embedded playback. Public TURN acceptance, plexus implementation,
+billing and display-restart flow remain separate milestones.
 
 The proposed [plexus administration extension](../docs/configurations/C/plexus-admin.md)
 will add admin-only worker operations forwarded to a capable plexus. Those routes
@@ -64,6 +64,8 @@ Use Node.js 24 or newer to build the UI. From the checkout root:
 
 ```sh
 npm ci --prefix web
+npm ci --prefix web-stream-client
+npm --prefix web-stream-client run build -w @kumori/web-stream-client
 npm ci --prefix front-desk
 npm --prefix front-desk run build
 ```
@@ -88,8 +90,13 @@ retain stale observations; pending Stops wait for confirmed cleanup. An uncertai
 Play/Stop can be retried explicitly with its original idempotency key. Pending
 request bodies/keys are kept per tab and account; passwords, session credentials
 and CSRF tokens are not written to browser storage. Closing the page or signing
-out does not stop games. Browser playback is not included yet; use the separate
-local viewer on the game host.
+out does not stop games. In My games, use **Open stream** on a stream-ready owned
+workload. Launch remains separate. The embedded viewer provides audio activation,
+fullscreen, mouse/touch input and live settings using the existing viewer controls.
+Press **Ctrl+Alt+Home** to release input and focus the controls. Closing playback,
+navigation and signing out end only the viewer session. Stop still requires saving
+in-game and the workload Stop action. A replaced viewer stays disconnected until
+you explicitly reconnect; connection-loss and capture failures retain their reasons.
 
 For Vite development, set `public_origin` to `http://127.0.0.1:5174`, keep the Go
 listener at `127.0.0.1:8080`, enable `development`, and run:
@@ -102,12 +109,9 @@ The browser uses port 5174 and Vite proxies `/api` to the backend. This origin
 setting is required for CSRF/origin validation; do not open the UI on another
 hostname. The shared components and licensed fonts come from the `web` workspace.
 
-For same-machine testing before embedded playback, optionally set
-`"local_viewer_origin": "http://127.0.0.1:5198"` and run the separate local viewer
-there. This setting is accepted only for literal-loopback development origins.
-Running owned games then show an **Open local viewer** link and the full URL in
-My games. Links target the game host, disappear when observations become stale or
-Stop is requested, and are omitted by default and in production deployments.
+The obsolete `local_viewer_origin` configuration is no longer accepted. Remove it
+from private configs and use Open stream. Node-agent direct CLI playback and
+configuration A's standalone viewer remain available independently.
 
 ## HTTP API
 
@@ -268,9 +272,8 @@ service identity, accounts, deployment player IDs and history. Back up the entir
 state directory before upgrading; older binaries cannot read v4. The
 [registration contract](../streamer-agent/docs/game-signaling.md#configuration-b-registration-contract)
 defines authentication, viewer routes and restart behavior. This receiver forwards
-authenticated viewer signaling; embedded playback and public TURN acceptance remain
+authenticated viewer signaling and embedded playback; public TURN acceptance remains
 pending.
-
 
 ### TURN and viewer operation
 
@@ -291,9 +294,16 @@ do not authorize infrastructure changes or deployment.
 
 The [shared viewer contract](../streamer-agent/docs/game-signaling.md#authenticated-front-desk-viewer-contract)
 defines endpoints, limits and recovery. HTTP forwarding works with raw SDP and
-WHEP-style Location responses for authenticated headless clients. Browsers need
-the subsequent embedded-viewer integration; the existing generic client does not
-acquire product authentication automatically. Keep the temporary local viewer
-option disabled in production. Sessions are volatile and may be reopened after
-service restart once management is fresh; durable grants, workload identities and
+WHEP-style Location responses for authenticated headless clients. The front-desk
+adapter supplies same-origin cookie authentication and CSRF to the
+headless HTTP connector, validates session URLs before HTTP/SSE access and fetches
+temporary ICE credentials for relay-only transport. SSE uses cookies without tokens
+in URLs. Sessions are volatile and may be reopened after service restart once
+management is fresh; durable grants, workload identities and
 save volumes are preserved. Viewer teardown/logout does not stop games.
+
+The browser suite also runs an isolated real HTTP/auth/storage/WSS receiver with
+simulated streamer replies and deterministic WebRTC media. This verifies adapter
+and UI lifetimes, not public TURN reachability or physical input/audio delivery.
+Thread 4 deployment and public acceptance are deferred until the user transfers
+ignored credentials from the other node and explicitly instructs the cutover.

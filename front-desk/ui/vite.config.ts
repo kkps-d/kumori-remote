@@ -11,9 +11,13 @@ export default defineConfig({
       allow: [
         path.resolve(import.meta.dirname, ".."),
         path.resolve(import.meta.dirname, "../../web"),
+        path.resolve(import.meta.dirname, "../../web-stream-client"),
       ],
     },
     proxy: { "/api": "http://127.0.0.1:8080" },
   },
-  resolve: { dedupe: ["react", "react-dom", "@base-ui/react", "lucide-react"] },
+  resolve: {
+    alias: { "@": path.resolve(import.meta.dirname, "../../web-stream-client/ui/src") },
+    dedupe: ["react", "react-dom", "@base-ui/react", "lucide-react"],
+  },
 });

@@ -18,7 +18,8 @@ export type Game = {
   coverUrl?: string;
 };
 export type Workload = {
-  localViewerUrl?: string;
+  streamReady: boolean;
+  streamUnavailableReason?: string;
   workloadId: string;
   softwareId: string;
   softwareVersion?: string;

@@ -746,13 +746,36 @@ progress {
   margin-bottom: 0;
 }
 
-.local-viewer {
-  display: flex;
-  align-items: flex-start;
-  flex-direction: column;
-  gap: 10px;
-  margin-top: 16px;
+.embedded-viewer {
+  min-width: 0;
 }
-.local-viewer small {
-  overflow-wrap: anywhere;
+.stream-controls {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+  align-items: center;
+}
+.stream-stage {
+  position: relative;
+  display: grid;
+  place-items: center;
+  width: 100%;
+  height: min(68svh, 800px);
+  background: #000;
+  border-radius: 0.75rem;
+  overflow: hidden;
+}
+.stream-stage:focus-visible {
+  outline: 3px solid var(--color-accent, #4088ff);
+  outline-offset: 3px;
+}
+.stream-stage:fullscreen {
+  height: 100%;
+  border-radius: 0;
+}
+.stream-stage video {
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+  touch-action: none;
 }

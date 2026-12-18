@@ -25,9 +25,9 @@ type streamingFixture struct {
 	conn       *websocket.Conn
 }
 
-func streamSetup(t *testing.T) *streamingFixture {
+func streamSetup(t *testing.T, configure ...func(*Config)) *streamingFixture {
 	t.Helper()
-	f := setup(t)
+	f := setup(t, configure...)
 	aliceAccount := f.account(t, "alice", "save")
 	f.account(t, "bob", "other")
 	token := f.enroll(t)

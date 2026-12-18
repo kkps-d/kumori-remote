@@ -4,6 +4,7 @@ import (
 	"encoding/json"
 	"os"
 	"path/filepath"
+	"strings"
 	"testing"
 )
 
@@ -32,5 +33,18 @@ func TestBootstrapPrivateFileAndSingleUse(t *testing.T) {
 	}
 	if err := run(); err == nil {
 		t.Fatal("bootstrap ran twice")
+	}
+}
+
+func TestRemovedLocalViewerConfigurationExplainsMigration(t *testing.T) {
+	config := filepath.Join(t.TempDir(), "config.json")
+	if err := os.WriteFile(config, []byte(`{"local_viewer_origin":"http://127.0.0.1:5198"}`), 0600); err != nil {
+		t.Fatal(err)
+	}
+	previous := os.Args
+	defer func() { os.Args = previous }()
+	os.Args = []string{"front-desk", "serve", "--config", config}
+	if err := run(); err == nil || !strings.Contains(err.Error(), "remove obsolete local_viewer_origin") {
+		t.Fatalf("missing migration guidance: %v", err)
 	}
 }

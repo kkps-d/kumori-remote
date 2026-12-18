@@ -18,14 +18,13 @@ import (
 )
 
 type Config struct {
-	TURNAddress       string `json:"turn_address,omitempty"`
-	TURNSecretFile    string `json:"turn_secret_file,omitempty"`
-	LocalViewerOrigin string `json:"local_viewer_origin,omitempty"`
-	UIDirectory       string `json:"ui_directory,omitempty"`
-	Origin            string `json:"public_origin"`
-	Listen            string `json:"listen"`
-	StateDirectory    string `json:"state_directory"`
-	Development       bool   `json:"development"`
+	TURNAddress    string `json:"turn_address,omitempty"`
+	TURNSecretFile string `json:"turn_secret_file,omitempty"`
+	UIDirectory    string `json:"ui_directory,omitempty"`
+	Origin         string `json:"public_origin"`
+	Listen         string `json:"listen"`
+	StateDirectory string `json:"state_directory"`
+	Development    bool   `json:"development"`
 }
 
 func (c *Config) Validate() error {
@@ -36,16 +35,6 @@ func (c *Config) Validate() error {
 	ip := net.ParseIP(u.Hostname())
 	if u.Scheme != "https" && !(c.Development && u.Scheme == "http" && ip != nil && ip.IsLoopback()) {
 		return fmt.Errorf("HTTPS public_origin is required outside explicit loopback development")
-	}
-	if c.LocalViewerOrigin != "" {
-		viewer, err := url.Parse(c.LocalViewerOrigin)
-		if err != nil {
-			return fmt.Errorf("invalid local_viewer_origin")
-		}
-		viewerIP := net.ParseIP(viewer.Hostname())
-		if !c.Development || ip == nil || !ip.IsLoopback() || viewerIP == nil || !viewerIP.IsLoopback() || viewer.Scheme != "http" || viewer.User != nil || viewer.RawQuery != "" || viewer.ForceQuery || viewer.Fragment != "" || viewer.Path != "" {
-			return fmt.Errorf("local_viewer_origin requires literal-loopback HTTP development origins")
-		}
 	}
 	if c.Listen == "" {
 		c.Listen = "127.0.0.1:8080"

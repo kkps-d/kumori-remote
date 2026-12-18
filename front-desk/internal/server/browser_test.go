@@ -49,7 +49,7 @@ func TestBrowserFixtureServer(t *testing.T) {
 		t.Fatal(err)
 	}
 	wrapper := &failingRepository{Repository: store}
-	app, err := New(wrapper, Config{Origin: url, StateDirectory: directory, Development: true, LocalViewerOrigin: "http://127.0.0.1:5198", UIDirectory: ui})
+	app, err := New(wrapper, Config{Origin: url, StateDirectory: directory, Development: true, UIDirectory: ui})
 	if err != nil {
 		t.Fatal(err)
 	}

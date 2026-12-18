@@ -11,6 +11,7 @@ export class APIError extends Error {
   }
 }
 export function setSession(session: Session | null) {
+  if (csrf !== (session?.csrfToken ?? "")) window.dispatchEvent(new Event("viewer-dispose"));
   csrf = session?.csrfToken ?? "";
   const next = session?.account.accountId ?? "";
   if (next !== accountId) {
@@ -165,4 +166,46 @@ export async function mutate(path: string, body: unknown, label: string) {
   const item = existing ?? { path, body, label, key: crypto.randomUUID(), sending: true };
   if (!existing) writePending([...pendingActions(), item]);
   return retryAction(item);
+}
+
+/** Capture this login's token; a late reply must never use a replacement login's token. */
+export function streamRequest(base: URL): typeof fetch {
+  const token = csrf;
+  return async (input, init = {}) => {
+    const url = new URL(input instanceof Request ? input.url : String(input), location.origin);
+    validateStreamEndpoint(base, url);
+    if (token !== csrf && init.method !== "DELETE")
+      throw new Error("Your session ended. Sign in again.");
+    const headers = new Headers(init.headers);
+    if (!["GET", "HEAD"].includes(init.method ?? "GET")) headers.set("X-CSRF-Token", token);
+    const response = await fetch(url, {
+      ...init,
+      headers,
+      credentials: "same-origin",
+      redirect: "error",
+    });
+    if (response.status === 401 && token === csrf)
+      window.dispatchEvent(new Event("session-expired"));
+    if (!response.ok && response.headers.get("Content-Type")?.includes("application/json")) {
+      const data = await response.json();
+      return new Response(data.error ?? "The front desk could not open the stream.", {
+        status: response.status,
+        headers: response.headers,
+      });
+    }
+    return response;
+  };
+}
+
+export function validateStreamEndpoint(base: URL, url: URL) {
+  if (
+    url.origin !== location.origin ||
+    !url.pathname.startsWith(base.pathname + "/") ||
+    url.search ||
+    url.hash ||
+    url.username ||
+    url.password
+  ) {
+    throw new Error("Invalid stream endpoint.");
+  }
 }

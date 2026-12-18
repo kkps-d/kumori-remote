@@ -98,11 +98,6 @@ test("front-desk browser flows against real HTTP/WSS", { timeout: 180000 }, asyn
     await page.getByRole("heading", { name: "My games", exact: true }).waitFor();
     await until(async () => (await page.getByText("Running", { exact: true }).count()) > 0);
     await page.getByText("1280 × 720 · 45 FPS", { exact: true }).waitFor();
-    await page.getByRole("link", { name: "Open local viewer", exact: true }).waitFor();
-    assert.equal(
-      await page.getByRole("link", { name: "Open local viewer", exact: true }).getAttribute("href"),
-      "http://127.0.0.1:5198/?localAgent=127.0.0.1%3A45678",
-    );
     await page.reload();
     await page.getByRole("heading", { name: "My games", exact: true }).waitFor();
     await page.getByText("Running", { exact: true }).waitFor();

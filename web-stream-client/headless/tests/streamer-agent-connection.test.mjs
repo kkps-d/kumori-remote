@@ -382,3 +382,121 @@ test("cancelling a retry deletes a session returned after cancellation exactly o
   await rejected
   assert.equal(requests.filter((request) => request.method === "DELETE").length, 1)
 })
+
+test("adapter authenticates offers, retries, observation, settings, stats and teardown without capabilities", async (t) => {
+  class Events extends EventTarget {
+    close() {}
+  }
+  const previousEvents = globalThis.EventSource
+  globalThis.EventSource = Events
+  t.after(() => {
+    globalThis.EventSource = previousEvents
+  })
+  let offers = 0
+  const requests = []
+  const request = async (url, init = {}) => {
+    requests.push({ url: String(url), method: init.method ?? "GET", init })
+    if (String(url).endsWith("/offer")) {
+      if (++offers === 1)
+        return new Response("waiting", { status: 503, headers: { "Retry-After": "1" } })
+      return answer()
+    }
+    if (init.method === "DELETE") return new Response(null, { status: 204 })
+    return Response.json({ state: "active", settings: { width: 1920 } })
+  }
+  // No global HTTP path may bypass the adapter.
+  stubFetch(t, () => {
+    throw new Error("Unauthenticated request")
+  })
+  const connection = await connectHttpSession(
+    new URL("http://pc/offer"),
+    new AbortController().signal,
+    undefined,
+    { request, observeSession: true },
+  )
+  await connection.getStreamInfo()
+  await connection.updateStreamSettings({ framerate: 30 })
+  await connection.getEncodingStats()
+  connection.close()
+  assert.deepEqual(
+    requests.map((r) => r.method),
+    ["POST", "POST", "GET", "GET", "PATCH", "GET", "DELETE"],
+  )
+  assert.equal(requests.at(-1).init.keepalive, true)
+  assert.equal(requests.at(-2).url, "http://pc/sessions/abc/stats")
+})
+
+test("cancelled adapter offer uses its authenticated request for late successful cleanup", async (t) => {
+  stubFetch(t, () => {
+    throw new Error("Unauthenticated request")
+  })
+  const controller = new AbortController()
+  let resolveOffer
+  const offered = new Promise((resolve) => {
+    resolveOffer = resolve
+  })
+  const requests = []
+  const request = async (url, init) => {
+    requests.push({ url: String(url), init })
+    if (init.method === "POST") return offered
+    return new Response(null, { status: 204 })
+  }
+  const pending = connectHttpSession(new URL("http://pc/offer"), controller.signal, undefined, {
+    request,
+  })
+  while (!requests.length) await new Promise((r) => setImmediate(r))
+  controller.abort()
+  resolveOffer(answer())
+  await assert.rejects(pending, { name: "AbortError" })
+  assert.equal(requests.length, 2)
+  assert.equal(requests[1].url, "http://pc/sessions/abc")
+  assert.equal(requests[1].init.method, "DELETE")
+})
+
+test("adapter observes an immediately ended session without capabilities or deleting a replacement", async (t) => {
+  class Events extends EventTarget {
+    close() {}
+  }
+  const previousEvents = globalThis.EventSource
+  globalThis.EventSource = Events
+  t.after(() => {
+    globalThis.EventSource = previousEvents
+  })
+  const methods = []
+  const request = async (url, init = {}) => {
+    methods.push(init.method ?? "GET")
+    if (init.method === "POST") return answer()
+    return Response.json({ sessionId: "abc", state: "ended", reason: "replaced" })
+  }
+  await assert.rejects(
+    connectHttpSession(new URL("http://pc/offer"), new AbortController().signal, undefined, {
+      request,
+      observeSession: true,
+    }),
+    (error) => error.session.reason === "replaced",
+  )
+  assert.deepEqual(methods, ["POST", "GET"])
+})
+
+test("session URL validation runs before observation and late cleanup", async () => {
+  const controller = new AbortController()
+  const requests = []
+  const request = async (url) => {
+    requests.push(String(url))
+    controller.abort()
+    return new Response("answer", {
+      status: 201,
+      headers: { Location: "https://untrusted.invalid/sessions/evil" },
+    })
+  }
+  await assert.rejects(
+    connectHttpSession(new URL("http://pc/offer"), controller.signal, undefined, {
+      request,
+      observeSession: true,
+      validateSessionUrl(url) {
+        if (url.origin !== "http://pc") throw new Error("Untrusted session")
+      },
+    }),
+  )
+  assert.deepEqual(requests, ["http://pc/offer"])
+})

@@ -1,4 +1,4 @@
-import { Badge, Button, LinkButton, Notice } from "@kumori/ui";
+import { Badge, Button, Notice } from "@kumori/ui";
 import { Gamepad2, Search } from "lucide-react";
 import { useState } from "react";
 import { api, mutate, usePoll } from "./api";
@@ -367,12 +367,14 @@ export function MyGames({
   error,
   updated,
   onRefresh,
+  onOpen,
 }: {
   workloads?: Workload[];
   games?: Game[];
   error: string;
   updated?: Date;
   onRefresh: () => void;
+  onOpen: (id: string) => void;
 }) {
   const [stopping, setStopping] = useState<Workload>();
   const [history, setHistory] = useState(false);
@@ -401,23 +403,9 @@ export function MyGames({
                 {w.display.width} × {w.display.height} · {w.display.fps} FPS
               </small>
             )}
-            {w.localViewerUrl &&
-              !w.stale &&
-              !error &&
-              w.desired === "running" &&
-              w.state === "running" && (
-                <div className="local-viewer">
-                  <LinkButton href={w.localViewerUrl} target="_blank" rel="noopener noreferrer">
-                    Open local viewer
-                  </LinkButton>
-                  <small>
-                    On the game host:{" "}
-                    <a href={w.localViewerUrl} target="_blank" rel="noopener noreferrer">
-                      {w.localViewerUrl}
-                    </a>
-                  </small>
-                </div>
-              )}
+            {w.streamReady && !w.stale && !error && w.desired === "running" && (
+              <Button onClick={() => onOpen(w.workloadId)}>Open stream</Button>
+            )}
             {w.status === "pendingStop" && (
               <small>The request is saved. Waiting for confirmed shutdown.</small>
             )}

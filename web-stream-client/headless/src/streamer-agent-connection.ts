@@ -131,8 +131,14 @@ export async function connectHttpSession(
   options: {
     telemetryUrl?: (sessionUrl: URL | null, response: Response) => URL | undefined
     capabilities?: StreamerAgentCapabilities
+    /** Adapter-owned authentication and URL validation, including late cleanup. */
+    request?: typeof fetch
+    observeSession?: boolean
+    /** Validate before HTTP cleanup or SSE observation follows a returned Location. */
+    validateSessionUrl?: (url: URL) => void
   } = {},
 ): Promise<StreamerAgentConnection> {
+  const request = options.request ?? fetch
   const relayOnly = configuration?.iceTransportPolicy === "relay"
   const peerConnection = new RTCPeerConnection(configuration)
   const stream = new MediaStream()
@@ -161,7 +167,7 @@ export async function connectHttpSession(
     // An offer already sent may return a session URL after cancellation.
     if (sessionUrl && !sessionEnded) {
       sessionEnded = true
-      endSession(sessionUrl)
+      endSession(sessionUrl, request)
     }
   }
 
@@ -192,13 +198,15 @@ export async function connectHttpSession(
       )
     }
 
-    const response = await postOffer(offerUrl, offer, signal).catch((error) => {
+    const response = await postOffer(offerUrl, offer, signal, request).catch((error) => {
       if (relayOnly) throw new RelayConnectionError(error.message)
       throw error
     })
     if (response.ok) {
       const location = response.headers.get("Location")
-      sessionUrl = location ? new URL(location, offerUrl) : null
+      const returnedUrl = location ? new URL(location, offerUrl) : null
+      if (returnedUrl) options.validateSessionUrl?.(returnedUrl)
+      sessionUrl = returnedUrl
     }
     signal.throwIfAborted()
     const answer = await response.text()
@@ -213,12 +221,16 @@ export async function connectHttpSession(
     await peerConnection.setRemoteDescription({ type: "answer", sdp: answer })
     signal.throwIfAborted()
 
-    if (options.capabilities) {
+    if (options.capabilities || options.observeSession) {
       if (!sessionUrl) throw new Error("The streamer agent didn't return a session URL.")
-      lifecycle = observeSession(sessionUrl, () => {
-        sessionEnded = true
-        close()
-      })
+      lifecycle = observeSession(
+        sessionUrl,
+        () => {
+          sessionEnded = true
+          close()
+        },
+        request,
+      )
       await lifecycle.read()
       signal.throwIfAborted()
     }
@@ -227,14 +239,14 @@ export async function connectHttpSession(
     // overwrite a newer setting. Sending one at a time keeps both in the order the user chose.
     let lastRequest: Promise<unknown> = Promise.resolve()
     const queuedSessionRequest = (init: RequestInit) => {
-      const request = lastRequest.then(() => {
+      const pendingRequest = lastRequest.then(() => {
         lifetime.signal.throwIfAborted()
         return lifecycle
           ? lifecycle.read({ ...init, signal: lifetime.signal })
-          : sessionRequest<StreamInfo>(sessionUrl, { ...init, signal: lifetime.signal })
+          : sessionRequest<StreamInfo>(sessionUrl, { ...init, signal: lifetime.signal }, request)
       })
-      lastRequest = request.catch(() => {})
-      return request
+      lastRequest = pendingRequest.catch(() => {})
+      return pendingRequest
     }
 
     return {
@@ -249,7 +261,7 @@ export async function connectHttpSession(
       reportTelemetry:
         telemetryUrl &&
         (async (sample, signal) => {
-          await fetch(telemetryUrl, {
+          await request(telemetryUrl, {
             method: "POST",
             headers: { "Content-Type": "application/json" },
             body: JSON.stringify(sample),
@@ -257,9 +269,13 @@ export async function connectHttpSession(
           })
         }),
       getEncodingStats: (signal) =>
-        sessionRequest<EncodingStats>(sessionUrl ? new URL(`${sessionUrl.href}/stats`) : null, {
-          signal: signal ? AbortSignal.any([signal, lifetime.signal]) : lifetime.signal,
-        }),
+        sessionRequest<EncodingStats>(
+          sessionUrl ? new URL(`${sessionUrl.href}/stats`) : null,
+          {
+            signal: signal ? AbortSignal.any([signal, lifetime.signal]) : lifetime.signal,
+          },
+          request,
+        ),
       updateStreamSettings: (update) =>
         queuedSessionRequest({
           method: "PATCH",
@@ -278,11 +294,12 @@ export async function connectHttpSession(
 async function sessionRequest<T = StreamInfo>(
   sessionUrl: URL | null,
   init: RequestInit,
+  request: typeof fetch,
 ): Promise<T> {
   if (!sessionUrl) throw new Error("The streamer agent didn't return a session URL.")
   let response: Response
   try {
-    response = await fetch(sessionUrl, init)
+    response = await request(sessionUrl, init)
   } catch {
     throw new Error("Couldn't reach the streamer agent.")
   }
@@ -294,10 +311,10 @@ async function sessionRequest<T = StreamInfo>(
   return response.json()
 }
 
-function endSession(sessionUrl: URL | null) {
+function endSession(sessionUrl: URL | null, request: typeof fetch) {
   // keepalive lets the request finish even when the page is being closed.
   if (sessionUrl)
-    fetch(sessionUrl, {
+    request(sessionUrl, {
       method: "DELETE",
       keepalive: true,
       signal: AbortSignal.timeout(3000),
@@ -306,7 +323,12 @@ function endSession(sessionUrl: URL | null) {
 
 // Keep the same peer/offer while the source initializes. No session exists on a retryable
 // response; successful late replies still reach the caller so cancellation can DELETE them.
-async function postOffer(offerUrl: URL, sdp: string, signal: AbortSignal): Promise<Response> {
+async function postOffer(
+  offerUrl: URL,
+  sdp: string,
+  signal: AbortSignal,
+  request: typeof fetch,
+): Promise<Response> {
   const deadline = Date.now() + 90000
   const timeoutMessage =
     "The capture source did not become ready within 90 seconds. Try opening the stream again."
@@ -315,7 +337,7 @@ async function postOffer(offerUrl: URL, sdp: string, signal: AbortSignal): Promi
     if (Date.now() >= deadline) throw new Error(timeoutMessage)
     let response: Response
     try {
-      response = await fetch(offerUrl, {
+      response = await request(offerUrl, {
         method: "POST",
         headers: { "Content-Type": "application/sdp" },
         body: sdp,

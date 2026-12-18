@@ -63,3 +63,19 @@ three-second timeout, independently of settings requests. Healthy media survives
 an SSE error. A disconnected connection gets eight seconds to recover; repeated
 notifications do not reset the deadline. Ended sessions and transport failures
 require a manual connection attempt. Closing uses a bounded best-effort DELETE.
+
+## Authenticated HTTP adapters
+
+`connectHttpSession(offerUrl, signal, rtcConfiguration, options)` accepts a generic
+`request` fetch hook for offers (including capture retries), information, settings,
+statistics, telemetry and session deletion, including successful replies arriving
+after cancellation. Cleanup uses its own short timeout and keepalive, independently
+of the cancelled setup signal. Capture retries retain the same offer for 90 seconds
+and apply only to 503 with `Retry-After: 1`.
+
+Set `observeSession: true` to enable retained status and SSE without direct-agent
+capability preflight. `validateSessionUrl` runs before following a returned Location
+for observation or cleanup. Authenticated adapters must constrain URLs to their
+trusted endpoint, reject redirects, and keep tokens out of SSE URLs. EventSource
+uses normal cookie authentication; an SSE error checks retained status without
+ending healthy media. Product authorization and workload routing belong to adapters.

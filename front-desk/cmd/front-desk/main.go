@@ -45,6 +45,9 @@ func run() error {
 	decoder.DisallowUnknownFields()
 	var config server.Config
 	if err := decoder.Decode(&config); err != nil {
+		if strings.Contains(err.Error(), `unknown field "local_viewer_origin"`) {
+			return fmt.Errorf("remove obsolete local_viewer_origin from config; use Open stream in front desk")
+		}
 		return err
 	}
 	var extra any

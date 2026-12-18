@@ -6,6 +6,7 @@ import type { Pending } from "./api";
 import type { Game, Session, Workload } from "./types";
 import { Empty, ErrorNotice, Field } from "./common";
 import { Library, MyGames } from "./Player";
+import { EmbeddedViewer } from "./EmbeddedViewer";
 import { Administration } from "./admin";
 function navigate(path: string) {
   history.pushState(null, "", path);
@@ -192,6 +193,7 @@ export function App() {
                   size="icon"
                   aria-label="Sign out"
                   onClick={async () => {
+                    window.dispatchEvent(new Event("viewer-dispose"));
                     try {
                       await api("/api/v1/auth/logout", "POST", {});
                       accept(null);
@@ -266,7 +268,19 @@ function SignedIn({ session, path }: { session: Session; path: string }) {
     workloads.refresh();
   };
   let content;
-  if (path.startsWith("/admin")) {
+  const streamId = path.startsWith("/games/stream/")
+    ? path.slice("/games/stream/".length)
+    : undefined;
+  if (streamId && /^[A-Za-z0-9_.-]+$/.test(streamId)) {
+    content = (
+      <EmbeddedViewer
+        key={streamId}
+        workloadId={streamId}
+        workloads={workloads.data?.workloads}
+        onClose={() => navigate("/games")}
+      />
+    );
+  } else if (path.startsWith("/admin")) {
     if (session.account.role === "admin")
       content = <Administration path={path} games={catalog.data?.games} onNavigate={navigate} />;
     else
@@ -283,6 +297,7 @@ function SignedIn({ session, path }: { session: Session; path: string }) {
         error={workloads.error}
         updated={workloads.updated}
         onRefresh={workloads.refresh}
+        onOpen={(id) => navigate(`/games/stream/${id}`)}
       />
     );
   else if (path === "/")
