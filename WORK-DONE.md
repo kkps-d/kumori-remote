@@ -1,5 +1,9 @@
 # Completed work
 
+## 2026-12-18
+
+- Added the [new-node setup checklist](node-agent/docs/new-node.md) for existing repository credentials/NFS, local runtime images, authority enrollment and LAN HTTPS access. Prepared the fresh AMD node's Witcher 3 runtime and verified front-desk launch, read-only game storage, Vulkan, local 1080p menu playback and keyboard input; gameplay/save-load acceptance remains open. Machine-specific configuration and credentials stay outside tracked files.
+
 ## 2026-12-17
 
 - Documented the optional plexus administration APIs and `plexus-admin.v1` authority extension, including front-desk forwarding, worker credential ownership, durable mutation recovery and explicit placement. Kept bindings excluded and implementation deferred.

@@ -12,6 +12,10 @@ Both interfaces share durable command history and the same lifecycle manager.
 TURN and resource management remain planned. Operators control how many games run;
 CPU/RAM limits, reservations, quotas and automatic GPU selection are not implemented.
 
+For a fresh machine using an existing repository, follow the
+[new-node setup checklist](docs/new-node.md), including local runtime images and
+front-desk enrollment.
+
 ## Prepare the host
 
 Use Go 1.27.4 and a local Docker Engine, with prepared Kumori runtime images,

@@ -2,6 +2,8 @@
 
 ## Configuration B
 
+- Complete Witcher 3 gameplay and save/load acceptance on the fresh AMD node. Runtime preparation, read-only NFS access, Vulkan, front-desk launch and local menu playback/keyboard input passed; the [new-node checklist](node-agent/docs/new-node.md) documents setup. A viewer connection during game initialization failed its encoder probe; reconnecting after startup succeeded. Keep machine-specific details in ignored local notes.
+
 - Implement the [single-node lifecycle contract](docs/configurations/B/README.md). Keep workload identity/state separate from viewer sessions and connectivity; standalone `node-agent` owns local player volumes and enforces one active workload per user/software across versions. Preserve existing streamer registration and catalog interfaces while migrating the predecessor services.
 - The [standalone node-agent](node-agent/README.md) now provides local CLI/TUI launch/stop, stable player volumes, read-only software mounts, restart reconciliation and current health/resource reports. Continue from the control-plane milestone below; carry the existing daemon client/lifecycle boundaries into management WSS rather than adding a separate launcher.
 - Defer resource management for a separate detailed review: automatic capacity admission, reservations, CPU/RAM limits, swap policy, GPU allocation/sharing and storage quotas. Initial measurements are informational and operators avoid overcommitting the host. Keep launch prerequisite checks and one active workload per user/software to protect player data.
