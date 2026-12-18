@@ -96,3 +96,7 @@
 ## 2026-12-18
 
 - Closed the [game runtime shutdown investigation](container-repository/images/streamer/lifecycle.md) as a one-off observation: all six games exited successfully through their menus, and Witcher also exited after loading an existing save. No runtime fix is planned; original saves were preserved.
+
+## 2026-12-18
+
+- Investigated [live service game support](docs/live-service-games.md) using Genshin Impact: documented Linux container constraints, shared read-only assets, operator-managed base/hotfix releases, selective writable state and maintenance/retention gaps. Archived as low-priority future work; no game was downloaded or installed, and compatibility remains unverified.

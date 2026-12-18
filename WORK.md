@@ -49,3 +49,8 @@
 - Track front-desk receiver, browser adapter and viewer integration under [configuration B](#configuration-b).
 - Complete [configuration C’s prototype](docs/configurations/C/Design.md#deferred-prototype) before adopting Swarm networking.
 - Keep the [lightweight remote desktop configuration](docs/configurations/SUMMARY.md#planned-lightweight-remote-desktop-streaming) unlettered while its design is pending.
+
+## Live service games — deferred
+
+- Low-priority future work: retain the [Genshin investigation](docs/live-service-games.md) for Linux containers with shared read-only assets and operator-provided base/hotfix updates. Implementation and game acceptance are deferred; players must not install or patch game content.
+- If resumed, first establish the client's narrow writable-state requirements, release maintenance/retention and pinned runtime behavior. No game downloads without a new instruction and adequate storage; compatibility remains unverified.
