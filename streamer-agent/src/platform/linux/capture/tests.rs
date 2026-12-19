@@ -422,3 +422,85 @@ fn missing_restore_tokens_do_not_create_state() {
     assert!(read_restore_token(&state.0).is_none());
     assert!(!state.0.join("kumori").exists());
 }
+
+#[test]
+fn rate_change_waits_for_an_in_flight_limited_frame() {
+    gst::init().unwrap();
+    let pipeline = gst::parse::launch(&format!(
+        "videotestsrc is-live=true ! video/x-raw,format=BGRx,width=2,height=2,framerate=60/1 ! {} ! fakesink name=sink sync=false async=false",
+        rate_description(60, false)
+    )).unwrap().downcast::<gst::Pipeline>().unwrap();
+    let rate = pipeline.by_name("rate").unwrap();
+    let limited = rate.static_pad("sink").unwrap().peer().unwrap();
+    let input = limited
+        .parent_element()
+        .unwrap()
+        .static_pad("sink")
+        .unwrap();
+    input.add_probe(gst::PadProbeType::EVENT_UPSTREAM, |_, info| {
+        if info
+            .event()
+            .is_some_and(|event| event.type_() == gst::EventType::Reconfigure)
+        {
+            gst::PadProbeReturn::Drop
+        } else {
+            gst::PadProbeReturn::Ok
+        }
+    });
+    let (held, waiting) = sync_channel(1);
+    let probe = limited
+        .add_probe(
+            gst::PadProbeType::BLOCK | gst::PadProbeType::BUFFER,
+            move |_, _| {
+                let _ = held.try_send(());
+                gst::PadProbeReturn::Ok
+            },
+        )
+        .unwrap();
+    let (send, frames) = sync_channel(1000);
+    pipeline
+        .by_name("sink")
+        .unwrap()
+        .static_pad("sink")
+        .unwrap()
+        .add_probe(gst::PadProbeType::BUFFER, move |pad, _| {
+            let caps = pad.current_caps().unwrap();
+            let fps = caps
+                .structure(0)
+                .unwrap()
+                .get::<gst::Fraction>("framerate")
+                .unwrap();
+            let _ = send.try_send(fps.numer());
+            gst::PadProbeReturn::Ok
+        });
+    pipeline.set_state(gst::State::Playing).unwrap();
+    waiting.recv_timeout(Duration::from_secs(2)).unwrap();
+    let (done, result) = sync_channel(1);
+    let changing = pipeline.clone();
+    let update = std::thread::spawn(move || {
+        done.send(named_capture(VideoMode::Cpu).set_framerate(&changing, 30))
+            .unwrap();
+    });
+    let premature = result.recv_timeout(Duration::from_millis(50));
+    limited.remove_probe(probe);
+    let applied = result.recv_timeout(Duration::from_secs(2));
+    update.join().unwrap();
+    let deadline = std::time::Instant::now() + Duration::from_secs(2);
+    let changed = loop {
+        match frames.recv_timeout(deadline.saturating_duration_since(std::time::Instant::now())) {
+            Ok(30) => break true,
+            Ok(_) => (),
+            Err(_) => break false,
+        }
+    };
+    pipeline.set_state(gst::State::Null).unwrap();
+    assert!(matches!(
+        premature,
+        Err(std::sync::mpsc::RecvTimeoutError::Timeout)
+    ));
+    assert!(applied.unwrap().is_ok());
+    assert!(
+        changed,
+        "No frames at the requested cadence after releasing the old frame"
+    );
+}

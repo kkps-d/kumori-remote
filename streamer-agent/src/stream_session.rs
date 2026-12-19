@@ -406,11 +406,10 @@ impl StreamSession {
             return Ok(());
         }
         let encoder_changed = next.encoder != current.encoder;
-        // Variable-rate PipeWire streams can keep delayed caps at the previous rate.
-        // A fresh limiter applies the requested cadence without reconnecting the portal.
-        let framerate_changed = cfg!(target_os = "linux") && next.framerate != current.framerate;
-
-        if encoder_changed || framerate_changed {
+        // Changing cadence does not require a new capture source. Reopening PipeWire
+        // also renegotiates its buffer pool while the producer may still own frames.
+        // Keep source and encoder ownership stable and renegotiate through videorate.
+        if encoder_changed {
             self.swap_video(&next)?;
         } else {
             let capture = self.capture.lock().unwrap();
@@ -1018,5 +1017,128 @@ impl StreamSession {
 impl Drop for StreamSession {
     fn drop(&mut self) {
         self.stop();
+    }
+}
+
+#[cfg(all(test, target_os = "linux"))]
+mod rate_tests {
+    use super::*;
+
+    #[test]
+    fn rate_updates_keep_the_source_and_encoder_and_continue_frames() {
+        gst::init().unwrap();
+        let pipeline = gst::Pipeline::new();
+        let bin = gst::parse::bin_from_description(
+            "appsrc name=capture is-live=true format=time caps=video/x-raw,format=BGRx,width=320,height=240,framerate=0/1 ! videorate drop-only=true skip-to-first=true ! capsfilter name=rate caps-change-mode=delayed caps=video/x-raw,framerate=60/1 ! videoconvert ! capsfilter name=output caps=video/x-raw,format=NV12 ! identity name=encode_input ! x264enc name=encoder tune=zerolatency speed-preset=ultrafast", true
+        ).unwrap();
+        let source = by_name(&bin, "capture").unwrap();
+        let encoder = by_name(&bin, "encoder").unwrap();
+        let src = static_pad(&bin, "src").unwrap();
+        let video = VideoBin {
+            capture: source.clone(),
+            capture_src: static_pad(&source, "src").unwrap(),
+            encode_sink: static_pad(&by_name(&bin, "encode_input").unwrap(), "sink").unwrap(),
+            output_src: static_pad(&by_name(&bin, "output").unwrap(), "src").unwrap(),
+            encoder: encoder.clone(),
+            src: src.clone(),
+            bin: bin.clone(),
+        };
+        let sink = gst::ElementFactory::make("fakesink")
+            .property("sync", false)
+            .property("async", false)
+            .build()
+            .unwrap();
+        pipeline.add_many([bin.upcast_ref(), &sink]).unwrap();
+        let parse_sink = static_pad(&sink, "sink").unwrap();
+        src.link(&parse_sink).unwrap();
+        let (send, frames) = mpsc::sync_channel(1000);
+        parse_sink.add_probe(gst::PadProbeType::BUFFER, move |pad, _| {
+            let fps = pad
+                .current_caps()
+                .unwrap()
+                .structure(0)
+                .unwrap()
+                .get::<gst::Fraction>("framerate")
+                .unwrap()
+                .numer();
+            let _ = send.try_send(fps);
+            gst::PadProbeReturn::Ok
+        });
+        let config = StreamConfig::default();
+        let session = Arc::new(StreamSession {
+            id: "rate-test".into(),
+            pipeline,
+            webrtc: sink,
+            relayed: false,
+            source_size: OnceLock::from(Resolution {
+                width: 320,
+                height: 240,
+            }),
+            parse_sink,
+            encoders: EncoderCatalog::test_catalog(),
+            video: Mutex::new(video),
+            cursor_capture: Arc::new(Mutex::new(source.clone())),
+            retired_video: Mutex::new(None),
+            encode_timing: Arc::new(EncodeTiming::default()),
+            benchmark: None,
+            settings: Mutex::new(StreamSettings {
+                width: 320,
+                height: 240,
+                framerate: 60,
+                bitrate_kbps: 2000,
+                encoder: "x264".into(),
+            }),
+            updating: Mutex::new(()),
+            end_reason: OnceLock::new(),
+            on_ended: Box::new(|_, _| {}),
+            stopped: AtomicBool::new(false),
+            stop_monitor: Mutex::new(None),
+            input: Err("No input in this pipeline test".into()),
+            touch_supported: false,
+            audio_unavailable: OnceLock::new(),
+            named_audio: Mutex::new(None),
+            capture: Mutex::new(Some(platform::Capture::test_capture())),
+            audio_requested: false,
+        });
+        session.pipeline.set_state(gst::State::Playing).unwrap();
+        let mut frame = 0;
+        for fps in [60, 30, 60] {
+            session
+                .update(
+                    &StreamSettingsUpdate {
+                        framerate: Some(fps),
+                        ..Default::default()
+                    },
+                    &config,
+                )
+                .unwrap();
+            assert_eq!(session.video.lock().unwrap().capture, source);
+            assert_eq!(session.video.lock().unwrap().encoder, encoder);
+            while frames.try_recv().is_ok() {}
+            for _ in 0..120 {
+                let mut buffer = gst::Buffer::with_size(320 * 240 * 4).unwrap();
+                buffer
+                    .get_mut()
+                    .unwrap()
+                    .set_pts(gst::ClockTime::from_nseconds(frame * 1_000_000_000 / 60));
+                frame += 1;
+                assert_eq!(
+                    source.emit_by_name::<gst::FlowReturn>("push-buffer", &[&buffer]),
+                    gst::FlowReturn::Ok
+                );
+            }
+            let deadline = Instant::now() + Duration::from_secs(2);
+            loop {
+                let observed = frames
+                    .recv_timeout(deadline.saturating_duration_since(Instant::now()))
+                    .unwrap();
+                if observed == fps {
+                    break;
+                }
+            }
+            assert_eq!(session.settings().framerate, fps);
+        }
+        session.stop();
+        assert_eq!(source.current_state(), gst::State::Null);
     }
 }

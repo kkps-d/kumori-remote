@@ -61,6 +61,22 @@ struct SharedMonitor {
 }
 
 impl Capture {
+    #[cfg(test)]
+    pub(crate) fn test_capture() -> Self {
+        Self::new(
+            CaptureSource::PipeWireNode(CaptureConfig {
+                pipewire_node: "unused-test-source".into(),
+                width_px: 320,
+                height_px: 240,
+                eis_socket: None,
+                pipewire_cursor_socket: None,
+                gaming_mouse: false,
+                pipewire_audio_sink: None,
+            }),
+            VideoMode::Cpu,
+        )
+    }
+
     pub fn configure_pipeline(&self, pipeline: &gst::Pipeline) -> Result<(), String> {
         // A replaced PipeWire source stops its clock; transport and audio need a stable one.
         pipeline.use_clock(Some(&gst::SystemClock::obtain()));
@@ -183,8 +199,32 @@ impl Capture {
         let rate = pipeline.by_name("rate").ok_or("Element rate not found.")?;
         let caps = gst::Caps::from_str(&rate_caps(framerate, capture_uses_dmabuf(pipeline)))
             .map_err(|error| error.to_string())?;
-        rate.set_property("caps", &caps);
-        Ok(())
+        let limiter_input = rate
+            .static_pad("sink")
+            .and_then(|pad| pad.peer())
+            .and_then(|pad| pad.parent_element())
+            .and_then(|limiter| limiter.static_pad("sink"))
+            .and_then(|pad| pad.peer())
+            .ok_or("Frame-rate limiter input not found")?;
+        let (idle, ready) = std::sync::mpsc::sync_channel(1);
+        let probe = limiter_input
+            .add_probe(gst::PadProbeType::IDLE, move |_, _| {
+                let _ = idle.try_send(());
+                gst::PadProbeReturn::Ok
+            })
+            .ok_or("Could not pause frame-rate limiter")?;
+        let result = ready
+            .recv_timeout(Duration::from_secs(2))
+            .map_err(|_| "Frame-rate limiter did not become idle".to_owned());
+        if result.is_ok() {
+            // Delayed caps can continue accepting the old cadence indefinitely. Immediate
+            // caps require a boundary before videorate, so an already limited old-rate
+            // buffer cannot reach a filter that now rejects it.
+            rate.set_property_from_str("caps-change-mode", "immediate");
+            rate.set_property("caps", &caps);
+        }
+        limiter_input.remove_probe(probe);
+        result
     }
 
     /// Takes the element named "capture" once the pipeline is built. A settings change sends a

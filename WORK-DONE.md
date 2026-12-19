@@ -121,3 +121,7 @@
 
 - Deployed the Go front desk and embedded UI behind the existing HTTPS/WSS proxy, preserving the active AMD stack’s service, authority, account/player identities and saves. Retained coherent state/player backups and rollback configuration; refreshed only streamer, Witcher and OpenArena runtimes.
 - Real local-browser TURN acceptance passed for OpenArena/Witcher video, received audio samples, input, viewer replacement, offline Stop, service restart/reconnect recovery and separate player volumes. Saved settings survived recreation and reloaded in OpenArena; early Witcher offer readiness retries recovered automatically. Public-host TURN probes accepted valid credentials and rejected expired/invalid credentials. Live stream-settings/replacement subsequently failed with no video and PipeWire buffer warnings; full Configuration B acceptance remains open in WORK.md.
+
+## 2026-12-19 — cadence ownership correction
+
+- Corrected Linux rate-only updates to retain capture/encoder and apply cadence caps at a safe upstream boundary. Actual-session and held-frame regressions cover ownership and progress; direct VA-API 60/30/60 encoded cadence and ten OpenArena TURN rate/replacement cycles passed. Rapid-cancel and Witcher no-video failures remain unresolved; whole-session media ownership refactor is proposed in WORK.md.

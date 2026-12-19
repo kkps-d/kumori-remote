@@ -241,6 +241,27 @@ impl EncoderCatalog {
         &self.options
     }
 
+    #[cfg(all(test, target_os = "linux"))]
+    pub(crate) fn test_catalog() -> Arc<Self> {
+        Arc::new(Self {
+            available: HashMap::from([(
+                "x264",
+                Available {
+                    factory: "x264enc".into(),
+                    limits: SizeLimits {
+                        min_width: 64,
+                        min_height: 64,
+                        max_width: 4096,
+                        max_height: 4096,
+                    },
+                },
+            )]),
+            options: Vec::new(),
+            default: Some("x264"),
+            waiting_for_frames: false,
+        })
+    }
+
     /// The highest-priority available encoder.
     pub fn default(&self) -> Option<&'static str> {
         self.default
