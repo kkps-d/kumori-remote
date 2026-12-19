@@ -30,6 +30,8 @@
 
 ## Gameplay hitching
 
+- Reconstructed predecessor-agent comparison reproduced loss-associated freezes in three moving OpenArena samples; one matched new-agent sample also froze. Both omit generic NACK/RTX. Shared current runtime and diagnostic signaling limit this to agent behavior; full historical stack and new-agent setup failures remain unverified. Details and measurements are in the linked investigation.
+
 - Diagnosis only: [public playback measurements](streamer-agent/docs/gameplay-hitching.md) reproduce loss-correlated H.264 freezes with no negotiated generic NACK/RTX. Validate retransmission and keyframe recovery in an isolated runtime before any production fix; locate route loss separately. Copied-save OpenArena and Witcher gameplay both reproduced loss-correlated freezes (max 0.967/2.0 seconds); original profiles remain untouched. Keep Gamescope and production defaults unchanged.
 
 ## Streaming latency

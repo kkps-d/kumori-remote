@@ -129,3 +129,7 @@
 ## 2026-12-19 — streaming teardown
 
 - Released live media independently of retained session records and fenced Stop against updates/monitors. Fixed the observed cancelled-offer deadlock by flushing WebRTC before pad deactivation and stopping transport before joining optional audio. Scoped OpenArena/Witcher TURN rate changes, viewer replacement, actual in-flight cancellations, fresh Witcher readiness and direct VA-API playback passed; broader Configuration B acceptance remains tracked in WORK.md.
+
+## Predecessor streaming comparison — 2026-12-19
+
+- Rebuilt the preserved predecessor agent offline and reproduced loss-associated freezes in three moving OpenArena relay samples. A shared-runtime new-agent control also froze; both omit generic NACK/RTX. This isolates shared agent behavior, not the complete historical stack. Diagnostic workloads and signaling were stopped; original data and public service were preserved. See [measurements and limits](streamer-agent/docs/gameplay-hitching.md#reconstructed-predecessor-agent-comparison).
