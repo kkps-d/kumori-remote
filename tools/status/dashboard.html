@@ -1,0 +1,743 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Kumori · Project status</title>
+    <style>
+      :root {
+        color-scheme: light dark;
+        --paper: #f4f6f8;
+        --card: #fff;
+        --ink: #172635;
+        --muted: #526474;
+        --line: #d5dee5;
+        --accent: #075b85;
+        --good: #146447;
+        --warn: #815207;
+        --bad: #a52836;
+        --wash: #e8eff4;
+      }
+      @media (prefers-color-scheme: dark) {
+        :root {
+          --paper: #101820;
+          --card: #19242e;
+          --ink: #edf3f8;
+          --muted: #b3c3d0;
+          --line: #3b4c5b;
+          --accent: #8ed5ff;
+          --good: #8ee0b7;
+          --warn: #ffd087;
+          --bad: #ffadb5;
+          --wash: #243644;
+        }
+      }
+      * {
+        box-sizing: border-box;
+      }
+      body {
+        margin: 0;
+        background: var(--paper);
+        color: var(--ink);
+        font:
+          15px/1.6 system-ui,
+          sans-serif;
+      }
+      main {
+        max-width: 1500px;
+        margin: auto;
+        padding: 40px clamp(16px, 4vw, 60px);
+      }
+      h1,
+      h2,
+      h3,
+      p {
+        margin: 0 0 12px;
+      }
+      h1 {
+        font-size: clamp(30px, 4vw, 46px);
+        letter-spacing: -1.5px;
+        line-height: 1.15;
+      }
+      h2 {
+        font-size: 23px;
+        letter-spacing: -0.5px;
+      }
+      h3 {
+        font-size: 17px;
+      }
+      a {
+        color: var(--accent);
+        text-underline-offset: 3px;
+      }
+      button,
+      input,
+      select {
+        font: inherit;
+        color: inherit;
+      }
+      button,
+      select,
+      input[type="search"] {
+        background: var(--card);
+        border: 1px solid var(--line);
+        border-radius: 7px;
+        padding: 8px 12px;
+      }
+      button,
+      summary,
+      select {
+        cursor: pointer;
+      }
+      :focus-visible {
+        outline: 3px solid var(--accent);
+        outline-offset: 3px;
+      }
+      .eyebrow {
+        color: var(--accent);
+        text-transform: uppercase;
+        letter-spacing: 2px;
+        font-size: 12px;
+        font-weight: 750;
+      }
+      .muted {
+        color: var(--muted);
+      }
+      .banner {
+        margin: 24px 0;
+        background: var(--wash);
+        border-left: 4px solid var(--accent);
+        padding: 16px 20px;
+        border-radius: 4px;
+      }
+      .stats {
+        display: grid;
+        grid-template-columns: repeat(4, 1fr);
+        gap: 12px;
+        margin: 24px 0;
+      }
+      .stat {
+        padding: 18px;
+        background: var(--card);
+        border: 1px solid var(--line);
+        border-radius: 10px;
+      }
+      .stat strong {
+        display: block;
+        font-size: 29px;
+        line-height: 1.2;
+      }
+      .stat span {
+        color: var(--muted);
+        font-size: 13px;
+      }
+      .controls {
+        display: flex;
+        align-items: end;
+        gap: 14px;
+        flex-wrap: wrap;
+        padding: 18px;
+        background: var(--card);
+        border: 1px solid var(--line);
+        border-radius: 10px;
+      }
+      label {
+        display: flex;
+        flex-direction: column;
+        gap: 5px;
+        font-size: 13px;
+        font-weight: 650;
+      }
+      .check {
+        flex-direction: row;
+        align-self: center;
+        align-items: center;
+        gap: 8px;
+      }
+      input[type="checkbox"] {
+        width: 18px;
+        height: 18px;
+        accent-color: var(--accent);
+      }
+      .search {
+        flex: 1;
+        min-width: 200px;
+      }
+      section {
+        margin-top: 32px;
+      }
+      .grid {
+        display: grid;
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+        gap: 18px;
+      }
+      .card {
+        background: var(--card);
+        padding: 22px;
+        border: 1px solid var(--line);
+        border-radius: 12px;
+        min-width: 0;
+      }
+      .card-header {
+        display: flex;
+        justify-content: space-between;
+        align-items: start;
+        gap: 14px;
+      }
+      .badge {
+        display: inline-block;
+        border: 1px solid currentColor;
+        border-radius: 5px;
+        padding: 1px 7px;
+        font-size: 11px;
+        font-weight: 750;
+        white-space: nowrap;
+        text-transform: uppercase;
+        letter-spacing: 0.4px;
+      }
+      .done,
+      .pass {
+        color: var(--good);
+      }
+      .partial,
+      .in_progress,
+      .diagnosing {
+        color: var(--warn);
+      }
+      .failed,
+      .blocked,
+      .high,
+      .reproduced {
+        color: var(--bad);
+      }
+      .open,
+      .active,
+      .diagnostic_only {
+        color: var(--accent);
+      }
+      .deferred,
+      .skipped,
+      .untested,
+      .na {
+        color: var(--muted);
+      }
+      .links {
+        display: flex;
+        gap: 12px;
+        flex-wrap: wrap;
+        font-size: 13px;
+        margin-top: 10px;
+      }
+      .constraints {
+        color: var(--muted);
+        padding-left: 19px;
+        font-size: 13px;
+      }
+      .constraints li {
+        margin-bottom: 6px;
+      }
+      progress {
+        width: 100%;
+        height: 9px;
+        accent-color: var(--good);
+        display: block;
+        margin: 8px 0 4px;
+      }
+      .progress-label {
+        font-size: 12px;
+        color: var(--muted);
+      }
+      .item {
+        padding: 16px 0;
+        border-top: 1px solid var(--line);
+      }
+      .item h3 {
+        margin: 0;
+      }
+      .item p {
+        margin: 7px 0 0;
+        font-size: 14px;
+      }
+      .meta {
+        color: var(--muted);
+        font-size: 12px;
+        margin: 5px 0;
+      }
+      details {
+        border-top: 1px solid var(--line);
+        padding-top: 12px;
+        margin-top: 12px;
+      }
+      summary {
+        font-weight: 650;
+      }
+      #deferred {
+        background: var(--wash);
+        padding: 20px;
+        border-radius: 12px;
+      }
+      #deferred > summary {
+        font-size: 21px;
+      }
+      #deferred-body {
+        margin-top: 18px;
+      }
+      .scroll {
+        overflow-x: auto;
+        margin-top: 12px;
+      }
+      table {
+        width: 100%;
+        border-collapse: collapse;
+        font-size: 13px;
+      }
+      caption {
+        text-align: left;
+        color: var(--muted);
+        padding-bottom: 10px;
+      }
+      th,
+      td {
+        text-align: left;
+        padding: 10px;
+        border-bottom: 1px solid var(--line);
+      }
+      th {
+        font-weight: 650;
+      }
+      td {
+        min-width: 104px;
+      }
+      th[scope="row"] {
+        min-width: 155px;
+      }
+      td button {
+        width: 100%;
+        border-color: currentColor;
+        font-weight: 700;
+        font-size: 12px;
+        text-transform: capitalize;
+      }
+      .evidence {
+        margin-top: 14px;
+        padding: 14px;
+        background: var(--wash);
+        border-radius: 7px;
+      }
+      .evidence p {
+        margin: 0;
+      }
+      .legend {
+        display: flex;
+        gap: 14px;
+        flex-wrap: wrap;
+        font-size: 12px;
+        margin: 10px 0;
+      }
+      .empty {
+        padding: 20px 0;
+        color: var(--muted);
+      }
+      footer {
+        margin-top: 40px;
+        padding-top: 20px;
+        border-top: 1px solid var(--line);
+        font-size: 13px;
+        color: var(--muted);
+      }
+      @media (max-width: 850px) {
+        .grid {
+          grid-template-columns: 1fr;
+        }
+        .stats {
+          grid-template-columns: repeat(2, 1fr);
+        }
+        main {
+          padding-top: 24px;
+        }
+      }
+    </style>
+  </head>
+  <body>
+    <main>
+      <header>
+        <p class="eyebrow">Kumori remote / engineering</p>
+        <h1>Progress, with evidence.</h1>
+        <p class="muted">Implementation, acceptance and investigation in one place.</p>
+      </header>
+      <div class="banner" id="banner"></div>
+      <div class="stats" id="stats" aria-label="Snapshot summary"></div>
+      <div class="controls" aria-label="Filter checklist items and investigations">
+        <label class="check"><input id="remaining" type="checkbox" />Remaining only</label>
+        <label
+          >Workstream<select id="workstream">
+            <option value="">All workstreams</option>
+          </select></label
+        >
+        <label
+          >Status<select id="status">
+            <option value="">All statuses</option>
+          </select></label
+        >
+        <label class="search"
+          >Search<input
+            id="search"
+            type="search"
+            placeholder="Find an item, constraint or next step…"
+        /></label>
+      </div>
+      <p class="muted" id="filter-note">
+        Filters apply to workstream checklists, acceptance and investigations. Matrices retain their
+        full scope.
+      </p>
+      <p id="results" class="meta" role="status" aria-live="polite"></p>
+      <section aria-labelledby="streams-title">
+        <h2 id="streams-title">Workstreams</h2>
+        <div id="streams" class="grid"></div>
+      </section>
+      <section aria-labelledby="acceptance-title">
+        <h2 id="acceptance-title">Config B · Cross-cutting acceptance</h2>
+        <div id="acceptance" class="card"></div>
+      </section>
+      <section aria-labelledby="matrices-title">
+        <h2 id="matrices-title">Acceptance matrices</h2>
+        <p class="muted">
+          Select a cell to inspect evidence and scope. Passing a scoped check does not establish
+          full platform or game acceptance.
+        </p>
+        <div class="legend" id="legend"></div>
+        <div id="matrices"></div>
+      </section>
+      <section aria-labelledby="investigations-title">
+        <h2 id="investigations-title">Investigations</h2>
+        <div id="investigations" class="grid"></div>
+      </section>
+      <section>
+        <details id="deferred">
+          <summary id="deferred-title">Deferred backlog</summary>
+          <p class="muted">
+            Derived from deferred workstreams and items. These items are excluded from checklist
+            denominators.
+          </p>
+          <div id="deferred-body" class="grid"></div>
+        </details>
+      </section>
+      <footer>
+        Checklist counts describe recorded items, not effort, time or overall readiness. Deferred,
+        skipped and N/A entries are excluded from completion denominators. Generated locally from
+        STATUS.json; no network requests or deployment.
+      </footer>
+      <noscript
+        >This local dashboard requires JavaScript. Read STATUS.json for the authoritative work
+        record.</noscript
+      >
+    </main>
+    <script id="status-data" type="application/json">
+      <!-- STATUS_DATA -->
+    </script>
+    <script>
+      "use strict";
+      const data = JSON.parse(document.getElementById("status-data").textContent);
+      const byId = (id) => document.getElementById(id);
+      const excluded = new Set(["deferred", "skipped", "na"]);
+      const labels = (value) => value.replaceAll("_", " ");
+      function element(tag, text, className) {
+        const node = document.createElement(tag);
+        if (text !== undefined) node.textContent = text;
+        if (className) node.className = className;
+        return node;
+      }
+      function badge(value) {
+        return element("span", labels(value), `badge ${value}`);
+      }
+      function links(parent, refs = []) {
+        if (!refs.length) return;
+        const group = element("div", undefined, "links");
+        for (const ref of refs) {
+          const link = element("a", ref.label);
+          link.href = ref.href;
+          group.append(link);
+        }
+        parent.append(group);
+      }
+      function constraints(parent, values = []) {
+        if (!values.length) return;
+        const list = element("ul", undefined, "constraints");
+        for (const text of values) list.append(element("li", text));
+        parent.append(list);
+      }
+      function counts(items) {
+        const eligible = items.filter((item) => !excluded.has(item.status));
+        return {
+          done: eligible.filter((item) => item.status === "done").length,
+          total: eligible.length,
+        };
+      }
+      function progress(parent, items) {
+        const count = counts(items);
+        const bar = element("progress");
+        bar.max = Math.max(count.total, 1);
+        bar.value = count.done;
+        bar.setAttribute("aria-label", `${count.done} of ${count.total} checklist items done`);
+        parent.append(
+          bar,
+          element(
+            "div",
+            `${count.done} / ${count.total} checklist items done · deferred & skipped excluded`,
+            "progress-label",
+          ),
+        );
+      }
+      function itemCard(item) {
+        const article = element("article", undefined, "item");
+        article.id = item.id;
+        const header = element("div", undefined, "card-header");
+        header.append(element("h3", item.title), badge(item.status));
+        article.append(header);
+        if (item.area) {
+          let meta = item.area;
+          if (item.owner) meta += ` · ${item.owner}`;
+          article.append(element("div", meta, "meta"));
+        }
+        article.append(element("p", item.note));
+        if (item.next_step) {
+          const next = element("p");
+          next.append(element("strong", "Next: "), document.createTextNode(item.next_step));
+          article.append(next);
+        }
+        if (item.depends_on?.length)
+          article.append(element("p", `Depends on: ${item.depends_on.join(", ")}`, "meta"));
+        links(article, item.refs);
+        return article;
+      }
+      function matches(value) {
+        const status = byId("status").value;
+        if (status && value.status !== status) return false;
+        if (
+          byId("remaining").checked &&
+          ["done", "completed", "skipped", "na"].includes(value.status)
+        )
+          return false;
+        const query = byId("search").value.trim().toLowerCase();
+        return !query || JSON.stringify(value).toLowerCase().includes(query);
+      }
+      function selected(stream) {
+        return !byId("workstream").value || byId("workstream").value === stream.id;
+      }
+      function streamCard(stream, items) {
+        const card = element("article", undefined, "card");
+        const header = element("div", undefined, "card-header");
+        header.append(element("h3", stream.title), badge(stream.status));
+        card.append(header, element("p", stream.summary));
+        progress(card, stream.items);
+        constraints(card, stream.constraints);
+        links(card, stream.refs);
+        const complete = items.filter((item) => item.status === "done");
+        for (const item of items.filter((item) => item.status !== "done"))
+          card.append(itemCard(item));
+        if (complete.length) {
+          const drawer = element("details");
+          drawer.append(element("summary", `Completed checklist items (${complete.length})`));
+          for (const item of complete) drawer.append(itemCard(item));
+          card.append(drawer);
+        }
+        return card;
+      }
+      function renderFiltered() {
+        let visible = 0;
+        byId("streams").replaceChildren();
+        byId("deferred-body").replaceChildren();
+        let deferredCount = 0;
+        for (const stream of data.workstreams) {
+          if (!selected(stream)) continue;
+          const matching = stream.items.filter((item) =>
+            matches({ ...item, constraints: stream.constraints, workstream: stream.title }),
+          );
+          let deferred = matching.filter((item) => item.status === "deferred");
+          if (stream.status === "deferred") deferred = matching;
+          if (deferred.length) {
+            byId("deferred-body").append(streamCard(stream, deferred));
+            deferredCount += deferred.length;
+            visible += deferred.length;
+          }
+          if (stream.status === "deferred") continue;
+          const regular = matching.filter((item) => item.status !== "deferred");
+          if (regular.length) {
+            byId("streams").append(streamCard(stream, regular));
+            visible += regular.length;
+          }
+        }
+        if (!byId("streams").childElementCount)
+          byId("streams").append(
+            element("p", "No workstream checklist items match these filters.", "empty"),
+          );
+        byId("deferred-title").textContent =
+          `Deferred backlog · ${deferredCount} matching checklist items`;
+        byId("acceptance").replaceChildren();
+        if (!byId("workstream").value || byId("workstream").value === data.focus) {
+          progress(byId("acceptance"), data.config_b_acceptance);
+          for (const item of data.config_b_acceptance.filter(matches)) {
+            byId("acceptance").append(itemCard(item));
+            visible++;
+          }
+        }
+        if (byId("acceptance").querySelectorAll("article").length === 0)
+          byId("acceptance").append(
+            element("p", "No acceptance items match these filters.", "empty"),
+          );
+        byId("investigations").replaceChildren();
+        if (!byId("workstream").value) {
+          for (const investigation of data.investigations.filter(matches)) {
+            const card = element("article", undefined, "card");
+            const header = element("div", undefined, "card-header");
+            header.append(element("h3", investigation.title), badge(investigation.severity));
+            card.append(
+              header,
+              badge(investigation.mode),
+              document.createTextNode(" "),
+              badge(investigation.status),
+              element("p", investigation.summary),
+            );
+            constraints(card, investigation.constraints);
+            card.append(element("p", `Next: ${investigation.next_step}`));
+            links(card, investigation.refs);
+            byId("investigations").append(card);
+            visible++;
+          }
+        }
+        if (!byId("investigations").childElementCount)
+          byId("investigations").append(
+            element(
+              "p",
+              "Investigations are cross-cutting; choose All workstreams and matching statuses to view them.",
+              "empty",
+            ),
+          );
+        byId("results").textContent =
+          `${visible} matching checklist items / investigations. Completion bars always describe the full checklist.`;
+      }
+      const banner = byId("banner");
+      banner.append(
+        element("strong", `Project status · Updated ${data.updated}. `),
+        document.createTextNode("Generated from authoritative STATUS.json. "),
+      );
+      links(banner, [
+        {
+          label: "Focus workstream doc",
+          href: data.workstreams.find((stream) => stream.id === data.focus).refs[0].href,
+        },
+      ]);
+      const allItems = data.workstreams
+        .filter((stream) => stream.status !== "deferred")
+        .flatMap((stream) => stream.items);
+      const total = counts(allItems);
+      for (const [value, label] of [
+        [`${total.done} / ${total.total}`, "Workstream checklist items done"],
+        [
+          data.config_b_acceptance.filter((item) => item.status !== "done").length,
+          "Cross-cutting acceptance items remaining",
+        ],
+        [
+          data.investigations.filter((item) => item.mode === "diagnostic_only").length,
+          "Diagnostic-only investigations",
+        ],
+        [
+          data.workstreams.filter((stream) => stream.status === "active").length,
+          "Active workstreams",
+        ],
+      ]) {
+        const stat = element("div", undefined, "stat");
+        stat.append(element("strong", String(value)), element("span", label));
+        byId("stats").append(stat);
+      }
+      for (const stream of data.workstreams) {
+        const option = element("option", stream.title);
+        option.value = stream.id;
+        byId("workstream").append(option);
+      }
+      const statuses = new Set([
+        ...data.workstreams.flatMap((stream) => stream.items.map((item) => item.status)),
+        ...data.config_b_acceptance.map((item) => item.status),
+        ...data.investigations.map((item) => item.status),
+      ]);
+      for (const status of [...statuses].sort()) {
+        const option = element("option", labels(status));
+        option.value = status;
+        byId("status").append(option);
+      }
+      for (const state of ["pass", "partial", "failed", "untested", "skipped", "na"])
+        byId("legend").append(badge(state));
+      for (const matrix of data.matrices) {
+        const section = element("section", undefined, "card");
+        section.append(element("h3", matrix.title));
+        const scroll = element("div", undefined, "scroll");
+        scroll.tabIndex = 0;
+        scroll.setAttribute("role", "region");
+        scroll.setAttribute("aria-label", `${matrix.title} scrollable table`);
+        const table = element("table");
+        table.append(
+          element("caption", "Cell states describe only the scope in their evidence notes."),
+        );
+        const head = element("thead");
+        const headers = element("tr");
+        const rowLabel = element("th", "Scope");
+        rowLabel.scope = "col";
+        headers.append(rowLabel);
+        for (const title of matrix.columns) {
+          const th = element("th", title);
+          th.scope = "col";
+          headers.append(th);
+        }
+        head.append(headers);
+        table.append(head);
+        const body = element("tbody");
+        const evidence = element("div", undefined, "evidence");
+        evidence.id = `${matrix.id}-evidence`;
+        evidence.setAttribute("aria-live", "polite");
+        evidence.append(element("p", "Select a cell for evidence and scope."));
+        let activeButton = null;
+        for (const row of matrix.rows) {
+          const tr = element("tr");
+          const th = element("th", row.title);
+          th.scope = "row";
+          tr.append(th);
+          row.cells.forEach((cell, index) => {
+            const td = element("td");
+            const button = element("button", labels(cell.state), cell.state);
+            button.type = "button";
+            button.setAttribute("aria-expanded", "false");
+            button.setAttribute("aria-controls", evidence.id);
+            button.setAttribute(
+              "aria-label",
+              `${row.title}, ${matrix.columns[index]}: ${labels(cell.state)}. Inspect evidence`,
+            );
+            button.addEventListener("click", () => {
+              if (activeButton) activeButton.setAttribute("aria-expanded", "false");
+              button.setAttribute("aria-expanded", "true");
+              activeButton = button;
+              evidence.replaceChildren(
+                element(
+                  "strong",
+                  `${row.title} / ${matrix.columns[index]} · ${labels(cell.state)}`,
+                ),
+                element("p", cell.note || "No evidence recorded."),
+              );
+              links(evidence, cell.refs);
+            });
+            td.append(button);
+            tr.append(td);
+          });
+          body.append(tr);
+        }
+        table.append(body);
+        scroll.append(table);
+        section.append(scroll, evidence);
+        links(section, matrix.refs);
+        byId("matrices").append(section);
+      }
+      for (const id of ["remaining", "workstream", "status", "search"])
+        byId(id).addEventListener("input", renderFiltered);
+      renderFiltered();
+    </script>
+  </body>
+</html>

@@ -1,6 +1,6 @@
 # AMD GPU video testing
 
-Remaining AMD coverage is tracked in [WORK.md](../../WORK.md#linux-gpu-video).
+Remaining AMD coverage is tracked in [STATUS.json](../../STATUS.json).
 The capture path is PipeWire DMA-BUF → VA postprocessing → NV12 VA surfaces →
 VA H.264. Use the same machine, content, encoder, bitrate and browser for CPU/GPU
 comparisons; `cpu` changes preprocessing, not the hardware encoder.

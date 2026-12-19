@@ -3,7 +3,7 @@
 Status: shared types, durable node admission, front-desk WSS and node-agent
 outbound management are implemented.
 The [lifecycle contract](README.md) defines workload behavior. This document owns
-the shared execution-authority/front-desk wire contract; [WORK.md](../../../WORK.md#configuration-b)
+the shared execution-authority/front-desk wire contract; [STATUS.json](../../../STATUS.json)
 tracks delivery.
 
 ## Purpose and ownership

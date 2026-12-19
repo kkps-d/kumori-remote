@@ -39,7 +39,7 @@ flowchart TB
 Both the node and its streaming agents connect outbound to the VPS, so the host can run behind NAT or CGNAT without inbound port forwarding. All WebRTC video, audio, and input must pass through `turn-relay`. Current node health and resource reporting are part of node management. Historical metrics and detailed stream telemetry are optional.
 
 The [lifecycle contract](B/README.md) defines workload ownership, state, storage,
-launch/stop behavior and recovery. Implementation is tracked in [WORK.md](../../WORK.md#configuration-b).
+launch/stop behavior and recovery. Implementation is tracked in [STATUS.json](../../STATUS.json).
 
 ## C: Front desk + Node plexus + Multiple nodes
 

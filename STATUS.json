@@ -1,0 +1,1132 @@
+{
+  "updated": "2026-12-19",
+  "authoritative_source": "STATUS.json",
+  "focus": "config-b",
+  "workstreams": [
+    {
+      "id": "config-b",
+      "title": "Configuration B",
+      "status": "active",
+      "summary": "Control plane, registration and embedded playback are implemented; public end-to-end acceptance remains partial.",
+      "constraints": [
+        "Keep workload identity/state independent of viewer sessions and connectivity. Closing playback leaves the workload running; opening it requires explicit Open stream.",
+        "One operator-provisioned execution authority per front desk: standalone node in B, future plexus in C; managed workers connect only to plexus.",
+        "Preserve deployment player IDs and save ownership across authority adoption and future worker placement; renaming or restoring profiles does not move saves.",
+        "At final cutover use normal lifecycle Stop with bounded force escalation, preserve identities/saves and require manual relaunch. Never hot-inject credentials or automatically restart games.",
+        "Keep one active workload per user/software across versions and launch prerequisite checks; resource measurements are informational, and operators avoid overcommit.",
+        "Keep player APIs limited to games and owned workloads; enrollment and identity adoption are admin-only. No worker registry, binding or per-node catalog API.",
+        "Keep optional telemetry, lobby networking and managed C outside B acceptance. Define bounded long-term retention before sustained production or snapshot limits."
+      ],
+      "items": [
+        {
+          "id": "b-node",
+          "title": "Standalone node lifecycle",
+          "status": "done",
+          "area": "implementation",
+          "note": "CLI/TUI, stable local player volumes, read-only software mounts, restart reconciliation and health/resource reports implemented.",
+          "next_step": "Retain the accepted behavior.",
+          "depends_on": [],
+          "refs": [
+            {
+              "label": "Source",
+              "href": "node-agent/README.md"
+            }
+          ]
+        },
+        {
+          "id": "b-protocol",
+          "title": "Durable execution protocol",
+          "status": "done",
+          "area": "implementation",
+          "note": "Shared typed outcomes, state v4, durable admission/rejections, fencing, catalog revisions and ordered lookups implemented.",
+          "next_step": "Retain the accepted behavior.",
+          "depends_on": [],
+          "refs": [
+            {
+              "label": "Source",
+              "href": "docs/configurations/B/node-protocol.md"
+            }
+          ]
+        },
+        {
+          "id": "b-front-desk",
+          "title": "Front desk and outbound node connection",
+          "status": "done",
+          "area": "implementation",
+          "note": "SQLite accounts/sessions, deployment player IDs, one authority, authenticated WSS, atomic observations, durable outbox/recovery, local CLI/TUI coexistence implemented.",
+          "next_step": "Retain the accepted behavior.",
+          "depends_on": [],
+          "refs": [
+            {
+              "label": "Source",
+              "href": "front-desk/README.md"
+            }
+          ]
+        },
+        {
+          "id": "b-ui",
+          "title": "Player/admin UI and embedded viewer",
+          "status": "done",
+          "area": "implementation",
+          "note": "Authenticated covers, player/admin operations and explicit relay-only embedded playback implemented; temporary local viewer path removed.",
+          "next_step": "Retain the accepted behavior.",
+          "depends_on": [],
+          "refs": []
+        },
+        {
+          "id": "b-streaming",
+          "title": "Registration, TURN and scoped media teardown",
+          "status": "done",
+          "area": "implementation",
+          "note": "Durable grants/tombstones, fenced sockets, session-bound signaling, temporary TURN, source-preserving rate updates and independent media teardown implemented.",
+          "next_step": "Retain the accepted behavior.",
+          "depends_on": [],
+          "refs": [
+            {
+              "label": "Source",
+              "href": "streamer-agent/docs/game-signaling.md#configuration-b-registration-contract"
+            }
+          ]
+        },
+        {
+          "id": "b-local-turn",
+          "title": "Local-browser public TURN evidence",
+          "status": "partial",
+          "area": "acceptance",
+          "note": "OpenArena/Witcher video, received audio samples, input, replacement, offline Stop, service restart recovery and scoped cancellation/rate changes passed. Active-match OpenArena and physical speaker audibility remain unaccepted.",
+          "next_step": "Complete the dedicated cross-cutting acceptance checklist; keep scope-specific evidence.",
+          "depends_on": ["b-streaming"],
+          "refs": []
+        },
+        {
+          "id": "b-external",
+          "title": "External-browser media acceptance",
+          "status": "open",
+          "area": "acceptance",
+          "note": "External-browser public TURN media has not been accepted.",
+          "next_step": "Verify public sign-in → launch → play → stop → relaunch with saved settings from an external browser.",
+          "depends_on": ["b-ui", "b-streaming"],
+          "refs": []
+        },
+        {
+          "id": "b-runtimes",
+          "title": "Refresh remaining catalog runtimes",
+          "status": "open",
+          "area": "acceptance",
+          "note": "HoloCure, Cyberpunk, Minecraft and Warcraft III are absent/unrefreshed on the current AMD node; published catalog entries do not prove playback readiness.",
+          "next_step": "Refresh and verify each runtime before claiming current-node gameplay.",
+          "depends_on": [],
+          "refs": []
+        },
+        {
+          "id": "b-version-warning",
+          "title": "Version compatibility warning",
+          "status": "open",
+          "area": "product policy",
+          "note": "Player volumes remain stable across versions; version changes require an explicit compatibility warning.",
+          "next_step": "Verify the warning and live version exclusion without automatic save migration.",
+          "depends_on": [],
+          "refs": []
+        },
+        {
+          "id": "b-retention",
+          "title": "Bound long-term command retention",
+          "status": "open",
+          "area": "operations",
+          "note": "Protocol v1 enrollment/timing/retry/no-pruning baseline applies.",
+          "next_step": "Define bounded retention before sustained production or exceeding snapshot limits.",
+          "depends_on": [],
+          "refs": []
+        },
+        {
+          "id": "b-resources",
+          "title": "Resource management policy",
+          "status": "deferred",
+          "area": "policy",
+          "note": "Automatic admission, reservations, CPU/RAM limits, swap, GPU allocation/sharing and storage quotas require a separate detailed review.",
+          "next_step": "Resume only through the separate resource-policy review.",
+          "depends_on": [],
+          "refs": []
+        },
+        {
+          "id": "b-product-policy",
+          "title": "Billing, entitlement and display changes",
+          "status": "deferred",
+          "area": "policy",
+          "note": "Billing, tier-based streaming entitlement enforcement and runtime display changes deferred; replacement is tentative.",
+          "next_step": "Define display-change save warnings, cancellation and recovery before implementation.",
+          "depends_on": [],
+          "refs": [
+            {
+              "label": "Source",
+              "href": "docs/configurations/B/node-protocol.md#requested-display-changes"
+            }
+          ]
+        },
+        {
+          "id": "b-save-migration",
+          "title": "Automatic save migration",
+          "status": "deferred",
+          "area": "storage",
+          "note": "Automatic migration across software versions is deferred.",
+          "next_step": "Define explicit compatibility and recovery policy before migration.",
+          "depends_on": [],
+          "refs": []
+        }
+      ],
+      "refs": [
+        {
+          "label": "Lifecycle contract",
+          "href": "docs/configurations/B/README.md"
+        }
+      ]
+    },
+    {
+      "id": "release-artifacts",
+      "title": "Release artifacts",
+      "status": "active",
+      "summary": "Matching artifacts exist; publication waits for native acceptance gates.",
+      "constraints": [
+        "Artifact availability is separate from publishing approval; release acceptance checks must pass before publishing.",
+        "Long-session/endurance testing is intentionally skipped; long-run stability is unverified."
+      ],
+      "items": [
+        {
+          "id": "release-dev",
+          "title": "Matching merged-main artifacts",
+          "status": "done",
+          "area": "availability",
+          "note": "Linux, Windows and viewer 0.1.0-dev.eb0ec84 built from eb0ec84.",
+          "next_step": "Retain the accepted behavior.",
+          "depends_on": [],
+          "refs": [
+            {
+              "label": "Validated workflow",
+              "href": "https://github.com/kkps-d/kumori-remote/actions/runs/49080690088"
+            }
+          ]
+        },
+        {
+          "id": "release-linux",
+          "title": "Linux 0.1.0-alpha.1 loopback",
+          "status": "partial",
+          "area": "native acceptance",
+          "note": "Packaged agent/viewer streamed on Ubuntu 26.04.1 GNOME Wayland, RTX 5080/NVENC, Chrome 158. Initial capture timeout and repeated RTCP diagnostics remain.",
+          "next_step": "Verify runtime-only Linux install and diagnose startup/RTCP issues.",
+          "depends_on": [],
+          "refs": []
+        },
+        {
+          "id": "release-windows",
+          "title": "Windows 0.1.0-alpha.2 runtime-only",
+          "status": "partial",
+          "area": "native acceptance",
+          "note": "D3D12 startup/video, input, live settings, reconnect and receiver audio rendering passed in Chrome 158 and the in-app browser; physical audibility, touch and held-input disconnect unverified.",
+          "next_step": "Complete physical audio/touch/held-input checks and investigate Microsoft CPU switching.",
+          "depends_on": [],
+          "refs": []
+        },
+        {
+          "id": "release-publish",
+          "title": "Publish prerelease",
+          "status": "blocked",
+          "area": "publishing gate",
+          "note": "Native acceptance remains incomplete; no publication authorized.",
+          "next_step": "Pass documented release acceptance before publishing.",
+          "depends_on": ["release-linux", "release-windows", "release-webkit"],
+          "refs": [
+            {
+              "label": "Source",
+              "href": "docs/releases.md#acceptance-checks"
+            }
+          ]
+        },
+        {
+          "id": "release-webkit",
+          "title": "Safari / WebKit acceptance",
+          "status": "open",
+          "area": "browser acceptance",
+          "note": "Streaming and controls remain unverified.",
+          "next_step": "Verify playback, audio, input, relay and settings on Safari/WebKit.",
+          "depends_on": [],
+          "refs": []
+        },
+        {
+          "id": "release-endurance",
+          "title": "Long-session / endurance",
+          "status": "skipped",
+          "area": "acceptance",
+          "note": "Intentionally skipped; no long-run stability claim.",
+          "next_step": "Keep the limitation explicit.",
+          "depends_on": [],
+          "refs": []
+        },
+        {
+          "id": "release-codecs",
+          "title": "Broader codec and inactive-video-answer checks",
+          "status": "deferred",
+          "area": "acceptance",
+          "note": "Broader baseline-codec negotiation and inactive-video-answer checks remain deferred.",
+          "next_step": "Resume only when requested.",
+          "depends_on": [],
+          "refs": []
+        }
+      ],
+      "refs": [
+        {
+          "label": "Release guide",
+          "href": "docs/releases.md"
+        }
+      ]
+    },
+    {
+      "id": "repo-consolidation",
+      "title": "Repository consolidation",
+      "status": "active",
+      "summary": "Migrate predecessor coordination; finish native two-node storage acceptance before broader orchestration.",
+      "constraints": [
+        "Preserve GAME_STREAM_* variables and containerz-* socket/audio names until their launchers migrate.",
+        "Complete the configuration C prototype before adopting Swarm networking.",
+        "Keep lightweight remote desktop unlettered while design is pending. Modded Minecraft is out of scope."
+      ],
+      "items": [
+        {
+          "id": "repo-migration",
+          "title": "Migrate launch coordination and game services",
+          "status": "in_progress",
+          "area": "migration",
+          "note": "containerz and game-stream-service migration continues along deployment boundaries.",
+          "next_step": "Migrate remaining launchers while preserving compatibility.",
+          "depends_on": [],
+          "refs": [
+            {
+              "label": "Source",
+              "href": "docs/configurations/SUMMARY.md"
+            }
+          ]
+        },
+        {
+          "id": "repo-nfs",
+          "title": "Two-node NFS save/load and sequential sessions",
+          "status": "partial",
+          "area": "storage acceptance",
+          "note": "Warcraft III NFS save/load on one node and vanilla Minecraft local save/load across recreation passed; two native Linux launch nodes remain unaccepted.",
+          "next_step": "Verify remaining NFS saves and sequential sessions on both native nodes.",
+          "depends_on": [],
+          "refs": [
+            {
+              "label": "Source",
+              "href": "container-repository/README.md#node-storage-and-acceptance"
+            }
+          ]
+        },
+        {
+          "id": "repo-swarm",
+          "title": "Swarm prototype prerequisite",
+          "status": "blocked",
+          "area": "networking",
+          "note": "Swarm networking adoption waits for the C prototype.",
+          "next_step": "Complete the documented prototype before adoption.",
+          "depends_on": [],
+          "refs": [
+            {
+              "label": "Source",
+              "href": "docs/configurations/C/Design.md#deferred-prototype"
+            }
+          ]
+        },
+        {
+          "id": "repo-desktop",
+          "title": "Lightweight remote desktop design",
+          "status": "open",
+          "area": "design",
+          "note": "Planned lightweight remote desktop remains unlettered.",
+          "next_step": "Define its design before assigning a configuration letter.",
+          "depends_on": [],
+          "refs": [
+            {
+              "label": "Source",
+              "href": "docs/configurations/SUMMARY.md#planned-lightweight-remote-desktop-streaming"
+            }
+          ]
+        }
+      ],
+      "refs": [
+        {
+          "label": "Deployment boundaries",
+          "href": "docs/configurations/SUMMARY.md"
+        }
+      ]
+    },
+    {
+      "id": "config-c",
+      "title": "Configuration C administration",
+      "status": "deferred",
+      "summary": "Documented only; implementation is deferred and not authorized by the design.",
+      "constraints": [
+        "Negotiate plexus-admin.v1 only for plexus peers; front desk authorizes operators and forwards over existing WSS.",
+        "Plexus owns worker registry, credentials and placement. Keep standalone authorities and player APIs free of worker operations.",
+        "Bindings and per-worker catalog APIs are excluded; storage/network assignment and resource policy are separate work."
+      ],
+      "items": [
+        {
+          "id": "c-admin",
+          "title": "Implement optional plexus administration extension",
+          "status": "deferred",
+          "area": "implementation",
+          "note": "Design covers inventory/enrollment, enabled-state, credential rotation and explicit placement; documentation only.",
+          "next_step": "Before enabling, verify negotiation, forwarding, credential delivery, durable mutation recovery and placement/exclusion cases.",
+          "depends_on": [],
+          "refs": []
+        }
+      ],
+      "refs": [
+        {
+          "label": "Source",
+          "href": "docs/configurations/C/plexus-admin.md"
+        }
+      ]
+    },
+    {
+      "id": "shared-web",
+      "title": "Shared web interfaces",
+      "status": "active",
+      "summary": "Both landing variants are retained locally; direction remains unresolved.",
+      "constraints": [
+        "Retain / and /gaming/ until a direction is selected. Keep deployment local until requested."
+      ],
+      "items": [
+        {
+          "id": "web-direction",
+          "title": "Select landing direction",
+          "status": "open",
+          "area": "design",
+          "note": "General and gaming variants remain available.",
+          "next_step": "Choose / versus /gaming/ before deployment.",
+          "depends_on": [],
+          "refs": []
+        }
+      ],
+      "refs": [
+        {
+          "label": "Web workspace",
+          "href": "web/README.md"
+        }
+      ]
+    },
+    {
+      "id": "live-service-games",
+      "title": "Live service games",
+      "status": "deferred",
+      "summary": "Genshin investigation is parked as low-priority future work; compatibility remains unverified.",
+      "constraints": [
+        "No game downloads without new instruction and adequate storage.",
+        "Use shared read-only assets and operator-provided base/hotfix updates; players must not install or patch game content."
+      ],
+      "items": [
+        {
+          "id": "live-genshin",
+          "title": "Genshin Linux container investigation",
+          "status": "deferred",
+          "area": "research",
+          "note": "Implementation and game acceptance are deferred; no game downloaded.",
+          "next_step": "If resumed, establish narrow writable state, release maintenance/retention and pinned runtime behavior.",
+          "depends_on": [],
+          "refs": []
+        }
+      ],
+      "refs": [
+        {
+          "label": "Source",
+          "href": "docs/live-service-games.md"
+        }
+      ]
+    }
+  ],
+  "config_b_acceptance": [
+    {
+      "id": "accept-isolation",
+      "title": "Two-user authorization & storage isolation",
+      "status": "partial",
+      "note": "Separate player volumes and earlier local concurrent-user isolation passed; complete public two-user authorization and storage checks remain open.",
+      "refs": [
+        {
+          "label": "Lifecycle contract",
+          "href": "docs/configurations/B/README.md"
+        }
+      ]
+    },
+    {
+      "id": "accept-versions",
+      "title": "Live cross-version exclusion",
+      "status": "open",
+      "note": "Single-workload protection is implemented; live cross-version exclusion remains unaccepted.",
+      "refs": [
+        {
+          "label": "Lifecycle contract",
+          "href": "docs/configurations/B/README.md"
+        }
+      ]
+    },
+    {
+      "id": "accept-prerequisites",
+      "title": "Launch prerequisite rejection",
+      "status": "partial",
+      "note": "Prerequisite validation and durable rejection are implemented/tested; complete public rejection acceptance remains open.",
+      "refs": [
+        {
+          "label": "Lifecycle contract",
+          "href": "docs/configurations/B/README.md"
+        }
+      ]
+    },
+    {
+      "id": "accept-replacement",
+      "title": "Viewer replacement",
+      "status": "done",
+      "note": "Repeated OpenArena TURN replacements and scoped Witcher replacement passed from a local browser; this does not establish external-browser or endurance acceptance.",
+      "refs": [
+        {
+          "label": "Lifecycle contract",
+          "href": "docs/configurations/B/README.md"
+        }
+      ]
+    },
+    {
+      "id": "accept-recovery",
+      "title": "Service / network failure recovery",
+      "status": "partial",
+      "note": "Offline Stop, both service restarts and scoped cancellation/reconnect passed locally through TURN; broader network failure and endurance coverage remain open.",
+      "refs": [
+        {
+          "label": "Lifecycle contract",
+          "href": "docs/configurations/B/README.md"
+        }
+      ]
+    },
+    {
+      "id": "accept-persistence",
+      "title": "Save / settings persistence across recreation",
+      "status": "partial",
+      "note": "OpenArena settings reload and Witcher separate gameplay saves/settings across recreation passed; full game/two-node coverage remains open.",
+      "refs": [
+        {
+          "label": "Lifecycle contract",
+          "href": "docs/configurations/B/README.md"
+        }
+      ]
+    },
+    {
+      "id": "accept-cutover",
+      "title": "Cutover & explicit viewer lifecycle",
+      "status": "partial",
+      "note": "Explicit Open stream and scoped close are implemented; preserve normal lifecycle Stop with bounded force escalation and manual relaunch at final cutover. Closing playback must leave workload running; verify the complete final-cutover sequence.",
+      "refs": [
+        {
+          "label": "Lifecycle contract",
+          "href": "docs/configurations/B/README.md"
+        }
+      ]
+    }
+  ],
+  "matrices": [
+    {
+      "id": "matrix-games",
+      "title": "Games × Verification",
+      "columns": [
+        "Catalog published",
+        "Read-only NFS",
+        "NVIDIA gameplay",
+        "AMD gameplay",
+        "Local-browser TURN",
+        "External-browser TURN",
+        "Save/reload",
+        "Two-node NFS"
+      ],
+      "rows": [
+        {
+          "title": "OpenArena",
+          "cells": [
+            {
+              "state": "pass",
+              "note": "Published catalog entry and runtime; publication alone is not playback acceptance."
+            },
+            {
+              "state": "pass",
+              "note": "Read-only NFS assets verified; does not establish cross-node writable save behavior."
+            },
+            {
+              "state": "partial",
+              "note": "NVIDIA video/audio, saved-demo playback, menu/settings input and GPU demo checks passed; active-match gameplay remains unaccepted."
+            },
+            {
+              "state": "partial",
+              "note": "Menu/console/settings input and video passed; active-match gameplay remains unaccepted. Copied-save diagnostics reproduced loss-associated freezes."
+            },
+            {
+              "state": "partial",
+              "note": "Local-browser TURN video, received audio samples, menu/settings input and replacement passed; active-match and physical audibility unaccepted."
+            },
+            {
+              "state": "untested",
+              "note": "External-browser TURN media acceptance remains open."
+            },
+            {
+              "state": "pass",
+              "note": "Saved settings reloaded after workload recreation; saved-demo playback verified. This is settings/demo evidence, not game-progress acceptance."
+            },
+            {
+              "state": "untested",
+              "note": "Two native Linux launch nodes and sequential NFS save/load sessions remain unaccepted."
+            }
+          ]
+        },
+        {
+          "title": "The Witcher 3",
+          "cells": [
+            {
+              "state": "pass",
+              "note": "Published catalog entry and runtime; publication alone is not playback acceptance."
+            },
+            {
+              "state": "pass",
+              "note": "Read-only NFS assets verified; does not establish cross-node writable save behavior."
+            },
+            {
+              "state": "untested",
+              "note": "No NVIDIA gameplay acceptance recorded."
+            },
+            {
+              "state": "pass",
+              "note": "Loaded Kaer Morhen, moved character and made separate saves on AMD; loss-correlated freezes remain under diagnosis."
+            },
+            {
+              "state": "pass",
+              "note": "Local-browser TURN video, received audio samples, input, readiness retries and scoped replacements passed; physical audibility unaccepted."
+            },
+            {
+              "state": "untested",
+              "note": "External-browser TURN media acceptance remains open."
+            },
+            {
+              "state": "pass",
+              "note": "Separate manual/quick saves loaded after recreation; Master Volume 92 and settings hashes retained."
+            },
+            {
+              "state": "untested",
+              "note": "Two native Linux launch nodes and sequential NFS save/load sessions remain unaccepted."
+            }
+          ]
+        },
+        {
+          "title": "Warcraft III",
+          "cells": [
+            {
+              "state": "pass",
+              "note": "Published catalog entry and runtime; publication alone is not playback acceptance."
+            },
+            {
+              "state": "pass",
+              "note": "Read-only NFS assets verified; does not establish cross-node writable save behavior."
+            },
+            {
+              "state": "pass",
+              "note": "NVIDIA gameplay and in-game save/load across recreation passed on the tested runtime."
+            },
+            {
+              "state": "untested",
+              "note": "Runtime absent/unrefreshed on the current AMD node; current gameplay not tested."
+            },
+            {
+              "state": "untested",
+              "note": "Runtime absent/unrefreshed on the current AMD node; no local-browser TURN acceptance."
+            },
+            {
+              "state": "untested",
+              "note": "External-browser TURN media acceptance remains open."
+            },
+            {
+              "state": "partial",
+              "note": "NFS save/load passed on one node; two-node sequential-session acceptance remains open."
+            },
+            {
+              "state": "untested",
+              "note": "Two native Linux launch nodes and sequential NFS save/load sessions remain unaccepted."
+            }
+          ]
+        },
+        {
+          "title": "Minecraft",
+          "cells": [
+            {
+              "state": "pass",
+              "note": "Published catalog entry and runtime; publication alone is not playback acceptance."
+            },
+            {
+              "state": "pass",
+              "note": "Read-only NFS assets verified; does not establish cross-node writable save behavior."
+            },
+            {
+              "state": "untested",
+              "note": "No NVIDIA gameplay acceptance recorded."
+            },
+            {
+              "state": "untested",
+              "note": "Runtime absent/unrefreshed on the current AMD node; current gameplay not tested."
+            },
+            {
+              "state": "untested",
+              "note": "Runtime absent/unrefreshed on the current AMD node; no local-browser TURN acceptance."
+            },
+            {
+              "state": "untested",
+              "note": "External-browser TURN media acceptance remains open."
+            },
+            {
+              "state": "partial",
+              "note": "Vanilla local world save/load and player identity across recreation passed; NFS two-node behavior remains open."
+            },
+            {
+              "state": "untested",
+              "note": "Two native Linux launch nodes and sequential NFS save/load sessions remain unaccepted."
+            }
+          ]
+        },
+        {
+          "title": "Cyberpunk 2077",
+          "cells": [
+            {
+              "state": "pass",
+              "note": "Published catalog entry and runtime; publication alone is not playback acceptance."
+            },
+            {
+              "state": "pass",
+              "note": "Read-only NFS assets verified; does not establish cross-node writable save behavior."
+            },
+            {
+              "state": "untested",
+              "note": "No NVIDIA gameplay acceptance recorded."
+            },
+            {
+              "state": "untested",
+              "note": "Runtime absent/unrefreshed on the current AMD node; current gameplay not tested."
+            },
+            {
+              "state": "untested",
+              "note": "Runtime absent/unrefreshed on the current AMD node; no local-browser TURN acceptance."
+            },
+            {
+              "state": "untested",
+              "note": "External-browser TURN media acceptance remains open."
+            },
+            {
+              "state": "partial",
+              "note": "NFS-backed intro streaming and retained settings across recreation observed in predecessor stack; full game save/load acceptance remains open."
+            },
+            {
+              "state": "untested",
+              "note": "Two native Linux launch nodes and sequential NFS save/load sessions remain unaccepted."
+            }
+          ]
+        },
+        {
+          "title": "HoloCure",
+          "cells": [
+            {
+              "state": "pass",
+              "note": "Published catalog entry and runtime; publication alone is not playback acceptance."
+            },
+            {
+              "state": "pass",
+              "note": "Read-only NFS assets verified; does not establish cross-node writable save behavior."
+            },
+            {
+              "state": "untested",
+              "note": "No NVIDIA gameplay acceptance recorded."
+            },
+            {
+              "state": "untested",
+              "note": "Runtime absent/unrefreshed on the current AMD node; current gameplay not tested."
+            },
+            {
+              "state": "untested",
+              "note": "Runtime absent/unrefreshed on the current AMD node; no local-browser TURN acceptance."
+            },
+            {
+              "state": "untested",
+              "note": "External-browser TURN media acceptance remains open."
+            },
+            {
+              "state": "untested",
+              "note": "No accepted game save/reload result recorded."
+            },
+            {
+              "state": "untested",
+              "note": "Two native Linux launch nodes and sequential NFS save/load sessions remain unaccepted."
+            }
+          ]
+        }
+      ],
+      "refs": [
+        {
+          "label": "Lifecycle contract",
+          "href": "docs/configurations/B/README.md"
+        },
+        {
+          "label": "Storage acceptance",
+          "href": "container-repository/README.md#node-storage-and-acceptance"
+        },
+        {
+          "label": "Completed migrations",
+          "href": "WORK-DONE.md#2026-12-09"
+        }
+      ]
+    },
+    {
+      "id": "matrix-host",
+      "title": "Host / Encoder",
+      "columns": [
+        "Video / Encoder",
+        "Audio",
+        "Input",
+        "Live settings",
+        "Reconnect",
+        "Packaged install"
+      ],
+      "rows": [
+        {
+          "title": "Linux NVIDIA",
+          "cells": [
+            {
+              "state": "pass",
+              "note": "NVENC Gamescope/GNOME GPU paths and demo checks passed; 60 measured samples and ten-minute checks are scoped evidence."
+            },
+            {
+              "state": "partial",
+              "note": "Decoded audio samples/energy progression verified on both capture paths; current packaged physical-speaker audibility not established by sample receipt."
+            },
+            {
+              "state": "pass",
+              "note": "Delivered keyboard/pointer and held-key release on disconnect passed."
+            },
+            {
+              "state": "pass",
+              "note": "NVENC ↔ x264, resolution, bitrate and cadence continuity passed."
+            },
+            {
+              "state": "pass",
+              "note": "Reconnects and injected preprocessing recovery passed."
+            },
+            {
+              "state": "partial",
+              "note": "0.1.0-alpha.1 packaged loopback passed; fresh runtime-only install still open, initial timeout/RTCP diagnostics remain."
+            }
+          ]
+        },
+        {
+          "title": "Linux AMD (Gamescope)",
+          "cells": [
+            {
+              "state": "pass",
+              "note": "DMA-BUF/VA GPU smoke and OpenArena/Witcher scoped video passed; active-match OpenArena not accepted."
+            },
+            {
+              "state": "partial",
+              "note": "Received audio samples through local-browser TURN passed; physical speaker audibility unaccepted."
+            },
+            {
+              "state": "partial",
+              "note": "Witcher input and OpenArena menu/settings input passed; active-match scope unaccepted."
+            },
+            {
+              "state": "pass",
+              "note": "1080p60 ↔ 720p30 smoke, direct VA-API cadence and repeated scoped TURN rate/replacements passed."
+            },
+            {
+              "state": "pass",
+              "note": "Scoped TURN replacement/restart recovery and fresh Witcher readiness passed; broader endurance open."
+            },
+            {
+              "state": "untested",
+              "note": "Linux runtime-only package acceptance remains open."
+            }
+          ]
+        },
+        {
+          "title": "Linux AMD (GNOME / 4K120)",
+          "cells": [
+            {
+              "state": "untested",
+              "note": "GNOME desktop capture and 4K/120 cases, including the other machine, remain open."
+            },
+            {
+              "state": "untested",
+              "note": "No scoped GNOME/4K120 audio acceptance."
+            },
+            {
+              "state": "untested",
+              "note": "No scoped input acceptance."
+            },
+            {
+              "state": "untested",
+              "note": "No scoped settings acceptance."
+            },
+            {
+              "state": "untested",
+              "note": "No scoped reconnect acceptance."
+            },
+            {
+              "state": "untested",
+              "note": "Linux runtime-only acceptance open."
+            }
+          ]
+        },
+        {
+          "title": "Windows D3D12",
+          "cells": [
+            {
+              "state": "pass",
+              "note": "0.1.0-alpha.2 native 1600×900/60 D3D12 passed in Chrome 158 and in-app browser; Microsoft CPU switch fails, AMF profile incompatible."
+            },
+            {
+              "state": "partial",
+              "note": "Receiver audio rendering/samples across output switches passed; physical speaker audibility remains unverified."
+            },
+            {
+              "state": "partial",
+              "note": "Keyboard/mouse/cursor and Chrome pointer lock passed; physical touch and disconnect with held input unverified."
+            },
+            {
+              "state": "partial",
+              "note": "D3D12 settings passed; Microsoft CPU live switch degrades playback and AMF live latency unverified."
+            },
+            {
+              "state": "pass",
+              "note": "Reconnect/reload passed on tested runtime-only package."
+            },
+            {
+              "state": "pass",
+              "note": "0.1.0-alpha.2 runtime-only startup outside repository passed; full acceptance incomplete."
+            }
+          ]
+        }
+      ],
+      "refs": [
+        {
+          "label": "Source",
+          "href": "streamer-agent/docs/gpu-video-results.md"
+        },
+        {
+          "label": "Release guide",
+          "href": "docs/releases.md"
+        },
+        {
+          "label": "AMD testing guide",
+          "href": "streamer-agent/docs/amd-testing.md"
+        }
+      ]
+    },
+    {
+      "id": "matrix-browser",
+      "title": "Browser / Client",
+      "columns": ["Playback", "Audio", "Input / Pointer lock", "Relay TURN", "Live settings"],
+      "rows": [
+        {
+          "title": "Chrome",
+          "cells": [
+            {
+              "state": "pass",
+              "note": "Linux packaged NVENC and Windows D3D12 playback passed in Chrome 158; AMD public local-browser scoped playback also passed."
+            },
+            {
+              "state": "partial",
+              "note": "Receiver samples/rendering verified; physical speaker audibility remains an acceptance gap."
+            },
+            {
+              "state": "partial",
+              "note": "Keyboard/mouse and pointer lock passed; physical touch/held-input Windows disconnect unverified."
+            },
+            {
+              "state": "partial",
+              "note": "Existing Chrome/Firefox TURN integration and current local-browser relay checks passed; external-browser public media remains open."
+            },
+            {
+              "state": "partial",
+              "note": "Scoped Linux settings and D3D12 passed; Windows Microsoft CPU live-switch playback fails."
+            }
+          ]
+        },
+        {
+          "title": "Firefox",
+          "cells": [
+            {
+              "state": "partial",
+              "note": "Earlier game-service browser integration verified; current public embedded B media not accepted separately."
+            },
+            {
+              "state": "untested",
+              "note": "Current Firefox audio acceptance not recorded."
+            },
+            {
+              "state": "partial",
+              "note": "Earlier browser-client integration verified; current embedded pointer-lock coverage not recorded."
+            },
+            {
+              "state": "partial",
+              "note": "Earlier game-service TURN integration verified; current external-browser public B media unaccepted."
+            },
+            {
+              "state": "untested",
+              "note": "Current Firefox live-settings acceptance not recorded."
+            }
+          ]
+        },
+        {
+          "title": "Safari / WebKit",
+          "cells": [
+            {
+              "state": "untested",
+              "note": "Streaming remains unverified."
+            },
+            {
+              "state": "untested",
+              "note": "Audio remains unverified."
+            },
+            {
+              "state": "untested",
+              "note": "Controls/pointer lock remain unverified."
+            },
+            {
+              "state": "untested",
+              "note": "Relay remains unverified."
+            },
+            {
+              "state": "untested",
+              "note": "Live settings remain unverified."
+            }
+          ]
+        }
+      ],
+      "refs": [
+        {
+          "label": "Release guide",
+          "href": "docs/releases.md"
+        },
+        {
+          "label": "Source",
+          "href": "WORK-DONE.md#2026-12-02-to-2026-12-04"
+        }
+      ]
+    }
+  ],
+  "investigations": [
+    {
+      "id": "invest-hitching",
+      "title": "Gameplay hitching / missing NACK-RTX",
+      "mode": "diagnostic_only",
+      "severity": "high",
+      "status": "reproduced",
+      "summary": "Loss-correlated H.264 freezes reproduced in copied-save OpenArena/Witcher (max 0.967/2.0 s). Three reconstructed predecessor samples and one new-agent sample froze; both omit generic NACK/RTX. Full historical stack and new-agent setup failures unverified.",
+      "constraints": [
+        "Keep Gamescope and production defaults unchanged. Preserve original profiles."
+      ],
+      "next_step": "Validate retransmission/keyframe recovery in isolation before any production fix; locate route loss separately.",
+      "refs": [
+        {
+          "label": "Source",
+          "href": "streamer-agent/docs/gameplay-hitching.md"
+        }
+      ]
+    },
+    {
+      "id": "invest-latency",
+      "title": "Gamescope capture / FIFO latency",
+      "mode": "diagnostic_only",
+      "severity": "medium",
+      "status": "diagnosing",
+      "summary": "Virtual-vblank scheduling and FIFO selection are main measured source-side waits; mailbox is an isolation experiment, not an accepted fix.",
+      "constraints": [
+        "Keep Gamescope source/patches unchanged. Limit options to supported runtime/game settings and Kumori-owned code; implementation deferred until requested.",
+        "Client delays are outside scope; do not adopt blanket 120 Hz."
+      ],
+      "next_step": "If resumed, independently cap game/stream at 60 fps and compare Gamescope 60/120 Hz, including CPU/GPU/power cost.",
+      "refs": [
+        {
+          "label": "Source",
+          "href": "streamer-agent/docs/gamescope-latency.md"
+        }
+      ]
+    },
+    {
+      "id": "invest-shutdown",
+      "title": "Gamescope shutdown segmentation fault",
+      "mode": "active",
+      "severity": "medium",
+      "status": "reproduced",
+      "summary": "Compositor segfault occurs after Minecraft/OpenArena normal exits; streamer retains successful game exit status.",
+      "constraints": ["Keep game success distinct from compositor shutdown."],
+      "next_step": "Investigate compositor shutdown without claiming the game failed.",
+      "refs": [
+        {
+          "label": "OpenArena runtime notes",
+          "href": "container-repository/images/openarena/README.md"
+        }
+      ]
+    },
+    {
+      "id": "invest-windows",
+      "title": "Windows Microsoft CPU live-switch playback failure",
+      "mode": "active",
+      "severity": "high",
+      "status": "reproduced",
+      "summary": "Microsoft CPU switching produces washed/ghosted 26–29 decoded fps at 60 target, drops/freezes; switching back to D3D12 restores clean 59–60 fps.",
+      "constraints": [
+        "Full Windows acceptance remains incomplete; AMF live latency unverified while output profile incompatible."
+      ],
+      "next_step": "Diagnose Microsoft CPU switching on the recorded runtime.",
+      "refs": [
+        {
+          "label": "Source",
+          "href": "streamer-agent/docs/known-issues.md#encoders"
+        }
+      ]
+    },
+    {
+      "id": "invest-linux-start",
+      "title": "Linux initial capture timeout / RTCP timing",
+      "mode": "active",
+      "severity": "medium",
+      "status": "open",
+      "summary": "Packaged Linux loopback exposed initial capture timeout and repeated GStreamer RTCP timing diagnostics.",
+      "constraints": [
+        "Packaged loopback success does not complete runtime-only install acceptance."
+      ],
+      "next_step": "Investigate capture startup and RTCP timing diagnostics.",
+      "refs": [
+        {
+          "label": "Release guide",
+          "href": "docs/releases.md"
+        }
+      ]
+    },
+    {
+      "id": "invest-memory",
+      "title": "Host OOM / sustained memory and concurrency",
+      "mode": "active",
+      "severity": "high",
+      "status": "open",
+      "summary": "Host OOM required a private Go GC budget; sustained memory/concurrency acceptance remains open.",
+      "constraints": [
+        "Keep host-specific evidence, budgets/backups and rollback in ignored deployment notes.",
+        "Resource measurements remain informational; operators avoid overcommit. Resource policy needs separate review."
+      ],
+      "next_step": "Measure sustained memory/concurrency before claiming acceptance; endurance remains intentionally skipped.",
+      "refs": [
+        {
+          "label": "Lifecycle contract",
+          "href": "docs/configurations/B/README.md"
+        }
+      ]
+    }
+  ]
+}

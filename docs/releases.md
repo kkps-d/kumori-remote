@@ -17,4 +17,4 @@ support. Before calling a prerelease validated:
    pointer, touch where supported, live stream settings, disconnect, and reconnect.
 5. Record tested OS/runtime/browser/GPU versions and remaining known issues.
 
-Track outstanding release checks in [WORK.md](../WORK.md).
+Track outstanding release checks in [STATUS.json](../STATUS.json).

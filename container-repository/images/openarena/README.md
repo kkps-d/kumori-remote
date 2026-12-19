@@ -65,4 +65,4 @@ NVIDIA bot-match video/audio streaming, WebRTC keyboard delivery, settings persi
 saved-demo playback across container recreation passed with the published NFS
 installation. AMD remains unverified. The existing gamescope shutdown crash also
 occurs after OpenArena quits normally; the container preserves the game's zero
-exit status. Follow remaining acceptance in [WORK.md](../../../WORK.md).
+exit status. Follow remaining acceptance in [STATUS.json](../../../STATUS.json).

@@ -29,7 +29,7 @@ Both guides start from an agent archive. Obtain the agent and viewer archives
 from the same **Build release artifacts** workflow run, or build them using the
 [release instructions](../../releases.md). These are prerelease artifacts;
 remaining platform and browser acceptance work is tracked in
-[WORK.md](../../../WORK.md#release-artifacts).
+[STATUS.json](../../../STATUS.json).
 
 Keep the agent running in the desktop session. This setup needs the user to
 be logged in; it is not an unattended login-screen service. Once the host guide

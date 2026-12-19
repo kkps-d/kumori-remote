@@ -28,7 +28,7 @@ Validate authenticated catalog/workloads and authority synchronization before
 launching a disposable acceptance workload. Check actual media, selected relay
 ICE candidates, input and saved settings. Catalog availability alone does not
 prove that a runtime contains the matching agent. Record remaining runtime and
-external-client acceptance gaps in WORK.md.
+external-client acceptance gaps in STATUS.json.
 
 For rollback, stop the new front desk and node first. Restore the matching old
 binaries, private configs and coherent state backups together, restore prior proxy

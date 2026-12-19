@@ -3,7 +3,7 @@
 Status: node-agent outbound control and front-desk management UI are implemented;
 public streaming integration remains planned.
 See the [topology](../SUMMARY.md#b-front-desk--single-node) and
-[implementation plan](../../../WORK.md#configuration-b).
+[project status](../../../STATUS.json).
 The [execution authority protocol](node-protocol.md) defines the shared WSS messages,
 enrollment, observations, command results and recovery behavior.
 

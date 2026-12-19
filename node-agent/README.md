@@ -305,7 +305,7 @@ integration suite builds the sibling front-desk module and runs its actual HTTP/
 service with temporary durable state and controlled runtime adapters. Python 3 enables the PTY
 checks at both supported sizes. Hardware acceptance uses isolated player data and
 the existing repository/viewer; remaining acceptance work is tracked in
-[WORK.md](../WORK.md#configuration-b).
+[STATUS.json](../STATUS.json).
 
 ### Streamer credentials
 

@@ -65,4 +65,4 @@ Defer public hosting, roles, storefront integration, installers, automatic updat
 mod management, OverlayFS, replication, local software caches and automatic cleanup.
 Deployment and development instructions live in [README.md](README.md); the
 [API contract](server/README.md) and [software schema](schema/software.schema.json)
-define integration. Track outstanding acceptance work in [WORK.md](../WORK.md).
+define integration. Track outstanding acceptance work in [STATUS.json](../STATUS.json).

@@ -17,5 +17,5 @@
 
 - Keep the root README as a short project overview. Add module documentation when someone needs it to build, run, troubleshoot, or integrate the module.
 - Record shared contracts once. Keep local implementation rationale beside the code. Omit file tours, UI inventories, and routine verification logs.
-- Track active requirements, decisions, and open work in the root `WORK.md`. Summarize completed outcomes briefly in `WORK-DONE.md`.
+- Track active requirements, decisions, and open work in the root `STATUS.json` (run `python3 tools/status/generate.py` to validate and rebuild `.local/status.html`). Summarize completed outcomes briefly in `WORK-DONE.md`.
 - For documentation cleanups, use the [trimming guide](docs/trimming.md).
