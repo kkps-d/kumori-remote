@@ -1,6 +1,7 @@
 import { Select as BaseSelect } from "@base-ui/react/select";
 import { Check, ChevronDown, ChevronUp } from "lucide-react";
 import { componentClassName } from "./component-classes";
+import { usePortalContainer, type PortalContainer } from "./portal-container";
 import { popupCollisionAvoidance, type PopupPositioningProps } from "./popup-positioning";
 
 export const Select = BaseSelect.Root;
@@ -39,6 +40,7 @@ export function SelectContent({
   positionMethod,
   sticky,
   alignItemWithTrigger = false,
+  container,
   className,
   children,
   ...props
@@ -46,9 +48,11 @@ export function SelectContent({
   PopupPositioningProps & {
     density?: "default" | "compact";
     alignItemWithTrigger?: boolean;
+    container?: PortalContainer;
   }) {
+  const portalContainer = usePortalContainer(container);
   return (
-    <BaseSelect.Portal>
+    <BaseSelect.Portal container={portalContainer}>
       <BaseSelect.Positioner
         className="k-positioner"
         side={side}

@@ -69,7 +69,7 @@ export function StreamSettingsMenu({
       </Tooltip>
 
       <PopoverContent density="compact" className="viewer-popover viewer-popover--settings">
-        <PopoverTitle>{label}</PopoverTitle>
+        <PopoverTitle className="viewer-popover-heading">{label}</PopoverTitle>
         {info ? (
           <SettingsFields info={info} onChange={onChange} />
         ) : (

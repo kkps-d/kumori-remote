@@ -65,13 +65,11 @@ export function InputMenu({
         <DropdownMenuGroup>
           <DropdownMenuLabel>Mouse</DropdownMenuLabel>
           <DropdownMenuRadioGroup value={mouse} onValueChange={onMouseChange}>
+            <DropdownMenuRadioItem value="gaming" disabled={!gamingAvailable} closeOnClick>
+              {gamingAvailable ? "Gaming" : "Gaming unavailable"}
+            </DropdownMenuRadioItem>
             <DropdownMenuRadioItem value="absolute">Absolute</DropdownMenuRadioItem>
             <DropdownMenuRadioItem value="relative">Relative</DropdownMenuRadioItem>
-            {gamingAvailable && (
-              <DropdownMenuRadioItem value="gaming" closeOnClick>
-                Gaming
-              </DropdownMenuRadioItem>
-            )}
           </DropdownMenuRadioGroup>
         </DropdownMenuGroup>
         <DropdownMenuSeparator />

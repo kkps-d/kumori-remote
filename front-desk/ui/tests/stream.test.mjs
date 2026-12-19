@@ -130,10 +130,46 @@ test(
       .waitFor();
     assert.equal(requests.filter((r) => r.url().endsWith("/offer")).length, 1);
     await until(() => page.locator("video").evaluate((v) => v.videoWidth > 0));
-    await page.getByRole("button", { name: "Enable audio" }).click();
-    await page.getByRole("button", { name: "Mute audio" }).waitFor();
+    // Display fits the viewport without overflowing its container.
+    const stageFit = await page.evaluate(() => {
+      const stage = document.querySelector(".stream-stage").getBoundingClientRect();
+      const video = document.querySelector(".stream-stage video").getBoundingClientRect();
+      return {
+        stageW: Math.round(stage.width),
+        stageH: Math.round(stage.height),
+        videoW: Math.round(video.width),
+        videoH: Math.round(video.height),
+      };
+    });
+    assert.deepEqual(
+      { w: stageFit.videoW, h: stageFit.videoH },
+      { w: stageFit.stageW, h: stageFit.stageH },
+      "video element must fit inside the stage viewport",
+    );
+
+    // Volume defaults to 100% unmuted, can be adjusted via dropdown slider, and persists in localStorage.
+    assert.equal(await page.locator("video").evaluate((v) => v.muted), false);
+    assert.equal(await page.locator("video").evaluate((v) => v.volume), 1);
+    await page.getByRole("button", { name: "Volume", exact: true }).click();
+    const slider = page.getByRole("slider", { name: "Volume level" });
+    await slider.waitFor();
+    assert.equal(await slider.inputValue(), "100");
+    await slider.fill("40");
+    assert.equal(await page.locator("video").evaluate((v) => Math.round(v.volume * 100)), 40);
+    await page.getByRole("button", { name: "Mute audio", exact: true }).click();
+    assert.equal(await page.locator("video").evaluate((v) => v.muted), true);
+    await page.getByRole("button", { name: "Unmute audio", exact: true }).click();
+    assert.equal(await page.locator("video").evaluate((v) => v.muted), false);
+    assert.equal(await page.locator("video").evaluate((v) => Math.round(v.volume * 100)), 40);
+    await page.keyboard.press("Escape");
+
     const stage = page.getByRole("application", { name: "Game input" });
     await stage.focus();
+    assert.equal(
+      await stage.evaluate((el) => getComputedStyle(el).outlineStyle),
+      "none",
+      "focused display stage must not show focus outline",
+    );
     await page.keyboard.down("KeyW");
     await page.keyboard.press("Control+Alt+Home");
     assert.equal(
@@ -146,9 +182,45 @@ test(
     await until(() => page.evaluate(() => window.__input.some((v) => v.type === "releaseAll")));
     await page.getByRole("button", { name: "Fullscreen", exact: true }).click();
     await until(() => page.evaluate(() => !!document.fullscreenElement));
+    await page.locator(".viewer-fullscreen-hint").waitFor();
+    assert.equal(await page.locator(".viewer-fullscreen-hint").textContent(), "Hold ESC");
+    // Dropdowns must render inside the fullscreen element and remain interactive.
+    await page.getByRole("button", { name: "Statistics", exact: true }).click();
+    await page.getByRole("menuitemradio", { name: "Basic", exact: true }).click();
+    const [statsHeight, hintHeight] = await Promise.all([
+      page
+        .locator(".viewer-stats-basic")
+        .evaluate((el) => Math.round(el.getBoundingClientRect().height)),
+      page
+        .locator(".viewer-fullscreen-hint")
+        .evaluate((el) => Math.round(el.getBoundingClientRect().height)),
+    ]);
+    assert.equal(hintHeight, statsHeight, "fullscreen hint must match basic stats height");
+    await page.getByRole("button", { name: "Statistics", exact: true }).click();
+    await page.getByRole("menuitemradio", { name: "None", exact: true }).click();
     await stage.focus();
     await page.keyboard.press("Control+Alt+Home");
     await until(() => page.evaluate(() => !document.fullscreenElement));
+    assert.equal(await page.locator(".viewer-fullscreen-hint").count(), 0);
+    // Capture hint must not show outside relative mode; Gaming is first and default in localStorage.
+    assert.equal(await page.locator(".viewer-capture-hint").count(), 0);
+    assert.equal(
+      await page.evaluate(() => JSON.parse(localStorage.getItem("inputSettings")).mouse),
+      "gaming",
+    );
+    await page.getByRole("button", { name: "Input", exact: true }).click();
+    await page.getByRole("menuitemradio", { name: "Relative", exact: true }).waitFor();
+    const mouseItems = await page
+      .getByRole("menuitemradio")
+      .evaluateAll((els) => els.slice(0, 3).map((el) => el.textContent.trim()));
+    assert.ok(mouseItems[0].startsWith("Gaming"), `expected Gaming first, got ${mouseItems[0]}`);
+    assert.equal(mouseItems[1], "Absolute");
+    assert.equal(mouseItems[2], "Relative");
+    await page.getByRole("menuitemradio", { name: "Relative", exact: true }).click();
+    await page.getByRole("menuitemradio", { name: "250 Hz", exact: true }).click();
+    await page.keyboard.press("Escape");
+    await page.locator(".viewer-capture-hint").waitFor();
+
     await page.getByRole("button", { name: "Stream settings", exact: true }).click();
     await page.getByRole("combobox", { name: "Frame rate" }).click();
     await page.getByRole("option", { name: "60 fps", exact: true }).click();
@@ -161,6 +233,23 @@ test(
       .getByRole("status")
       .filter({ hasText: /^connected$/ })
       .waitFor();
+    // Saved audio, input, and stream settings persist into a new viewer tab.
+    assert.equal(await second.locator("video").evaluate((v) => Math.round(v.volume * 100)), 40);
+    assert.equal(
+      await second.evaluate(
+        () => JSON.parse(localStorage.getItem("kumori.viewerStreamSettings")).framerate,
+      ),
+      60,
+    );
+    assert.equal(
+      await second.evaluate(() => JSON.parse(localStorage.getItem("inputSettings")).rateHz),
+      250,
+    );
+    await second.locator(".viewer-capture-hint").waitFor();
+    await second.getByRole("button", { name: "Input", exact: true }).click();
+    await second.getByRole("menuitemradio", { name: "Absolute", exact: true }).click();
+    await second.keyboard.press("Escape");
+    assert.equal(await second.locator(".viewer-capture-hint").count(), 0);
     await page.getByText("This stream was opened in another viewer.", { exact: true }).waitFor();
     const offers = requests.filter((r) => r.url().endsWith("/offer")).length;
     await pause(300);
@@ -213,6 +302,7 @@ test(
       );
     }
     await second.getByRole("button", { name: "Close stream" }).click();
+    assert.equal(new URL(second.url()).pathname, "/games", "Close must return to previous page");
     await until(() => requests.some((r) => r.method() === "DELETE"));
     await second.getByRole("button", { name: "Resume stream", exact: true }).click();
     await second

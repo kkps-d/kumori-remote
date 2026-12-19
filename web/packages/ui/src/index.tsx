@@ -20,6 +20,7 @@ type ButtonSize = "default" | "icon" | "compact" | "compact-icon";
 export * from "./fields";
 export * from "./overlays";
 export * from "./menu";
+export * from "./portal-container";
 export * from "./select";
 export type { PopupPositioningProps } from "./popup-positioning";
 

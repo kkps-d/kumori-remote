@@ -4,6 +4,7 @@ import { Tooltip as BaseTooltip } from "@base-ui/react/tooltip";
 import { X } from "lucide-react";
 import { Button } from "./index";
 import { componentClassName } from "./component-classes";
+import { usePortalContainer, type PortalContainer } from "./portal-container";
 import { popupCollisionAvoidance, type PopupPositioningProps } from "./popup-positioning";
 
 export function TooltipProvider({ delay = 0, ...props }: BaseTooltip.Provider.Props) {
@@ -16,10 +17,15 @@ export function TooltipContent({
   className,
   side = "bottom",
   sideOffset = 8,
+  container,
   ...props
-}: BaseTooltip.Popup.Props & Pick<BaseTooltip.Positioner.Props, "side" | "sideOffset">) {
+}: BaseTooltip.Popup.Props &
+  Pick<BaseTooltip.Positioner.Props, "side" | "sideOffset"> & {
+    container?: PortalContainer;
+  }) {
+  const portalContainer = usePortalContainer(container);
   return (
-    <BaseTooltip.Portal>
+    <BaseTooltip.Portal container={portalContainer}>
       <BaseTooltip.Positioner className="k-tooltip-positioner" side={side} sideOffset={sideOffset}>
         <BaseTooltip.Popup {...props} className={componentClassName("k-tooltip", className)} />
       </BaseTooltip.Positioner>
@@ -44,13 +50,16 @@ export function PopoverContent({
   anchor,
   positionMethod,
   sticky,
+  container,
   ...props
 }: BasePopover.Popup.Props &
   PopupPositioningProps & {
     density?: "default" | "compact";
+    container?: PortalContainer;
   }) {
+  const portalContainer = usePortalContainer(container);
   return (
-    <BasePopover.Portal>
+    <BasePopover.Portal container={portalContainer}>
       <BasePopover.Positioner
         className="k-positioner"
         align={align}
@@ -81,11 +90,16 @@ export const DialogDescription = BaseDialog.Description;
 export function DialogContent({
   density = "default",
   className,
+  container,
   children,
   ...props
-}: BaseDialog.Popup.Props & { density?: "default" | "compact" }) {
+}: BaseDialog.Popup.Props & {
+  density?: "default" | "compact";
+  container?: PortalContainer;
+}) {
+  const portalContainer = usePortalContainer(container);
   return (
-    <BaseDialog.Portal>
+    <BaseDialog.Portal container={portalContainer}>
       <BaseDialog.Backdrop className="k-dialog-backdrop" />
       <BaseDialog.Popup
         {...props}

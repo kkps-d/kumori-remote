@@ -18,7 +18,7 @@ import {
   Shield,
   Users,
 } from "lucide-react";
-import { useEffect, useRef, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import { api, pendingActions, retryAction, setSession, usePoll } from "./api";
 import type { Pending } from "./api";
 import type { Game, Session, Workload } from "./types";
@@ -256,6 +256,7 @@ function SignedIn({
   const workloads = usePoll<{ workloads: Workload[] }>("/api/v1/workloads");
   const [query, setQuery] = useState("");
   const searchRef = useRef<HTMLInputElement>(null);
+  const previousPath = useRef("/");
   const isShelf = path === "/" || path === "/games";
   const detailMatch = /^\/games?\/([^/]+)$/.exec(path);
   const detailId = detailMatch?.[1];
@@ -265,6 +266,15 @@ function SignedIn({
     ? path.slice("/games/stream/".length)
     : undefined;
   const isStream = !!streamId && /^[A-Za-z0-9_.-]+$/.test(streamId);
+
+  useEffect(() => {
+    if (!isStream) previousPath.current = path;
+  }, [isStream, path]);
+
+  const closeViewer = useCallback(() => {
+    if (document.fullscreenElement) void document.exitFullscreen().catch(() => {});
+    navigate(previousPath.current);
+  }, []);
   const detailGame = detailId
     ? catalog.data?.games.find((g) => g.softwareId === detailId)
     : undefined;
@@ -307,7 +317,7 @@ function SignedIn({
         workloadId={streamId}
         workloads={workloads.data?.workloads}
         games={catalog.data?.games}
-        onClose={() => navigate("/")}
+        onClose={closeViewer}
       />
     );
   } else if (isAdmin) {

@@ -1,6 +1,7 @@
 import { Menu as BaseMenu } from "@base-ui/react/menu";
 import { Check } from "lucide-react";
 import { componentClassName } from "./component-classes";
+import { usePortalContainer, type PortalContainer } from "./portal-container";
 import { popupCollisionAvoidance, type PopupPositioningProps } from "./popup-positioning";
 
 export const DropdownMenu = BaseMenu.Root;
@@ -21,13 +22,16 @@ export function DropdownMenuContent({
   anchor,
   positionMethod,
   sticky,
+  container,
   ...props
 }: BaseMenu.Popup.Props &
   PopupPositioningProps & {
     density?: "default" | "compact";
+    container?: PortalContainer;
   }) {
+  const portalContainer = usePortalContainer(container);
   return (
-    <BaseMenu.Portal>
+    <BaseMenu.Portal container={portalContainer}>
       <BaseMenu.Positioner
         className="k-positioner"
         align={align}

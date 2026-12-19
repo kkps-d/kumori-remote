@@ -3,7 +3,6 @@ import {
   attachStreamPlayback,
   createInputSender,
   createStreamClient,
-  isLocalAgent,
   type MouseMode,
   type OpenConnection,
   type StreamerAgentConnection,
@@ -20,12 +19,16 @@ import {
   type RefObject,
 } from "react";
 import {
-  readAudioMuted,
+  readAudioSettings,
   readInputSettings,
   readStatsMode,
-  saveAudioMuted,
+  readStreamSettings,
+  resolveSavedStreamSettings,
+  saveAudioSettings,
   saveInputSettings,
   saveStatsMode,
+  saveStreamSettings,
+  type AudioSettings,
   type InputSettings,
   type StatsMode,
 } from "./saved-settings";
@@ -48,19 +51,25 @@ export function useStreamerAgentViewer(openConnection: OpenConnection) {
 
 export function useStreamPlayback(
   videoRef: RefObject<HTMLVideoElement | null>,
-  address: string,
   connection?: StreamerAgentConnection,
 ) {
-  const [muted, setMuted] = useState(() => readAudioMuted() || isLocalAgent(address));
-  const preference = useRef(muted);
+  const [audio, setAudio] = useState<AudioSettings>(readAudioSettings);
+  const preference = useRef(audio);
+  const lastAudibleVolume = useRef(audio.volume > 0 ? audio.volume : 1);
   const playback = useRef<ReturnType<typeof attachStreamPlayback> | undefined>(undefined);
 
   useEffect(() => {
     const video = videoRef.current;
     if (!video || !connection) return;
+    const { volume, muted } = preference.current;
+    video.volume = volume;
     const binding = attachStreamPlayback(video, connection.stream, {
-      muted: preference.current,
-      onChange: (next) => setMuted(next.muted),
+      muted: muted || volume === 0,
+      onChange: (next) => {
+        setAudio((current) =>
+          current.muted === next.muted ? current : { ...current, muted: next.muted },
+        );
+      },
     });
     playback.current = binding;
     return () => {
@@ -69,15 +78,44 @@ export function useStreamPlayback(
     };
   }, [videoRef, connection]);
 
-  const toggleMuted = useCallback(() => {
-    const next = !muted;
-    preference.current = next;
-    saveAudioMuted(next);
-    setMuted(next);
-    playback.current?.setMuted(next);
-  }, [muted]);
+  const setVolume = useCallback(
+    (nextVolume: number) => {
+      const clamped = Math.min(1, Math.max(0, nextVolume));
+      if (clamped > 0) lastAudibleVolume.current = clamped;
+      const next: AudioSettings = { volume: clamped, muted: clamped === 0 };
+      preference.current = next;
+      saveAudioSettings(next);
+      setAudio(next);
+      if (videoRef.current) videoRef.current.volume = clamped;
+      playback.current?.setMuted(next.muted);
+    },
+    [videoRef],
+  );
 
-  return { muted, toggleMuted };
+  const toggleMuted = useCallback(() => {
+    const current = preference.current;
+    const isEffectivelyMuted = audio.muted || audio.volume === 0;
+    let next: AudioSettings;
+    if (isEffectivelyMuted) {
+      const restored = current.volume > 0 ? current.volume : lastAudibleVolume.current;
+      next = { volume: restored > 0 ? restored : 1, muted: false };
+    } else {
+      if (audio.volume > 0) lastAudibleVolume.current = audio.volume;
+      next = { volume: audio.volume, muted: true };
+    }
+    preference.current = next;
+    saveAudioSettings(next);
+    setAudio(next);
+    if (videoRef.current) videoRef.current.volume = next.volume;
+    playback.current?.setMuted(next.muted);
+  }, [audio.muted, audio.volume, videoRef]);
+
+  return {
+    volume: audio.volume,
+    muted: audio.muted || audio.volume === 0,
+    setVolume,
+    toggleMuted,
+  };
 }
 
 interface StreamSettingsState {
@@ -103,15 +141,38 @@ export function useStreamSettings(connection: StreamerAgentConnection | undefine
       );
     };
 
+    async function load(
+      active: StreamerAgentConnection,
+    ): Promise<Omit<StreamSettingsState, "connection">> {
+      let info: StreamInfo;
+      try {
+        info = await active.getStreamInfo();
+      } catch (error) {
+        return { error: errorMessage(error) };
+      }
+
+      const saved = readStreamSettings();
+      if (!saved) return { info };
+      const resolved = resolveSavedStreamSettings(saved, info);
+      const changed =
+        (resolved.width !== undefined && resolved.width !== info.settings.width) ||
+        (resolved.height !== undefined && resolved.height !== info.settings.height) ||
+        (resolved.framerate !== undefined && resolved.framerate !== info.settings.framerate) ||
+        (resolved.bitrateKbps !== undefined &&
+          resolved.bitrateKbps !== info.settings.bitrateKbps) ||
+        (resolved.encoder !== undefined && resolved.encoder !== info.settings.encoder);
+      if (!changed) return { info };
+      try {
+        return { info: await active.updateStreamSettings(resolved) };
+      } catch (error) {
+        return { info, error: errorMessage(error) };
+      }
+    }
+
     connection.input.addEventListener("close", refresh);
-    connection.getStreamInfo().then(
-      (info) => {
-        if (!cancelled) setState({ connection, info });
-      },
-      (error) => {
-        if (!cancelled) setState({ connection, error: errorMessage(error) });
-      },
-    );
+    void load(connection).then((result) => {
+      if (!cancelled) setState({ connection, ...result });
+    });
 
     return () => {
       cancelled = true;
@@ -125,6 +186,7 @@ export function useStreamSettings(connection: StreamerAgentConnection | undefine
       try {
         const info = await connection.updateStreamSettings(change);
         setState({ connection, info });
+        saveStreamSettings(info);
       } catch (error) {
         setState((previous) => ({ ...previous, connection, error: errorMessage(error) }));
       }
@@ -208,28 +270,23 @@ const noGamingSubscription = () => () => {};
 
 export function useGamingMouse(
   connection: StreamerAgentConnection | undefined,
-  manualMouse: InputSettings["mouse"],
-  onManualChange?: (mouse: InputSettings["mouse"]) => void,
+  preferredMouse: MouseMode,
+  onChange?: (mouse: MouseMode) => void,
 ) {
   const state = useSyncExternalStore(
     connection?.gamingMouse.subscribe ?? noGamingSubscription,
     connection?.gamingMouse.getSnapshot ?? noGamingState,
   );
-  const [selected, setSelected] = useState(false);
   const available = state === "relative" || state === "absolute";
-  let mouse: MouseMode = manualMouse;
-  if (selected) mouse = available ? "gaming" : "relative";
+  let mouse: MouseMode = preferredMouse;
+  if (preferredMouse === "gaming" && !available) mouse = "absolute";
 
   return {
     mouse,
     available,
     select(next: MouseMode) {
-      if (next === "gaming") {
-        if (available) setSelected(true);
-      } else {
-        setSelected(false);
-        onManualChange?.(next);
-      }
+      if (next === "gaming" && !available) return;
+      onChange?.(next);
     },
   };
 }

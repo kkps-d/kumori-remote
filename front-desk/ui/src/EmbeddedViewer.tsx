@@ -1,15 +1,21 @@
-import { Button, Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from "@kumori/ui";
+import {
+  Button,
+  PortalContainerProvider,
+  Tooltip,
+  TooltipContent,
+  TooltipProvider,
+  TooltipTrigger,
+} from "@kumori/ui";
 import { LEAVE_SHORTCUT, connectHttpSession, type OpenConnection } from "@kumori/web-stream-client";
 import {
   ChevronDown,
   ChevronUp,
   LoaderCircle,
+  LogOut,
   Maximize,
   Minimize,
   RefreshCw,
   Unplug,
-  Volume2,
-  VolumeX,
 } from "lucide-react";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { flushSync } from "react-dom";
@@ -29,6 +35,7 @@ import { InputMenu } from "./viewer/InputMenu";
 import { StatsHud } from "./viewer/StatsHud";
 import { StatsMenu } from "./viewer/StatsMenu";
 import { StreamSettingsMenu } from "./viewer/StreamSettingsMenu";
+import { VolumeMenu } from "./viewer/VolumeMenu";
 
 const HANDLE_FADE_DELAY_MS = 2000;
 
@@ -93,24 +100,45 @@ export function EmbeddedViewer({
     return () => window.removeEventListener("viewer-dispose", stop);
   }, [disconnect, onClose]);
 
+  const autoClosed = useRef(false);
+  const workloadState = workload ? (workload.state ?? workload.status) : undefined;
+
   // A stale management observation alone must not interrupt healthy media.
   useEffect(() => {
-    if (
-      workload &&
-      (workload.desired === "stopped" ||
-        ["stopped", "failed"].includes(workload.state ?? workload.status))
-    ) {
+    if (!workload) return;
+    if (workload.desired === "stopped" || workloadState === "stopped") {
+      disconnect();
+      if (!autoClosed.current) {
+        autoClosed.current = true;
+        onClose();
+      }
+    } else if (workloadState === "failed") {
       disconnect();
     }
-  }, [workload, disconnect]);
+  }, [workload, workloadState, disconnect, onClose]);
+
+  useEffect(() => {
+    if (
+      state.status === "ended" &&
+      state.reason === "agentShutdown" &&
+      workloadState !== "failed"
+    ) {
+      if (!autoClosed.current) {
+        autoClosed.current = true;
+        onClose();
+      }
+    }
+  }, [state, workloadState, onClose]);
 
   const connection = "connection" in state ? state.connection : undefined;
   const connected = state.status === "connected";
+  const viewerRef = useRef<HTMLElement>(null);
+  const portalContainer = useRef<HTMLDivElement>(null);
   const stage = useRef<HTMLDivElement>(null);
   const video = useRef<HTMLVideoElement>(null);
   const controls = useRef<HTMLButtonElement>(null);
   const settings = useStreamSettings(connection);
-  const audio = useStreamPlayback(video, location.origin, connection);
+  const audio = useStreamPlayback(video, connection);
   const [input, setInput] = useInputSettings();
   const [statsMode, setStatsMode] = useStatsMode();
   const isFullscreen = useIsFullscreen();
@@ -170,7 +198,7 @@ export function EmbeddedViewer({
 
   const toggleFullscreen = useCallback(() => {
     if (document.fullscreenElement) void document.exitFullscreen();
-    else void stage.current?.requestFullscreen();
+    else void viewerRef.current?.requestFullscreen();
   }, []);
 
   let endMessage = "";
@@ -186,32 +214,30 @@ export function EmbeddedViewer({
     endMessage = state.reason ? reasons[state.reason] : "The viewer session ended.";
   }
 
-  const showCaptureHint =
-    connected &&
-    inputAvailable &&
-    !captured &&
-    (gaming.mouse === "relative" || gaming.mouse === "gaming");
+  const showCaptureHint = connected && inputAvailable && !captured && gaming.mouse === "relative";
 
   const canReconnect =
     state.status === "ended" || state.status === "failed" || state.status === "idle";
 
   return (
-    <TooltipProvider>
-      <section className="embedded-viewer" aria-label="Game viewer">
-        <h1 className="sr-only">{title}</h1>
-        <span role="status" className="sr-only">
-          {state.status}
-        </span>
+    <PortalContainerProvider container={portalContainer}>
+      <TooltipProvider>
+        <section ref={viewerRef} className="embedded-viewer" aria-label="Game viewer">
+          <h1 className="sr-only">{title}</h1>
+          <span role="status" className="sr-only">
+            {state.status}
+          </span>
 
-        <div
-          ref={stage}
-          className="stream-stage"
-          tabIndex={inputAvailable ? 0 : undefined}
-          role="application"
-          aria-label="Game input"
-          aria-description={`Press ${LEAVE_SHORTCUT} to return to controls.`}
-        >
-          <video ref={video} playsInline aria-label="Game video" />
+          <div
+            ref={stage}
+            className="stream-stage"
+            tabIndex={inputAvailable ? 0 : undefined}
+            role="application"
+            aria-label="Game input"
+            aria-description={`Press ${LEAVE_SHORTCUT} to return to controls.`}
+          >
+            <video ref={video} playsInline aria-label="Game video" />
+          </div>
 
           {connection && connected && (
             <StatsHud
@@ -221,6 +247,13 @@ export function EmbeddedViewer({
               source={settings.info?.source}
               mode={statsMode}
             />
+          )}
+
+          {isFullscreen && (
+            <div className="viewer-fullscreen-hint" aria-hidden="true">
+              <LogOut size={11} aria-hidden="true" />
+              <span>Hold ESC</span>
+            </div>
           )}
 
           {showDock ? (
@@ -251,27 +284,14 @@ export function EmbeddedViewer({
                   onOpenChange={trackMenu}
                 />
                 <StatsMenu mode={statsMode} onModeChange={setStatsMode} onOpenChange={trackMenu} />
-                <Tooltip>
-                  <TooltipTrigger
-                    render={
-                      <Button
-                        variant="quiet"
-                        size="compact-icon"
-                        className="viewer-pill-btn"
-                        disabled={!connected}
-                        onClick={audio.toggleMuted}
-                        aria-label={audio.muted ? "Enable audio" : "Mute audio"}
-                      />
-                    }
-                  >
-                    {audio.muted ? (
-                      <VolumeX size={17} aria-hidden="true" />
-                    ) : (
-                      <Volume2 size={17} aria-hidden="true" />
-                    )}
-                  </TooltipTrigger>
-                  <TooltipContent>{audio.muted ? "Enable audio" : "Mute audio"}</TooltipContent>
-                </Tooltip>
+                <VolumeMenu
+                  volume={audio.volume}
+                  muted={audio.muted}
+                  disabled={!connected}
+                  onVolumeChange={audio.setVolume}
+                  onToggleMuted={audio.toggleMuted}
+                  onOpenChange={trackMenu}
+                />
                 <Tooltip>
                   <TooltipTrigger
                     render={
@@ -394,8 +414,10 @@ export function EmbeddedViewer({
               {settings.info.inputUnavailableReason}
             </div>
           )}
-        </div>
-      </section>
-    </TooltipProvider>
+
+          <div ref={portalContainer} className="viewer-portal-layer" />
+        </section>
+      </TooltipProvider>
+    </PortalContainerProvider>
   );
 }

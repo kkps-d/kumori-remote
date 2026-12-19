@@ -231,3 +231,94 @@ test("a pointer lock granted after input disposal is released", async (t) => {
   await flush()
   assert.equal(page.pointerLockElement, null)
 })
+
+test("gaming mode locks keyboard in fullscreen and forwards Escape without duplicating on unlock", async (t) => {
+  let lockCalls = 0
+  let unlockCalls = 0
+  const stage = new Surface()
+  const video = new Surface()
+  const fullscreenRoot = {
+    contains: (node) => node === stage || node === fullscreenRoot,
+  }
+  const page = Object.assign(new Surface(), {
+    fullscreenElement: null,
+    pointerLockElement: video,
+    hidden: false,
+    hasFocus: () => true,
+    exitPointerLock() {
+      this.pointerLockElement = null
+    },
+  })
+  const prevDoc = globalThis.document
+  const prevWin = globalThis.window
+  const prevNav = Object.getOwnPropertyDescriptor(globalThis, "navigator")
+  globalThis.document = page
+  globalThis.window = { isSecureContext: true }
+  Object.defineProperty(globalThis, "navigator", {
+    configurable: true,
+    value: {
+      keyboard: {
+        async lock() {
+          lockCalls++
+        },
+        unlock() {
+          unlockCalls++
+        },
+      },
+    },
+  })
+  t.after(() => {
+    globalThis.document = prevDoc
+    globalThis.window = prevWin
+    if (prevNav) Object.defineProperty(globalThis, "navigator", prevNav)
+  })
+
+  const messages = []
+  const channel = Object.assign(new Surface(), {
+    readyState: "open",
+    send: (data) => messages.push(JSON.parse(data)),
+  })
+  const binding = attachRemoteInput({
+    connection: {
+      input: channel,
+      gamingMouse: { subscribe: () => () => {}, getSnapshot: () => "relative" },
+    },
+    stage,
+    video,
+    mouse: "gaming",
+    touch: "direct",
+    rateHz: 125,
+    onLeaveKeyboard() {},
+  })
+
+  // Enter fullscreen (ancestor of stage): Keyboard Lock engages.
+  page.fullscreenElement = fullscreenRoot
+  page.dispatchEvent(new Event("fullscreenchange"))
+  await flush()
+  assert.equal(lockCalls, 1)
+
+  // While keyboard-locked in fullscreen, Escape is forwarded directly to the game.
+  messages.length = 0
+  const escDown = Object.assign(new Event("keydown", { cancelable: true }), { code: "Escape" })
+  stage.dispatchEvent(escDown)
+  assert.equal(escDown.defaultPrevented, true)
+  assert.deepEqual(
+    messages.filter((m) => m.type === "key"),
+    [{ type: "key", code: "Escape", down: true }],
+  )
+
+  // Holding Escape exits fullscreen and pointer lock: releaseAll runs, without a duplicate Escape tap.
+  messages.length = 0
+  const unlocksBeforeExit = unlockCalls
+  page.fullscreenElement = null
+  page.dispatchEvent(new Event("fullscreenchange"))
+  assert.equal(unlockCalls, unlocksBeforeExit + 1)
+  page.pointerLockElement = null
+  page.dispatchEvent(new Event("pointerlockchange"))
+  assert.equal(
+    messages.some((m) => m.type === "key" && m.code === "Escape"),
+    false,
+  )
+
+  binding.dispose()
+})

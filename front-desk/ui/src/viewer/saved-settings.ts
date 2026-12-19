@@ -1,19 +1,40 @@
-import type { MouseMode, TouchMode } from "@kumori/web-stream-client";
+import {
+  scaleToHeight,
+  type MouseMode,
+  type StreamInfo,
+  type StreamSettings,
+  type TouchMode,
+} from "@kumori/web-stream-client";
 
 const INPUT_SETTINGS_KEY = "inputSettings";
+const STREAM_SETTINGS_KEY = "kumori.viewerStreamSettings";
 const AUDIO_MUTED_KEY = "audioMuted";
+const AUDIO_SETTINGS_KEY = "kumori.viewerAudio";
 const STATS_MODE_KEY = "kumori.viewerStatsMode";
 
 export const INPUT_RATES_HZ = [125, 250, 500, 1000] as const;
 
 export interface InputSettings {
-  mouse: Exclude<MouseMode, "gaming">;
+  mouse: MouseMode;
   touch: TouchMode;
   rateHz: number;
 }
 
+export interface SavedStreamSettings {
+  height: number | null;
+  framerate: number;
+  bitrateKbps: number;
+  encoder?: string;
+}
+
+export interface AudioSettings {
+  volume: number;
+  muted: boolean;
+}
+
 export type StatsMode = "none" | "basic" | "advanced";
 
+const MOUSE_MODES: readonly MouseMode[] = ["gaming", "absolute", "relative"];
 const TOUCH_MODES: readonly TouchMode[] = ["touchscreen", "direct", "trackpad"];
 
 function readStorage(key: string): string | null {
@@ -36,7 +57,7 @@ export function readInputSettings(): InputSettings {
   try {
     const saved = JSON.parse(readStorage(INPUT_SETTINGS_KEY) ?? "null");
     const mouse = saved?.mouse ?? saved?.mode;
-    if ((mouse === "absolute" || mouse === "relative") && INPUT_RATES_HZ.includes(saved?.rateHz)) {
+    if (MOUSE_MODES.includes(mouse) && INPUT_RATES_HZ.includes(saved?.rateHz)) {
       return {
         mouse,
         touch: TOUCH_MODES.includes(saved.touch) ? saved.touch : "touchscreen",
@@ -46,19 +67,88 @@ export function readInputSettings(): InputSettings {
   } catch {
     // Fall back to defaults on malformed storage.
   }
-  return { mouse: "absolute", touch: "touchscreen", rateHz: 125 };
+  return { mouse: "gaming", touch: "touchscreen", rateHz: 125 };
 }
 
 export function saveInputSettings(settings: InputSettings): void {
   writeStorage(INPUT_SETTINGS_KEY, JSON.stringify(settings));
 }
 
-export function readAudioMuted(): boolean {
-  return readStorage(AUDIO_MUTED_KEY) === "true";
+export function readStreamSettings(): SavedStreamSettings | undefined {
+  try {
+    const saved = JSON.parse(readStorage(STREAM_SETTINGS_KEY) ?? "null");
+    if (
+      (saved?.height === null || Number.isInteger(saved?.height)) &&
+      Number.isInteger(saved?.framerate) &&
+      Number.isInteger(saved?.bitrateKbps) &&
+      (saved?.encoder === undefined || typeof saved.encoder === "string")
+    ) {
+      return saved;
+    }
+  } catch {
+    // Fall back to streamer defaults on malformed storage.
+  }
+  return undefined;
 }
 
-export function saveAudioMuted(muted: boolean): void {
-  writeStorage(AUDIO_MUTED_KEY, String(muted));
+export function saveStreamSettings({ settings, limits }: StreamInfo): void {
+  const saved: SavedStreamSettings = {
+    height: settings.height === limits.resolution.height ? null : settings.height,
+    framerate: settings.framerate,
+    bitrateKbps: settings.bitrateKbps,
+    encoder: settings.encoder,
+  };
+  writeStorage(STREAM_SETTINGS_KEY, JSON.stringify(saved));
+}
+
+export function resolveSavedStreamSettings(
+  saved: SavedStreamSettings,
+  { source, encoders, limits }: StreamInfo,
+): Partial<StreamSettings> {
+  const largest = limits.resolution;
+  const size =
+    saved.height === null || saved.height >= largest.height
+      ? largest
+      : scaleToHeight(source, saved.height);
+  const encoderAvailable = encoders.some(
+    (encoder) => encoder.id === saved.encoder && encoder.available === true,
+  );
+  return {
+    ...size,
+    framerate: Math.min(saved.framerate, limits.framerate),
+    bitrateKbps: Math.min(saved.bitrateKbps, limits.bitrateKbps),
+    ...(encoderAvailable ? { encoder: saved.encoder } : {}),
+  };
+}
+
+export function readAudioSettings(): AudioSettings {
+  const raw = readStorage(AUDIO_SETTINGS_KEY);
+  if (raw !== null) {
+    try {
+      const saved = JSON.parse(raw);
+      const volume =
+        typeof saved?.volume === "number" && Number.isFinite(saved.volume)
+          ? Math.min(1, Math.max(0, saved.volume))
+          : 1;
+      const muted = typeof saved?.muted === "boolean" ? saved.muted : false;
+      return { volume, muted };
+    } catch {
+      // Fall back to defaults on malformed storage.
+    }
+  }
+  const legacyMuted = readStorage(AUDIO_MUTED_KEY);
+  if (legacyMuted === "true") return { volume: 1, muted: true };
+  return { volume: 1, muted: false };
+}
+
+export function saveAudioSettings(settings: AudioSettings): void {
+  writeStorage(
+    AUDIO_SETTINGS_KEY,
+    JSON.stringify({
+      volume: Math.min(1, Math.max(0, settings.volume)),
+      muted: settings.muted,
+    }),
+  );
 }
 
 export function readStatsMode(): StatsMode {

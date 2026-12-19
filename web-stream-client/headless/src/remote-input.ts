@@ -31,6 +31,7 @@ export function attachRemoteInput({
 }: RemoteInputOptions) {
   let pointerLocked = false
   let explicitLeave = false
+  let escapeForwarded = false
   let trackpadActive = false
   let disposed = false
   const gaming = mouse === "gaming"
@@ -46,6 +47,9 @@ export function attachRemoteInput({
           explicitLeave = true
         }
       : undefined,
+    (held) => {
+      escapeForwarded = held
+    },
   )
   const sendCursor = () =>
     sender.setStreamCursor(gaming ? trackpadActive : mouse === "relative" || touch === "trackpad")
@@ -61,6 +65,7 @@ export function attachRemoteInput({
       onChange(locked, automatic) {
         pointerLocked = locked
         explicitLeave = false
+        if (!locked) escapeForwarded = false
         onPointerLockChange?.(locked, automatic)
       },
     },
@@ -73,7 +78,8 @@ export function attachRemoteInput({
             trackpadActive = active
             sendCursor()
           },
-          shouldSendEscape: () => !explicitLeave && document.hasFocus() && !document.hidden,
+          shouldSendEscape: () =>
+            !explicitLeave && !escapeForwarded && document.hasFocus() && !document.hidden,
         }
       : undefined,
   )
