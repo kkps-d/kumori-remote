@@ -47,13 +47,26 @@ export function StatsHud({ connection, videoRef, targetFps, source, mode }: Stat
     const rtt = formatValue(stats?.rttMs, "ms");
 
     return (
-      <aside key="basic" className="viewer-stats-basic" aria-label="Basic stream statistics">
+      <aside
+        key="basic"
+        className="viewer-stats-basic absolute top-2.5 left-2.5 z-[15] inline-flex items-center gap-[7px] h-5.5 p-[0_8px] rounded-[7px] [background:rgb(12_14_16_/_42%)] [backdrop-filter:blur(12px)] [-webkit-backdrop-filter:blur(12px)] [box-shadow:0_0_0_1px_rgb(255_255_255_/_9%)] [color:rgb(245_248_250_/_92%)] [font-family:ui-monospace,_'JetBrains_Mono',_Menlo,_monospace] text-[0.64rem] font-semibold tabular-nums pointer-events-none [animation:viewer-hud-enter_var(--duration-normal)_var(--ease-out)]"
+        aria-label="Basic stream statistics"
+      >
         <span>{stream}</span>
-        <span className="viewer-stats-dot" aria-hidden="true" />
+        <span
+          className="viewer-stats-dot w-[2.5px] h-[2.5px] rounded-[50%] [background:rgb(255_255_255_/_32%)]"
+          aria-hidden="true"
+        />
         <span>{bitrate}</span>
-        <span className="viewer-stats-dot" aria-hidden="true" />
+        <span
+          className="viewer-stats-dot w-[2.5px] h-[2.5px] rounded-[50%] [background:rgb(255_255_255_/_32%)]"
+          aria-hidden="true"
+        />
         <span>{fps}</span>
-        <span className="viewer-stats-dot" aria-hidden="true" />
+        <span
+          className="viewer-stats-dot w-[2.5px] h-[2.5px] rounded-[50%] [background:rgb(255_255_255_/_32%)]"
+          aria-hidden="true"
+        />
         <span>{rtt}</span>
       </aside>
     );
@@ -79,19 +92,29 @@ export function StatsHud({ connection, videoRef, targetFps, source, mode }: Stat
   };
 
   return (
-    <aside key="advanced" className="viewer-stats-advanced" aria-label="Advanced stream statistics">
-      <dl aria-label="Basic statistics" className="viewer-stats-list">
+    <aside
+      key="advanced"
+      className="viewer-stats-advanced absolute top-3 left-3 z-[15] w-67 max-w-[calc(100%_-_24px)] max-h-[calc(100%_-_24px)] overflow-hidden p-[9px_11px_10px] rounded-[12px] [background:rgb(12_14_16_/_48%)] [backdrop-filter:blur(14px)] [-webkit-backdrop-filter:blur(14px)] [box-shadow:0_0_0_1px_rgb(255_255_255_/_10%)] [color:#eef3f6] tabular-nums pointer-events-none [animation:viewer-hud-enter_var(--duration-normal)_var(--ease-out)]"
+      aria-label="Advanced stream statistics"
+    >
+      <dl
+        aria-label="Basic statistics"
+        className="viewer-stats-list grid grid-cols-[auto_minmax(0,_1fr)] gap-[2px_10px] m-0 [font-family:ui-monospace,_'JetBrains_Mono',_Menlo,_monospace] text-[0.64rem] leading-[1.36] [&_dt]:[color:rgb(220_230_235_/_72%)] [&_dd]:m-0 [&_dd]:text-right [&_dd]:[color:#f2f6f8] [&_dd]:[word-break:break-word]"
+      >
         {basicStats.map(({ name }) => (
-          <div key={name} className="viewer-stats-row">
+          <div key={name} className="viewer-stats-row contents">
             <dt>{name}</dt>
-            <dd className="viewer-stats-strong">{values[name]}</dd>
+            <dd className="viewer-stats-strong [color:#fff]! font-semibold">{values[name]}</dd>
           </div>
         ))}
       </dl>
-      <div className="viewer-stats-divider" />
-      <dl aria-label="Advanced statistics" className="viewer-stats-list">
+      <div className="viewer-stats-divider h-[1px] [background:rgb(255_255_255_/_11%)] m-[6px_0]" />
+      <dl
+        aria-label="Advanced statistics"
+        className="viewer-stats-list grid grid-cols-[auto_minmax(0,_1fr)] gap-[2px_10px] m-0 [font-family:ui-monospace,_'JetBrains_Mono',_Menlo,_monospace] text-[0.64rem] leading-[1.36] [&_dt]:[color:rgb(220_230_235_/_72%)] [&_dd]:m-0 [&_dd]:text-right [&_dd]:[color:#f2f6f8] [&_dd]:[word-break:break-word]"
+      >
         {advancedStats.map(({ name }) => (
-          <div key={name} className="viewer-stats-row">
+          <div key={name} className="viewer-stats-row contents">
             <dt>{name}</dt>
             <dd>{values[name]}</dd>
           </div>
@@ -146,22 +169,35 @@ function FramePacingGraph({
   }, [connection, supported, videoRef]);
 
   return (
-    <section aria-label={framePacing.name} className="viewer-pacing">
-      <div className="viewer-pacing-head">
+    <section
+      aria-label={framePacing.name}
+      className="viewer-pacing mt-[7px] pt-1.5 [border-top:1px_solid_rgb(255_255_255_/_11%)] [font-family:ui-monospace,_'JetBrains_Mono',_Menlo,_monospace]"
+    >
+      <div className="viewer-pacing-head flex justify-between gap-1.5 text-[0.59rem] [color:rgb(220_230_235_/_72%)] mb-1">
         <span>{framePacing.name} (5 s)</span>
         {supported && targetMs !== undefined && (
-          <span className="viewer-pacing-target">{formatMs(targetMs)} target</span>
+          <span className="viewer-pacing-target [color:#a3ceda]">{formatMs(targetMs)} target</span>
         )}
       </div>
       {supported ? (
         <>
-          <canvas ref={canvasRef} aria-hidden="true" className="viewer-pacing-canvas" />
-          <div aria-hidden="true" className="viewer-pacing-axis">
+          <canvas
+            ref={canvasRef}
+            aria-hidden="true"
+            className="viewer-pacing-canvas block w-full h-8 rounded-[5px] [background:rgb(255_255_255_/_4%)]"
+          />
+          <div
+            aria-hidden="true"
+            className="viewer-pacing-axis flex justify-between gap-1 mt-0.5 text-[0.56rem] [color:rgb(220_230_235_/_58%)]"
+          >
             <span>5 s</span>
             <span ref={scaleLabelRef} />
             <span>Now</span>
           </div>
-          <dl aria-label="Frame interval summary" className="viewer-pacing-summary">
+          <dl
+            aria-label="Frame interval summary"
+            className="viewer-pacing-summary flex justify-between gap-2 m-[3px_0_0] text-[0.6rem] [&_div]:flex [&_div]:gap-[5px] [&_dt]:[color:rgb(220_230_235_/_66%)] [&_dd]:m-0 [&_dd]:[color:#eef3f6]"
+          >
             <div>
               <dt>Latest</dt>
               <dd>{formatMs(latest)}</dd>
@@ -173,7 +209,9 @@ function FramePacingGraph({
           </dl>
         </>
       ) : (
-        <p className="viewer-pacing-unavailable">Unavailable in this browser</p>
+        <p className="viewer-pacing-unavailable m-[4px_0_0] text-[0.6rem] [color:rgb(220_230_235_/_66%)]">
+          Unavailable in this browser
+        </p>
       )}
     </section>
   );

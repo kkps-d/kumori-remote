@@ -111,7 +111,7 @@ function AdminLaunchDialog({
               </option>
             ))}
         </SelectField>
-        <div className="form-grid">
+        <div className="form-grid grid grid-cols-[repeat(3,_minmax(0,_1fr))] gap-3.5">
           <Field
             label="Width"
             name="width"
@@ -148,7 +148,7 @@ function AdminLaunchDialog({
           {game.launchDefaults.fps} FPS. Saved game data is retained between launches.
         </p>
         <ErrorNotice error={task.error} />
-        <div className="actions">
+        <div className="actions [&.start]:justify-start flex justify-end items-center gap-3 mt-6 flex-wrap">
           <Button type="button" variant="secondary" onClick={onClose}>
             Cancel
           </Button>
@@ -181,12 +181,16 @@ function AdminHeader({
 }) {
   return (
     <>
-      <div className="admin-topbar">
+      <div className="admin-topbar flex items-start justify-between gap-5 mb-5.5 [&_h1]:text-[2.1rem] [&_h1]:mb-1 max-[700px]:flex-col max-[700px]:gap-3">
         <div>
           <h1>{title}</h1>
-          {subtitle && <p className="admin-subtitle">{subtitle}</p>}
+          {subtitle && (
+            <p className="admin-subtitle text-(--color-text-secondary) text-[0.9rem] mb-0">
+              {subtitle}
+            </p>
+          )}
         </div>
-        <div className="admin-topbar-tools">
+        <div className="admin-topbar-tools flex items-center gap-3 flex-wrap">
           {!error && <Freshness compact error="" updated={updated} onRefresh={onRefresh} />}
           {action}
           <ThemeToggle iconOnly />
@@ -224,17 +228,22 @@ export function Administration({
   else content = <Empty title="Page not found">Choose an administration section.</Empty>;
 
   return (
-    <div className="admin-layout">
-      <aside className="admin-sidebar">
+    <div className="admin-layout grid grid-cols-[232px_minmax(0,_1fr)] min-h-[100svh] max-[1100px]:grid-cols-[196px_minmax(0,_1fr)] max-[700px]:block">
+      <aside className="admin-sidebar [&_nav_a]:relative [&_nav_a]:z-1 [&_nav_a]:flex [&_nav_a]:items-center [&_nav_a]:[gap:10px] [&_nav_a]:[padding:10px_12px] [&_nav_a]:text-[0.88rem] [&_nav_a]:no-underline [&_nav_a]:[border-radius:10px] [&_nav_a]:text-(--color-text-secondary) [&_nav_a]:font-semibold [&_nav_a]:[transition:background-color_var(--duration-fast)_var(--ease-out),_border-color_var(--duration-fast)_var(--ease-out),_color_var(--duration-fast)_var(--ease-out),_box-shadow_var(--duration-fast)_var(--ease-out)] [&_nav_a:hover]:bg-(--color-secondary) [&_nav_a:hover]:text-(--color-text) [&_nav_a[aria-current='page']]:bg-(--color-primary) [&_nav_a[aria-current='page']]:text-(--color-on-primary) sticky top-0 h-[100svh] [border-right:1px_solid_var(--color-border)] bg-(--color-canvas) p-[22px_14px_16px] flex flex-col [&_.k-brand]:p-[0_10px] [&_.k-brand]:text-[1.55rem] [&_.k-brand]:mb-6 [&_.k-brand]:text-(--color-heading) [&_nav]:relative [&_nav]:isolate [&_nav]:flex [&_nav]:flex-col [&_nav]:gap-1 max-[700px]:static max-[700px]:h-auto max-[700px]:[border-right:0] max-[700px]:[border-bottom:1px_solid_var(--color-border)] max-[700px]:p-4 max-[700px]:[&_.k-brand]:mb-3.5 max-[700px]:[&_nav]:flex-row max-[700px]:[&_nav]:flex-wrap max-[700px]:[&_nav]:gap-1">
         <Brand
           onClick={(e) => {
             e.preventDefault();
             onNavigate("/");
           }}
         />
-        <span className="admin-nav-heading">Operate</span>
+        <span className="admin-nav-heading block p-[0_10px] mb-2 text-[0.7rem] font-bold tracking-[0.08em] uppercase text-(--color-text-secondary)">
+          Operate
+        </span>
         <nav aria-label="Administration">
-          <SlidingIndicator activeKey={path} className="tab-indicator tab-indicator--admin" />
+          <SlidingIndicator
+            activeKey={path}
+            className="tab-indicator [&[data-animated='true']]:[transition:transform_var(--duration-normal)_var(--ease-out),_width_var(--duration-normal)_var(--ease-out),_height_var(--duration-normal)_var(--ease-out),_background-color_var(--duration-fast)_var(--ease-out),_box-shadow_var(--duration-fast)_var(--ease-out)] absolute top-0 left-0 z-0 pointer-events-none [will-change:transform,_width,_height] tab-indicator--admin [&.tab-indicator--admin]:rounded-[10px] [&.tab-indicator--admin]:bg-(--color-primary)"
+          />
           {sections.map(({ url, label, icon }) => (
             <a
               href={url}
@@ -252,9 +261,11 @@ export function Administration({
             </a>
           ))}
         </nav>
-        <span className="admin-nav-heading admin-nav-heading--secondary">Player</span>
+        <span className="admin-nav-heading block p-[0_10px] mb-2 text-[0.7rem] font-bold tracking-[0.08em] uppercase text-(--color-text-secondary) admin-nav-heading--secondary [&.admin-nav-heading--secondary]:mt-6 max-[700px]:[&.admin-nav-heading--secondary]:mt-3">
+          Player
+        </span>
         <a
-          className="admin-back-link"
+          className="admin-back-link [&.admin-back-link]:relative [&.admin-back-link]:z-1 [&.admin-back-link]:flex [&.admin-back-link]:items-center [&.admin-back-link]:[gap:10px] [&.admin-back-link]:[padding:10px_12px] [&.admin-back-link]:text-[0.88rem] [&.admin-back-link]:no-underline [&.admin-back-link]:[border-radius:10px] [&.admin-back-link]:text-(--color-text-secondary) [&.admin-back-link]:font-semibold [&.admin-back-link]:[transition:background-color_var(--duration-fast)_var(--ease-out),_border-color_var(--duration-fast)_var(--ease-out),_color_var(--duration-fast)_var(--ease-out),_box-shadow_var(--duration-fast)_var(--ease-out)] [&:hover]:bg-(--color-secondary) [&:hover]:text-(--color-text)"
           href="/"
           onClick={(e) => {
             e.preventDefault();
@@ -264,10 +275,12 @@ export function Administration({
           <LibraryIcon size={16} aria-hidden="true" />
           <span>Back to library</span>
         </a>
-        <div className="admin-sidebar-footer">
-          <div className="admin-user-card">
-            <span className="avatar">{session.account.username.slice(0, 2).toUpperCase()}</span>
-            <div className="admin-user-meta">
+        <div className="admin-sidebar-footer mt-auto pt-4 max-[700px]:mt-3 max-[700px]:pt-3">
+          <div className="admin-user-card flex items-center gap-2.5 p-2.5 rounded-[14px] [border:1px_solid_var(--color-border)] bg-(--color-surface-raised)">
+            <span className="avatar grid place-items-center w-7.5 h-7.5 rounded-[50%] bg-(--color-primary) text-(--color-on-primary) text-[0.74rem] font-bold shrink-0">
+              {session.account.username.slice(0, 2).toUpperCase()}
+            </span>
+            <div className="admin-user-meta min-w-0 [flex:1] [&_strong]:block [&_strong]:text-[0.84rem] [&_strong]:leading-[1.2] [&_strong]:overflow-hidden [&_strong]:text-ellipsis [&_strong]:whitespace-nowrap [&_small]:block [&_small]:text-[0.72rem]">
               <strong>{session.account.username}</strong>
               <small>Administrator</small>
             </div>
@@ -283,8 +296,11 @@ export function Administration({
           </div>
         </div>
       </aside>
-      <div className="admin-content">
-        <div key={path} className="view-enter">
+      <div className="admin-content [&_details_summary]:[cursor:pointer] [&_details_summary]:text-(--color-text-secondary) [&_details_summary]:[padding:10px_0] [&_details_summary]:text-[0.88rem] [&_details_summary]:font-semibold min-w-0 p-[28px_36px_56px] max-[1100px]:p-[24px_24px_48px] max-[700px]:p-[20px_16px_40px]">
+        <div
+          key={path}
+          className="view-enter [animation:view-enter_var(--duration-normal)_var(--ease-out)]"
+        >
           {content}
         </div>
       </div>
@@ -304,8 +320,8 @@ function Meter({
   detail: string;
 }) {
   return (
-    <div className="metric">
-      <div className="metric-header">
+    <div className="metric p-[18px_20px] rounded-[16px] [border:1px_solid_var(--color-border)] bg-(--color-surface-raised) [&_strong]:block [&_strong]:text-[1.9rem] [&_strong]:leading-[1.15] [&_strong]:m-[12px_0_10px] [&_strong]:tabular-nums [&_strong]:text-(--color-heading) [&_progress]:block [&_progress]:w-full [&_progress]:h-1.5 [&_progress]:[border:0] [&_progress]:rounded-[999px] [&_progress]:overflow-hidden [&_progress]:[appearance:none] [&_progress]:bg-(--color-surface-muted) [&_p]:text-[0.76rem] [&_p]:text-(--color-text-secondary) [&_p]:m-[10px_0_0]">
+      <div className="metric-header flex items-center gap-[7px] text-(--color-text-secondary) [&_h3]:text-[0.82rem] [&_h3]:font-semibold [&_h3]:text-(--color-text-secondary) [&_h3]:m-0">
         {icon}
         <h3>{label}</h3>
       </div>
@@ -341,10 +357,10 @@ function Overview({ games, onNavigate }: { games?: Game[]; onNavigate: (p: strin
         <Empty title="Loading observations">Checking the execution backend.</Empty>
       ) : (
         <>
-          <section className="status-summary">
-            <div className="status-summary-main">
+          <section className="status-summary flex flex-wrap items-center justify-between gap-4 p-[20px_22px] rounded-[18px] [border:1px_solid_var(--color-border)] bg-(--color-surface-raised) mb-5 [&_h2]:text-[1.15rem] [&_h2]:mb-0.5 [&_p]:mb-0 [&_p]:text-(--color-text-secondary) [&_p]:text-[0.84rem] [&_.chips]:m-0 [&_.k-notice]:[flex-basis:100%]">
+            <div className="status-summary-main flex items-center gap-4">
               <div
-                className={`status-icon-tile ${data.ready ? "status-icon-tile--ready" : "status-icon-tile--warn"}`}
+                className={`status-icon-tile grid place-items-center w-11 h-11 rounded-[12px] shrink-0 ${data.ready ? "status-icon-tile--ready [&.status-icon-tile--ready]:bg-(--color-primary) [&.status-icon-tile--ready]:text-(--color-on-primary)" : "status-icon-tile--warn [&.status-icon-tile--warn]:bg-(--color-warning-soft) [&.status-icon-tile--warn]:text-(--color-on-warning)"}`}
                 aria-hidden="true"
               >
                 {data.ready ? <Check size={20} /> : <AlertTriangle size={20} />}
@@ -358,7 +374,7 @@ function Overview({ games, onNavigate }: { games?: Game[]; onNavigate: (p: strin
                 </p>
               </div>
             </div>
-            <div className="chips">
+            <div className="chips flex flex-wrap gap-2 m-[0_0_20px]">
               {Object.entries(report?.checks ?? {}).map(([name, check]) => (
                 <Badge
                   key={name}
@@ -394,20 +410,22 @@ function Overview({ games, onNavigate }: { games?: Game[]; onNavigate: (p: strin
           </section>
           {report ? (
             <>
-              <div className="metrics">
-                <div className="metric">
-                  <div className="metric-header">
+              <div className="metrics grid grid-cols-[repeat(5,_minmax(0,_1fr))] gap-3.5 mb-5.5 max-[1100px]:grid-cols-[repeat(2,_minmax(0,_1fr))] max-[700px]:grid-cols-[1fr_1fr]">
+                <div className="metric p-[18px_20px] rounded-[16px] [border:1px_solid_var(--color-border)] bg-(--color-surface-raised) [&_strong]:block [&_strong]:text-[1.9rem] [&_strong]:leading-[1.15] [&_strong]:m-[12px_0_10px] [&_strong]:tabular-nums [&_strong]:text-(--color-heading) [&_progress]:block [&_progress]:w-full [&_progress]:h-1.5 [&_progress]:[border:0] [&_progress]:rounded-[999px] [&_progress]:overflow-hidden [&_progress]:[appearance:none] [&_progress]:bg-(--color-surface-muted) [&_p]:text-[0.76rem] [&_p]:text-(--color-text-secondary) [&_p]:m-[10px_0_0]">
+                  <div className="metric-header flex items-center gap-[7px] text-(--color-text-secondary) [&_h3]:text-[0.82rem] [&_h3]:font-semibold [&_h3]:text-(--color-text-secondary) [&_h3]:m-0">
                     <Activity size={15} aria-hidden="true" />
                     <h3>Active sessions</h3>
                   </div>
-                  <div className="metric-value-row">
+                  <div className="metric-value-row flex items-baseline gap-2 [&_span]:text-[0.82rem] [&_span]:text-(--color-text-secondary)">
                     <strong>{active.length}</strong>
                     {accounts.data && <span>of {accounts.data.length} players</span>}
                   </div>
-                  <div className="metric-badges">
+                  <div className="metric-badges flex flex-wrap gap-1.5">
                     {Array.from(new Set(active.map((w) => w.state))).map((state) => (
                       <Badge key={state} className={`badge--${stateTone(state)}`}>
-                        <span className={`status-dot status-dot--${stateTone(state)}`} />
+                        <span
+                          className={`status-dot inline-block w-[7px] h-[7px] rounded-[50%] [background:currentColor] shrink-0 status-dot--${stateTone(state)}`}
+                        />
                         {active.filter((w) => w.state === state).length} {stateLabel(state)}
                       </Badge>
                     ))}
@@ -447,9 +465,9 @@ function Overview({ games, onNavigate }: { games?: Game[]; onNavigate: (p: strin
                   detail={storageDescription(report.playerStorage)}
                 />
               </div>
-              <div className="admin-summaries">
-                <section className="summary-card">
-                  <div className="summary-card-header">
+              <div className="admin-summaries grid grid-cols-[1.25fr_1fr] gap-4.5 mb-6 max-[1100px]:grid-cols-[1fr]">
+                <section className="summary-card p-[20px_22px] rounded-[18px] [border:1px_solid_var(--color-border)] bg-(--color-surface-raised)">
+                  <div className="summary-card-header flex items-center justify-between gap-3 mb-3 [&_h2]:m-0 [&_h2]:text-[1.1rem]">
                     <h2>Active sessions</h2>
                     <Button
                       variant="secondary"
@@ -465,9 +483,16 @@ function Overview({ games, onNavigate }: { games?: Game[]; onNavigate: (p: strin
                     const gameName = game?.softwareName ?? w.softwareId;
                     const playerName = namesByPlayer.get(w.userId) ?? w.userId;
                     return (
-                      <div className="detail-row summary-session-row" key={w.workloadId}>
-                        <div className="summary-session-game">
-                          <Cover className="mini-thumb" url={game?.coverUrl} name={gameName} />
+                      <div
+                        className="detail-row [&:hover]:[background-color:color-mix(in_srgb,_var(--color-secondary)_45%,_transparent)] [&:last-child]:border-b-0 [&:last-child]:[padding-bottom:0] p-[14px_8px] mx-[-8px] rounded-[8px] flex gap-4 justify-between items-center [border-bottom:1px_solid_var(--color-border)] text-[0.88rem] flex-wrap [overflow-wrap:anywhere] [transition:background-color_var(--duration-fast)_var(--ease-out)] [&_p]:m-[4px_0_0] [&_>_span]:text-(--color-text-secondary) [&_>_span]:text-right max-[700px]:[&_span]:text-left summary-session-row items-center"
+                        key={w.workloadId}
+                      >
+                        <div className="summary-session-game flex items-center gap-3 min-w-0 [&_strong]:block [&_strong]:text-[0.9rem] [&_small]:block [&_small]:text-[0.76rem]">
+                          <Cover
+                            className="mini-thumb [&.mini-thumb]:w-12 [&.mini-thumb]:h-7 [&.mini-thumb]:rounded-[6px] [&.mini-thumb]:shrink-0 [&_>_span]:text-[0.65rem] [&_>_span]:p-[0_2px]"
+                            url={game?.coverUrl}
+                            name={gameName}
+                          />
                           <div>
                             <strong>{gameName}</strong>
                             <small>
@@ -477,7 +502,9 @@ function Overview({ games, onNavigate }: { games?: Game[]; onNavigate: (p: strin
                           </div>
                         </div>
                         <Badge className={`badge--${stateTone(w.state)}`}>
-                          <span className={`status-dot status-dot--${stateTone(w.state)}`} />
+                          <span
+                            className={`status-dot inline-block w-[7px] h-[7px] rounded-[50%] [background:currentColor] shrink-0 status-dot--${stateTone(w.state)}`}
+                          />
                           {stateLabel(w.state)}
                         </Badge>
                       </div>
@@ -485,8 +512,8 @@ function Overview({ games, onNavigate }: { games?: Game[]; onNavigate: (p: strin
                   })}
                   {!active.length && <p className="muted">No active sessions</p>}
                 </section>
-                <section className="summary-card">
-                  <div className="summary-card-header">
+                <section className="summary-card p-[20px_22px] rounded-[18px] [border:1px_solid_var(--color-border)] bg-(--color-surface-raised)">
+                  <div className="summary-card-header flex items-center justify-between gap-3 mb-3 [&_h2]:m-0 [&_h2]:text-[1.1rem]">
                     <h2>Accounts</h2>
                     <Button size="compact" onClick={() => onNavigate("/admin/accounts")}>
                       <Plus size={14} aria-hidden="true" />
@@ -494,9 +521,12 @@ function Overview({ games, onNavigate }: { games?: Game[]; onNavigate: (p: strin
                     </Button>
                   </div>
                   {accounts.data?.map((a) => (
-                    <div className="detail-row summary-account-row" key={a.accountId}>
-                      <div className="summary-account-user">
-                        <span className="avatar avatar--sm">
+                    <div
+                      className="detail-row [&:hover]:[background-color:color-mix(in_srgb,_var(--color-secondary)_45%,_transparent)] [&:last-child]:border-b-0 [&:last-child]:[padding-bottom:0] p-[14px_8px] mx-[-8px] rounded-[8px] flex gap-4 justify-between items-center [border-bottom:1px_solid_var(--color-border)] text-[0.88rem] flex-wrap [overflow-wrap:anywhere] [transition:background-color_var(--duration-fast)_var(--ease-out)] [&_p]:m-[4px_0_0] [&_>_span]:text-(--color-text-secondary) [&_>_span]:text-right max-[700px]:[&_span]:text-left summary-account-row items-center"
+                      key={a.accountId}
+                    >
+                      <div className="summary-account-user flex items-center gap-3 min-w-0">
+                        <span className="avatar grid place-items-center w-7.5 h-7.5 rounded-[50%] bg-(--color-primary) text-(--color-on-primary) text-[0.74rem] font-bold shrink-0 avatar--sm [&.avatar--sm]:w-7 [&.avatar--sm]:h-7 [&.avatar--sm]:text-[0.7rem]">
                           {a.username.slice(0, 2).toUpperCase()}
                         </span>
                         <strong>{a.username}</strong>
@@ -513,12 +543,15 @@ function Overview({ games, onNavigate }: { games?: Game[]; onNavigate: (p: strin
                 Math.max(15, 3 * report.sampleIntervalSeconds) * 1000 && (
                 <Notice variant="warning">Resource measurements are stale.</Notice>
               )}
-              <details className="admin-section">
+              <details className="admin-section m-[24px_0]">
                 <summary>Resource details and readiness checks</summary>
                 <section>
                   <h2>Graphics</h2>
                   {report.gpus.map((g) => (
-                    <div className="detail-row" key={g.pci}>
+                    <div
+                      className="detail-row [&:hover]:[background-color:color-mix(in_srgb,_var(--color-secondary)_45%,_transparent)] [&:last-child]:border-b-0 [&:last-child]:[padding-bottom:0] p-[14px_8px] mx-[-8px] rounded-[8px] flex gap-4 justify-between items-center [border-bottom:1px_solid_var(--color-border)] text-[0.88rem] flex-wrap [overflow-wrap:anywhere] [transition:background-color_var(--duration-fast)_var(--ease-out)] [&_p]:m-[4px_0_0] [&_>_span]:text-(--color-text-secondary) [&_>_span]:text-right max-[700px]:[&_span]:text-left"
+                      key={g.pci}
+                    >
                       <div>
                         <h3>{g.name || g.vendor}</h3>
                         <small>
@@ -536,15 +569,18 @@ function Overview({ games, onNavigate }: { games?: Game[]; onNavigate: (p: strin
                     </div>
                   ))}
                 </section>
-                <section className="admin-section">
+                <section className="admin-section m-[24px_0]">
                   <h2>Readiness checks</h2>
                   {Object.entries(report.checks).map(([name, check]) => (
-                    <div className="detail-row" key={name}>
+                    <div
+                      className="detail-row [&:hover]:[background-color:color-mix(in_srgb,_var(--color-secondary)_45%,_transparent)] [&:last-child]:border-b-0 [&:last-child]:[padding-bottom:0] p-[14px_8px] mx-[-8px] rounded-[8px] flex gap-4 justify-between items-center [border-bottom:1px_solid_var(--color-border)] text-[0.88rem] flex-wrap [overflow-wrap:anywhere] [transition:background-color_var(--duration-fast)_var(--ease-out)] [&_p]:m-[4px_0_0] [&_>_span]:text-(--color-text-secondary) [&_>_span]:text-right max-[700px]:[&_span]:text-left"
+                      key={name}
+                    >
                       <strong>{humanCheckName(name)}</strong>
                       <span>{check.ready ? "Ready" : check.reason || "Unavailable"}</span>
                     </div>
                   ))}
-                  <div className="detail-row">
+                  <div className="detail-row [&:hover]:[background-color:color-mix(in_srgb,_var(--color-secondary)_45%,_transparent)] [&:last-child]:border-b-0 [&:last-child]:[padding-bottom:0] p-[14px_8px] mx-[-8px] rounded-[8px] flex gap-4 justify-between items-center [border-bottom:1px_solid_var(--color-border)] text-[0.88rem] flex-wrap [overflow-wrap:anywhere] [transition:background-color_var(--duration-fast)_var(--ease-out)] [&_p]:m-[4px_0_0] [&_>_span]:text-(--color-text-secondary) [&_>_span]:text-right max-[700px]:[&_span]:text-left">
                     <strong>Docker storage</strong>
                     <span>{storageDescription(report.dockerStorage)}</span>
                   </div>
@@ -594,11 +630,16 @@ function Accounts() {
       {!accounts.data ? (
         <Empty title="Loading accounts">Fetching account access.</Empty>
       ) : (
-        <div className="admin-card account-list">
+        <div className="admin-card p-[20px_22px] rounded-[18px] [border:1px_solid_var(--color-border)] bg-(--color-surface-raised) account-list">
           {accounts.data.map((account) => (
-            <article className="account-row" key={account.accountId}>
-              <div className="account-identity">
-                <span className="avatar">{account.username.slice(0, 2).toUpperCase()}</span>
+            <article
+              className="account-row [&:hover]:[background-color:color-mix(in_srgb,_var(--color-secondary)_45%,_transparent)] [&:first-child]:[padding-top:10px] [&:last-child]:border-b-0 [&:last-child]:[padding-bottom:10px] flex items-center justify-between gap-5 p-[18px_8px] mx-[-8px] rounded-[10px] [border-bottom:1px_solid_var(--color-border)] [transition:background-color_var(--duration-fast)_var(--ease-out)] [&_h2]:text-[1.05rem] [&_h2]:mb-0.5 [&_p]:mb-0.5 [&_p]:text-(--color-text-secondary) [&_p]:text-[0.86rem] max-[700px]:items-start max-[700px]:[&_code]:[word-break:break-all]"
+              key={account.accountId}
+            >
+              <div className="account-identity flex items-center gap-3.5 min-w-0">
+                <span className="avatar grid place-items-center w-7.5 h-7.5 rounded-[50%] bg-(--color-primary) text-(--color-on-primary) text-[0.74rem] font-bold shrink-0">
+                  {account.username.slice(0, 2).toUpperCase()}
+                </span>
                 <div>
                   <h2>{account.username}</h2>
                   <p>
@@ -612,12 +653,15 @@ function Accounts() {
               </div>
               <DropdownMenu>
                 <DropdownMenuTrigger
-                  className="overflow-trigger"
+                  className="overflow-trigger [&:hover]:bg-(--color-secondary) [&:hover]:text-(--color-text) [&:active]:[transform:scale(0.97)] inline-grid place-items-center w-8.5 h-8.5 rounded-[10px] [border:1px_solid_var(--color-border)] bg-transparent text-(--color-text-secondary) cursor-pointer [transition:background-color_var(--duration-fast)_var(--ease-out),_border-color_var(--duration-fast)_var(--ease-out),_color_var(--duration-fast)_var(--ease-out),_transform_var(--duration-fast)_var(--ease-out)]"
                   aria-label={`Actions for ${account.username}`}
                 >
                   <MoreHorizontal size={16} aria-hidden="true" />
                 </DropdownMenuTrigger>
-                <DropdownMenuContent align="end" className="account-menu">
+                <DropdownMenuContent
+                  align="end"
+                  className="account-menu [&_.k-option]:flex [&_.k-option]:items-center [&_.k-option]:gap-2.5 min-w-52.5"
+                >
                   <DropdownMenuItem onClick={() => setReset(account)}>
                     <KeyRound size={15} aria-hidden="true" />
                     Reset password
@@ -636,7 +680,11 @@ function Accounts() {
                   </DropdownMenuItem>
                   <DropdownMenuSeparator />
                   <DropdownMenuItem
-                    className={account.enabled ? "menu-item--danger" : undefined}
+                    className={
+                      account.enabled
+                        ? "menu-item--danger [&.menu-item--danger]:text-(--color-error)"
+                        : undefined
+                    }
                     onClick={() =>
                       setChange({
                         account,
@@ -748,7 +796,7 @@ function CreateAccount({
           <option value="user">Player</option>
           <option value="admin">Administrator</option>
         </SelectField>
-        <label className="checkbox">
+        <label className="checkbox flex gap-2.5 items-center m-[18px_0] text-[0.9rem] [&_input]:w-4.5 [&_input]:h-4.5 [&_input]:[accent-color:var(--color-primary)]">
           <input type="checkbox" checked={adopt} onChange={(e) => setAdopt(e.target.checked)} />
           Adopt an existing player ID
         </label>
@@ -781,7 +829,7 @@ function CreateAccount({
             Check the account list before trying again. The account may have been created.
           </Notice>
         )}
-        <div className="actions">
+        <div className="actions [&.start]:justify-start flex justify-end items-center gap-3 mt-6 flex-wrap">
           <Button variant="secondary" type="button" onClick={onClose}>
             Cancel
           </Button>
@@ -824,7 +872,7 @@ function PasswordReset({ account, onClose }: { account: Account; onClose: () => 
           onChange={(e) => setPassword(e.target.value)}
         />
         <ErrorNotice error={task.error} />
-        <div className="actions">
+        <div className="actions [&.start]:justify-start flex justify-end items-center gap-3 mt-6 flex-wrap">
           <Button type="button" variant="secondary" onClick={onClose}>
             Cancel
           </Button>
@@ -866,7 +914,7 @@ function Confirm({
           submitting again.
         </Notice>
       )}
-      <div className="actions">
+      <div className="actions [&.start]:justify-start flex justify-end items-center gap-3 mt-6 flex-wrap">
         <Button variant="secondary" onClick={onClose}>
           Cancel
         </Button>
@@ -913,9 +961,9 @@ function Backend() {
         if (data.authority) {
           return (
             <>
-              <section className="admin-card admin-section">
+              <section className="admin-card p-[20px_22px] rounded-[18px] [border:1px_solid_var(--color-border)] bg-(--color-surface-raised) admin-section m-[24px_0]">
                 <h2>{data.authority.authorityId}</h2>
-                <dl className="properties">
+                <dl className="properties grid grid-cols-[140px_minmax(0,_1fr)] gap-[16px_24px] text-[0.9rem] m-[20px_0] [&_dt]:font-[650] [&_dd]:m-0 [&_dd]:text-(--color-text-secondary) [&_dd]:[overflow-wrap:anywhere] max-[700px]:grid-cols-[110px_minmax(0,_1fr)] max-[700px]:gap-3.5">
                   <dt>Kind</dt>
                   <dd>{data.authority.kind}</dd>
                   <dt>State identity</dt>
@@ -930,7 +978,7 @@ function Backend() {
                     {data.synchronized ? "Synchronized" : "Awaiting synchronization"}
                   </dd>
                 </dl>
-                <div className="actions start">
+                <div className="actions [&.start]:justify-start flex justify-end items-center gap-3 mt-6 flex-wrap start">
                   <Button variant="secondary" onClick={() => setToggle(true)}>
                     {data.authority.enabled ? "Disable backend" : "Enable backend"}
                   </Button>
@@ -992,7 +1040,7 @@ function Backend() {
               rotating again.
             </Notice>
           )}
-          <div className="actions">
+          <div className="actions [&.start]:justify-start flex justify-end items-center gap-3 mt-6 flex-wrap">
             <Button variant="secondary" onClick={() => setRotate(false)}>
               Cancel
             </Button>
@@ -1030,7 +1078,7 @@ function Backend() {
           {secret.frontDeskId && (
             <Field label="Front desk ID" value={secret.frontDeskId} readOnly />
           )}
-          <div className="actions">
+          <div className="actions [&.start]:justify-start flex justify-end items-center gap-3 mt-6 flex-wrap">
             <Button
               variant="secondary"
               onClick={async () => {
@@ -1127,7 +1175,7 @@ function Enrollment({
             credential rotation if necessary.
           </Notice>
         )}
-        <div className="actions">
+        <div className="actions [&.start]:justify-start flex justify-end items-center gap-3 mt-6 flex-wrap">
           <Button type="button" variant="secondary" onClick={onClose}>
             Cancel
           </Button>
@@ -1170,7 +1218,7 @@ function AdminWorkloads({ games }: { games?: Game[] }) {
         updated={workloads.updated}
         onRefresh={workloads.refresh}
       />
-      <div className="admin-launch">
+      <div className="admin-launch flex items-end gap-3.5 m-[0_0_20px] [&_.field]:m-0 [&_.field]:[flex:1] max-[700px]:flex-wrap max-[700px]:[&_.field]:[flex-basis:100%]">
         <SelectField
           label="Game to launch"
           value={gameId}
@@ -1201,7 +1249,7 @@ function AdminWorkloads({ games }: { games?: Game[] }) {
         <Empty title="Loading workloads">Fetching lifecycle history.</Empty>
       ) : (
         <>
-          <div className="admin-card workload-list">
+          <div className="admin-card p-[20px_22px] rounded-[18px] [border:1px_solid_var(--color-border)] bg-(--color-surface-raised) workload-list flex flex-col">
             {data.workloads
               .filter((w) =>
                 `${names.get(w.userId) ?? w.userId} ${w.softwareId} ${w.workloadId}`
@@ -1211,8 +1259,11 @@ function AdminWorkloads({ games }: { games?: Game[] }) {
               .map((w) => {
                 const name = names.get(w.userId);
                 return (
-                  <article className="workload-row" key={w.workloadId}>
-                    <div className="workload-main">
+                  <article
+                    className="workload-row [&:hover]:[background-color:color-mix(in_srgb,_var(--color-secondary)_45%,_transparent)] [&:first-child]:[padding-top:10px] [&:last-child]:border-b-0 [&:last-child]:[padding-bottom:10px] flex gap-4 items-center p-[18px_8px] mx-[-8px] rounded-[10px] [border-bottom:1px_solid_var(--color-border)] [transition:background-color_var(--duration-fast)_var(--ease-out)]"
+                    key={w.workloadId}
+                  >
+                    <div className="workload-main [flex:1] min-w-0 [&_h2]:text-[1.1rem] [&_h2]:mb-1 [&_p]:mb-0.5 [&_p]:text-[0.88rem] [&_small]:block [&_small]:[overflow-wrap:anywhere]">
                       <h2>
                         {games?.find((g) => g.softwareId === w.softwareId)?.softwareName ??
                           w.softwareId}
@@ -1252,10 +1303,13 @@ function AdminWorkloads({ games }: { games?: Game[] }) {
               </Empty>
             )}
           </div>
-          <section className="admin-card admin-section">
+          <section className="admin-card p-[20px_22px] rounded-[18px] [border:1px_solid_var(--color-border)] bg-(--color-surface-raised) admin-section m-[24px_0]">
             <h2>Command intent</h2>
             {data.intents.map((intent) => (
-              <div className="detail-row" key={intent.intentId}>
+              <div
+                className="detail-row [&:hover]:[background-color:color-mix(in_srgb,_var(--color-secondary)_45%,_transparent)] [&:last-child]:border-b-0 [&:last-child]:[padding-bottom:0] p-[14px_8px] mx-[-8px] rounded-[8px] flex gap-4 justify-between items-center [border-bottom:1px_solid_var(--color-border)] text-[0.88rem] flex-wrap [overflow-wrap:anywhere] [transition:background-color_var(--duration-fast)_var(--ease-out)] [&_p]:m-[4px_0_0] [&_>_span]:text-(--color-text-secondary) [&_>_span]:text-right max-[700px]:[&_span]:text-left"
+                key={intent.intentId}
+              >
                 <div>
                   <strong>
                     {accounts.data?.find((a) => a.accountId === intent.accountId)?.username ??
@@ -1292,11 +1346,11 @@ function AdminWorkloads({ games }: { games?: Game[] }) {
           description="Administrative observation; private IDs and diagnostics are not shown to players."
           onClose={() => setSelected(undefined)}
         >
-          <dl className="properties">
+          <dl className="properties grid grid-cols-[140px_minmax(0,_1fr)] gap-[16px_24px] text-[0.9rem] m-[20px_0] [&_dt]:font-[650] [&_dd]:m-0 [&_dd]:text-(--color-text-secondary) [&_dd]:[overflow-wrap:anywhere] max-[700px]:grid-cols-[110px_minmax(0,_1fr)] max-[700px]:gap-3.5">
             {Object.entries(
               data?.workloads.find((w) => w.workloadId === selected.workloadId) ?? selected,
             ).map(([key, value]) => (
-              <div className="property" key={key}>
+              <div className="property contents" key={key}>
                 <dt>{key}</dt>
                 <dd>{typeof value === "object" ? JSON.stringify(value) : String(value)}</dd>
               </div>

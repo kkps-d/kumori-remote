@@ -2,6 +2,8 @@
 
 ## 2026-12-19
 
+- Migrated the front-desk UI to Tailwind CSS v4 with Cirrus tokens, preserved existing player/viewer changes, and corrected Preflight/cascade differences through desktop/mobile visual comparisons in both themes.
+
 - Corrected detail-page freshness alignment, added an accessible game-search focus button, stabilized the home/detail cover crop frame, and fixed mobile header wrapping after reviewing desktop/mobile screenshots.
 
 - Polished front-desk player pages with shared 36px rounded header controls and centered 1200px foreground tracks over full-width hero/detail backgrounds, with responsive gutters. Admin and stream layouts retain their existing boundaries.

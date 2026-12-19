@@ -48,8 +48,8 @@ export function StatsMenu({ mode, onModeChange, onOpenChange }: StatsMenuProps) 
                     size="compact-icon"
                     className={
                       mode !== "none"
-                        ? "viewer-pill-btn viewer-pill-btn--active"
-                        : "viewer-pill-btn"
+                        ? "viewer-pill-btn [&:hover:not(:disabled)]:[background:rgb(255_255_255_/_12%)]! [&:hover:not(:disabled)]:[color:#fff]! rounded-[999px]! [color:#dde6eb]! bg-transparent! viewer-pill-btn--active [&:hover:not(:disabled)]:[background:#b6dbe5]! [&:hover:not(:disabled)]:[color:#163540]! [&.viewer-pill-btn--active]:[background:#a3ceda]! [&.viewer-pill-btn--active]:[color:#163540]!"
+                        : "viewer-pill-btn [&:hover:not(:disabled)]:[background:rgb(255_255_255_/_12%)]! [&:hover:not(:disabled)]:[color:#fff]! rounded-[999px]! [color:#dde6eb]! bg-transparent!"
                     }
                     aria-label="Statistics"
                   />
@@ -61,7 +61,10 @@ export function StatsMenu({ mode, onModeChange, onOpenChange }: StatsMenuProps) 
           </TooltipTrigger>
           <TooltipContent>Statistics</TooltipContent>
         </Tooltip>
-        <DropdownMenuContent density="compact" className="viewer-popover viewer-popover--menu">
+        <DropdownMenuContent
+          density="compact"
+          className="viewer-popover [background:rgb(18_20_22_/_72%)]! [backdrop-filter:blur(20px)] [-webkit-backdrop-filter:blur(20px)] [border-color:rgb(255_255_255_/_12%)]! [color:#eef3f6]! [&_.k-menu-label]:[color:#c8dce7] [&_.k-menu-label]:[font-family:var(--font-body,_'Manrope',_sans-serif)] [&_.k-menu-label]:text-[var(--text-caption)] [&_.k-menu-label]:font-[750] [&_.k-menu-label]:leading-[var(--leading-body)] [&_.k-menu-label]:tracking-[0.05em] [&_.k-menu-label]:uppercase [&_.viewer-popover-heading]:[color:#c8dce7] [&_.viewer-popover-heading]:[font-family:var(--font-body,_'Manrope',_sans-serif)] [&_.viewer-popover-heading]:text-[var(--text-caption)] [&_.viewer-popover-heading]:font-[750] [&_.viewer-popover-heading]:leading-[var(--leading-body)] [&_.viewer-popover-heading]:tracking-[0.05em] [&_.viewer-popover-heading]:uppercase [&_.viewer-popover-heading]:m-0 [&_.k-label]:[color:#eef3f6] viewer-popover--menu [&.viewer-popover--menu]:min-w-[11rem]"
+        >
           <DropdownMenuGroup>
             <DropdownMenuLabel>Statistics HUD</DropdownMenuLabel>
             <DropdownMenuRadioGroup
@@ -96,9 +99,9 @@ export function StatsMenu({ mode, onModeChange, onOpenChange }: StatsMenuProps) 
           density="compact"
           initialFocus={titleRef}
           finalFocus={triggerRef}
-          className="viewer-stats-help"
+          className="viewer-stats-help flex flex-col max-h-[min(82svh,_640px)] max-w-140 p-0! overflow-hidden"
         >
-          <header className="viewer-stats-help-head">
+          <header className="viewer-stats-help-head p-[18px_22px_14px] [border-bottom:1px_solid_var(--color-border)]">
             <DialogTitle ref={titleRef} tabIndex={-1}>
               Statistics help
             </DialogTitle>
@@ -111,13 +114,13 @@ export function StatsMenu({ mode, onModeChange, onOpenChange }: StatsMenuProps) 
             role="region"
             aria-label="Statistics explanations"
             tabIndex={0}
-            className="viewer-stats-help-body"
+            className="viewer-stats-help-body p-[16px_22px] overflow-y-auto min-h-0"
           >
             <StatsHelpSection title="Basic" stats={basicStats} />
-            <div className="viewer-stats-help-div" />
+            <div className="viewer-stats-help-div h-[1px] bg-(--color-border) m-[16px_0]" />
             <StatsHelpSection title="Advanced" stats={[...advancedStats, framePacing]} />
           </div>
-          <footer className="viewer-stats-help-foot">
+          <footer className="viewer-stats-help-foot flex justify-end p-[12px_22px] [border-top:1px_solid_var(--color-border)]">
             <DialogClose render={<Button variant="secondary" size="compact" />}>Done</DialogClose>
           </footer>
         </DialogContent>
@@ -134,11 +137,17 @@ function StatsHelpSection({
   stats: readonly { name: string; help: string }[];
 }) {
   return (
-    <section aria-label={`${title} statistics help`} className="viewer-stats-help-section">
+    <section
+      aria-label={`${title} statistics help`}
+      className="viewer-stats-help-section [&_h3]:text-[0.85rem] [&_h3]:mb-2.5 [&_dl]:grid [&_dl]:gap-2.5 [&_dl]:m-0 [&_dl]:text-[0.84rem]"
+    >
       <h3>{title}</h3>
       <dl>
         {stats.map(({ name, help }) => (
-          <div key={name} className="viewer-stats-help-row">
+          <div
+            key={name}
+            className="viewer-stats-help-row grid grid-cols-[136px_minmax(0,_1fr)] gap-3 [&_dt]:font-semibold [&_dt]:text-(--color-heading) [&_dd]:m-0 [&_dd]:text-(--color-text-secondary) [&_dd]:leading-[1.45] max-[640px]:grid-cols-[1fr] max-[640px]:gap-1"
+          >
             <dt>{name}</dt>
             <dd>{help}</dd>
           </div>

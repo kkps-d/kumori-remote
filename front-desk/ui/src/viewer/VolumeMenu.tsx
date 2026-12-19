@@ -41,7 +41,7 @@ export function VolumeMenu({
                 <Button
                   variant="quiet"
                   size="compact-icon"
-                  className="viewer-pill-btn"
+                  className="viewer-pill-btn [&:hover:not(:disabled)]:[background:rgb(255_255_255_/_12%)]! [&:hover:not(:disabled)]:[color:#fff]! rounded-[999px]! [color:#dde6eb]! bg-transparent!"
                   aria-label="Volume"
                 />
               }
@@ -53,16 +53,21 @@ export function VolumeMenu({
         <TooltipContent>Volume</TooltipContent>
       </Tooltip>
 
-      <PopoverContent density="compact" className="viewer-popover viewer-popover--volume">
-        <div className="viewer-volume-head">
+      <PopoverContent
+        density="compact"
+        className="viewer-popover [background:rgb(18_20_22_/_72%)]! [backdrop-filter:blur(20px)] [-webkit-backdrop-filter:blur(20px)] [border-color:rgb(255_255_255_/_12%)]! [color:#eef3f6]! [&_.k-menu-label]:[color:#c8dce7] [&_.k-menu-label]:[font-family:var(--font-body,_'Manrope',_sans-serif)] [&_.k-menu-label]:text-[var(--text-caption)] [&_.k-menu-label]:font-[750] [&_.k-menu-label]:leading-[var(--leading-body)] [&_.k-menu-label]:tracking-[0.05em] [&_.k-menu-label]:uppercase [&_.viewer-popover-heading]:[color:#c8dce7] [&_.viewer-popover-heading]:[font-family:var(--font-body,_'Manrope',_sans-serif)] [&_.viewer-popover-heading]:text-[var(--text-caption)] [&_.viewer-popover-heading]:font-[750] [&_.viewer-popover-heading]:leading-[var(--leading-body)] [&_.viewer-popover-heading]:tracking-[0.05em] [&_.viewer-popover-heading]:uppercase [&_.viewer-popover-heading]:m-0 [&_.k-label]:[color:#eef3f6] viewer-popover--volume [&.viewer-popover--volume]:w-[14.5rem] [&.viewer-popover--volume]:gap-[0.5rem]"
+      >
+        <div className="viewer-volume-head flex items-center justify-between gap-2">
           <PopoverTitle className="viewer-popover-heading">Volume</PopoverTitle>
-          <span className="viewer-volume-percent">{percent}%</span>
+          <span className="viewer-volume-percent text-[0.72rem] font-semibold tabular-nums [color:#b7c4ca]">
+            {percent}%
+          </span>
         </div>
-        <div className="viewer-volume-row">
+        <div className="viewer-volume-row flex items-center gap-2">
           <Button
             variant="quiet"
             size="compact-icon"
-            className="viewer-pill-btn"
+            className="viewer-pill-btn [&:hover:not(:disabled)]:[background:rgb(255_255_255_/_12%)]! [&:hover:not(:disabled)]:[color:#fff]! rounded-[999px]! [color:#dde6eb]! bg-transparent!"
             onClick={onToggleMuted}
             aria-label={muted ? "Unmute audio" : "Mute audio"}
           >
@@ -70,7 +75,7 @@ export function VolumeMenu({
           </Button>
           <input
             type="range"
-            className="viewer-volume-slider"
+            className="viewer-volume-slider [flex:1] min-w-0 h-5 m-0 [accent-color:#a3ceda] cursor-pointer"
             min={0}
             max={100}
             step={1}

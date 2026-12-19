@@ -56,7 +56,7 @@ export function StreamSettingsMenu({
                 <Button
                   variant="quiet"
                   size="compact-icon"
-                  className="viewer-pill-btn"
+                  className="viewer-pill-btn [&:hover:not(:disabled)]:[background:rgb(255_255_255_/_12%)]! [&:hover:not(:disabled)]:[color:#fff]! rounded-[999px]! [color:#dde6eb]! bg-transparent!"
                   aria-label={label}
                 />
               }
@@ -68,20 +68,33 @@ export function StreamSettingsMenu({
         <TooltipContent>{label}</TooltipContent>
       </Tooltip>
 
-      <PopoverContent density="compact" className="viewer-popover viewer-popover--settings">
+      <PopoverContent
+        density="compact"
+        className="viewer-popover [background:rgb(18_20_22_/_72%)]! [backdrop-filter:blur(20px)] [-webkit-backdrop-filter:blur(20px)] [border-color:rgb(255_255_255_/_12%)]! [color:#eef3f6]! [&_.k-menu-label]:[color:#c8dce7] [&_.k-menu-label]:[font-family:var(--font-body,_'Manrope',_sans-serif)] [&_.k-menu-label]:text-[var(--text-caption)] [&_.k-menu-label]:font-[750] [&_.k-menu-label]:leading-[var(--leading-body)] [&_.k-menu-label]:tracking-[0.05em] [&_.k-menu-label]:uppercase [&_.viewer-popover-heading]:[color:#c8dce7] [&_.viewer-popover-heading]:[font-family:var(--font-body,_'Manrope',_sans-serif)] [&_.viewer-popover-heading]:text-[var(--text-caption)] [&_.viewer-popover-heading]:font-[750] [&_.viewer-popover-heading]:leading-[var(--leading-body)] [&_.viewer-popover-heading]:tracking-[0.05em] [&_.viewer-popover-heading]:uppercase [&_.viewer-popover-heading]:m-0 [&_.k-label]:[color:#eef3f6] viewer-popover--settings [&.viewer-popover--settings]:w-[16.5rem]"
+      >
         <PopoverTitle className="viewer-popover-heading">{label}</PopoverTitle>
         {info ? (
           <SettingsFields info={info} onChange={onChange} />
         ) : (
           !error && (
-            <p role="status" className="viewer-settings-loading">
-              <LoaderCircle size={15} className="viewer-spin" aria-hidden="true" />
+            <p
+              role="status"
+              className="viewer-settings-loading flex items-center gap-2 m-[8px_0_0] text-[0.82rem] [color:#b7c4ca]"
+            >
+              <LoaderCircle
+                size={15}
+                className="viewer-spin [animation:viewer-spin_900ms_linear_infinite]"
+                aria-hidden="true"
+              />
               Loading…
             </p>
           )
         )}
         {error && (
-          <p role="alert" className="viewer-settings-error">
+          <p
+            role="alert"
+            className="viewer-settings-error m-[8px_0_0] text-[0.8rem] [color:#f28b82]"
+          >
             {error}
           </p>
         )}
@@ -121,7 +134,7 @@ function SettingsFields({
   }));
 
   return (
-    <div className="viewer-settings-fields">
+    <div className="viewer-settings-fields grid gap-2.5 mt-2.5">
       <SettingField
         label="Resolution"
         items={resolutions}
@@ -174,10 +187,10 @@ function SettingField({
   const id = useId();
 
   return (
-    <div className="viewer-setting-field">
+    <div className="viewer-setting-field grid gap-1">
       <Label htmlFor={id}>{label}</Label>
       <Select items={items} value={value} onValueChange={(next) => next !== null && onChange(next)}>
-        <SelectTrigger density="compact" id={id} className="viewer-setting-select">
+        <SelectTrigger density="compact" id={id} className="viewer-setting-select w-full">
           <SelectValue />
         </SelectTrigger>
         <SelectContent density="compact">
@@ -185,9 +198,11 @@ function SettingField({
             {items.map((item) => (
               <SelectItem key={item.value} value={item.value} disabled={item.disabled}>
                 {item.description ? (
-                  <span className="viewer-setting-option">
+                  <span className="viewer-setting-option flex flex-col">
                     <span>{item.label}</span>
-                    <span className="viewer-setting-option-note">{item.description}</span>
+                    <span className="viewer-setting-option-note text-[0.72rem] text-(--color-text-secondary)">
+                      {item.description}
+                    </span>
                   </span>
                 ) : (
                   item.label

@@ -19,7 +19,7 @@ export function Field({
 }: ComponentProps<typeof Input> & { label: string; hint?: string }) {
   const id = props.id ?? props.name ?? label.replaceAll(" ", "-");
   return (
-    <div className="field">
+    <div className="field flex flex-col gap-[7px] mb-4.5 min-w-0 [&_input]:w-full [&_select]:w-full [&_select]:h-11.5 [&_select]:bg-(--color-surface-raised) [&_select]:text-(--color-text) [&_select]:[border:1px_solid_var(--color-input-border)] [&_select]:p-[0_12px] [&_select]:rounded-[12px]">
       <Label htmlFor={id}>{label}</Label>
       <Input {...props} id={id} />
       {hint && <small>{hint}</small>}
@@ -34,7 +34,7 @@ export function SelectField({
 }: React.SelectHTMLAttributes<HTMLSelectElement> & { label: string }) {
   const id = props.id ?? label.replaceAll(" ", "-");
   return (
-    <div className="field">
+    <div className="field flex flex-col gap-[7px] mb-4.5 min-w-0 [&_input]:w-full [&_select]:w-full [&_select]:h-11.5 [&_select]:bg-(--color-surface-raised) [&_select]:text-(--color-text) [&_select]:[border:1px_solid_var(--color-input-border)] [&_select]:p-[0_12px] [&_select]:rounded-[12px]">
       <Label htmlFor={id}>{label}</Label>
       <select {...props} id={id}>
         {children}
@@ -91,13 +91,15 @@ export function Freshness({
 }) {
   const stale = updated && Date.now() - updated.getTime() > 45000;
   return (
-    <div className={`freshness${compact ? " freshness--compact" : ""}`}>
+    <div
+      className={`freshness min-h-9 flex items-center justify-between gap-3 m-[12px_0_18px] text-(--color-text-secondary) text-[0.78rem] [&_.k-notice]:[flex:1] [&_button]:text-[0.78rem]${compact ? " freshness--compact [&.freshness--compact]:min-h-0 [&.freshness--compact]:m-0 [&.freshness--compact]:justify-end [&.freshness--compact]:gap-1.5" : ""}`}
+    >
       {error || stale ? (
         <Notice variant="warning" role="status">
           Showing the last available information. {error || "Observations are stale."}
         </Notice>
       ) : (
-        <span className="freshness-label">
+        <span className="freshness-label inline-flex items-center gap-1.5">
           <RefreshCw size={13} aria-hidden="true" />
           {updated ? `Updated ${updated.toLocaleTimeString()}` : "Loading…"}
         </span>
@@ -121,15 +123,18 @@ export function Empty({
   children: ReactNode;
 }) {
   return (
-    <div className="empty">
+    <div className="empty p-[56px_20px] text-center text-(--color-text-secondary) max-w-130 m-[24px_auto] [&_p]:ml-auto [&_p]:mr-auto [&_p]:mb-0">
       {icon && (
-        <div className="empty-icon" aria-hidden="true">
+        <div
+          className="empty-icon inline-grid place-items-center w-14 h-14 rounded-[16px] [border:1px_solid_var(--color-border)] bg-(--color-surface-raised) text-(--color-text-secondary) mb-4.5"
+          aria-hidden="true"
+        >
           {icon}
         </div>
       )}
       <h2>{title}</h2>
       <p>{children}</p>
-      {action && <div className="empty-action">{action}</div>}
+      {action && <div className="empty-action mt-6 flex justify-center">{action}</div>}
     </div>
   );
 }
@@ -215,7 +220,11 @@ export function Cover({
   );
   return (
     <div
-      className={className ? `cover ${className}` : "cover"}
+      className={
+        className
+          ? `cover [aspect-ratio:16/9] rounded-[14px] [background:radial-gradient(circle_at_18%_15%,_hsl(var(--cover-hue,_195)_48%_36%),_transparent_65%),_radial-gradient(_circle_at_86%_88%,_hsl(calc(var(--cover-hue,_195)_+_60)_36%_30%),_transparent_65%_),_#1a262c] flex justify-center items-center overflow-hidden [&_img]:w-full [&_img]:h-full [&_img]:object-cover [&_img]:[object-position:center_25%] [&_img]:[transition:transform_var(--duration-enter,_280ms)_var(--ease-out)] [&_>_span]:[font-family:'Fredoka',_sans-serif] [&_>_span]:text-[clamp(1.35rem,_2.6vw,_2.2rem)] [&_>_span]:font-medium [&_>_span]:[color:#f4f7f8] [&_>_span]:text-center [&_>_span]:p-[0_16px] ${className}`
+          : "cover [aspect-ratio:16/9] rounded-[14px] [background:radial-gradient(circle_at_18%_15%,_hsl(var(--cover-hue,_195)_48%_36%),_transparent_65%),_radial-gradient(_circle_at_86%_88%,_hsl(calc(var(--cover-hue,_195)_+_60)_36%_30%),_transparent_65%_),_#1a262c] flex justify-center items-center overflow-hidden [&_img]:w-full [&_img]:h-full [&_img]:object-cover [&_img]:[object-position:center_25%] [&_img]:[transition:transform_var(--duration-enter,_280ms)_var(--ease-out)] [&_>_span]:[font-family:'Fredoka',_sans-serif] [&_>_span]:text-[clamp(1.35rem,_2.6vw,_2.2rem)] [&_>_span]:font-medium [&_>_span]:[color:#f4f7f8] [&_>_span]:text-center [&_>_span]:p-[0_16px]"
+      }
       style={{ "--cover-hue": `${hue}` } as CSSProperties}
     >
       {url && !failed ? (
@@ -269,7 +278,7 @@ export function useTask() {
 export function SlidingIndicator({
   activeKey,
   selector = '[aria-current="page"], [aria-pressed="true"]',
-  className = "tab-indicator",
+  className = "tab-indicator absolute top-0 left-0 z-0 pointer-events-none [will-change:transform,_width,_height]",
 }: {
   activeKey: string | number | boolean;
   selector?: string;

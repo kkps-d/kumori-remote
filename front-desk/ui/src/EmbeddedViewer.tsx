@@ -222,15 +222,24 @@ export function EmbeddedViewer({
   return (
     <PortalContainerProvider container={portalContainer}>
       <TooltipProvider>
-        <section ref={viewerRef} className="embedded-viewer" aria-label="Game viewer">
-          <h1 className="sr-only">{title}</h1>
-          <span role="status" className="sr-only">
+        <section
+          ref={viewerRef}
+          className="embedded-viewer [&:fullscreen]:[width:100%] [&:fullscreen]:[height:100%] relative w-full h-[100svh] min-w-0 [background:#000] [color:#f0f4f7] overflow-hidden"
+          aria-label="Game viewer"
+        >
+          <h1 className="sr-only absolute w-[1px] h-[1px] p-0 m-[-1px] overflow-hidden [clip:rect(0,_0,_0,_0)] whitespace-nowrap [border:0]">
+            {title}
+          </h1>
+          <span
+            role="status"
+            className="sr-only absolute w-[1px] h-[1px] p-0 m-[-1px] overflow-hidden [clip:rect(0,_0,_0,_0)] whitespace-nowrap [border:0]"
+          >
             {state.status}
           </span>
 
           <div
             ref={stage}
-            className="stream-stage"
+            className="stream-stage [&:focus]:outline-none [&:focus-visible]:outline-none [&_video:focus]:outline-none [&_video:focus-visible]:outline-none [&:fullscreen]:[width:100%] [&:fullscreen]:[height:100%] relative flex items-center justify-center w-full h-full min-w-0 min-h-0 [background:#000] overflow-hidden [&_video]:block [&_video]:w-full [&_video]:h-full [&_video]:min-w-0 [&_video]:min-h-0 [&_video]:max-w-full [&_video]:max-h-full [&_video]:object-contain [&_video]:[object-position:center] [&_video]:[touch-action:none]"
             tabIndex={inputAvailable ? 0 : undefined}
             role="application"
             aria-label="Game input"
@@ -250,20 +259,34 @@ export function EmbeddedViewer({
           )}
 
           {isFullscreen && (
-            <div className="viewer-fullscreen-hint" aria-hidden="true">
+            <div
+              className="viewer-fullscreen-hint absolute top-2.5 right-2.5 z-[15] inline-flex items-center gap-[5px] h-5.5 p-[0_8px] rounded-[7px] [background:rgb(12_14_16_/_22%)] [backdrop-filter:blur(8px)] [-webkit-backdrop-filter:blur(8px)] [box-shadow:0_0_0_1px_rgb(255_255_255_/_7%)] [color:rgb(245_248_250_/_92%)] [opacity:0.35] [font-family:ui-monospace,_'JetBrains_Mono',_Menlo,_monospace] text-[0.64rem] font-semibold leading-[1] whitespace-nowrap select-none pointer-events-none [&_svg]:w-[11px] [&_svg]:h-[11px]"
+              aria-hidden="true"
+            >
               <LogOut size={11} aria-hidden="true" />
               <span>Hold ESC</span>
             </div>
           )}
 
           {showDock ? (
-            <div className="viewer-dock-wrap">
-              <div className="viewer-dock" role="toolbar" aria-label="Stream controls">
-                <div className="viewer-dock-title">
-                  <span className="viewer-live-dot" data-status={state.status} aria-hidden="true" />
+            <div className="viewer-dock-wrap absolute top-3.5 left-[50%] [transform:translateX(-50%)] z-[20] max-w-[calc(100%_-_24px)]">
+              <div
+                className="viewer-dock flex items-center gap-[3px] min-h-11.5 p-[5px_7px_5px_14px] rounded-[999px] [background:rgb(18_20_22_/_54%)] [backdrop-filter:blur(18px)] [-webkit-backdrop-filter:blur(18px)] [box-shadow:0_0_0_1px_rgb(255_255_255_/_11%),_0_14px_36px_rgb(0_0_0_/_34%)] [color:#f0f4f7] [animation:viewer-dock-enter_var(--duration-normal)_var(--ease-out)] max-[640px]:pl-[7px]"
+                role="toolbar"
+                aria-label="Stream controls"
+              >
+                <div className="viewer-dock-title flex items-center gap-2.5 p-[0_8px_0_4px] text-[0.84rem] font-bold whitespace-nowrap max-w-46 [&_span:last-child]:min-w-0 [&_span:last-child]:overflow-hidden [&_span:last-child]:text-ellipsis max-[640px]:hidden">
+                  <span
+                    className="viewer-live-dot [&[data-status='connecting']]:[background:#f5c97b] [&[data-status='connecting']]:[box-shadow:0_0_0_4px_rgb(245_201_123_/_22%)] [&[data-status='reconnecting']]:[background:#f5c97b] [&[data-status='reconnecting']]:[box-shadow:0_0_0_4px_rgb(245_201_123_/_22%)] [&[data-status='ended']]:[background:#f28b82] [&[data-status='ended']]:[box-shadow:0_0_0_4px_rgb(242_139_130_/_22%)] [&[data-status='failed']]:[background:#f28b82] [&[data-status='failed']]:[box-shadow:0_0_0_4px_rgb(242_139_130_/_22%)] [&[data-status='idle']]:[background:#f28b82] [&[data-status='idle']]:[box-shadow:0_0_0_4px_rgb(242_139_130_/_22%)] w-2 h-2 rounded-[50%] shrink-0 [background:#8fe3b0] [box-shadow:0_0_0_4px_rgb(143_227_176_/_20%)]"
+                    data-status={state.status}
+                    aria-hidden="true"
+                  />
                   <span>{title}</span>
                 </div>
-                <span className="viewer-dock-sep" aria-hidden="true" />
+                <span
+                  className="viewer-dock-sep w-[1px] h-5 [background:rgb(255_255_255_/_14%)] m-[0_3px] shrink-0"
+                  aria-hidden="true"
+                />
                 <InputMenu
                   mouse={gaming.mouse}
                   gamingAvailable={gaming.available}
@@ -298,7 +321,7 @@ export function EmbeddedViewer({
                       <Button
                         variant="quiet"
                         size="compact-icon"
-                        className="viewer-pill-btn"
+                        className="viewer-pill-btn [&:hover:not(:disabled)]:[background:rgb(255_255_255_/_12%)]! [&:hover:not(:disabled)]:[color:#fff]! rounded-[999px]! [color:#dde6eb]! bg-transparent!"
                         onClick={toggleFullscreen}
                         aria-label={isFullscreen ? "Exit fullscreen" : "Fullscreen"}
                       />
@@ -319,7 +342,7 @@ export function EmbeddedViewer({
                         <Button
                           variant="quiet"
                           size="compact-icon"
-                          className="viewer-pill-btn"
+                          className="viewer-pill-btn [&:hover:not(:disabled)]:[background:rgb(255_255_255_/_12%)]! [&:hover:not(:disabled)]:[color:#fff]! rounded-[999px]! [color:#dde6eb]! bg-transparent!"
                           onClick={() => setDockHidden(true)}
                           aria-label="Hide controls"
                         />
@@ -330,12 +353,15 @@ export function EmbeddedViewer({
                     <TooltipContent>Hide controls</TooltipContent>
                   </Tooltip>
                 )}
-                <span className="viewer-dock-sep" aria-hidden="true" />
+                <span
+                  className="viewer-dock-sep w-[1px] h-5 [background:rgb(255_255_255_/_14%)] m-[0_3px] shrink-0"
+                  aria-hidden="true"
+                />
                 <Button
                   ref={controls}
                   variant="quiet"
                   size="compact"
-                  className="viewer-pill-close"
+                  className="viewer-pill-close [&:hover]:[background:rgb(255_255_255_/_20%)]! rounded-[999px]! p-[0_12px]! [background:rgb(255_255_255_/_11%)]! [color:#fff]! gap-1.5 max-[640px]:[&_span]:hidden"
                   onClick={onClose}
                   aria-label="Close stream"
                 >
@@ -346,13 +372,13 @@ export function EmbeddedViewer({
             </div>
           ) : (
             <div
-              className="viewer-notch-hit"
+              className="viewer-notch-hit absolute top-0 left-[50%] [transform:translateX(-50%)] z-[20] p-[0_28px_14px] flex justify-center"
               onPointerEnter={() => setCursorNearHandle(true)}
               onPointerLeave={() => setCursorNearHandle(false)}
             >
               <button
                 type="button"
-                className="viewer-notch"
+                className="viewer-notch [&[data-dimmed='true']]:[opacity:0.35] [&:hover]:opacity-100 [&:hover]:[background:rgb(18_20_22_/_62%)] [&:hover]:[color:#fff] [&:hover]:[box-shadow:0_1px_0_1px_rgb(255_255_255_/_22%)] [&:focus-visible]:opacity-100 [&:focus-visible]:[background:rgb(18_20_22_/_62%)] [&:focus-visible]:[color:#fff] [&:focus-visible]:[box-shadow:0_1px_0_1px_rgb(255_255_255_/_22%)] [&:active]:[transform:scale(0.97)] inline-flex items-center justify-center w-19 h-7 [border:0] rounded-[0_0_14px_14px] [background:rgb(16_18_20_/_22%)] [backdrop-filter:blur(10px)] [-webkit-backdrop-filter:blur(10px)] [box-shadow:0_1px_0_1px_rgb(255_255_255_/_10%)] [color:rgb(255_255_255_/_56%)] cursor-pointer [animation:viewer-notch-enter_var(--duration-normal)_var(--ease-out)] [transition:opacity_var(--duration-normal)_var(--ease-out),_background-color_var(--duration-fast)_var(--ease-out),_color_var(--duration-fast)_var(--ease-out),_box-shadow_var(--duration-fast)_var(--ease-out),_transform_var(--duration-fast)_var(--ease-out)]"
                 data-dimmed={handleDimmed}
                 onClick={() => setDockHidden(false)}
                 aria-label="Show stream controls"
@@ -363,11 +389,15 @@ export function EmbeddedViewer({
           )}
 
           {!connected && (
-            <div className="viewer-state-backdrop">
-              <div className="viewer-state-card">
+            <div className="viewer-state-backdrop absolute inset-0 z-[12] grid place-items-center p-6 [background:rgb(0_0_0_/_56%)] [backdrop-filter:blur(8px)] [-webkit-backdrop-filter:blur(8px)] [animation:viewer-fade-enter_var(--duration-normal)_var(--ease-out)]">
+              <div className="viewer-state-card flex flex-col items-center gap-2.5 max-w-105 p-[24px_28px] rounded-[18px] [background:rgb(18_20_22_/_72%)] [backdrop-filter:blur(18px)] [box-shadow:0_0_0_1px_rgb(255_255_255_/_12%)] [color:#eef3f6] text-center [animation:viewer-card-enter_var(--duration-normal)_var(--ease-out)] [&_h2]:[color:#fff] [&_h2]:text-[1.1rem] [&_p]:m-0 [&_p]:text-[0.86rem] [&_p]:[color:#b8c4ca] [&_p]:leading-[1.45]">
                 {(state.status === "connecting" || state.status === "reconnecting") && (
                   <>
-                    <LoaderCircle size={22} className="viewer-spin" aria-hidden="true" />
+                    <LoaderCircle
+                      size={22}
+                      className="viewer-spin [animation:viewer-spin_900ms_linear_infinite]"
+                      aria-hidden="true"
+                    />
                     <h2>
                       {state.status === "reconnecting" ? "Reconnecting…" : "Connecting to stream…"}
                     </h2>
@@ -378,7 +408,7 @@ export function EmbeddedViewer({
                   <>
                     <h2>{state.status === "failed" ? "Stream error" : "Stream disconnected"}</h2>
                     {endMessage && <p>{endMessage}</p>}
-                    <div className="viewer-state-actions">
+                    <div className="viewer-state-actions flex flex-wrap justify-center gap-2 mt-1.5">
                       <Button
                         variant="primary"
                         disabled={!eligible}
@@ -398,9 +428,12 @@ export function EmbeddedViewer({
           )}
 
           {showCaptureHint && (
-            <div className="viewer-capture-hint" aria-live="polite">
+            <div
+              className="viewer-capture-hint absolute bottom-5 left-[50%] [transform:translateX(-50%)] z-[15] inline-flex items-center gap-2 h-8 p-[0_14px] rounded-[999px] [background:rgb(16_18_20_/_48%)] [backdrop-filter:blur(14px)] [-webkit-backdrop-filter:blur(14px)] [box-shadow:0_0_0_1px_rgb(255_255_255_/_10%)] [color:#e6eef2] text-[0.76rem] font-semibold whitespace-nowrap pointer-events-none [animation:viewer-fade-enter_var(--duration-normal)_var(--ease-out)] [&_kbd]:[font:inherit] [&_kbd]:text-[0.7rem] [&_kbd]:font-bold [&_kbd]:p-[1px_6px] [&_kbd]:rounded-[5px] [&_kbd]:[background:rgb(255_255_255_/_12%)]"
+              aria-live="polite"
+            >
               <span>Click to capture cursor</span>
-              <span className="viewer-hint-sep" aria-hidden="true">
+              <span className="viewer-hint-sep [opacity:0.4]" aria-hidden="true">
                 ·
               </span>
               <span>
@@ -410,12 +443,15 @@ export function EmbeddedViewer({
           )}
 
           {settings.info?.inputUnavailableReason && connected && (
-            <div className="viewer-input-warning" role="status">
+            <div
+              className="viewer-input-warning absolute bottom-5 right-4 z-[15] p-[6px_12px] rounded-[10px] [background:rgb(18_20_22_/_64%)] [box-shadow:0_0_0_1px_rgb(255_255_255_/_12%)] [color:#f5c97b] text-[0.76rem] [animation:viewer-fade-enter_var(--duration-normal)_var(--ease-out)]"
+              role="status"
+            >
               {settings.info.inputUnavailableReason}
             </div>
           )}
 
-          <div ref={portalContainer} className="viewer-portal-layer" />
+          <div ref={portalContainer} className="viewer-portal-layer relative z-[30]" />
         </section>
       </TooltipProvider>
     </PortalContainerProvider>
