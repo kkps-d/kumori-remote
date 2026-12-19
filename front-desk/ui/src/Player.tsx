@@ -9,6 +9,7 @@ import {
   Field,
   Freshness,
   Modal,
+  SlidingIndicator,
   stateLabel,
   stateTone,
   terminal,
@@ -229,7 +230,7 @@ export function Library({
   const gameCount = games?.length ?? 0;
 
   return (
-    <>
+    <div className="shelf-view">
       {(primary || featured) && (
         <section className={`shelf-hero ${primary ? "live" : "idle"}`}>
           <Cover
@@ -414,7 +415,7 @@ export function Library({
           onSubmitted={onRefresh}
         />
       )}
-    </>
+    </div>
   );
 }
 
@@ -582,6 +583,10 @@ export function GameDetail({
               <fieldset>
                 <legend>Resolution</legend>
                 <div className="segments">
+                  <SlidingIndicator
+                    activeKey={resolution}
+                    className="tab-indicator tab-indicator--segment"
+                  />
                   {["720p", "1080p", "1440p", "Custom"].map((label, i) => (
                     <button
                       type="button"
@@ -626,6 +631,10 @@ export function GameDetail({
               <fieldset>
                 <legend>Frame rate</legend>
                 <div className="segments">
+                  <SlidingIndicator
+                    activeKey={fps}
+                    className="tab-indicator tab-indicator--segment"
+                  />
                   {Array.from(new Set([30, 60, 120, game.launchDefaults.fps]))
                     .sort((a, b) => a - b)
                     .map((rate) => (

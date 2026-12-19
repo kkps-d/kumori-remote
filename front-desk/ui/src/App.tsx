@@ -22,7 +22,7 @@ import { useCallback, useEffect, useRef, useState } from "react";
 import { api, pendingActions, retryAction, setSession, usePoll } from "./api";
 import type { Pending } from "./api";
 import type { Game, Session, Workload } from "./types";
-import { Empty, ErrorNotice, Field } from "./common";
+import { Empty, ErrorNotice, Field, SlidingIndicator } from "./common";
 import { GameDetail, Library } from "./Player";
 import { EmbeddedViewer } from "./EmbeddedViewer";
 import { Administration } from "./admin";
@@ -67,7 +67,7 @@ function Login({ onSession, message }: { onSession: (s: Session) => void; messag
       <div className="login-theme-toggle">
         <ThemeToggle iconOnly />
       </div>
-      <section className="login-panel">
+      <section className="login-panel view-enter">
         <div className="login-header">
           <Brand />
           <h1>
@@ -340,7 +340,7 @@ function SignedIn({
     }
   } else if (path === "/lobbies") {
     content = (
-      <div className="lobbies-empty">
+      <div className="lobbies-empty view-enter">
         <Empty
           icon={<Users size={26} aria-hidden="true" />}
           title="No lobbies yet"
@@ -408,6 +408,10 @@ function SignedIn({
             )}
             {!detailId && !isAdmin && (
               <nav aria-label="Main navigation">
+                <SlidingIndicator
+                  activeKey={isShelf ? "play" : path}
+                  className="tab-indicator tab-indicator--nav"
+                />
                 <Link path="/" active={isShelf}>
                   <LibraryIcon size={15} aria-hidden="true" />
                   Play

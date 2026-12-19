@@ -10,7 +10,7 @@ import {
 } from "@kumori/ui";
 import { RefreshCw } from "lucide-react";
 import type { ComponentProps, CSSProperties, ReactNode } from "react";
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useLayoutEffect, useRef, useState } from "react";
 
 export function Field({
   label,
@@ -260,4 +260,93 @@ export function useTask() {
     }
   }
   return { busy, error, uncertain, run };
+}
+
+/**
+ * Sliding active-tab indicator that tracks the currently active item inside a
+ * horizontal or vertical tab container without animating on initial mount.
+ */
+export function SlidingIndicator({
+  activeKey,
+  selector = '[aria-current="page"], [aria-pressed="true"]',
+  className = "tab-indicator",
+}: {
+  activeKey: string | number | boolean;
+  selector?: string;
+  className?: string;
+}) {
+  const indicatorRef = useRef<HTMLSpanElement>(null);
+  const [rect, setRect] = useState<{ left: number; top: number; width: number; height: number }>();
+  const [animated, setAnimated] = useState(false);
+
+  useLayoutEffect(() => {
+    const container = indicatorRef.current?.parentElement;
+    if (!container) return;
+
+    const measure = () => {
+      const active = container.querySelector<HTMLElement>(selector);
+      if (!active) {
+        setRect(undefined);
+        delete container.dataset.indicatorReady;
+        return;
+      }
+      const next = {
+        left: active.offsetLeft,
+        top: active.offsetTop,
+        width: active.offsetWidth,
+        height: active.offsetHeight,
+      };
+      setRect((prev) =>
+        prev &&
+        prev.left === next.left &&
+        prev.top === next.top &&
+        prev.width === next.width &&
+        prev.height === next.height
+          ? prev
+          : next,
+      );
+      container.dataset.indicatorReady = "true";
+    };
+
+    measure();
+
+    let rafId: number | undefined;
+    if (!animated) {
+      rafId = requestAnimationFrame(() => setAnimated(true));
+    }
+
+    const observer = new ResizeObserver(measure);
+    observer.observe(container);
+    const active = container.querySelector<HTMLElement>(selector);
+    if (active) observer.observe(active);
+
+    let cancelled = false;
+    document.fonts?.ready.then(() => {
+      if (!cancelled) measure();
+    });
+
+    return () => {
+      cancelled = true;
+      if (rafId !== undefined) cancelAnimationFrame(rafId);
+      observer.disconnect();
+    };
+  }, [activeKey, selector, animated]);
+
+  return (
+    <span
+      ref={indicatorRef}
+      className={className}
+      aria-hidden="true"
+      data-animated={animated ? "true" : undefined}
+      style={
+        rect
+          ? {
+              transform: `translate3d(${rect.left}px, ${rect.top}px, 0)`,
+              width: `${rect.width}px`,
+              height: `${rect.height}px`,
+            }
+          : { opacity: 0 }
+      }
+    />
+  );
 }

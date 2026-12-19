@@ -47,7 +47,7 @@ export function StatsHud({ connection, videoRef, targetFps, source, mode }: Stat
     const rtt = formatValue(stats?.rttMs, "ms");
 
     return (
-      <aside className="viewer-stats-basic" aria-label="Basic stream statistics">
+      <aside key="basic" className="viewer-stats-basic" aria-label="Basic stream statistics">
         <span>{stream}</span>
         <span className="viewer-stats-dot" aria-hidden="true" />
         <span>{bitrate}</span>
@@ -79,7 +79,7 @@ export function StatsHud({ connection, videoRef, targetFps, source, mode }: Stat
   };
 
   return (
-    <aside className="viewer-stats-advanced" aria-label="Advanced stream statistics">
+    <aside key="advanced" className="viewer-stats-advanced" aria-label="Advanced stream statistics">
       <dl aria-label="Basic statistics" className="viewer-stats-list">
         {basicStats.map(({ name }) => (
           <div key={name} className="viewer-stats-row">

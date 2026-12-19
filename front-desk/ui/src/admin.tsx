@@ -43,6 +43,7 @@ import {
   humanCheckName,
   Modal,
   SelectField,
+  SlidingIndicator,
   stateLabel,
   stateTone,
   terminal,
@@ -233,6 +234,7 @@ export function Administration({
         />
         <span className="admin-nav-heading">Operate</span>
         <nav aria-label="Administration">
+          <SlidingIndicator activeKey={path} className="tab-indicator tab-indicator--admin" />
           {sections.map(({ url, label, icon }) => (
             <a
               href={url}
@@ -281,7 +283,11 @@ export function Administration({
           </div>
         </div>
       </aside>
-      <div className="admin-content">{content}</div>
+      <div className="admin-content">
+        <div key={path} className="view-enter">
+          {content}
+        </div>
+      </div>
     </div>
   );
 }
