@@ -3,7 +3,7 @@
 
 use std::sync::atomic::{AtomicBool, Ordering};
 use std::sync::mpsc::{self, RecvTimeoutError};
-use std::sync::{Arc, Mutex, OnceLock};
+use std::sync::{Arc, Mutex, OnceLock, RwLock};
 use std::thread;
 use std::time::{Duration, Instant};
 
@@ -134,14 +134,133 @@ fn named_audio_requires_a_sink_and_an_opus_offer() {
     );
 }
 
-type OnEnded = Box<dyn Fn(&str, EndReason) + Send + Sync>;
+type OnEnded = Arc<dyn Fn(&str, EndReason) + Send + Sync>;
 
+/// Retained lifecycle data is independent of the live capture/transport resources.
 pub struct StreamSession {
+    id: String,
+    media: RwLock<Option<Arc<SessionMedia>>>,
+    closing: AtomicBool,
+    settings: Arc<Mutex<StreamSettings>>,
+    source_size: Arc<OnceLock<Resolution>>,
+    end_reason: Arc<OnceLock<EndReason>>,
+    audio_unavailable: Arc<OnceLock<String>>,
+    encoders: Arc<EncoderCatalog>,
+    encode_timing: Arc<EncodeTiming>,
+    touch_supported: bool,
+    audio_requested: bool,
+}
+
+impl StreamSession {
+    fn own(media: Arc<SessionMedia>) -> Arc<Self> {
+        Arc::new(Self {
+            id: media.id.clone(),
+            settings: media.settings.clone(),
+            source_size: media.source_size.clone(),
+            end_reason: media.end_reason.clone(),
+            audio_unavailable: media.audio_unavailable.clone(),
+            encoders: media.encoders.clone(),
+            encode_timing: media.encode_timing.clone(),
+            touch_supported: media.touch_supported,
+            audio_requested: media.audio_requested,
+            media: RwLock::new(Some(media)),
+            closing: AtomicBool::new(false),
+        })
+    }
+    pub fn start(
+        offer_sdp: &str,
+        codec: &H264Codec,
+        inventory: &EncoderInventory,
+        config: &StreamConfig,
+        capture_config: Option<&CaptureConfig>,
+        turn_url: Option<&str>,
+        on_ended: impl Fn(&str, EndReason) + Send + Sync + 'static,
+    ) -> Result<(Arc<Self>, String), StartError> {
+        SessionMedia::start(
+            offer_sdp,
+            codec,
+            inventory,
+            config,
+            capture_config,
+            turn_url,
+            on_ended,
+        )
+    }
+    pub fn id(&self) -> &str {
+        &self.id
+    }
+    pub fn settings(&self) -> StreamSettings {
+        self.settings.lock().unwrap().clone()
+    }
+    pub fn encoder_options(&self) -> &[EncoderOption] {
+        self.encoders.options()
+    }
+    pub fn source_resolution(&self) -> Resolution {
+        self.source_size.get().copied().unwrap_or(Resolution {
+            width: 0,
+            height: 0,
+        })
+    }
+    pub fn input_unavailable(&self) -> Option<String> {
+        self.media.read().unwrap().as_ref().map_or_else(
+            || Some("Session stopped".into()),
+            |media| media.input_unavailable(),
+        )
+    }
+    pub fn touch_supported(&self) -> bool {
+        self.touch_supported
+    }
+    pub fn audio_requested(&self) -> bool {
+        self.audio_requested
+    }
+    pub fn audio_unavailable(&self) -> Option<&str> {
+        self.audio_unavailable.get().map(String::as_str)
+    }
+    pub fn encoding_stats(&self) -> EncodingStats {
+        self.encode_timing.snapshot()
+    }
+    pub fn record_end_reason(&self, reason: EndReason) -> EndReason {
+        *self.end_reason.get_or_init(|| reason)
+    }
+    pub fn end_reason(&self) -> Option<EndReason> {
+        self.end_reason.get().copied()
+    }
+    pub fn update(
+        self: &Arc<Self>,
+        update: &StreamSettingsUpdate,
+        config: &StreamConfig,
+    ) -> Result<(), UpdateError> {
+        let media = self.media.read().unwrap();
+        if self.closing.load(Ordering::SeqCst) {
+            return Err(UpdateError::Stopped);
+        }
+        media
+            .as_ref()
+            .ok_or(UpdateError::Stopped)?
+            .update(update, config)
+    }
+    pub fn stop(&self) {
+        self.closing.store(true, Ordering::SeqCst);
+        // A writer fences pending updates/monitor reads. The taken resource bundle
+        // is destroyed before releasing the fence, even if callers retain this record.
+        let mut media = self.media.write().unwrap();
+        if let Some(media) = media.take() {
+            media.stop();
+        }
+    }
+}
+impl Drop for StreamSession {
+    fn drop(&mut self) {
+        self.stop();
+    }
+}
+
+struct SessionMedia {
     id: String,
     pipeline: gst::Pipeline,
     webrtc: gst::Element,
     relayed: bool,
-    source_size: OnceLock<Resolution>,
+    source_size: Arc<OnceLock<Resolution>>,
     parse_sink: gst::Pad,
     encoders: Arc<EncoderCatalog>,
     video: Mutex<VideoBin>,
@@ -149,10 +268,10 @@ pub struct StreamSession {
     retired_video: Mutex<Option<gst::Bin>>,
     encode_timing: Arc<EncodeTiming>,
     benchmark: Option<Arc<crate::video_benchmark::VideoBenchmark>>,
-    settings: Mutex<StreamSettings>,
+    settings: Arc<Mutex<StreamSettings>>,
     // Serializes settings changes.
     updating: Mutex<()>,
-    end_reason: OnceLock<EndReason>,
+    end_reason: Arc<OnceLock<EndReason>>,
     on_ended: OnEnded,
     stopped: AtomicBool,
     // Dropping the sender stops the connection monitor.
@@ -160,14 +279,14 @@ pub struct StreamSession {
     input: Result<Arc<InputChannel>, String>,
     touch_supported: bool,
     // Why the stream has no audio, or None if it has.
-    audio_unavailable: OnceLock<String>,
+    audio_unavailable: Arc<OnceLock<String>>,
     named_audio: Mutex<Option<NamedAudio>>,
     // stop() closes capture explicitly even while observers retain the session's Arc.
     capture: Mutex<Option<platform::Capture>>,
     audio_requested: bool,
 }
 
-impl StreamSession {
+impl SessionMedia {
     /// Starts streaming and returns the session and its SDP answer. Blocks for up to a few
     /// seconds. `on_ended` is called once, from a background thread, when the connection fails
     /// or the pipeline errors.
@@ -179,11 +298,11 @@ impl StreamSession {
         capture_config: Option<&CaptureConfig>,
         turn_url: Option<&str>,
         on_ended: impl Fn(&str, EndReason) + Send + Sync + 'static,
-    ) -> Result<(Arc<Self>, String), StartError> {
+    ) -> Result<(Arc<StreamSession>, String), StartError> {
         let audio = audio_offer(find_opus_payload_type(offer_sdp), capture_config);
         let mut desktop_audio = None;
         let mut named_audio = None;
-        let audio_unavailable = OnceLock::new();
+        let audio_unavailable = Arc::new(OnceLock::new());
         let audio = audio.and_then(|offer| match platform::audio_unavailable() {
             Some(reason) => Err(reason),
             None => Ok(offer),
@@ -271,7 +390,7 @@ impl StreamSession {
             audio_requested: find_opus_payload_type(offer_sdp).is_some(),
             audio_unavailable,
             named_audio: Mutex::new(named_audio),
-            source_size: OnceLock::new(),
+            source_size: Arc::new(OnceLock::new()),
             parse_sink,
             encoders,
             video: Mutex::new(video),
@@ -282,23 +401,28 @@ impl StreamSession {
             pipeline,
             webrtc,
             relayed: turn_url.is_some(),
-            settings: Mutex::new(StreamSettings {
+            settings: Arc::new(Mutex::new(StreamSettings {
                 width: 0,
                 height: 0,
                 framerate: config.default_fps,
                 bitrate_kbps: config.default_bitrate_kbps,
                 encoder: encoder.into(),
-            }),
+            })),
             updating: Mutex::new(()),
-            end_reason: OnceLock::new(),
-            on_ended: Box::new(on_ended),
+            end_reason: Arc::new(OnceLock::new()),
+            on_ended: Arc::new(on_ended),
             stopped: AtomicBool::new(false),
             stop_monitor: Mutex::new(None),
         });
-        match session.begin(offer_sdp, capture_config.map(CaptureConfig::resolution)) {
-            Ok(answer) => Ok((session, answer)),
+        let owner = StreamSession::own(session.clone());
+        match session.begin(
+            offer_sdp,
+            capture_config.map(CaptureConfig::resolution),
+            &owner,
+        ) {
+            Ok(answer) => Ok((owner, answer)),
             Err(error) => {
-                session.stop();
+                owner.stop();
                 match (capture_config, error) {
                     (Some(config), StartError::Failed(message)) => Err(failed(format!(
                         "PipeWire node \"{}\": {message}",
@@ -314,8 +438,9 @@ impl StreamSession {
         self: &Arc<Self>,
         offer_sdp: &str,
         expected_source: Option<Resolution>,
+        owner: &Arc<StreamSession>,
     ) -> Result<String, StartError> {
-        self.watch_bus();
+        self.watch_bus(owner);
         // A failure posts an error on the bus, which the waits in answer() report.
         let _ = self.pipeline.set_state(gst::State::Playing);
         let answer = self.answer(offer_sdp, expected_source)?;
@@ -330,21 +455,13 @@ impl StreamSession {
         settings.height = size.height;
         drop(settings);
 
-        self.monitor_connection();
+        self.monitor_connection(owner);
         Ok(answer)
-    }
-
-    pub fn id(&self) -> &str {
-        &self.id
     }
 
     /// The stream's current settings.
     pub fn settings(&self) -> StreamSettings {
         self.settings.lock().unwrap().clone()
-    }
-
-    pub fn encoder_options(&self) -> &[EncoderOption] {
-        self.encoders.options()
     }
 
     /// The captured desktop's resolution.
@@ -361,22 +478,6 @@ impl StreamSession {
             Ok(input) => input.unavailable_reason(),
             Err(reason) => Some(reason.clone()),
         }
-    }
-
-    pub fn touch_supported(&self) -> bool {
-        self.touch_supported
-    }
-
-    pub fn audio_requested(&self) -> bool {
-        self.audio_requested
-    }
-
-    pub fn audio_unavailable(&self) -> Option<&str> {
-        self.audio_unavailable.get().map(String::as_str)
-    }
-
-    pub fn encoding_stats(&self) -> EncodingStats {
-        self.encode_timing.snapshot()
     }
 
     /// Applies the given settings while streaming. Missing fields keep their current value.
@@ -642,10 +743,6 @@ impl StreamSession {
     }
 
     /// Why the session ended, or None while it runs.
-    pub fn record_end_reason(&self, reason: EndReason) -> EndReason {
-        *self.end_reason.get_or_init(|| reason)
-    }
-
     pub fn end_reason(&self) -> Option<EndReason> {
         self.end_reason.get().copied()
     }
@@ -656,19 +753,31 @@ impl StreamSession {
             return;
         }
         self.stop_monitor.lock().unwrap().take();
+        // Cancellation may happen before ICE connects. Flush transport before
+        // unlinking or deactivating any source pads: their in-flight pushes can
+        // otherwise wait on WebRTC queues while teardown waits on their stream locks.
+        self.webrtc.send_event(gst::event::FlushStart::new());
         {
             // Serialize pipeline shutdown with changes to the optional audio branch.
             let mut audio = self.named_audio.lock().unwrap();
             if let Some(audio) = audio.as_mut() {
                 audio.stop(&self.webrtc);
+            }
+            // An unconnected transport can block audio's in-flight push. Its locked
+            // bin stops on its own worker, but that worker cannot finish until the
+            // parent transport has stopped accepting data. Stop transport before join.
+            let _ = self.pipeline.set_state(gst::State::Null);
+            if let Some(audio) = audio.as_mut() {
                 audio.join();
             }
-            let _ = self.pipeline.set_state(gst::State::Null);
         }
         if let Ok(input) = &self.input {
             input.stop();
         }
         self.capture.lock().unwrap().take();
+        if let Some(bus) = self.pipeline.bus() {
+            bus.set_flushing(true);
+        }
         if let Some(benchmark) = &self.benchmark {
             benchmark.finish();
         }
@@ -832,23 +941,29 @@ impl StreamSession {
         Ok(())
     }
 
-    fn watch_bus(self: &Arc<Self>) {
+    fn watch_bus(self: &Arc<Self>, owner: &Arc<StreamSession>) {
         let bus = self.pipeline.bus().expect("a pipeline has a bus");
-        let session = Arc::downgrade(self);
+        let session = Arc::downgrade(owner);
         thread::Builder::new()
             .name(format!("bus {}", self.id))
             .spawn(move || {
                 loop {
-                    let message = bus.timed_pop_filtered(
-                        gst::ClockTime::from_mseconds(200),
-                        &[gst::MessageType::Error, gst::MessageType::Warning],
-                    );
                     let Some(session) = session.upgrade() else {
+                        return;
+                    };
+                    let media = session.media.read().unwrap();
+                    let Some(session) = media.as_ref() else {
                         return;
                     };
                     if session.stopped.load(Ordering::SeqCst) {
                         return;
                     }
+                    // A bus message retains its source element. Acquire it only inside
+                    // the media lease so teardown cannot race a queued local message.
+                    let message = bus.timed_pop_filtered(
+                        gst::ClockTime::from_mseconds(200),
+                        &[gst::MessageType::Error, gst::MessageType::Warning],
+                    );
                     if let Some(message) = message
                         && !session.handle_bus_message(&message)
                     {
@@ -943,10 +1058,10 @@ impl StreamSession {
         }
     }
 
-    fn monitor_connection(self: &Arc<Self>) {
+    fn monitor_connection(self: &Arc<Self>, owner: &Arc<StreamSession>) {
         let (stop_sender, stop) = mpsc::channel::<()>();
         *self.stop_monitor.lock().unwrap() = Some(stop_sender);
-        let session = Arc::downgrade(self);
+        let session = Arc::downgrade(owner);
         let mut connect_deadline = Some(Instant::now() + CONNECT_TIMEOUT);
         let mut disconnected_since = None;
         thread::Builder::new()
@@ -956,6 +1071,10 @@ impl StreamSession {
                 while let Err(RecvTimeoutError::Timeout) = stop.recv_timeout(Duration::from_secs(1))
                 {
                     let Some(session) = session.upgrade() else {
+                        return;
+                    };
+                    let media = session.media.read().unwrap();
+                    let Some(session) = media.as_ref() else {
                         return;
                     };
                     if !session.check_connection(&mut connect_deadline, &mut disconnected_since) {
@@ -1009,12 +1128,16 @@ impl StreamSession {
             return;
         }
         if !self.stopped.load(Ordering::SeqCst) {
-            (self.on_ended)(&self.id, reason);
+            // Completion may originate while an operation holds a media lease. Never
+            // reenter the owner or tear down GStreamer from that callback thread.
+            let ended = self.on_ended.clone();
+            let id = self.id.clone();
+            thread::spawn(move || ended(&id, reason));
         }
     }
 }
 
-impl Drop for StreamSession {
+impl Drop for SessionMedia {
     fn drop(&mut self) {
         self.stop();
     }
@@ -1025,7 +1148,7 @@ mod rate_tests {
     use super::*;
 
     #[test]
-    fn rate_updates_keep_the_source_and_encoder_and_continue_frames() {
+    fn rate_updates_and_stop_release_media_while_session_is_retained() {
         gst::init().unwrap();
         let pipeline = gst::Pipeline::new();
         let bin = gst::parse::bin_from_description(
@@ -1044,6 +1167,7 @@ mod rate_tests {
             bin: bin.clone(),
         };
         let sink = gst::ElementFactory::make("fakesink")
+            .name("test_transport")
             .property("sync", false)
             .property("async", false)
             .build()
@@ -1065,15 +1189,15 @@ mod rate_tests {
             gst::PadProbeReturn::Ok
         });
         let config = StreamConfig::default();
-        let session = Arc::new(StreamSession {
+        let session = Arc::new(SessionMedia {
             id: "rate-test".into(),
             pipeline,
             webrtc: sink,
             relayed: false,
-            source_size: OnceLock::from(Resolution {
+            source_size: Arc::new(OnceLock::from(Resolution {
                 width: 320,
                 height: 240,
-            }),
+            })),
             parse_sink,
             encoders: EncoderCatalog::test_catalog(),
             video: Mutex::new(video),
@@ -1081,29 +1205,30 @@ mod rate_tests {
             retired_video: Mutex::new(None),
             encode_timing: Arc::new(EncodeTiming::default()),
             benchmark: None,
-            settings: Mutex::new(StreamSettings {
+            settings: Arc::new(Mutex::new(StreamSettings {
                 width: 320,
                 height: 240,
                 framerate: 60,
                 bitrate_kbps: 2000,
                 encoder: "x264".into(),
-            }),
+            })),
             updating: Mutex::new(()),
-            end_reason: OnceLock::new(),
-            on_ended: Box::new(|_, _| {}),
+            end_reason: Arc::new(OnceLock::new()),
+            on_ended: Arc::new(|_, _| {}),
             stopped: AtomicBool::new(false),
             stop_monitor: Mutex::new(None),
             input: Err("No input in this pipeline test".into()),
             touch_supported: false,
-            audio_unavailable: OnceLock::new(),
+            audio_unavailable: Arc::new(OnceLock::new()),
             named_audio: Mutex::new(None),
             capture: Mutex::new(Some(platform::Capture::test_capture())),
             audio_requested: false,
         });
         session.pipeline.set_state(gst::State::Playing).unwrap();
+        let owner = StreamSession::own(session.clone());
         let mut frame = 0;
         for fps in [60, 30, 60] {
-            session
+            owner
                 .update(
                     &StreamSettingsUpdate {
                         framerate: Some(fps),
@@ -1138,7 +1263,51 @@ mod rate_tests {
             }
             assert_eq!(session.settings().framerate, fps);
         }
-        session.stop();
+        let (audio, drained) = NamedAudio::blocked_transport_for_test(&session.pipeline);
+        *session.named_audio.lock().unwrap() = Some(audio);
+        let weak_source = source.downgrade();
+        drop(session);
+        let lease = owner.media.read().unwrap();
+        let stopping = owner.clone();
+        let (done, stopped) = mpsc::sync_channel(1);
+        let stop = thread::spawn(move || {
+            stopping.stop();
+            done.send(()).unwrap();
+        });
+        let deadline = Instant::now() + Duration::from_secs(2);
+        while !owner.closing.load(Ordering::SeqCst) {
+            assert!(Instant::now() < deadline);
+            thread::yield_now();
+        }
+        assert!(matches!(
+            stopped.recv_timeout(Duration::from_millis(25)),
+            Err(RecvTimeoutError::Timeout)
+        ));
+        let late = owner.clone();
+        let late_config = config.clone();
+        let update =
+            thread::spawn(move || late.update(&StreamSettingsUpdate::default(), &late_config));
+        drop(lease);
+        stopped.recv_timeout(Duration::from_secs(2)).unwrap();
+        stop.join().unwrap();
+        assert!(
+            drained.load(Ordering::SeqCst),
+            "Audio teardown waited before transport could flush"
+        );
+        assert!(matches!(update.join().unwrap(), Err(UpdateError::Stopped)));
         assert_eq!(source.current_state(), gst::State::Null);
+        drop(source);
+        drop(encoder);
+        drop(bin);
+        drop(src);
+        assert!(
+            weak_source.upgrade().is_none(),
+            "Stopped retained session still owns capture"
+        );
+        assert!(matches!(
+            owner.update(&StreamSettingsUpdate::default(), &config),
+            Err(UpdateError::Stopped)
+        ));
+        owner.stop();
     }
 }

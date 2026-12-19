@@ -106,6 +106,55 @@ impl NamedAudio {
         Ok(sink)
     }
 
+    #[cfg(test)]
+    pub(crate) fn blocked_transport_for_test(pipeline: &gst::Pipeline) -> (Self, Arc<AtomicBool>) {
+        let (stop, stopping) = mpsc::channel();
+        let flushed = Arc::new(AtomicBool::new(false));
+        let seen = flushed.clone();
+        // Session teardown must flush before deactivating pads held by an in-flight push.
+        let sink = by_name(pipeline, "test_transport").expect("test transport sink");
+        sink.static_pad("sink").unwrap().add_probe(
+            gst::PadProbeType::EVENT_DOWNSTREAM | gst::PadProbeType::EVENT_FLUSH,
+            move |_, info| {
+                if info
+                    .event()
+                    .is_some_and(|event| event.type_() == gst::EventType::FlushStart)
+                {
+                    seen.store(true, Ordering::SeqCst);
+                }
+                gst::PadProbeReturn::Ok
+            },
+        );
+        let drained = Arc::new(AtomicBool::new(false));
+        let finished = drained.clone();
+        let worker = thread::spawn(move || {
+            let _ = stopping.recv();
+            // Model an audio source whose in-flight push cannot finish until the
+            // shared transport flushes. Bound the fixture so a regression cleans up.
+            let deadline = std::time::Instant::now() + std::time::Duration::from_secs(1);
+            while !flushed.load(Ordering::SeqCst) {
+                if std::time::Instant::now() >= deadline {
+                    return;
+                }
+                thread::sleep(std::time::Duration::from_millis(1));
+            }
+            finished.store(true, Ordering::SeqCst);
+        });
+        (
+            Self {
+                name: "blocked-test-audio".into(),
+                bin: gst::Bin::new(),
+                src: gst::Pad::builder(gst::PadDirection::Src).build(),
+                sink: None,
+                stop_worker: Some(stop),
+                worker: Some(worker),
+                received_rtp: Arc::new(AtomicBool::new(false)),
+                keep_pad: false,
+            },
+            drained,
+        )
+    }
+
     pub fn ready(&self, pad: &gst::Pad) -> bool {
         self.received_rtp.load(Ordering::Relaxed) && pad.current_caps().is_some()
     }
@@ -125,7 +174,7 @@ impl NamedAudio {
         self.stop_worker.take();
     }
 
-    /// Ensure the bin has reached NULL before its parent changes state during teardown.
+    /// Join after stopping the parent transport, which may be blocking an audio push.
     pub fn join(&mut self) {
         if let Some(worker) = self.worker.take() {
             let _ = worker.join();

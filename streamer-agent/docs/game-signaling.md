@@ -179,3 +179,20 @@ is no STUN/direct fallback. Configuration and private-file requirements live in
 the [front-desk operational guide](../../front-desk/README.md#turn-and-viewer-operation).
 The generic headless client retains its direct WHEP-style connector; authenticated
 request integration and embedded UI belong to the following implementation step.
+
+### Media ownership during teardown
+
+A retained session record does not retain its capture or transport. Active media
+operations hold a read lease; Stop marks the record closing, waits for those
+operations, then takes and releases the media bundle before allowing replacement.
+Late updates return Stopped. Bus messages are acquired inside the same lease
+because a message can retain its source element. Terminal callbacks run outside
+the media operation so they cannot reenter teardown while holding its lease.
+
+Full-session teardown flushes WebRTC before unlinking or deactivating source pads.
+An offer cancelled before ICE connects can leave source pushes blocked in the
+transport. Stop shuts down the parent transport before joining the optional audio
+worker, releasing those pushes instead of waiting on their stream locks. Optional
+audio failure during an otherwise healthy session retains its separate isolation
+behavior; full-session flushing applies only when that session ends. Viewer
+cleanup remains scoped to its session ID and does not stop the game.

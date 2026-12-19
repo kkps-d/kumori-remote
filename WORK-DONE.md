@@ -125,3 +125,7 @@
 ## 2026-12-19 — cadence ownership correction
 
 - Corrected Linux rate-only updates to retain capture/encoder and apply cadence caps at a safe upstream boundary. Actual-session and held-frame regressions cover ownership and progress; direct VA-API 60/30/60 encoded cadence and ten OpenArena TURN rate/replacement cycles passed. Rapid-cancel and Witcher no-video failures remain unresolved; whole-session media ownership refactor is proposed in WORK.md.
+
+## 2026-12-19 — streaming teardown
+
+- Released live media independently of retained session records and fenced Stop against updates/monitors. Fixed the observed cancelled-offer deadlock by flushing WebRTC before pad deactivation and stopping transport before joining optional audio. Scoped OpenArena/Witcher TURN rate changes, viewer replacement, actual in-flight cancellations, fresh Witcher readiness and direct VA-API playback passed; broader Configuration B acceptance remains tracked in WORK.md.
