@@ -8,8 +8,10 @@ import {
   Label,
   Notice,
 } from "@kumori/ui";
-import type { ComponentProps, ReactNode } from "react";
+import { RefreshCw } from "lucide-react";
+import type { ComponentProps, CSSProperties, ReactNode } from "react";
 import { useEffect, useRef, useState } from "react";
+
 export function Field({
   label,
   hint,
@@ -24,6 +26,7 @@ export function Field({
     </div>
   );
 }
+
 export function SelectField({
   label,
   children,
@@ -39,6 +42,7 @@ export function SelectField({
     </div>
   );
 }
+
 export function Modal({
   title,
   description,
@@ -65,6 +69,7 @@ export function Modal({
     </Dialog>
   );
 }
+
 export function ErrorNotice({ error }: { error?: string }) {
   return error ? (
     <Notice variant="error" role="alert">
@@ -72,23 +77,30 @@ export function ErrorNotice({ error }: { error?: string }) {
     </Notice>
   ) : null;
 }
+
 export function Freshness({
   error,
   updated,
   onRefresh,
+  compact = false,
 }: {
   error: string;
   updated?: Date;
   onRefresh: () => void;
+  compact?: boolean;
 }) {
+  const stale = updated && Date.now() - updated.getTime() > 45000;
   return (
-    <div className="freshness">
-      {error ? (
+    <div className={`freshness${compact ? " freshness--compact" : ""}`}>
+      {error || stale ? (
         <Notice variant="warning" role="status">
-          Showing the last available information. {error}
+          Showing the last available information. {error || "Observations are stale."}
         </Notice>
       ) : (
-        <span>{updated ? `Updated ${updated.toLocaleTimeString()}` : "Loading…"}</span>
+        <span className="freshness-label">
+          <RefreshCw size={13} aria-hidden="true" />
+          {updated ? `Updated ${updated.toLocaleTimeString()}` : "Loading…"}
+        </span>
       )}
       <Button variant="quiet" size="compact" onClick={onRefresh}>
         Refresh
@@ -96,14 +108,32 @@ export function Freshness({
     </div>
   );
 }
-export function Empty({ title, children }: { title: string; children: ReactNode }) {
+
+export function Empty({
+  title,
+  icon,
+  action,
+  children,
+}: {
+  title: string;
+  icon?: ReactNode;
+  action?: ReactNode;
+  children: ReactNode;
+}) {
   return (
     <div className="empty">
+      {icon && (
+        <div className="empty-icon" aria-hidden="true">
+          {icon}
+        </div>
+      )}
       <h2>{title}</h2>
       <p>{children}</p>
+      {action && <div className="empty-action">{action}</div>}
     </div>
   );
 }
+
 export function stateLabel(state: string | undefined) {
   const names: Record<string, string> = {
     pending: "Launch requested",
@@ -120,17 +150,51 @@ export function stateLabel(state: string | undefined) {
   };
   return names[state ?? ""] ?? "Waiting for confirmation";
 }
+
+export type StateTone = "running" | "starting" | "stopping" | "error" | "neutral";
+
+export function stateTone(state: string | undefined): StateTone {
+  if (state === "running") return "running";
+  if (state === "starting" || state === "pending" || state === "accepted") return "starting";
+  if (state === "stopping" || state === "pendingStop") return "stopping";
+  if (state === "failed" || state === "rejected" || state === "recoveryFault") return "error";
+  return "neutral";
+}
+
+export function humanCheckName(name: string) {
+  const labels: Record<string, string> = {
+    docker: "Docker",
+    softwareStorage: "Software storage",
+    playerStorage: "Player storage",
+    gpu: "GPU",
+  };
+  if (labels[name]) return labels[name];
+  const spaced = name.replace(/([a-z])([A-Z])/g, "$1 $2");
+  return spaced.charAt(0).toUpperCase() + spaced.slice(1);
+}
+
 export const terminal = (state: string) =>
   ["stopped", "failed", "cancelled", "rejected"].includes(state);
+
 export function bytes(value: number | null | undefined) {
   return value == null ? "Unavailable" : `${(value / 1073741824).toFixed(1)} GiB`;
 }
+
 export function age(date: string | undefined) {
   if (!date || !Number.isFinite(Date.parse(date)) || Date.parse(date) <= 0) return "Not observed";
   const seconds = Math.max(0, Math.round((Date.now() - Date.parse(date)) / 1000));
   return seconds < 60 ? `${seconds}s ago` : `${Math.floor(seconds / 60)}m ago`;
 }
-export function Cover({ url, name }: { url?: string; name: string }) {
+
+export function Cover({
+  url,
+  name,
+  className,
+}: {
+  url?: string;
+  name: string;
+  className?: string;
+}) {
   const [failed, setFailed] = useState(false);
   const [attempt, setAttempt] = useState(0);
   useEffect(() => {
@@ -145,8 +209,15 @@ export function Cover({ url, name }: { url?: string; name: string }) {
     }, 10000);
     return () => clearTimeout(timer);
   }, [failed]);
+  const hue = Array.from(name).reduce(
+    (hash, letter) => (hash * 31 + letter.charCodeAt(0)) % 360,
+    0,
+  );
   return (
-    <div className="cover">
+    <div
+      className={className ? `cover ${className}` : "cover"}
+      style={{ "--cover-hue": `${hue}` } as CSSProperties}
+    >
       {url && !failed ? (
         <img
           src={`${url}${attempt ? `?retry=${attempt}` : ""}`}
@@ -155,17 +226,12 @@ export function Cover({ url, name }: { url?: string; name: string }) {
           onError={() => setFailed(true)}
         />
       ) : (
-        <span aria-hidden="true">
-          {name
-            .split(" ")
-            .slice(0, 2)
-            .map((s) => s[0])
-            .join("")}
-        </span>
+        <span aria-hidden="true">{name}</span>
       )}
     </div>
   );
 }
+
 export function useTask() {
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");

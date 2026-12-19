@@ -28,6 +28,7 @@ export type Workload = {
   desired: string;
   display?: Display;
   stale: boolean;
+  updatedAt?: string;
   createdAt: string;
 };
 export type ObservedWorkload = {

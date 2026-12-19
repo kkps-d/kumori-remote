@@ -10,10 +10,7 @@
     "noEmit": true,
     "esModuleInterop": true,
     "allowImportingTsExtensions": true,
-    "types": ["vite/client"],
-    "paths": {
-      "@/*": ["../../web-stream-client/ui/src/*"]
-    }
+    "types": ["vite/client"]
   },
   "include": ["src", "vite.config.ts"]
 }

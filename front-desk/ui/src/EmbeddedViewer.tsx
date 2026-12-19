@@ -1,26 +1,46 @@
-import { Button } from "@kumori/ui";
+import { Button, Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from "@kumori/ui";
 import { LEAVE_SHORTCUT, connectHttpSession, type OpenConnection } from "@kumori/web-stream-client";
-import { useCallback, useEffect, useMemo, useRef } from "react";
-import { useStreamerAgentViewer } from "../../../web-stream-client/ui/src/hooks/use-streamer-agent-viewer";
 import {
-  useRemoteInput,
-  useInputSettings,
-  useGamingMouse,
-} from "../../../web-stream-client/ui/src/hooks/use-remote-input";
-import { useStreamPlayback } from "../../../web-stream-client/ui/src/hooks/use-stream-playback";
-import { useStreamSettings } from "../../../web-stream-client/ui/src/hooks/use-stream-settings";
-import { InputMenu } from "../../../web-stream-client/ui/src/components/input-menu";
-import { StreamSettingsPicker } from "../../../web-stream-client/ui/src/components/stream-settings-picker";
+  ChevronDown,
+  ChevronUp,
+  LoaderCircle,
+  Maximize,
+  Minimize,
+  RefreshCw,
+  Unplug,
+  Volume2,
+  VolumeX,
+} from "lucide-react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { flushSync } from "react-dom";
 import { streamRequest, validateStreamEndpoint } from "./api";
-import type { Workload } from "./types";
+import type { Game, Workload } from "./types";
+import {
+  useGamingMouse,
+  useInputSettings,
+  useIsFullscreen,
+  useRemoteInput,
+  useStatsMode,
+  useStreamerAgentViewer,
+  useStreamPlayback,
+  useStreamSettings,
+} from "./viewer/hooks";
+import { InputMenu } from "./viewer/InputMenu";
+import { StatsHud } from "./viewer/StatsHud";
+import { StatsMenu } from "./viewer/StatsMenu";
+import { StreamSettingsMenu } from "./viewer/StreamSettingsMenu";
+
+const HANDLE_FADE_DELAY_MS = 2000;
 
 export function EmbeddedViewer({
   workloadId,
   workloads,
+  games,
   onClose,
 }: {
   workloadId: string;
   workloads?: Workload[];
+  games?: Game[];
   onClose: () => void;
 }) {
   const open = useMemo<OpenConnection>(() => {
@@ -46,10 +66,14 @@ export function EmbeddedViewer({
       );
     };
   }, [workloadId]);
+
   const { state, connect, disconnect } = useStreamerAgentViewer(open);
   const workload = workloads?.find((w) => w.workloadId === workloadId);
+  const game = workload ? games?.find((g) => g.softwareId === workload.softwareId) : undefined;
+  const title = game?.softwareName ?? "Game stream";
   const eligible = !!workload?.streamReady && !workload.stale && workload.desired === "running";
   const initial = useRef(false);
+
   useEffect(() => {
     if (!eligible || initial.current) return;
     // Strict Mode probes cleanup before this timer can create an offer.
@@ -59,6 +83,7 @@ export function EmbeddedViewer({
     }, 0);
     return () => clearTimeout(timer);
   }, [eligible, connect, workloadId]);
+
   useEffect(() => {
     const stop = () => {
       disconnect();
@@ -67,32 +92,67 @@ export function EmbeddedViewer({
     window.addEventListener("viewer-dispose", stop);
     return () => window.removeEventListener("viewer-dispose", stop);
   }, [disconnect, onClose]);
+
   // A stale management observation alone must not interrupt healthy media.
   useEffect(() => {
     if (
       workload &&
       (workload.desired === "stopped" ||
         ["stopped", "failed"].includes(workload.state ?? workload.status))
-    )
+    ) {
       disconnect();
+    }
   }, [workload, disconnect]);
+
   const connection = "connection" in state ? state.connection : undefined;
+  const connected = state.status === "connected";
   const stage = useRef<HTMLDivElement>(null);
   const video = useRef<HTMLVideoElement>(null);
   const controls = useRef<HTMLButtonElement>(null);
-  const settings = useStreamSettings(connection, true);
+  const settings = useStreamSettings(connection);
   const audio = useStreamPlayback(video, location.origin, connection);
   const [input, setInput] = useInputSettings();
+  const [statsMode, setStatsMode] = useStatsMode();
+  const isFullscreen = useIsFullscreen();
+  const [dockHidden, setDockHidden] = useState(false);
+  const [handleDimmed, setHandleDimmed] = useState(false);
+  const [cursorNearHandle, setCursorNearHandle] = useState(false);
+  const [captured, setCaptured] = useState(false);
+  const [, setOpenMenuCount] = useState(0);
+
+  const showDock = !dockHidden || !connected;
+
+  useEffect(() => {
+    if (showDock || cursorNearHandle) {
+      setHandleDimmed(false);
+      return;
+    }
+    const timer = window.setTimeout(() => setHandleDimmed(true), HANDLE_FADE_DELAY_MS);
+    return () => clearTimeout(timer);
+  }, [showDock, cursorNearHandle]);
+
   const gaming = useGamingMouse(connection, input.mouse, (mouse) =>
     setInput((s) => ({ ...s, mouse })),
   );
-  const leave = useCallback(() => {
-    if (document.fullscreenElement) void document.exitFullscreen();
-    controls.current?.focus();
+
+  const handlePointerLockChange = useCallback((locked: boolean) => {
+    setCaptured(locked);
+    if (locked) setDockHidden(true);
   }, []);
+
+  const leave = useCallback(() => {
+    const focusControls = () => {
+      flushSync(() => setDockHidden(false));
+      controls.current?.focus();
+    };
+    if (document.fullscreenElement) void document.exitFullscreen().then(focusControls);
+    else focusControls();
+  }, []);
+
   const touchSupported = settings.info?.touchSupported ?? null;
   const touch = input.touch === "touchscreen" && touchSupported !== true ? "direct" : input.touch;
   const inputAvailable = settings.info?.inputAvailable === true;
+
   useRemoteInput({
     connection: inputAvailable ? connection : undefined,
     stageRef: stage,
@@ -101,10 +161,20 @@ export function EmbeddedViewer({
     mouse: gaming.mouse,
     touch,
     onLeaveKeyboard: leave,
+    onPointerLockChange: handlePointerLockChange,
   });
-  const connected = state.status === "connected";
-  let message: string = state.status;
-  if (state.status === "failed") message = state.error;
+
+  const trackMenu = useCallback((open: boolean) => {
+    setOpenMenuCount((count) => Math.max(0, count + (open ? 1 : -1)));
+  }, []);
+
+  const toggleFullscreen = useCallback(() => {
+    if (document.fullscreenElement) void document.exitFullscreen();
+    else void stage.current?.requestFullscreen();
+  }, []);
+
+  let endMessage = "";
+  if (state.status === "failed") endMessage = state.error;
   if (state.status === "ended") {
     const reasons = {
       replaced: "This stream was opened in another viewer.",
@@ -113,66 +183,219 @@ export function EmbeddedViewer({
       captureFailed: "Game capture failed.",
       connectionLost: "The stream connection was lost.",
     };
-    message = state.reason ? reasons[state.reason] : "The viewer session ended.";
+    endMessage = state.reason ? reasons[state.reason] : "The viewer session ended.";
   }
+
+  const showCaptureHint =
+    connected &&
+    inputAvailable &&
+    !captured &&
+    (gaming.mouse === "relative" || gaming.mouse === "gaming");
+
+  const canReconnect =
+    state.status === "ended" || state.status === "failed" || state.status === "idle";
+
   return (
-    <section className="embedded-viewer" aria-label="Game viewer">
-      <h1>Game stream</h1>
-      <div className="stream-controls">
-        <Button ref={controls} variant="secondary" onClick={onClose}>
-          Close stream
-        </Button>
-        <Button variant="secondary" disabled={!connected} onClick={audio.toggleMuted}>
-          {audio.muted ? "Enable audio" : "Mute audio"}
-        </Button>
-        <Button
-          variant="secondary"
-          onClick={() => {
-            if (document.fullscreenElement) void document.exitFullscreen();
-            else void stage.current?.requestFullscreen();
-          }}
+    <TooltipProvider>
+      <section className="embedded-viewer" aria-label="Game viewer">
+        <h1 className="sr-only">{title}</h1>
+        <span role="status" className="sr-only">
+          {state.status}
+        </span>
+
+        <div
+          ref={stage}
+          className="stream-stage"
+          tabIndex={inputAvailable ? 0 : undefined}
+          role="application"
+          aria-label="Game input"
+          aria-description={`Press ${LEAVE_SHORTCUT} to return to controls.`}
         >
-          Fullscreen
-        </Button>
-        <InputMenu
-          mouse={gaming.mouse}
-          gamingAvailable={gaming.available}
-          touch={touch}
-          rateHz={input.rateHz}
-          disabled={!connected || !inputAvailable}
-          touchSupported={touchSupported}
-          onMouseChange={gaming.select}
-          onTouchChange={(touch) => setInput((s) => ({ ...s, touch }))}
-          onRateChange={(rateHz) => setInput((s) => ({ ...s, rateHz }))}
-        />
-        <StreamSettingsPicker
-          info={settings.info}
-          error={settings.error}
-          disabled={!connected}
-          onChange={settings.update}
-        />
-        {(state.status === "ended" || state.status === "failed" || state.status === "idle") && (
-          <Button disabled={!eligible} onClick={() => void connect(workloadId)}>
-            Reconnect
-          </Button>
-        )}
-      </div>
-      <p role="status">{message}</p>
-      <p className="muted">
-        Closing the stream leaves your game running. Press {LEAVE_SHORTCUT} to release input and
-        return to controls.
-      </p>
-      <div
-        ref={stage}
-        className="stream-stage"
-        tabIndex={inputAvailable ? 0 : undefined}
-        role="application"
-        aria-label="Game input"
-        aria-description={`Press ${LEAVE_SHORTCUT} to return to controls.`}
-      >
-        <video ref={video} playsInline aria-label="Game video" />
-      </div>
-      {settings.info?.inputUnavailableReason && <p>{settings.info.inputUnavailableReason}</p>}
-    </section>
+          <video ref={video} playsInline aria-label="Game video" />
+
+          {connection && connected && (
+            <StatsHud
+              connection={connection}
+              videoRef={video}
+              targetFps={settings.info?.settings.framerate}
+              source={settings.info?.source}
+              mode={statsMode}
+            />
+          )}
+
+          {showDock ? (
+            <div className="viewer-dock-wrap">
+              <div className="viewer-dock" role="toolbar" aria-label="Stream controls">
+                <div className="viewer-dock-title">
+                  <span className="viewer-live-dot" data-status={state.status} aria-hidden="true" />
+                  <span>{title}</span>
+                </div>
+                <span className="viewer-dock-sep" aria-hidden="true" />
+                <InputMenu
+                  mouse={gaming.mouse}
+                  gamingAvailable={gaming.available}
+                  touch={touch}
+                  rateHz={input.rateHz}
+                  disabled={!connected || !inputAvailable}
+                  touchSupported={touchSupported}
+                  onMouseChange={gaming.select}
+                  onTouchChange={(nextTouch) => setInput((s) => ({ ...s, touch: nextTouch }))}
+                  onRateChange={(rateHz) => setInput((s) => ({ ...s, rateHz }))}
+                  onOpenChange={trackMenu}
+                />
+                <StreamSettingsMenu
+                  info={settings.info}
+                  error={settings.error}
+                  disabled={!connected}
+                  onChange={settings.update}
+                  onOpenChange={trackMenu}
+                />
+                <StatsMenu mode={statsMode} onModeChange={setStatsMode} onOpenChange={trackMenu} />
+                <Tooltip>
+                  <TooltipTrigger
+                    render={
+                      <Button
+                        variant="quiet"
+                        size="compact-icon"
+                        className="viewer-pill-btn"
+                        disabled={!connected}
+                        onClick={audio.toggleMuted}
+                        aria-label={audio.muted ? "Enable audio" : "Mute audio"}
+                      />
+                    }
+                  >
+                    {audio.muted ? (
+                      <VolumeX size={17} aria-hidden="true" />
+                    ) : (
+                      <Volume2 size={17} aria-hidden="true" />
+                    )}
+                  </TooltipTrigger>
+                  <TooltipContent>{audio.muted ? "Enable audio" : "Mute audio"}</TooltipContent>
+                </Tooltip>
+                <Tooltip>
+                  <TooltipTrigger
+                    render={
+                      <Button
+                        variant="quiet"
+                        size="compact-icon"
+                        className="viewer-pill-btn"
+                        onClick={toggleFullscreen}
+                        aria-label={isFullscreen ? "Exit fullscreen" : "Fullscreen"}
+                      />
+                    }
+                  >
+                    {isFullscreen ? (
+                      <Minimize size={17} aria-hidden="true" />
+                    ) : (
+                      <Maximize size={17} aria-hidden="true" />
+                    )}
+                  </TooltipTrigger>
+                  <TooltipContent>{isFullscreen ? "Exit fullscreen" : "Fullscreen"}</TooltipContent>
+                </Tooltip>
+                {connected && (
+                  <Tooltip>
+                    <TooltipTrigger
+                      render={
+                        <Button
+                          variant="quiet"
+                          size="compact-icon"
+                          className="viewer-pill-btn"
+                          onClick={() => setDockHidden(true)}
+                          aria-label="Hide controls"
+                        />
+                      }
+                    >
+                      <ChevronUp size={17} aria-hidden="true" />
+                    </TooltipTrigger>
+                    <TooltipContent>Hide controls</TooltipContent>
+                  </Tooltip>
+                )}
+                <span className="viewer-dock-sep" aria-hidden="true" />
+                <Button
+                  ref={controls}
+                  variant="quiet"
+                  size="compact"
+                  className="viewer-pill-close"
+                  onClick={onClose}
+                  aria-label="Close stream"
+                >
+                  <Unplug size={15} aria-hidden="true" />
+                  <span>Close</span>
+                </Button>
+              </div>
+            </div>
+          ) : (
+            <div
+              className="viewer-notch-hit"
+              onPointerEnter={() => setCursorNearHandle(true)}
+              onPointerLeave={() => setCursorNearHandle(false)}
+            >
+              <button
+                type="button"
+                className="viewer-notch"
+                data-dimmed={handleDimmed}
+                onClick={() => setDockHidden(false)}
+                aria-label="Show stream controls"
+              >
+                <ChevronDown size={17} aria-hidden="true" />
+              </button>
+            </div>
+          )}
+
+          {!connected && (
+            <div className="viewer-state-backdrop">
+              <div className="viewer-state-card">
+                {(state.status === "connecting" || state.status === "reconnecting") && (
+                  <>
+                    <LoaderCircle size={22} className="viewer-spin" aria-hidden="true" />
+                    <h2>
+                      {state.status === "reconnecting" ? "Reconnecting…" : "Connecting to stream…"}
+                    </h2>
+                    <p>Closing the stream leaves your game running on the server.</p>
+                  </>
+                )}
+                {canReconnect && (
+                  <>
+                    <h2>{state.status === "failed" ? "Stream error" : "Stream disconnected"}</h2>
+                    {endMessage && <p>{endMessage}</p>}
+                    <div className="viewer-state-actions">
+                      <Button
+                        variant="primary"
+                        disabled={!eligible}
+                        onClick={() => void connect(workloadId)}
+                      >
+                        <RefreshCw size={15} aria-hidden="true" />
+                        Reconnect
+                      </Button>
+                      <Button variant="secondary" onClick={onClose}>
+                        Back to library
+                      </Button>
+                    </div>
+                  </>
+                )}
+              </div>
+            </div>
+          )}
+
+          {showCaptureHint && (
+            <div className="viewer-capture-hint" aria-live="polite">
+              <span>Click to capture cursor</span>
+              <span className="viewer-hint-sep" aria-hidden="true">
+                ·
+              </span>
+              <span>
+                Press <kbd>{LEAVE_SHORTCUT}</kbd> to release
+              </span>
+            </div>
+          )}
+
+          {settings.info?.inputUnavailableReason && connected && (
+            <div className="viewer-input-warning" role="status">
+              {settings.info.inputUnavailableReason}
+            </div>
+          )}
+        </div>
+      </section>
+    </TooltipProvider>
   );
 }

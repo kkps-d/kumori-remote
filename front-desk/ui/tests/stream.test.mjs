@@ -120,10 +120,10 @@ test(
     await page.getByLabel("Username", { exact: true }).fill("alice");
     await page.getByLabel("Password", { exact: true }).fill("test-password-long-enough");
     await page.getByRole("button", { name: "Sign in", exact: true }).click();
-    await page.getByRole("link", { name: "My games", exact: true }).click();
-    await page.getByRole("button", { name: "Open stream", exact: true }).waitFor();
+    await page.getByRole("link", { name: "Play", exact: true }).click();
+    await page.getByRole("button", { name: "Resume stream", exact: true }).waitFor();
     assert.equal(requests.length, 0, "workload discovery must not open playback");
-    await page.getByRole("button", { name: "Open stream", exact: true }).click();
+    await page.getByRole("button", { name: "Resume stream", exact: true }).click();
     await page
       .getByRole("status")
       .filter({ hasText: /^connected$/ })
@@ -156,7 +156,7 @@ test(
     await page.keyboard.press("Escape");
     const second = await context.newPage();
     await second.goto(url + "/games");
-    await second.getByRole("button", { name: "Open stream", exact: true }).click();
+    await second.getByRole("button", { name: "Resume stream", exact: true }).click();
     await second
       .getByRole("status")
       .filter({ hasText: /^connected$/ })
@@ -174,31 +174,55 @@ test(
       .getByRole("status")
       .filter({ hasText: /^connected$/ })
       .waitFor();
+
+    // Stats default to None; switching to Basic and Advanced updates the HUD (without Decoder).
+    assert.equal(await second.locator(".viewer-stats-basic, .viewer-stats-advanced").count(), 0);
+    await second.getByRole("button", { name: "Statistics", exact: true }).click();
+    await second.getByRole("menuitemradio", { name: "Basic", exact: true }).click();
+    await second.locator(".viewer-stats-basic").waitFor();
+    await second.getByRole("button", { name: "Statistics", exact: true }).click();
+    await second.getByRole("menuitemradio", { name: "Advanced", exact: true }).click();
+    await second.locator(".viewer-stats-advanced").waitFor();
+    assert.equal(
+      await second.locator(".viewer-stats-advanced").getByText("Decoder").count(),
+      0,
+      "Decoder stat must be omitted",
+    );
+    await second.getByRole("button", { name: "Statistics", exact: true }).click();
+    await second.getByRole("menuitemradio", { name: "None", exact: true }).click();
+    assert.equal(await second.locator(".viewer-stats-basic, .viewer-stats-advanced").count(), 0);
+
+    // Collapsing the pill shows the top handle and clicking it restores the pill.
+    await second.getByRole("button", { name: "Hide controls", exact: true }).click();
+    await second.getByRole("button", { name: "Show stream controls", exact: true }).click();
+    await second.getByRole("button", { name: "Close stream" }).waitFor();
+
     for (const width of [390, 1280]) {
       await second.setViewportSize({ width, height: 850 });
-      await second.getByRole("button", { name: /Switch to .* mode/ }).click();
       assert.equal(
         await second.evaluate(() => document.documentElement.scrollWidth <= innerWidth),
         true,
       );
       const scan = await new AxeBuilder({ page: second }).analyze();
       assert.deepEqual(
-        scan.violations.map((v) => v.id),
+        scan.violations.map((v) => ({
+          id: v.id,
+          nodes: v.nodes.map((n) => ({ target: n.target, summary: n.failureSummary })),
+        })),
         [],
       );
     }
     await second.getByRole("button", { name: "Close stream" }).click();
     await until(() => requests.some((r) => r.method() === "DELETE"));
-    await second.getByRole("button", { name: "Open stream", exact: true }).click();
+    await second.getByRole("button", { name: "Resume stream", exact: true }).click();
     await second
       .getByRole("status")
       .filter({ hasText: /^connected$/ })
       .waitFor();
 
     // Ordinary app navigation disposes playback, without a workload Stop.
-    await second.getByRole("link", { name: "Library", exact: true }).click();
+    await second.goBack();
     await until(() => second.evaluate(() => window.__peers.every((p) => p.closed)));
-    await second.getByRole("link", { name: "My games", exact: true }).click();
     // Hold a successful answer past navigation, then replace it before delivering it.
     let releaseAnswer;
     let heldAnswer = false;
@@ -214,10 +238,10 @@ test(
       await gate;
       await route.fulfill({ response });
     });
-    await second.getByRole("button", { name: "Open stream", exact: true }).click();
+    await second.getByRole("button", { name: "Resume stream", exact: true }).click();
     await until(() => heldAnswer);
     await second.getByRole("button", { name: "Close stream" }).click();
-    await second.getByRole("button", { name: "Open stream", exact: true }).click();
+    await second.getByRole("button", { name: "Resume stream", exact: true }).click();
     await second
       .getByRole("status")
       .filter({ hasText: /^connected$/ })
@@ -236,7 +260,9 @@ test(
       .getByRole("status")
       .filter({ hasText: /^connected$/ })
       .waitFor();
-    await second.getByRole("button", { name: "Sign out" }).click();
+    await second.getByRole("button", { name: "Close stream" }).click();
+    await second.locator(".user-trigger").click();
+    await second.getByRole("menuitem", { name: "Sign out" }).click();
     await second.getByRole("button", { name: "Sign in", exact: true }).waitFor();
     assert.equal(await second.evaluate(() => window.__peers.every((p) => p.closed)), true);
 
@@ -244,8 +270,8 @@ test(
     await second.getByLabel("Username", { exact: true }).fill("alice");
     await second.getByLabel("Password", { exact: true }).fill("test-password-long-enough");
     await second.getByRole("button", { name: "Sign in", exact: true }).click();
-    await second.getByRole("link", { name: "My games", exact: true }).click();
-    await second.getByRole("button", { name: "Open stream", exact: true }).click();
+    await second.getByRole("link", { name: "Play", exact: true }).click();
+    await second.getByRole("button", { name: "Resume stream", exact: true }).click();
     await second
       .getByRole("status")
       .filter({ hasText: /^connected$/ })

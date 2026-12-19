@@ -14,7 +14,7 @@ async function login(page, url, user = "alice") {
   await page.getByLabel("Username", { exact: true }).fill(user);
   await page.getByLabel("Password", { exact: true }).fill(password);
   await page.getByRole("button", { name: "Sign in", exact: true }).click();
-  await page.getByRole("heading", { name: "Your library" }).waitFor();
+  await page.getByRole("heading", { name: "Library", exact: true }).waitFor();
 }
 const pause = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
 async function until(fn, timeout = 10000) {
@@ -77,7 +77,23 @@ test("front-desk browser flows against real HTTP/WSS", { timeout: 180000 }, asyn
     await page.goto(url);
     await page.screenshot({ path: path.join(output, "login-light.png"), fullPage: true });
     await login(page, url);
-    await page.getByRole("heading", { name: "OpenArena", exact: true }).waitFor();
+    await page.getByRole("heading", { name: "OpenArena", exact: true }).first().waitFor();
+    await page.getByRole("button", { name: "Focus game search" }).click();
+    assert.equal(
+      await page
+        .getByRole("searchbox", { name: "Search games" })
+        .evaluate((el) => el === document.activeElement),
+      true,
+    );
+    await page.getByRole("searchbox", { name: "Search games" }).blur();
+    const homeArt = await page.locator(".shelf-hero > .cover").boundingBox();
+    await page.keyboard.press("/");
+    const searchBox = page.getByRole("searchbox", { name: "Search games" });
+    assert.equal(await searchBox.evaluate((el) => el === document.activeElement), true);
+    await page.keyboard.type("OpenArena/");
+    assert.equal(await searchBox.inputValue(), "OpenArena/");
+    await searchBox.fill("OpenArena");
+    await searchBox.fill("");
     await until(() =>
       page
         .locator(".cover img")
@@ -92,16 +108,39 @@ test("front-desk browser flows against real HTTP/WSS", { timeout: 180000 }, asyn
       [],
     );
     await page.screenshot({ path: path.join(output, "library-light.png"), fullPage: true });
-    await page.getByRole("button", { name: "Launch", exact: true }).click();
-    await page.getByLabel("Frame rate").fill("45");
-    await page.getByRole("button", { name: "Launch game", exact: true }).click();
-    await page.getByRole("heading", { name: "My games", exact: true }).waitFor();
+    await page.getByRole("button", { name: "Open details for OpenArena", exact: true }).click();
+    const detailArt = await page.locator(".detail-banner > .cover").boundingBox();
+    assert.equal(detailArt.height, homeArt.height);
+    assert.equal(detailArt.width, homeArt.width);
+    const tracks = await page
+      .locator(".header-inner, .detail-columns, .game-detail > .freshness")
+      .evaluateAll((elements) =>
+        elements.map((element) => {
+          const rect = element.getBoundingClientRect();
+          return { x: rect.x, width: rect.width };
+        }),
+      );
+    assert.deepEqual(tracks[1], tracks[0]);
+    assert.deepEqual(tracks[2], tracks[0]);
+    await page.getByRole("button", { name: "Custom", exact: true }).click();
+    await page.getByLabel("Width", { exact: true }).fill("");
+    assert.equal(await page.getByLabel("Width", { exact: true }).inputValue(), "");
+    await page.getByLabel("Width", { exact: true }).fill("1600");
+    await page.getByLabel("Height", { exact: true }).fill("900");
+    const detailScan = await new AxeBuilder({ page }).analyze();
+    assert.deepEqual(
+      detailScan.violations.map((v) => v.id),
+      [],
+    );
+    await page.getByRole("button", { name: "60 default", exact: true }).click();
+    await page.getByRole("button", { name: "Play OpenArena", exact: true }).click();
+    await page.getByRole("heading", { name: "OpenArena", exact: true }).first().waitFor();
     await until(async () => (await page.getByText("Running", { exact: true }).count()) > 0);
-    await page.getByText("1280 × 720 · 45 FPS", { exact: true }).waitFor();
+    await page.getByText("1600 × 900 · 60 FPS", { exact: true }).first().waitFor();
     await page.reload();
-    await page.getByRole("heading", { name: "My games", exact: true }).waitFor();
-    await page.getByText("Running", { exact: true }).waitFor();
-    await page.getByRole("button", { name: "Stop", exact: true }).click();
+    await page.getByRole("heading", { name: "OpenArena", exact: true }).first().waitFor();
+    await page.getByText("Running", { exact: true }).first().waitFor();
+    await page.getByRole("button", { name: "Stop game", exact: true }).click();
     await page.getByRole("button", { name: "Keep running" }).click();
     assert.equal(await page.getByRole("dialog").count(), 0);
   });
@@ -109,8 +148,7 @@ test("front-desk browser flows against real HTTP/WSS", { timeout: 180000 }, asyn
     const bob = await browser.newContext();
     const bobPage = await bob.newPage();
     await login(bobPage, url, "bobby");
-    await bobPage.getByRole("link", { name: "My games", exact: true }).click();
-    await bobPage.getByRole("heading", { name: "Nothing running" }).waitFor();
+    assert.equal(await bobPage.getByRole("button", { name: "Resume stream" }).count(), 0);
     await bobPage.goto(url + "/admin/accounts");
     await bobPage.getByRole("heading", { name: "Administrator access required" }).waitFor();
     await bob.close();
@@ -131,8 +169,8 @@ test("front-desk browser flows against real HTTP/WSS", { timeout: 180000 }, asyn
       await route.fetch();
       await route.abort("failed");
     });
-    await page.getByRole("button", { name: "Stop", exact: true }).click();
     await page.getByRole("button", { name: "Stop game", exact: true }).click();
+    await page.getByRole("dialog").getByRole("button", { name: "Stop game", exact: true }).click();
     await page
       .getByRole("alert")
       .getByText(/Could not reach the front desk/)
@@ -152,12 +190,12 @@ test("front-desk browser flows against real HTTP/WSS", { timeout: 180000 }, asyn
     page.off("request", observeRetry);
     assert.deepEqual(retriedKeys, [key]);
     assert.equal(writes, 1);
-    await page.getByRole("button", { name: /Completed launches/ }).click();
+    await page.reload();
     await page.getByText("Stopped", { exact: true }).waitFor();
   });
   await t.test("responsive themes, keyboard and session expiry", async () => {
     await page.goto(url);
-    await page.getByRole("heading", { name: "Your library" }).waitFor();
+    await page.getByRole("heading", { name: "Library", exact: true }).waitFor();
     await page.getByRole("button", { name: /dark theme|dark mode|Switch to dark/i }).click();
     await page.waitForFunction(
       () =>
@@ -178,13 +216,15 @@ test("front-desk browser flows against real HTTP/WSS", { timeout: 180000 }, asyn
       [],
     );
     assert.ok(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth));
-    await page.getByRole("button", { name: "Launch", exact: true }).click();
+    await page.getByRole("button", { name: "Open details for OpenArena", exact: true }).click();
+    await page.getByRole("button", { name: "Play OpenArena", exact: true }).waitFor();
+    assert.ok(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth));
     await page.keyboard.press("Escape");
-    assert.equal(await page.getByRole("dialog").count(), 0);
+    await page.getByRole("heading", { name: "Library", exact: true }).waitFor();
     await page.route("**/api/v1/workloads", (route) =>
       route.fulfill({ status: 401, json: { error: "Sign in" } }),
     );
-    await page.getByRole("link", { name: "My games", exact: true }).click();
+    await page.getByRole("button", { name: "Refresh", exact: true }).click();
     await page.getByRole("button", { name: "Sign in", exact: true }).waitFor();
     await page.unroute("**/api/v1/workloads");
     await page.setViewportSize({ width: 1440, height: 1000 });
@@ -192,12 +232,17 @@ test("front-desk browser flows against real HTTP/WSS", { timeout: 180000 }, asyn
   await t.test("administrator account lifecycle and observations", async () => {
     await context.clearCookies();
     await login(page, url, "operator");
-    await page.getByRole("link", { name: "Administration", exact: true }).click();
+    await page.locator(".user-trigger").click();
+    await page.getByRole("menuitem", { name: "Administration", exact: true }).click();
     await page.getByRole("heading", { name: "Overview", exact: true }).waitFor();
     await page.getByRole("heading", { name: "CPU", exact: true }).waitFor();
+    await page.getByRole("menu").waitFor({ state: "detached" });
     const overviewScan = await new AxeBuilder({ page }).analyze();
     assert.deepEqual(
-      overviewScan.violations.map((v) => v.id),
+      overviewScan.violations.map((v) => ({
+        id: v.id,
+        nodes: v.nodes.map((n) => ({ target: n.target, summary: n.failureSummary })),
+      })),
       [],
     );
     await page.screenshot({ path: path.join(output, "admin-overview.png"), fullPage: true });
@@ -229,20 +274,23 @@ test("front-desk browser flows against real HTTP/WSS", { timeout: 180000 }, asyn
     const row = page
       .locator(".account-row")
       .filter({ has: page.getByRole("heading", { name: "charlie", exact: true }) });
-    await row.getByRole("button", { name: "Reset password" }).click();
+    await row.getByRole("button", { name: "Actions for charlie" }).click();
+    await page.getByRole("menuitem", { name: "Reset password", exact: true }).click();
     await page.getByLabel("New password").fill(password + "2");
     await page
       .getByRole("dialog")
       .getByRole("button", { name: "Reset password", exact: true })
       .click();
     await page.getByRole("dialog").waitFor({ state: "detached" });
-    await row.getByRole("button", { name: "Disable", exact: true }).click();
+    await row.getByRole("button", { name: "Actions for charlie" }).click();
+    await page.getByRole("menuitem", { name: "Disable", exact: true }).click();
     await page.getByRole("button", { name: "Disable account", exact: true }).click();
     await row.getByText("Player · Disabled", { exact: true }).waitFor();
     const self = page
       .locator(".account-row")
       .filter({ has: page.getByRole("heading", { name: "operator", exact: true }) });
-    await self.getByRole("button", { name: "Make player" }).click();
+    await self.getByRole("button", { name: "Actions for operator" }).click();
+    await page.getByRole("menuitem", { name: "Make player", exact: true }).click();
     await page
       .getByRole("dialog")
       .getByRole("button", { name: "Make player", exact: true })
@@ -250,7 +298,7 @@ test("front-desk browser flows against real HTTP/WSS", { timeout: 180000 }, asyn
     await page.getByText("retain at least one enabled administrator").waitFor();
     await page.keyboard.press("Escape");
     await page.screenshot({ path: path.join(output, "admin-accounts.png"), fullPage: true });
-    await page.getByRole("link", { name: "Workloads", exact: true }).click();
+    await page.getByRole("link", { name: "Sessions", exact: true }).click();
     await page.getByRole("button", { name: "Details", exact: true }).first().click();
     await page.getByRole("heading", { name: "Workload details" }).waitFor();
     await page.keyboard.press("Escape");
@@ -263,7 +311,7 @@ test("front-desk browser flows against real HTTP/WSS", { timeout: 180000 }, asyn
     await bobWorkload.getByRole("button", { name: "Stop", exact: true }).click();
     await page.getByRole("dialog").getByRole("button", { name: "Stop game", exact: true }).click();
     await bobWorkload.getByText("bobby · Stopped", { exact: true }).waitFor();
-    await page.getByRole("link", { name: "Execution backend", exact: true }).click();
+    await page.getByRole("link", { name: "Backend", exact: true }).click();
     await page.getByRole("button", { name: "Rotate credential" }).click();
     await page
       .getByRole("dialog")
@@ -311,8 +359,9 @@ test("front-desk browser flows against real HTTP/WSS", { timeout: 180000 }, asyn
       const fresh = await browser.newContext();
       const freshPage = await fresh.newPage();
       await login(freshPage, freshURL, "operator");
-      await freshPage.getByRole("link", { name: "Administration", exact: true }).click();
-      await freshPage.getByRole("link", { name: "Execution backend", exact: true }).click();
+      await freshPage.locator(".user-trigger").click();
+      await freshPage.getByRole("menuitem", { name: "Administration", exact: true }).click();
+      await freshPage.getByRole("link", { name: "Backend", exact: true }).click();
       await freshPage.getByRole("button", { name: "Enroll backend", exact: true }).click();
       await freshPage.getByLabel("Authority ID", { exact: true }).fill("local-node");
       await freshPage.getByLabel("State ID", { exact: true }).fill("persistent-state");

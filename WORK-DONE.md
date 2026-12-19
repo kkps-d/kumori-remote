@@ -1,5 +1,11 @@
 # Completed work
 
+## 2026-12-19
+
+- Corrected detail-page freshness alignment, added an accessible game-search focus button, stabilized the home/detail cover crop frame, and fixed mobile header wrapping after reviewing desktop/mobile screenshots.
+
+- Polished front-desk player pages with shared 36px rounded header controls and centered 1200px foreground tracks over full-width hero/detail backgrounds, with responsive gutters. Admin and stream layouts retain their existing boundaries.
+
 ## 2026-12-18
 
 - Implemented Thread 2 authenticated streaming signaling: bounded front-desk request forwarding, login/workload/generation-bound viewers, owner-safe status/ICE/WHEP/SSE routes, prompt revocation and offline Stop cleanup, private coturn REST credentials, and Rust reconnect with generation-scoped late-setup cleanup. Management staleness and viewer observer loss preserve healthy media. Shared contracts and operator configuration are documented. Embedded viewer and public TURN acceptance remain pending; no deployment or game cutover occurred.

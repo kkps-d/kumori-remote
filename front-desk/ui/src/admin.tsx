@@ -1,49 +1,239 @@
-import { Badge, Button, Notice } from "@kumori/ui";
+import {
+  Badge,
+  Brand,
+  Button,
+  DropdownMenu,
+  DropdownMenuContent,
+  DropdownMenuItem,
+  DropdownMenuSeparator,
+  DropdownMenuTrigger,
+  Notice,
+  ThemeToggle,
+} from "@kumori/ui";
+import {
+  Activity,
+  AlertTriangle,
+  Ban,
+  Check,
+  Cpu,
+  HardDrive,
+  KeyRound,
+  LayoutGrid,
+  Library as LibraryIcon,
+  LogOut,
+  MemoryStick,
+  Monitor,
+  MoreHorizontal,
+  Plus,
+  Server,
+  Shield,
+  Users,
+} from "lucide-react";
+import type { ReactNode } from "react";
 import { useState } from "react";
-import { api, usePoll } from "./api";
+import { api, mutate, usePoll } from "./api";
 import {
   age,
   bytes,
+  Cover,
   Empty,
   ErrorNotice,
   Field,
   Freshness,
+  humanCheckName,
   Modal,
   SelectField,
   stateLabel,
+  stateTone,
   terminal,
   useTask,
 } from "./common";
-import { LaunchDialog, StopDialog } from "./Player";
-import type { Account, Authority, Game, Intent, ObservedWorkload } from "./types";
+import { StopDialog } from "./Player";
+import type { Account, Authority, Game, Intent, ObservedWorkload, Session } from "./types";
+
+function AdminLaunchDialog({
+  game,
+  onClose,
+  onSubmitted,
+}: {
+  game: Game;
+  onClose: () => void;
+  onSubmitted: () => void;
+}) {
+  const task = useTask();
+  const [width, setWidth] = useState("");
+  const [height, setHeight] = useState("");
+  const [fps, setFPS] = useState("");
+  const [account, setAccount] = useState("");
+  const accounts = usePoll<Account[]>("/api/v1/admin/accounts", 30000);
+  const authority = usePoll<Authority>("/api/v1/admin/authority", 30000);
+  return (
+    <Modal
+      title={`Launch ${game.softwareName}`}
+      description={`Version ${game.softwareVersion}. Display settings apply to this launch; blank fields use the game defaults.`}
+      onClose={onClose}
+    >
+      <form
+        onSubmit={(e) => {
+          e.preventDefault();
+          void task.run(async () => {
+            const display = {
+              ...(width ? { width: Number(width) } : {}),
+              ...(height ? { height: Number(height) } : {}),
+              ...(fps ? { fps: Number(fps) } : {}),
+            };
+            const body = {
+              softwareId: game.softwareId,
+              softwareVersion: game.softwareVersion,
+              catalogRevision: authority.data?.observation.catalogStatus.revision,
+              ...(Object.keys(display).length ? { display } : {}),
+              accountId: account,
+            };
+            await mutate("/api/v1/admin/play", body, `Launch ${game.softwareName}`);
+            onSubmitted();
+            onClose();
+          });
+        }}
+      >
+        <SelectField
+          label="Account"
+          value={account}
+          required
+          onChange={(e) => setAccount(e.target.value)}
+        >
+          <option value="">Choose an account</option>
+          {accounts.data
+            ?.filter((a) => a.enabled)
+            .map((a) => (
+              <option key={a.accountId} value={a.accountId}>
+                {a.username}
+              </option>
+            ))}
+        </SelectField>
+        <div className="form-grid">
+          <Field
+            label="Width"
+            name="width"
+            type="number"
+            min={320}
+            max={16384}
+            placeholder={String(game.launchDefaults.width)}
+            value={width}
+            onChange={(e) => setWidth(e.target.value)}
+          />
+          <Field
+            label="Height"
+            name="height"
+            type="number"
+            min={240}
+            max={16384}
+            placeholder={String(game.launchDefaults.height)}
+            value={height}
+            onChange={(e) => setHeight(e.target.value)}
+          />
+          <Field
+            label="Frame rate"
+            name="fps"
+            type="number"
+            min={1}
+            max={240}
+            placeholder={String(game.launchDefaults.fps)}
+            value={fps}
+            onChange={(e) => setFPS(e.target.value)}
+          />
+        </div>
+        <p className="muted">
+          Default: {game.launchDefaults.width} × {game.launchDefaults.height} ·{" "}
+          {game.launchDefaults.fps} FPS. Saved game data is retained between launches.
+        </p>
+        <ErrorNotice error={task.error} />
+        <div className="actions">
+          <Button type="button" variant="secondary" onClick={onClose}>
+            Cancel
+          </Button>
+          <Button
+            type="submit"
+            disabled={task.busy || task.uncertain || !account || !authority.data?.ready}
+          >
+            {task.busy ? "Submitting…" : "Launch game"}
+          </Button>
+        </div>
+      </form>
+    </Modal>
+  );
+}
+
+function AdminHeader({
+  title,
+  subtitle,
+  error,
+  updated,
+  onRefresh,
+  action,
+}: {
+  title: string;
+  subtitle?: string;
+  error: string;
+  updated?: Date;
+  onRefresh: () => void;
+  action?: ReactNode;
+}) {
+  return (
+    <>
+      <div className="admin-topbar">
+        <div>
+          <h1>{title}</h1>
+          {subtitle && <p className="admin-subtitle">{subtitle}</p>}
+        </div>
+        <div className="admin-topbar-tools">
+          {!error && <Freshness compact error="" updated={updated} onRefresh={onRefresh} />}
+          {action}
+          <ThemeToggle iconOnly />
+        </div>
+      </div>
+      {error && <Freshness error={error} updated={updated} onRefresh={onRefresh} />}
+    </>
+  );
+}
 
 export function Administration({
   path,
   games,
+  session,
   onNavigate,
+  onSignOut,
 }: {
   path: string;
   games?: Game[];
+  session: Session;
   onNavigate: (p: string) => void;
+  onSignOut: () => Promise<void>;
 }) {
   const sections = [
-    ["/admin", "Overview"],
-    ["/admin/accounts", "Accounts"],
-    ["/admin/authority", "Execution backend"],
-    ["/admin/workloads", "Workloads"],
+    { url: "/admin", label: "Overview", icon: <LayoutGrid size={16} aria-hidden="true" /> },
+    { url: "/admin/workloads", label: "Sessions", icon: <Activity size={16} aria-hidden="true" /> },
+    { url: "/admin/accounts", label: "Accounts", icon: <Users size={16} aria-hidden="true" /> },
+    { url: "/admin/authority", label: "Backend", icon: <Server size={16} aria-hidden="true" /> },
   ];
   let content;
-  if (path === "/admin") content = <Overview />;
+  if (path === "/admin") content = <Overview games={games} onNavigate={onNavigate} />;
   else if (path === "/admin/accounts") content = <Accounts />;
   else if (path === "/admin/authority") content = <Backend />;
   else if (path === "/admin/workloads") content = <AdminWorkloads games={games} />;
   else content = <Empty title="Page not found">Choose an administration section.</Empty>;
+
   return (
     <div className="admin-layout">
-      <aside>
-        <h2>Administration</h2>
+      <aside className="admin-sidebar">
+        <Brand
+          onClick={(e) => {
+            e.preventDefault();
+            onNavigate("/");
+          }}
+        />
+        <span className="admin-nav-heading">Operate</span>
         <nav aria-label="Administration">
-          {sections.map(([url, label]) => (
+          {sections.map(({ url, label, icon }) => (
             <a
               href={url}
               aria-current={path === url ? "page" : undefined}
@@ -55,30 +245,65 @@ export function Administration({
                 }
               }}
             >
-              {label}
+              {icon}
+              <span>{label}</span>
             </a>
           ))}
         </nav>
+        <span className="admin-nav-heading admin-nav-heading--secondary">Player</span>
+        <a
+          className="admin-back-link"
+          href="/"
+          onClick={(e) => {
+            e.preventDefault();
+            onNavigate("/");
+          }}
+        >
+          <LibraryIcon size={16} aria-hidden="true" />
+          <span>Back to library</span>
+        </a>
+        <div className="admin-sidebar-footer">
+          <div className="admin-user-card">
+            <span className="avatar">{session.account.username.slice(0, 2).toUpperCase()}</span>
+            <div className="admin-user-meta">
+              <strong>{session.account.username}</strong>
+              <small>Administrator</small>
+            </div>
+            <Button
+              variant="quiet"
+              size="compact-icon"
+              aria-label="Sign out"
+              title="Sign out"
+              onClick={() => void onSignOut()}
+            >
+              <LogOut size={15} aria-hidden="true" />
+            </Button>
+          </div>
+        </div>
       </aside>
       <div className="admin-content">{content}</div>
     </div>
   );
 }
+
 function Meter({
   label,
+  icon,
   value,
   detail,
 }: {
   label: string;
+  icon: ReactNode;
   value: number | null | undefined;
   detail: string;
 }) {
   return (
     <div className="metric">
-      <div>
+      <div className="metric-header">
+        {icon}
         <h3>{label}</h3>
-        <strong>{value == null ? "Unavailable" : `${value.toFixed(0)}%`}</strong>
       </div>
+      <strong>{value == null ? "Unavailable" : `${value.toFixed(0)}%`}</strong>
       <progress
         max={100}
         value={value ?? 0}
@@ -89,33 +314,64 @@ function Meter({
     </div>
   );
 }
-function Overview() {
+
+function Overview({ games, onNavigate }: { games?: Game[]; onNavigate: (p: string) => void }) {
   const poll = usePoll<Authority>("/api/v1/admin/authority");
+  const accounts = usePoll<Account[]>("/api/v1/admin/accounts", 30000);
   const data = poll.data;
+  const active = Object.values(data?.observation.workloads ?? {}).filter((w) => !terminal(w.state));
   const report = data?.observation.report;
+  const namesByPlayer = new Map(accounts.data?.map((a) => [a.playerId, a.username]));
+
   return (
     <>
-      <div className="page-title">
-        <div>
-          <h1>Overview</h1>
-          <p>Current execution health and resource observations.</p>
-        </div>
-      </div>
-      <Freshness error={poll.error} updated={poll.updated} onRefresh={poll.refresh} />
+      <AdminHeader
+        title="Overview"
+        error={poll.error}
+        updated={poll.updated}
+        onRefresh={poll.refresh}
+      />
       {!data ? (
         <Empty title="Loading observations">Checking the execution backend.</Empty>
       ) : (
         <>
           <section className="status-summary">
-            <h2>{healthLabel(data)}</h2>
-            <p>
-              {data.authority?.authorityId ?? "No backend enrolled"} ·{" "}
-              {data.synchronized ? "Synchronized" : "Awaiting synchronization"}
-            </p>
-            <p>
-              Inventory received {age(data.observation.inventoryReceivedAt)}. Resource sample{" "}
-              {age(report?.observedAt)}.
-            </p>
+            <div className="status-summary-main">
+              <div
+                className={`status-icon-tile ${data.ready ? "status-icon-tile--ready" : "status-icon-tile--warn"}`}
+                aria-hidden="true"
+              >
+                {data.ready ? <Check size={20} /> : <AlertTriangle size={20} />}
+              </div>
+              <div>
+                <h2>{healthLabel(data)}</h2>
+                <p>
+                  {data.authority?.authorityId ?? "No backend enrolled"} ·{" "}
+                  {data.synchronized ? "Synchronized" : "Awaiting synchronization"} · inventory{" "}
+                  {age(data.observation.inventoryReceivedAt)} · sample {age(report?.observedAt)}
+                </p>
+              </div>
+            </div>
+            <div className="chips">
+              {Object.entries(report?.checks ?? {}).map(([name, check]) => (
+                <Badge
+                  key={name}
+                  title={check.reason}
+                  className={check.ready ? "badge--ready" : "badge--unavailable"}
+                >
+                  {check.ready && <Check size={12} aria-hidden="true" />}
+                  {humanCheckName(name)}
+                </Badge>
+              ))}
+              <Badge
+                className={
+                  report?.gpus.some((g) => g.ready) ? "badge--ready" : "badge--unavailable"
+                }
+              >
+                {report?.gpus.some((g) => g.ready) && <Check size={12} aria-hidden="true" />}
+                GPU
+              </Badge>
+            </div>
             {data.observation.recoveryFault && (
               <Notice variant="error">Recovery required: {data.observation.recoveryFault}</Notice>
             )}
@@ -133,13 +389,33 @@ function Overview() {
           {report ? (
             <>
               <div className="metrics">
+                <div className="metric">
+                  <div className="metric-header">
+                    <Activity size={15} aria-hidden="true" />
+                    <h3>Active sessions</h3>
+                  </div>
+                  <div className="metric-value-row">
+                    <strong>{active.length}</strong>
+                    {accounts.data && <span>of {accounts.data.length} players</span>}
+                  </div>
+                  <div className="metric-badges">
+                    {Array.from(new Set(active.map((w) => w.state))).map((state) => (
+                      <Badge key={state} className={`badge--${stateTone(state)}`}>
+                        <span className={`status-dot status-dot--${stateTone(state)}`} />
+                        {active.filter((w) => w.state === state).length} {stateLabel(state)}
+                      </Badge>
+                    ))}
+                  </div>
+                </div>
                 <Meter
                   label="CPU"
+                  icon={<Cpu size={15} aria-hidden="true" />}
                   value={report.cpuPercent}
                   detail={`${report.cpuCores} logical processors`}
                 />
                 <Meter
                   label="Memory"
+                  icon={<MemoryStick size={15} aria-hidden="true" />}
                   value={
                     report.memoryTotalBytes && report.memoryAvailableBytes != null
                       ? 100 * (1 - report.memoryAvailableBytes / report.memoryTotalBytes)
@@ -148,7 +424,14 @@ function Overview() {
                   detail={`${bytes(report.memoryAvailableBytes)} available / ${bytes(report.memoryTotalBytes)}`}
                 />
                 <Meter
+                  label="GPU"
+                  icon={<Monitor size={15} aria-hidden="true" />}
+                  value={report.gpus[0]?.utilizationPercent}
+                  detail={report.gpus[0]?.name ?? "No GPU observed"}
+                />
+                <Meter
                   label="Player storage"
+                  icon={<HardDrive size={15} aria-hidden="true" />}
                   value={
                     !report.playerStorage.error && report.playerStorage.totalBytes
                       ? 100 *
@@ -158,48 +441,113 @@ function Overview() {
                   detail={storageDescription(report.playerStorage)}
                 />
               </div>
+              <div className="admin-summaries">
+                <section className="summary-card">
+                  <div className="summary-card-header">
+                    <h2>Active sessions</h2>
+                    <Button
+                      variant="secondary"
+                      size="compact"
+                      onClick={() => onNavigate("/admin/workloads")}
+                    >
+                      <Plus size={14} aria-hidden="true" />
+                      Launch for player
+                    </Button>
+                  </div>
+                  {active.map((w) => {
+                    const game = games?.find((g) => g.softwareId === w.softwareId);
+                    const gameName = game?.softwareName ?? w.softwareId;
+                    const playerName = namesByPlayer.get(w.userId) ?? w.userId;
+                    return (
+                      <div className="detail-row summary-session-row" key={w.workloadId}>
+                        <div className="summary-session-game">
+                          <Cover className="mini-thumb" url={game?.coverUrl} name={gameName} />
+                          <div>
+                            <strong>{gameName}</strong>
+                            <small>
+                              {playerName} · {w.display.width}×{w.display.height} · {w.display.fps}{" "}
+                              FPS
+                            </small>
+                          </div>
+                        </div>
+                        <Badge className={`badge--${stateTone(w.state)}`}>
+                          <span className={`status-dot status-dot--${stateTone(w.state)}`} />
+                          {stateLabel(w.state)}
+                        </Badge>
+                      </div>
+                    );
+                  })}
+                  {!active.length && <p className="muted">No active sessions</p>}
+                </section>
+                <section className="summary-card">
+                  <div className="summary-card-header">
+                    <h2>Accounts</h2>
+                    <Button size="compact" onClick={() => onNavigate("/admin/accounts")}>
+                      <Plus size={14} aria-hidden="true" />
+                      New account
+                    </Button>
+                  </div>
+                  {accounts.data?.map((a) => (
+                    <div className="detail-row summary-account-row" key={a.accountId}>
+                      <div className="summary-account-user">
+                        <span className="avatar avatar--sm">
+                          {a.username.slice(0, 2).toUpperCase()}
+                        </span>
+                        <strong>{a.username}</strong>
+                      </div>
+                      <span className="summary-account-role">
+                        {a.role === "admin" ? "Administrator" : "Player"} ·{" "}
+                        {a.enabled ? "Enabled" : "Disabled"}
+                      </span>
+                    </div>
+                  ))}
+                </section>
+              </div>
               {Date.now() - Date.parse(report.observedAt) >
                 Math.max(15, 3 * report.sampleIntervalSeconds) * 1000 && (
                 <Notice variant="warning">Resource measurements are stale.</Notice>
               )}
-              <section className="admin-section">
-                <h2>Graphics</h2>
-                {report.gpus.map((g) => (
-                  <div className="detail-row" key={g.pci}>
-                    <div>
-                      <h3>{g.name || g.vendor}</h3>
-                      <small>
-                        {g.pci} · {g.ready ? "Ready" : "Unavailable"}
-                      </small>
+              <details className="admin-section">
+                <summary>Resource details and readiness checks</summary>
+                <section>
+                  <h2>Graphics</h2>
+                  {report.gpus.map((g) => (
+                    <div className="detail-row" key={g.pci}>
+                      <div>
+                        <h3>{g.name || g.vendor}</h3>
+                        <small>
+                          {g.pci} · {g.ready ? "Ready" : "Unavailable"}
+                        </small>
+                      </div>
+                      <span>
+                        {g.utilizationPercent == null
+                          ? "Utilization unavailable"
+                          : `${g.utilizationPercent}% utilization`}
+                        <br />
+                        {bytes(g.memoryUsedBytes)} / {bytes(g.memoryTotalBytes)} VRAM
+                      </span>
+                      {g.error && <p>{g.error}</p>}
                     </div>
-                    <span>
-                      {g.utilizationPercent == null
-                        ? "Utilization unavailable"
-                        : `${g.utilizationPercent}% utilization`}
-                      <br />
-                      {bytes(g.memoryUsedBytes)} / {bytes(g.memoryTotalBytes)} VRAM
-                    </span>
-                    {g.error && <p>{g.error}</p>}
+                  ))}
+                </section>
+                <section className="admin-section">
+                  <h2>Readiness checks</h2>
+                  {Object.entries(report.checks).map(([name, check]) => (
+                    <div className="detail-row" key={name}>
+                      <strong>{humanCheckName(name)}</strong>
+                      <span>{check.ready ? "Ready" : check.reason || "Unavailable"}</span>
+                    </div>
+                  ))}
+                  <div className="detail-row">
+                    <strong>Docker storage</strong>
+                    <span>{storageDescription(report.dockerStorage)}</span>
                   </div>
-                ))}
-              </section>
-              <section className="admin-section">
-                <h2>Readiness checks</h2>
-                {Object.entries(report.checks).map(([name, check]) => (
-                  <div className="detail-row" key={name}>
-                    <strong>{name}</strong>
-                    <span>{check.ready ? "Ready" : check.reason || "Unavailable"}</span>
-                  </div>
-                ))}
-                <div className="detail-row">
-                  <strong>Docker storage</strong>
-                  <span>{storageDescription(report.dockerStorage)}</span>
-                </div>
-                <p className="muted">
-                  Measurements are informational. No capacity reservations or automatic resource
-                  limits are applied.
-                </p>
-              </section>
+                  <p className="muted">
+                    Measurements are informational. No capacity reservations or automatic resource
+                    limits are applied.
+                  </p>
+                </section>
+              </details>
             </>
           ) : (
             <Empty title="Waiting for measurements">
@@ -224,61 +572,78 @@ function Accounts() {
   }>();
   return (
     <>
-      <div className="page-title">
-        <div>
-          <h1>Accounts</h1>
-          <p>Manage access and preserve player save ownership.</p>
-        </div>
-        <Button onClick={() => setCreate(true)}>Create account</Button>
-      </div>
-      <Freshness error={accounts.error} updated={accounts.updated} onRefresh={accounts.refresh} />
+      <AdminHeader
+        title="Accounts"
+        subtitle="Manage access and preserve player save ownership."
+        error={accounts.error}
+        updated={accounts.updated}
+        onRefresh={accounts.refresh}
+        action={
+          <Button onClick={() => setCreate(true)}>
+            <Plus size={15} aria-hidden="true" />
+            Create account
+          </Button>
+        }
+      />
       {!accounts.data ? (
         <Empty title="Loading accounts">Fetching account access.</Empty>
       ) : (
-        <div className="account-list">
+        <div className="admin-card account-list">
           {accounts.data.map((account) => (
             <article className="account-row" key={account.accountId}>
-              <div>
-                <h2>{account.username}</h2>
-                <p>
-                  {account.role === "admin" ? "Administrator" : "Player"} ·{" "}
-                  {account.enabled ? "Enabled" : "Disabled"}
-                </p>
-                <small>
-                  Player ID <code>{account.playerId}</code>
-                </small>
+              <div className="account-identity">
+                <span className="avatar">{account.username.slice(0, 2).toUpperCase()}</span>
+                <div>
+                  <h2>{account.username}</h2>
+                  <p>
+                    {account.role === "admin" ? "Administrator" : "Player"} ·{" "}
+                    {account.enabled ? "Enabled" : "Disabled"}
+                  </p>
+                  <small>
+                    Player ID <code>{account.playerId}</code>
+                  </small>
+                </div>
               </div>
-              <div className="row-actions">
-                <Button variant="quiet" size="compact" onClick={() => setReset(account)}>
-                  Reset password
-                </Button>
-                <Button
-                  variant="quiet"
-                  size="compact"
-                  onClick={() =>
-                    setChange({
-                      account,
-                      body: { role: account.role === "admin" ? "user" : "admin" },
-                      label: account.role === "admin" ? "Make player" : "Make administrator",
-                    })
-                  }
+              <DropdownMenu>
+                <DropdownMenuTrigger
+                  className="overflow-trigger"
+                  aria-label={`Actions for ${account.username}`}
                 >
-                  {account.role === "admin" ? "Make player" : "Make administrator"}
-                </Button>
-                <Button
-                  variant={account.enabled ? "danger" : "secondary"}
-                  size="compact"
-                  onClick={() =>
-                    setChange({
-                      account,
-                      body: { enabled: !account.enabled },
-                      label: account.enabled ? "Disable account" : "Enable account",
-                    })
-                  }
-                >
-                  {account.enabled ? "Disable" : "Enable"}
-                </Button>
-              </div>
+                  <MoreHorizontal size={16} aria-hidden="true" />
+                </DropdownMenuTrigger>
+                <DropdownMenuContent align="end" className="account-menu">
+                  <DropdownMenuItem onClick={() => setReset(account)}>
+                    <KeyRound size={15} aria-hidden="true" />
+                    Reset password
+                  </DropdownMenuItem>
+                  <DropdownMenuItem
+                    onClick={() =>
+                      setChange({
+                        account,
+                        body: { role: account.role === "admin" ? "user" : "admin" },
+                        label: account.role === "admin" ? "Make player" : "Make administrator",
+                      })
+                    }
+                  >
+                    <Shield size={15} aria-hidden="true" />
+                    {account.role === "admin" ? "Make player" : "Make administrator"}
+                  </DropdownMenuItem>
+                  <DropdownMenuSeparator />
+                  <DropdownMenuItem
+                    className={account.enabled ? "menu-item--danger" : undefined}
+                    onClick={() =>
+                      setChange({
+                        account,
+                        body: { enabled: !account.enabled },
+                        label: account.enabled ? "Disable account" : "Enable account",
+                      })
+                    }
+                  >
+                    <Ban size={15} aria-hidden="true" />
+                    {account.enabled ? "Disable" : "Enable"}
+                  </DropdownMenuItem>
+                </DropdownMenuContent>
+              </DropdownMenu>
             </article>
           ))}
         </div>
@@ -291,7 +656,7 @@ function Accounts() {
           onSaved={accounts.refresh}
         />
       )}
-      {reset && <PasswordReset account={reset} onClose={() => setReset(undefined)} />}{" "}
+      {reset && <PasswordReset account={reset} onClose={() => setReset(undefined)} />}
       {change && (
         <Confirm
           title={`${change.label}: ${change.account.username}?`}
@@ -307,6 +672,7 @@ function Accounts() {
     </>
   );
 }
+
 function CreateAccount({
   accounts,
   authority,
@@ -421,6 +787,7 @@ function CreateAccount({
     </Modal>
   );
 }
+
 function PasswordReset({ account, onClose }: { account: Account; onClose: () => void }) {
   const task = useTask();
   const [password, setPassword] = useState("");
@@ -463,6 +830,7 @@ function PasswordReset({ account, onClose }: { account: Account; onClose: () => 
     </Modal>
   );
 }
+
 function Confirm({
   title,
   description,
@@ -525,20 +893,21 @@ function Backend() {
   const data = poll.data;
   return (
     <>
-      <div className="page-title">
-        <div>
-          <h1>Execution backend</h1>
-          <p>One authority for this deployment. Credentials stay with the operator.</p>
-        </div>
-      </div>
-      <Freshness error={poll.error} updated={poll.updated} onRefresh={poll.refresh} />
+      <AdminHeader
+        title="Execution backend"
+        subtitle="One authority for this deployment. Credentials stay with the operator."
+        error={poll.error}
+        updated={poll.updated}
+        onRefresh={poll.refresh}
+      />
       {(() => {
-        if (!data)
+        if (!data) {
           return <Empty title="Loading enrollment">Checking the configured authority.</Empty>;
-        if (data.authority)
+        }
+        if (data.authority) {
           return (
             <>
-              <section className="admin-section">
+              <section className="admin-card admin-section">
                 <h2>{data.authority.authorityId}</h2>
                 <dl className="properties">
                   <dt>Kind</dt>
@@ -570,12 +939,13 @@ function Backend() {
               </Notice>
             </>
           );
+        }
         return (
-          <Empty title="No execution backend enrolled">
+          <Empty
+            title="No execution backend enrolled"
+            action={<Button onClick={() => setEnroll(true)}>Enroll backend</Button>}
+          >
             Enroll a standalone node or plexus authority using its persistent identities.
-            <div className="actions start">
-              <Button onClick={() => setEnroll(true)}>Enroll backend</Button>
-            </div>
           </Empty>
         );
       })()}
@@ -692,6 +1062,7 @@ function Backend() {
     </>
   );
 }
+
 function Enrollment({
   onClose,
   onSaved,
@@ -786,12 +1157,13 @@ function AdminWorkloads({ games }: { games?: Game[] }) {
   const names = new Map(accounts.data?.map((a) => [a.playerId, a.username]));
   return (
     <>
-      <div className="page-title">
-        <div>
-          <h1>Workloads</h1>
-          <p>Observed games and durable launch/stop intent.</p>
-        </div>
-      </div>
+      <AdminHeader
+        title="Workloads"
+        subtitle="Observed games and durable launch/stop intent."
+        error={workloads.error}
+        updated={workloads.updated}
+        onRefresh={workloads.refresh}
+      />
       <div className="admin-launch">
         <SelectField
           label="Game to launch"
@@ -819,16 +1191,11 @@ function AdminWorkloads({ games }: { games?: Game[] }) {
         onChange={(e) => setQuery(e.target.value)}
         placeholder="Account, game or workload ID"
       />
-      <Freshness
-        error={workloads.error}
-        updated={workloads.updated}
-        onRefresh={workloads.refresh}
-      />
       {!data ? (
         <Empty title="Loading workloads">Fetching lifecycle history.</Empty>
       ) : (
         <>
-          <div className="workload-list">
+          <div className="admin-card workload-list">
             {data.workloads
               .filter((w) =>
                 `${names.get(w.userId) ?? w.userId} ${w.softwareId} ${w.workloadId}`
@@ -873,13 +1240,13 @@ function AdminWorkloads({ games }: { games?: Game[] }) {
                   </article>
                 );
               })}
+            {!data.workloads.length && (
+              <Empty title="No observed workloads">
+                Accepted games appear here when reported by the execution backend.
+              </Empty>
+            )}
           </div>
-          {!data.workloads.length && (
-            <Empty title="No observed workloads">
-              Accepted games appear here when reported by the execution backend.
-            </Empty>
-          )}
-          <section className="admin-section">
+          <section className="admin-card admin-section">
             <h2>Command intent</h2>
             {data.intents.map((intent) => (
               <div className="detail-row" key={intent.intentId}>
@@ -939,10 +1306,9 @@ function AdminWorkloads({ games }: { games?: Game[] }) {
           onClose={() => setStop(undefined)}
           onSubmitted={workloads.refresh}
         />
-      )}{" "}
+      )}
       {launch && (
-        <LaunchDialog
-          admin
+        <AdminLaunchDialog
           game={launch}
           onClose={() => setLaunch(undefined)}
           onSubmitted={workloads.refresh}
