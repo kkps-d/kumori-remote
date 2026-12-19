@@ -133,7 +133,7 @@ test("front-desk browser flows against real HTTP/WSS", { timeout: 180000 }, asyn
       [],
     );
     await page.getByRole("button", { name: "60 default", exact: true }).click();
-    await page.getByRole("button", { name: "Play OpenArena", exact: true }).click();
+    await page.getByRole("button", { name: "Play game", exact: true }).click();
     await page.getByRole("heading", { name: "OpenArena", exact: true }).first().waitFor();
     await until(async () => (await page.getByText("Running", { exact: true }).count()) > 0);
     await page.getByText("1600 × 900 · 60 FPS", { exact: true }).first().waitFor();
@@ -143,6 +143,73 @@ test("front-desk browser flows against real HTTP/WSS", { timeout: 180000 }, asyn
     await page.getByRole("button", { name: "Stop game", exact: true }).click();
     await page.getByRole("button", { name: "Keep running" }).click();
     assert.equal(await page.getByRole("dialog").count(), 0);
+  });
+  await t.test("another active game blocks launch and links to its stop controls", async () => {
+    const limitedContext = await browser.newContext();
+    const limitedPage = await limitedContext.newPage();
+    let state = "running";
+    await limitedPage.route("**/api/v1/catalog", async (route) => {
+      const response = await route.fetch();
+      const catalog = await response.json();
+      catalog.games.push({
+        ...catalog.games.find((game) => game.softwareId === "openarena"),
+        softwareId: "second-game",
+        softwareName: "Second Game",
+      });
+      await route.fulfill({ response, json: catalog });
+    });
+    await limitedPage.route("**/api/v1/workloads", (route) =>
+      route.fulfill({
+        json: {
+          workloads: [
+            {
+              workloadId: "active-game",
+              softwareId: "openarena",
+              desired: state === "stopping" ? "stopped" : "running",
+              status: state === "stopping" ? "pendingStop" : state,
+              state,
+              createdAt: new Date().toISOString(),
+              stale: false,
+              streamReady: false,
+            },
+          ],
+        },
+      }),
+    );
+    try {
+      await login(limitedPage, url);
+      await limitedPage.goto(url + "/games/second-game");
+      const launch = limitedPage.getByRole("button", { name: "Play game", exact: true });
+      const notice = limitedPage
+        .getByRole("status")
+        .filter({ hasText: "OpenArena is currently active" });
+      await notice.waitFor();
+      assert.equal(await launch.isDisabled(), true);
+      await notice.getByRole("button", { name: "View or stop OpenArena", exact: true }).click();
+      await limitedPage.getByRole("button", { name: "Stop game", exact: true }).waitFor();
+      assert.equal(new URL(limitedPage.url()).pathname, "/games/openarena");
+      const stoppingNotice = limitedPage.getByRole("status").filter({
+        hasText: "OpenArena is stopping. Wait for it to finish before starting another game.",
+      });
+      for (state of ["stopping", "stopped", "failed"]) {
+        await limitedPage.goto(url + "/games/second-game");
+        await launch.waitFor();
+        await until(async () => (await launch.isDisabled()) === (state === "stopping"));
+        assert.equal(await stoppingNotice.count(), state === "stopping" ? 1 : 0);
+        if (state === "stopping") {
+          assert.equal(
+            await stoppingNotice
+              .getByRole("button", { name: "View OpenArena", exact: true })
+              .count(),
+            1,
+          );
+        } else {
+          assert.equal(await notice.count(), 0);
+        }
+      }
+    } finally {
+      await limitedContext.close();
+    }
   });
   await t.test("two-user isolation and operator route guard", async () => {
     const bob = await browser.newContext();
@@ -217,7 +284,7 @@ test("front-desk browser flows against real HTTP/WSS", { timeout: 180000 }, asyn
     );
     assert.ok(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth));
     await page.getByRole("button", { name: "Open details for OpenArena", exact: true }).click();
-    await page.getByRole("button", { name: "Play OpenArena", exact: true }).waitFor();
+    await page.getByRole("button", { name: "Play game", exact: true }).waitFor();
     assert.ok(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth));
     await page.keyboard.press("Escape");
     await page.getByRole("heading", { name: "Library", exact: true }).waitFor();

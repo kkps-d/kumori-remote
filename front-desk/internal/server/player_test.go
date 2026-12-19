@@ -251,3 +251,150 @@ func TestLocalWorkloadProjectionAndStopRetainPublicIdentity(t *testing.T) {
 		t.Fatalf("local stop lost public identity: %s", data)
 	}
 }
+
+// Exercise admission with a synchronized observation and no dispatch loop so
+// pending and stopping states stay fixed while the HTTP transaction runs.
+func TestPlayerOneActiveGame(t *testing.T) {
+	cases := []struct {
+		name, intentStatus, workloadState       string
+		sameGame, admin, otherUser, extraActive bool
+		want                                    int
+	}{
+		{name: "pending", intentStatus: "pending", want: 409},
+		{name: "accepted", intentStatus: "accepted", want: 409},
+		{name: "pending stop", intentStatus: "pendingStop", want: 409},
+		{name: "recovery fault", intentStatus: "recoveryFault", want: 409},
+		{name: "same pending stop", intentStatus: "pendingStop", sameGame: true, want: 409},
+		{name: "same recovery fault", intentStatus: "recoveryFault", sameGame: true, want: 409},
+		{name: "reuse pending", intentStatus: "pending", sameGame: true, want: 202},
+		{name: "reuse accepted", intentStatus: "accepted", sameGame: true, want: 202},
+		{name: "reuse cannot hide another intent", intentStatus: "accepted", sameGame: true, extraActive: true, want: 409},
+		{name: "reuse cannot hide local workload", intentStatus: "accepted", sameGame: true, workloadState: "running", extraActive: true, want: 409},
+		{name: "observed starting", workloadState: "starting", want: 409},
+		{name: "observed running", workloadState: "running", want: 409},
+		{name: "observed stopping", workloadState: "stopping", want: 409},
+		{name: "same observed stopping", workloadState: "stopping", sameGame: true, want: 409},
+		{name: "adopt observed starting", workloadState: "starting", sameGame: true, want: 202},
+		{name: "adopt observed running", workloadState: "running", sameGame: true, want: 202},
+		{name: "observed stopped", workloadState: "stopped", want: 202},
+		{name: "observed failed", workloadState: "failed", want: 202},
+		{name: "intent and workload stopped", intentStatus: "stopped", workloadState: "stopped", want: 202},
+		{name: "intent and workload failed", intentStatus: "failed", workloadState: "failed", want: 202},
+		{name: "other player intent", intentStatus: "accepted", otherUser: true, want: 202},
+		{name: "other player workload", workloadState: "running", otherUser: true, want: 202},
+		{name: "admin pending", intentStatus: "pending", admin: true, want: 202},
+		{name: "admin accepted", intentStatus: "accepted", admin: true, want: 202},
+		{name: "admin pending stop", intentStatus: "pendingStop", admin: true, want: 202},
+		{name: "admin recovery fault", intentStatus: "recoveryFault", admin: true, want: 202},
+		{name: "admin observed running", workloadState: "running", admin: true, want: 202},
+		{name: "admin observed stopping", workloadState: "stopping", admin: true, want: 202},
+		{name: "admin retains stopping reuse", intentStatus: "pendingStop", sameGame: true, admin: true, want: 202},
+	}
+	for _, tc := range cases {
+		t.Run(tc.name, func(t *testing.T) {
+			f := setup(t)
+			account := f.account(t, "alice", "alice-save")
+			f.enroll(t)
+			now := time.Now().UTC()
+			softwareID := "another-game"
+			if tc.sameGame {
+				softwareID = "openarena"
+			}
+			userID := "alice-save"
+			if tc.otherUser {
+				userID = "someone-else"
+			}
+			err := f.store.Transact(context.Background(), func(s *domain.State) error {
+				s.Observation.ConnectionID = "test-connection"
+				s.Observation.Inventory = protocol.Check{Ready: true}
+				s.Observation.InventoryReceived = now
+				s.Observation.CatalogStatus = protocol.CatalogStatus{Available: true, Revision: "catalog", ObservedAt: &now}
+				s.Observation.Catalog = map[string]protocol.CatalogEntry{"openarena": {SoftwareID: "openarena", SoftwareVersion: "0.8.8", SoftwareName: "OpenArena"}}
+				s.Observation.Workloads = map[string]protocol.Workload{}
+				if tc.intentStatus != "" {
+					desired := "running"
+					if tc.intentStatus == "pendingStop" {
+						desired = "stopped"
+					}
+					s.Intents["existing"] = domain.Intent{ID: "existing", RequestedWorkloadID: "existing", AccountID: account.ID, UserID: userID, SoftwareID: softwareID, Desired: desired, Status: tc.intentStatus, Created: now}
+				}
+				if tc.workloadState != "" {
+					observedSoftware := softwareID
+					if tc.extraActive {
+						observedSoftware = "another-game"
+					}
+					s.Observation.Workloads["local"] = protocol.Workload{WorkloadID: "local", UserID: userID, SoftwareID: observedSoftware, State: tc.workloadState, CreatedAt: now}
+				} else if tc.extraActive {
+					s.Intents["other"] = domain.Intent{ID: "other", AccountID: account.ID, UserID: userID, SoftwareID: "another-game", Desired: "running", Status: "accepted", Created: now}
+				}
+				return nil
+			})
+			if err != nil {
+				t.Fatal(err)
+			}
+			f.app.mu.Lock()
+			f.app.link = &authorityLink{id: "test-connection", synced: true}
+			f.app.mu.Unlock()
+			t.Cleanup(func() {
+				f.app.mu.Lock()
+				f.app.link = nil
+				f.app.mu.Unlock()
+			})
+			player := newBrowser(t, f.http.URL, "alice")
+			client, route := player, "/api/v1/play"
+			body := launchBody(t, player)
+			if tc.admin {
+				client, route = f.admin, "/api/v1/admin/play"
+				body["accountId"] = account.ID
+				body["catalogRevision"] = "catalog"
+			}
+			before, err := f.store.Read(context.Background())
+			if err != nil {
+				t.Fatal(err)
+			}
+			response := client.expect(t, "POST", route, "launch", body, tc.want)
+			after, err := f.store.Read(context.Background())
+			if err != nil {
+				t.Fatal(err)
+			}
+			if tc.want == 409 {
+				var failure struct {
+					Error string `json:"error"`
+				}
+				if err := json.Unmarshal(response, &failure); err != nil {
+					t.Fatal(err)
+				}
+				wantError := "stop your current game before starting another"
+				if tc.intentStatus == "pendingStop" || tc.workloadState == "stopping" {
+					wantError = "wait for your current game to finish stopping before starting another"
+				}
+				if failure.Error != wantError {
+					t.Fatalf("got conflict %q, want %q", failure.Error, wantError)
+				}
+				if len(after.Intents) != len(before.Intents) || len(after.Commands) != len(before.Commands) || len(after.Requests) != len(before.Requests) {
+					t.Fatal("rejected launch changed durable launch state")
+				}
+				return
+			}
+			var result struct {
+				ID       string `json:"workloadId"`
+				IntentID string `json:"intentId"`
+			}
+			if err := json.Unmarshal(response, &result); err != nil {
+				t.Fatal(err)
+			}
+			if tc.admin {
+				result.ID = result.IntentID
+			}
+			reuse := tc.sameGame && tc.intentStatus != "" && activeIntent(before.Intents["existing"])
+			if reuse {
+				if result.ID != "existing" || len(after.Commands) != len(before.Commands) {
+					t.Fatal("same-game launch did not reuse existing intent")
+				}
+			} else if result.ID == "" || len(after.Intents) != len(before.Intents)+1 || len(after.Commands) != len(before.Commands)+1 {
+				t.Fatal("allowed launch did not create an intent and command")
+			}
+			client.expect(t, "POST", route, "launch", body, 202)
+		})
+	}
+}

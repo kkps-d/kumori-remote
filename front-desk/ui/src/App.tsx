@@ -376,7 +376,14 @@ function SignedIn({
       onNavigate: navigate,
     };
     if (detailGame) {
-      content = <GameDetail key={detailGame.softwareId} game={detailGame} {...props} />;
+      content = (
+        <GameDetail
+          key={detailGame.softwareId}
+          game={detailGame}
+          games={catalog.data?.games}
+          {...props}
+        />
+      );
     } else if (detailId) {
       content = (
         <Empty title={catalog.data ? "Game not found" : "Loading game"}>

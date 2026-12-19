@@ -107,6 +107,32 @@ func (a *App) play(w http.ResponseWriter, r *http.Request) {
 				return fail(400, "invalid display overrides")
 			}
 		}
+		if !admin {
+			// Check all owned activity before reusing an intent: admin or local
+			// launches may have left more than one active game for this player.
+			for _, intent := range s.Intents {
+				if intent.UserID != account.PlayerID || !activeIntent(intent) {
+					continue
+				}
+				if intent.Status == "pendingStop" || intent.Desired == "stopped" {
+					return fail(409, "wait for your current game to finish stopping before starting another")
+				}
+				if intent.Status == "recoveryFault" || intent.SoftwareID != body.SoftwareID {
+					return fail(409, "stop your current game before starting another")
+				}
+			}
+			for _, workload := range observation.Workloads {
+				if workload.UserID != account.PlayerID || domain.Terminal(workload.State) {
+					continue
+				}
+				if workload.State == "stopping" {
+					return fail(409, "wait for your current game to finish stopping before starting another")
+				}
+				if workload.SoftwareID != body.SoftwareID {
+					return fail(409, "stop your current game before starting another")
+				}
+			}
+		}
 		for _, intent := range s.Intents {
 			if intent.UserID == account.PlayerID && intent.SoftwareID == body.SoftwareID && activeIntent(intent) {
 				result = intent

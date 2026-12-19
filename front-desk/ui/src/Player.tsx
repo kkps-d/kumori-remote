@@ -1,4 +1,4 @@
-import { Badge, Button } from "@kumori/ui";
+import { Badge, Button, Notice } from "@kumori/ui";
 import { Check, Clock, HardDrive, Monitor, Play, Square } from "lucide-react";
 import { useEffect, useState } from "react";
 import { mutate } from "./api";
@@ -451,12 +451,13 @@ export function Library({
 
 export function GameDetail({
   game,
+  games,
   workloads,
   error,
   updated,
   onRefresh,
   onNavigate,
-}: Omit<PlayerProps, "games"> & { game: Game }) {
+}: PlayerProps & { game: Game }) {
   const task = useTask();
   const presets = [
     [1280, 720],
@@ -486,6 +487,23 @@ export function GameDetail({
     .filter((w) => w.softwareId === game.softwareId)
     .sort((a, b) => Date.parse(b.createdAt) - Date.parse(a.createdAt));
   const current = sessions.find(activeWorkload);
+  const otherActive = (workloads ?? []).find(
+    (workload) => activeWorkload(workload) && workload.softwareId !== game.softwareId,
+  );
+  const otherGameName =
+    games?.find((g) => g.softwareId === otherActive?.softwareId)?.softwareName ??
+    otherActive?.softwareId;
+  const otherActiveStopping =
+    !!otherActive &&
+    (otherActive.desired === "stopped" ||
+      otherActive.status === "pendingStop" ||
+      otherActive.state === "stopping");
+  const otherActiveMessage = otherActiveStopping
+    ? `${otherGameName} is stopping. Wait for it to finish before starting another game.`
+    : `${otherGameName} is currently active. Stop it before starting another game.`;
+  const otherActiveActionLabel = otherActiveStopping
+    ? `View ${otherGameName}`
+    : `View or stop ${otherGameName}`;
 
   const selectedDisplay =
     resolution < 3
@@ -618,6 +636,7 @@ export function GameDetail({
             <form
               onSubmit={(e) => {
                 e.preventDefault();
+                if (otherActive) return;
                 void task.run(async () => {
                   await launch(game, selectedDisplay);
                   onRefresh();
@@ -694,13 +713,27 @@ export function GameDetail({
                     ))}
                 </div>
               </fieldset>
+              {otherActive && (
+                <Notice variant="warning" role="status">
+                  <p>{otherActiveMessage}</p>
+                  <Button
+                    type="button"
+                    variant="secondary"
+                    onClick={() => onNavigate(`/games/${otherActive.softwareId}`)}
+                  >
+                    {otherActiveActionLabel}
+                  </Button>
+                </Notice>
+              )}
               <ErrorNotice error={task.error} />
               <Button
                 type="submit"
-                disabled={!game.available || !!error || task.busy || task.uncertain}
+                disabled={
+                  !!otherActive || !game.available || !!error || task.busy || task.uncertain
+                }
               >
                 <Play size={15} aria-hidden="true" />
-                {task.busy ? "Submitting…" : `Play ${game.softwareName}`}
+                {task.busy ? "Submitting…" : "Play game"}
               </Button>
               <p className="muted card-footnote [&.card-footnote]:flex [&.card-footnote]:items-start [&.card-footnote]:gap-2 [&.card-footnote]:m-[16px_0_0] [&.card-footnote]:text-[0.8rem] [&_svg]:shrink-0 [&_svg]:mt-0.5">
                 <Monitor size={14} aria-hidden="true" />
