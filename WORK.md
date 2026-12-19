@@ -28,6 +28,10 @@
 
 - Validate the remaining AMD coverage: GNOME desktop capture, 4K/120 fps cases and real-game workloads, including the user's other machine. Use the [AMD hardware testing guide](streamer-agent/docs/amd-testing.md).
 
+## Gameplay hitching
+
+- Diagnosis only: [public playback measurements](streamer-agent/docs/gameplay-hitching.md) reproduce loss-correlated H.264 freezes with no negotiated generic NACK/RTX. Validate retransmission and keyframe recovery in an isolated runtime before any production fix; locate route loss separately. Copied-save OpenArena and Witcher gameplay both reproduced loss-correlated freezes (max 0.967/2.0 seconds); original profiles remain untouched. Keep Gamescope and production defaults unchanged.
+
 ## Streaming latency
 
 - Keep latency work diagnostic until implementation changes are requested. The [Gamescope investigation](streamer-agent/docs/gamescope-latency.md) identifies virtual-vblank capture scheduling and FIFO selection as the main measured source-side waits.
