@@ -1,0 +1,6 @@
+ARG AGENT_IMAGE=kumori/streamer:dev
+ARG RUNTIME_IMAGE
+FROM ${AGENT_IMAGE} AS agent
+FROM ${RUNTIME_IMAGE}
+COPY --from=agent /usr/local/bin/streamer-agent /usr/local/bin/streamer-agent
+COPY --from=agent /usr/local/bin/start-streamer /usr/local/bin/start-streamer

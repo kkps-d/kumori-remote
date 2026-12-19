@@ -1,0 +1,19 @@
+[Unit]
+Description=Kumori front desk
+After=network-online.target
+Wants=network-online.target
+
+[Service]
+WorkingDirectory=/opt/kumori-remote/public
+ExecStart=/opt/kumori-remote/public/front-desk serve --config /opt/kumori-remote/public/front-desk.json
+Restart=on-failure
+RestartSec=3
+UMask=0077
+NoNewPrivileges=true
+ProtectSystem=strict
+ProtectHome=true
+ReadWritePaths=/opt/kumori-remote/public/front-desk-state
+PrivateTmp=true
+
+[Install]
+WantedBy=multi-user.target

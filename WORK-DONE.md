@@ -116,3 +116,8 @@
 - Closed the [game runtime shutdown investigation](container-repository/images/streamer/lifecycle.md) as a one-off observation: all six games exited successfully through their menus, and Witcher also exited after loading an existing save. No runtime fix is planned; original saves were preserved.
 
 - Completed configuration B Thread 3: explicit authenticated embedded Open stream with relay-only temporary ICE, shared playback/input/settings, retained session reasons and scoped viewer teardown. Removed temporary front-desk local viewer configuration/projection/links; standalone direct playback remains supported. Thread 4 deployment/cutover and public TURN acceptance remain deferred awaiting ignored credential transfer and user instruction.
+
+## 2026-12-19 — public deployment
+
+- Deployed the Go front desk and embedded UI behind the existing HTTPS/WSS proxy, preserving the active AMD stack’s service, authority, account/player identities and saves. Retained coherent state/player backups and rollback configuration; refreshed only streamer, Witcher and OpenArena runtimes.
+- Real local-browser TURN acceptance passed for OpenArena/Witcher video, received audio samples, input, viewer replacement, offline Stop, service restart/reconnect recovery and separate player volumes. Saved settings survived recreation and reloaded in OpenArena; early Witcher offer readiness retries recovered automatically. Public-host TURN probes accepted valid credentials and rejected expired/invalid credentials. Live stream-settings/replacement subsequently failed with no video and PipeWire buffer warnings; full Configuration B acceptance remains open in WORK.md.

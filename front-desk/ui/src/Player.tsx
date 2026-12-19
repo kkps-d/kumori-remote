@@ -213,7 +213,10 @@ export function Library({
       <div className="page-title">
         <div>
           <h1>Your library</h1>
-          <p>Pick a game. Your progress stays with you.</p>
+          <p>
+            Pick a game. We check that the game is ready when you launch it. Your progress stays
+            with you.
+          </p>
         </div>
         <div className="search">
           <Search size={18} aria-hidden="true" />
@@ -473,6 +476,6 @@ export function MyGames({
 
 function availability(game: Game, workload?: Workload) {
   if (workload) return stateLabel(workload.state ?? workload.status);
-  if (game.available) return "Available";
+  if (game.available) return "Published";
   return "Unavailable";
 }
