@@ -1,0 +1,238 @@
+{
+  "date": "2026-12-20",
+  "base": "32fb291",
+  "scope": "AMD production runtimes; The Witcher 3 already accepted; NVIDIA excluded",
+  "registryEvidence": {
+    "method": "Production node-agent traced with strace execve during five isolated cached Stop/Play cycles; successful admission requires live manifest HEAD 200 and matching digest in CheckRegistry; no docker pull executions and container create uses --pull never. Registry server traffic was not recorded.",
+    "cycles": {
+      "openarena": {
+        "removed": true,
+        "newContainer": true,
+        "pullExecCount": 0,
+        "launchAccepted": true,
+        "registryHead200": "required by successful production CheckRegistry preflight",
+        "containerPullPolicyNever": true
+      },
+      "minecraft": {
+        "removed": true,
+        "newContainer": true,
+        "pullExecCount": 0,
+        "launchAccepted": true,
+        "registryHead200": "required by successful production CheckRegistry preflight",
+        "containerPullPolicyNever": true
+      },
+      "holocure": {
+        "removed": true,
+        "newContainer": true,
+        "pullExecCount": 0,
+        "launchAccepted": true,
+        "registryHead200": "required by successful production CheckRegistry preflight",
+        "containerPullPolicyNever": true
+      },
+      "wc3": {
+        "removed": true,
+        "newContainer": true,
+        "pullExecCount": 0,
+        "launchAccepted": true,
+        "registryHead200": "required by successful production CheckRegistry preflight",
+        "containerPullPolicyNever": true
+      },
+      "cyberpunk2077": {
+        "removed": true,
+        "newContainer": true,
+        "pullExecCount": 0,
+        "launchAccepted": true,
+        "registryHead200": "required by successful production CheckRegistry preflight",
+        "containerPullPolicyNever": true
+      }
+    }
+  },
+  "games": {
+    "openarena": {
+      "version": "0.8.8",
+      "productionDigest": "sha256:fbe27e3fd644a09c0d3d939dfec2c6e3d1ced53c542351dc1144d5a98e77405f",
+      "resolvedImageMatch": true,
+      "softwareNfs42ReadOnlyWriteRejected": true,
+      "playerWritable": true,
+      "normalStopRemoved": true,
+      "recreated": true,
+      "savedFileHashes": {
+        "amdproof.dm_71": "29fc04d858025e54e735f7860c37f6c6c5fc3b66bbe197d512f9bb7e4c8606cc",
+        "amdproof.cfg": "9a03acc48a5d2f1bff81a8e1444fb216c007e47324735f95e6a06939771c2f6a"
+      },
+      "rawHashesMatchAfterRecreation": true,
+      "result": "pass",
+      "gameplay": "oa_dm1 movement, mouse camera, nonzero audio",
+      "reload": "amdproof demo playback and sensitivity 7.31 confirmed in game",
+      "isolation": {
+        "saveSettingAbsent": true,
+        "distinctVolume": true
+      },
+      "media": {
+        "framesDecoded": 1578,
+        "audioSamples": 1333440,
+        "audioEnergy": 0.27137050424329395
+      }
+    },
+    "minecraft": {
+      "version": "1.21.11",
+      "productionDigest": "sha256:150c25c3210d52b1e658430df1b400a2c1948af852450b5072a1617f2e130154",
+      "resolvedImageMatch": true,
+      "softwareNfs42ReadOnlyWriteRejected": true,
+      "playerWritable": true,
+      "normalStopRemoved": true,
+      "recreated": true,
+      "savedFileHashes": {
+        "level.dat": "87db69b32c52130ef7e7af470d632cc607a865d48205fb7e5951a97f0f9fe6ff",
+        "options.txt": "52524edb3c8534477d81f91fa320024cfe708d651f4df29d310d9d6429f4ed12"
+      },
+      "rawHashesMatchAfterRecreation": true,
+      "result": "pass",
+      "gameplay": "Created world amd proof a; keyboard movement and mouse; nonzero audio",
+      "reload": "World reopened and FOV 89 confirmed in Options",
+      "isolation": {
+        "worldAndSettingAbsent": true
+      },
+      "media": {
+        "framesDecoded": 784,
+        "audioSamples": 860640,
+        "audioEnergy": 0.04896513615753319
+      },
+      "evidenceRun": "Initial run; production digest unchanged in resumed run"
+    },
+    "holocure": {
+      "version": "initial",
+      "productionDigest": "sha256:9989fa2127c57f402e1ec7d0bbc644eb92567f2b713b6e5b6478e4b6c95b3bcc",
+      "resolvedImageMatch": true,
+      "softwareNfs42ReadOnlyWriteRejected": true,
+      "playerWritable": true,
+      "normalStopRemoved": true,
+      "recreated": true,
+      "savedFileHashes": {
+        "save_n.dat": "75dc050db53107bc208e7daeed284fca438e59468bbf4ef5da1d6fbbabe40d77",
+        "settings.json": "64f28718c65fefe8f6a4c7a4d564efc36abc82e5fc799ab850dc4f055374952d"
+      },
+      "rawHashesMatchAfterRecreation": false,
+      "result": "accepted with user-approved raw-save-hash exception",
+      "gameplay": "Amelia Watson, Grassy Plains; 33-second run, 25 kills, score 3380; mouse toggle and keyboard movement; native free Weapon Limit upgrade purchased after run",
+      "reload": "Weapon Limit rank 1 and Music Volume 0.1 confirmed in game",
+      "comparison": {
+        "changedTopLevelFields": [
+          "randomMoneyKey",
+          "holoCoins"
+        ],
+        "weaponLimitBefore": 1.0,
+        "weaponLimitAfter": 1.0,
+        "settingsHashMatch": true,
+        "stableFieldsHashBefore": "1aa36261f3a59f779d7bba710e8bbd58f79ffac706d3ab411b7e80376d42c9ff",
+        "stableFieldsHashAfter": "1aa36261f3a59f779d7bba710e8bbd58f79ffac706d3ab411b7e80376d42c9ff"
+      },
+      "isolation": {
+        "weaponLimitRank": 0.0,
+        "musicVolume": 0.4,
+        "username": "Player",
+        "distinctPlayerVolume": true
+      },
+      "media": {
+        "framesDecoded": 4704,
+        "audioSamples": 3785280,
+        "audioEnergy": 0.7515226172886061
+      },
+      "rawSaveHashAfterRecreation": "e2390202ee05a851a7d1e495c4a05b0e7509d7b4cc8cdddd57e746633b59c03a",
+      "rawSaveHashBeforeRecreation": "75dc050db53107bc208e7daeed284fca438e59468bbf4ef5da1d6fbbabe40d77",
+      "acceptanceException": {
+        "approvedBy": "user",
+        "date": "2026-12-20",
+        "reason": "Settings and upgrade persist; game-managed currency fields may change the raw save hash."
+      }
+    },
+    "wc3": {
+      "version": "1.26.0.6401",
+      "productionDigest": "sha256:9b741a40bb827769fb2bc939a42fbb681a6f033f5c2cc15bdcec36a9c5121fce",
+      "resolvedImageMatch": true,
+      "softwareNfs42ReadOnlyWriteRejected": true,
+      "playerWritable": true,
+      "normalStopRemoved": true,
+      "recreated": true,
+      "savedFileHashes": {
+        "amdproof.w3z": "bfcf68a968a7090da594a88e8b34339c95b74e3a3a398b5513fd78fd7da202f6",
+        "containerz-warkey.ini": "ec38d80ef92c16635d0c2433cd7029a0b4f51dba48d52aaa1f2f0e89a9e66f1e"
+      },
+      "rawHashesMatchAfterRecreation": true,
+      "result": "pass",
+      "gameplay": "Booty Bay match; mouse unit selection/camera and movement order; keyboard menus",
+      "reload": "amdproof.w3z loaded; Inventory Hotkeys displays Num7 -> K",
+      "isolation": {
+        "saveAndBindingAbsent": true,
+        "distinctVolume": true
+      },
+      "media": {
+        "framesDecoded": 4646,
+        "audioSamples": 3842400,
+        "audioEnergy": 0.6419529991315613
+      }
+    },
+    "cyberpunk2077": {
+      "version": "initial",
+      "productionDigest": "sha256:eed08b98037ce488526c77adb176d18bb1b1bc720353da99873d61c6c1dca19b",
+      "resolvedImageMatch": true,
+      "softwareNfs42ReadOnlyWriteRejected": true,
+      "playerWritable": true,
+      "normalStopRemoved": true,
+      "recreated": true,
+      "savedFileHashes": {
+        "sav.dat": "8a3f6a7f5acfecd95330e4b49696c51ada48e7eef9fe741b60067c2300e30091",
+        "UserSettings.json": "1892e4a0142b700a470f3d963d5ae3d7f17a313734ebd3fc1f20f8348cca1793"
+      },
+      "rawHashesMatchAfterRecreation": true,
+      "result": "pass",
+      "investigation": {
+        "mainGameThreadAliveDuringBlack": true,
+        "reportQueueFiles": 0,
+        "memoryPressureAvg10": 0.0,
+        "shippedD3D12MatchesBundled": true,
+        "shippedDXGIMatchesBundled": true,
+        "blackTransitionResolved": true,
+        "reachedDogtown": true,
+        "changedSetting": {
+          "MasterVolume": 85
+        },
+        "createdSave": "QuickSave-0/sav.dat",
+        "media": {
+          "framesDecoded": 28562,
+          "audioSamples": 23193600,
+          "audioEnergy": 18.613824144140676
+        },
+        "progressReloadedInGame": true,
+        "settingReloadedInGame": true,
+        "crashReproduced": false
+      },
+      "reload": "QuickSave-0 loaded into Dogtown; Master Volume 85 confirmed in settings UI",
+      "isolation": {
+        "masterVolume": [
+          100
+        ],
+        "saveCount": 0,
+        "distinctVolume": true
+      }
+    }
+  },
+  "outcome": "All five games accepted on AMD; user approved HoloCure raw-save-hash exception",
+  "cleanup": {
+    "temporaryContainers": 0,
+    "temporaryVolumes": 0,
+    "temporaryStateRemoved": true,
+    "repositoryHealth": 200,
+    "catalogEntries": 6,
+    "normalStopsRemovedAllContainers": true,
+    "viewerClosed": true,
+    "kumori-local-turn": {
+      "running": true,
+      "health": "no-healthcheck"
+    },
+    "kumori-front-desk-https": {
+      "running": true,
+      "health": "no-healthcheck"
+    }
+  }
+}

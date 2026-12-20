@@ -1,5 +1,5 @@
 {
-  "updated": "2026-12-19",
+  "updated": "2026-12-20",
   "authoritative_source": "STATUS.json",
   "focus": "config-b",
   "workstreams": [
@@ -7,13 +7,13 @@
       "id": "config-b",
       "title": "Configuration B",
       "status": "active",
-      "summary": "Control plane, registration and embedded playback are implemented; public end-to-end acceptance remains partial.",
+      "summary": "Control plane, registration and embedded playback are implemented. AMD runtime acceptance is complete with the approved HoloCure exception; code-review remediation, NVIDIA validation and full public acceptance remain separate.",
       "constraints": [
         "Keep workload identity/state independent of viewer sessions and connectivity. Closing playback leaves the workload running; opening it requires explicit Open stream.",
         "One operator-provisioned execution authority per front desk: standalone node in B, future plexus in C; managed workers connect only to plexus.",
         "Preserve deployment player IDs and save ownership across authority adoption and future worker placement; renaming or restoring profiles does not move saves.",
         "At final cutover use normal lifecycle Stop with bounded force escalation, preserve identities/saves and require manual relaunch. Never hot-inject credentials or automatically restart games.",
-        "Keep one active workload per user/software across versions and launch prerequisite checks; resource measurements are informational, and operators avoid overcommit.",
+        "Keep one active workload per user/software across versions and launch prerequisite checks. Player APIs additionally limit each player to one active game, accounting for admin/local activity; admin/local launch paths are not globally restricted by that rule. Resource measurements are informational, and operators avoid overcommit.",
         "Keep player APIs limited to games and owned workloads; enrollment and identity adoption are admin-only. No worker registry, binding or per-node catalog API.",
         "Keep optional telemetry, lobby networking and managed C outside B acceptance. Define bounded long-term retention before sustained production or snapshot limits."
       ],
@@ -93,7 +93,7 @@
           "title": "Local-browser public TURN evidence",
           "status": "partial",
           "area": "acceptance",
-          "note": "OpenArena/Witcher video, received audio samples, input, replacement, offline Stop, service restart recovery and scoped cancellation/rate changes passed. Active-match OpenArena and physical speaker audibility remain unaccepted.",
+          "note": "Earlier OpenArena/Witcher local-browser TURN video, received audio samples, input, replacement, offline Stop, service restart recovery and scoped cancellation/rate changes passed. The separate 2026-12-20 AMD checks now include OpenArena active-match gameplay and all five remaining games. Public streaming was not rerun; physical speaker audibility and the full public checklist remain unaccepted.",
           "next_step": "Complete the dedicated cross-cutting acceptance checklist; keep scope-specific evidence.",
           "depends_on": ["b-streaming"],
           "refs": []
@@ -114,19 +114,39 @@
           "status": "done",
           "area": "acceptance",
           "note": "Passed on 2026-12-19 with isolated candidate registry/catalog on the shared server and isolated AMD Docker+containerd engines: access isolation (401 denied push), cold Preparing→Starting→Running pull of sha256:91465c5f913f..., RX 6650 XT RADV/VA-API 60fps gameplay/audio/input, NFSv4.2 read-only mount, cached relaunch (live HEAD 200, 0 blob pulls) with reloaded save/MasterVolume=87, second-player isolation, scoped outage, failure/concurrency/restart/changed-digest checks, and previous-release rollback. Same-host AMD was excluded by scope; NVIDIA remains separate.",
-          "next_step": "Execute NVIDIA verification handoff and coordinate production registry cutover when ready.",
+          "next_step": "Execute the separate NVIDIA verification handoff; retain the accepted AMD registry evidence and completed centralized registry implementation at 32fb291.",
           "depends_on": [],
           "refs": []
         },
         {
           "id": "b-runtimes",
-          "title": "Refresh remaining catalog runtimes",
-          "status": "open",
+          "title": "AMD production runtime acceptance",
+          "status": "done",
           "area": "acceptance",
-          "note": "HoloCure, Cyberpunk, Minecraft and Warcraft III are absent/unrefreshed on the current AMD node; published catalog entries do not prove playback readiness.",
-          "next_step": "Refresh and verify each runtime before claiming current-node gameplay.",
+          "note": "2026-12-20 AMD validation complete: all five remaining production games accepted for gameplay, save/settings reload, isolation and cached relaunch. User accepted HoloCure’s raw-save-hash exception: settings and upgrade persist while two game-managed currency fields change. Cyberpunk reached Dogtown and passed quicksave/reload; no crash reproduced. Temporary resources removed. The Witcher 3 was already accepted; NVIDIA remains separate.",
+          "next_step": "Perform NVIDIA validation separately; no AMD acceptance blockers remain.",
           "depends_on": [],
-          "refs": []
+          "refs": [
+            {
+              "label": "AMD validation evidence",
+              "href": "docs/amd-five-validation.md"
+            }
+          ]
+        },
+        {
+          "id": "b-code-review",
+          "title": "Close current Configuration B code-review findings",
+          "status": "open",
+          "area": "implementation",
+          "note": "Reconciled the original a5c9fd4..aea6b73 review against 32fb291. B1–B8 remain in source; obsolete viewer styling/import/audio findings are closed or superseded. AMD runtime acceptance does not close code findings or public acceptance. Deployed exposure and impact require scoped verification.",
+          "next_step": "Prioritize registered-container signaling isolation (B2), HTTP deadlines (B1), proxy throttling (B3), service identity (B6), ownership sentinel/resync handling (B4/B5), then Stop retry and storage-error handling (B7/B8). Track lock/polling, media cancellation and browser lifecycle follow-up in the reconciled review.",
+          "depends_on": [],
+          "refs": [
+            {
+              "label": "Current code-review reconciliation",
+              "href": "docs/configurations/B/review.md"
+            }
+          ]
         },
         {
           "id": "b-version-warning",
@@ -458,7 +478,7 @@
       "id": "accept-isolation",
       "title": "Two-user authorization & storage isolation",
       "status": "partial",
-      "note": "Separate player volumes and earlier local concurrent-user isolation passed; complete public two-user authorization and storage checks remain open.",
+      "note": "Separate player volumes, earlier concurrent-user isolation and second-player isolation for all five remaining AMD games passed. Complete public two-user authorization and storage acceptance remains open; the AMD checks did not rerun public streaming.",
       "refs": [
         {
           "label": "Lifecycle contract",
@@ -518,7 +538,7 @@
       "id": "accept-persistence",
       "title": "Save / settings persistence across recreation",
       "status": "partial",
-      "note": "OpenArena settings reload and Witcher separate gameplay saves/settings across recreation passed; full game/two-node coverage remains open.",
+      "note": "Single-node AMD save/settings reload across recreation is accepted for all six games, including HoloCure’s user-approved raw-save-hash exception. Settings and purchased upgrade reload despite changes to two game-managed currency fields. Two-node sequential NFS acceptance and the full public workflow remain open.",
       "refs": [
         {
           "label": "Lifecycle contract",
@@ -570,12 +590,12 @@
               "note": "NVIDIA video/audio, saved-demo playback, menu/settings input and GPU demo checks passed; active-match gameplay remains unaccepted."
             },
             {
-              "state": "partial",
-              "note": "Menu/console/settings input and video passed; active-match gameplay remains unaccepted. Copied-save diagnostics reproduced loss-associated freezes."
+              "state": "pass",
+              "note": "AMD accepted 2026-12-20. Played oa_dm1 with movement/camera and nonzero audio. See docs/amd-five-validation.md; NVIDIA and public streaming acceptance are separate."
             },
             {
               "state": "partial",
-              "note": "Local-browser TURN video, received audio samples, menu/settings input and replacement passed; active-match and physical audibility unaccepted."
+              "note": "Earlier local-browser TURN video/audio samples, input and replacement passed. AMD gameplay/save acceptance passed on 2026-12-20; public streaming was not rerun. This result does not establish fresh public TURN acceptance or physical speaker audibility."
             },
             {
               "state": "untested",
@@ -583,7 +603,7 @@
             },
             {
               "state": "pass",
-              "note": "Saved settings reloaded after workload recreation; saved-demo playback verified. This is settings/demo evidence, not game-progress acceptance."
+              "note": "Demo/config hashes matched; demo playback and sensitivity 7.31 reloaded. Second-player isolation passed. Single-node AMD scope; two-node sequential NFS acceptance remains open. See docs/amd-five-validation.md."
             },
             {
               "state": "untested",
@@ -644,20 +664,20 @@
               "note": "NVIDIA gameplay and in-game save/load across recreation passed on the tested runtime."
             },
             {
-              "state": "untested",
-              "note": "Runtime absent/unrefreshed on the current AMD node; current gameplay not tested."
+              "state": "pass",
+              "note": "AMD accepted 2026-12-20. Played Booty Bay with unit selection/movement, keyboard menus and nonzero audio. See docs/amd-five-validation.md; NVIDIA and public streaming acceptance are separate."
             },
             {
               "state": "untested",
-              "note": "Runtime absent/unrefreshed on the current AMD node; no local-browser TURN acceptance."
+              "note": "AMD gameplay/save acceptance passed on 2026-12-20; public streaming was not rerun. This result does not establish fresh public TURN acceptance or physical speaker audibility."
             },
             {
               "state": "untested",
               "note": "External-browser TURN media acceptance remains open."
             },
             {
-              "state": "partial",
-              "note": "NFS save/load passed on one node; two-node sequential-session acceptance remains open."
+              "state": "pass",
+              "note": "Named match save and Num7 → K binding hashes matched and reloaded in-game. Second-player isolation passed. Single-node AMD scope; two-node sequential NFS acceptance remains open. See docs/amd-five-validation.md."
             },
             {
               "state": "untested",
@@ -681,20 +701,20 @@
               "note": "No NVIDIA gameplay acceptance recorded."
             },
             {
-              "state": "untested",
-              "note": "Runtime absent/unrefreshed on the current AMD node; current gameplay not tested."
+              "state": "pass",
+              "note": "AMD accepted 2026-12-20. Created and played amd proof a with keyboard/mouse and nonzero audio; initial gameplay and resumed cached relaunch used the same digest. See docs/amd-five-validation.md; NVIDIA and public streaming acceptance are separate."
             },
             {
               "state": "untested",
-              "note": "Runtime absent/unrefreshed on the current AMD node; no local-browser TURN acceptance."
+              "note": "AMD gameplay/save acceptance passed on 2026-12-20; public streaming was not rerun. This result does not establish fresh public TURN acceptance or physical speaker audibility."
             },
             {
               "state": "untested",
               "note": "External-browser TURN media acceptance remains open."
             },
             {
-              "state": "partial",
-              "note": "Vanilla local world save/load and player identity across recreation passed; NFS two-node behavior remains open."
+              "state": "pass",
+              "note": "World/settings hashes matched; world reopened and FOV 89 reloaded. Second-player isolation passed. Single-node AMD scope; two-node sequential NFS acceptance remains open. See docs/amd-five-validation.md."
             },
             {
               "state": "untested",
@@ -718,20 +738,20 @@
               "note": "No NVIDIA gameplay acceptance recorded."
             },
             {
-              "state": "untested",
-              "note": "Runtime absent/unrefreshed on the current AMD node; current gameplay not tested."
+              "state": "pass",
+              "note": "AMD accepted 2026-12-20. Reached playable Dogtown with movement/camera and nonzero audio; black loading transition cleared and no crash reproduced. See docs/amd-five-validation.md; NVIDIA and public streaming acceptance are separate."
             },
             {
               "state": "untested",
-              "note": "Runtime absent/unrefreshed on the current AMD node; no local-browser TURN acceptance."
+              "note": "AMD gameplay/save acceptance passed on 2026-12-20; public streaming was not rerun. This result does not establish fresh public TURN acceptance or physical speaker audibility."
             },
             {
               "state": "untested",
               "note": "External-browser TURN media acceptance remains open."
             },
             {
-              "state": "partial",
-              "note": "NFS-backed intro streaming and retained settings across recreation observed in predecessor stack; full game save/load acceptance remains open."
+              "state": "pass",
+              "note": "QuickSave-0 and settings hashes matched; Dogtown save and Master Volume 85 reloaded. Second-player isolation passed. Single-node AMD scope; two-node sequential NFS acceptance remains open. See docs/amd-five-validation.md."
             },
             {
               "state": "untested",
@@ -755,20 +775,20 @@
               "note": "No NVIDIA gameplay acceptance recorded."
             },
             {
-              "state": "untested",
-              "note": "Runtime absent/unrefreshed on the current AMD node; current gameplay not tested."
+              "state": "pass",
+              "note": "AMD accepted 2026-12-20. Completed a 33-second run with movement/input and nonzero audio; purchased Weapon Limit rank 1. See docs/amd-five-validation.md; NVIDIA and public streaming acceptance are separate."
             },
             {
               "state": "untested",
-              "note": "Runtime absent/unrefreshed on the current AMD node; no local-browser TURN acceptance."
+              "note": "AMD gameplay/save acceptance passed on 2026-12-20; public streaming was not rerun. This result does not establish fresh public TURN acceptance or physical speaker audibility."
             },
             {
               "state": "untested",
               "note": "External-browser TURN media acceptance remains open."
             },
             {
-              "state": "untested",
-              "note": "No accepted game save/reload result recorded."
+              "state": "pass",
+              "note": "Accepted with user-approved raw-save-hash exception: Weapon Limit rank 1 and Music Volume 0.1 reloaded; settings hash matched. Raw save changed only randomMoneyKey/holoCoins; all other fields matched. Second-player isolation passed. Single-node AMD scope; two-node sequential NFS acceptance remains open. See docs/amd-five-validation.md."
             },
             {
               "state": "untested",
@@ -838,15 +858,15 @@
           "cells": [
             {
               "state": "pass",
-              "note": "DMA-BUF/VA GPU smoke and OpenArena/Witcher scoped video passed; active-match OpenArena not accepted."
+              "note": "DMA-BUF/VA GPU smoke and vah264enc validation passed. All six production games are accepted on AMD, including OpenArena active-match gameplay; HoloCure has the approved raw-save-hash exception. See docs/amd-five-validation.md."
             },
             {
               "state": "partial",
               "note": "Received audio samples through local-browser TURN passed; physical speaker audibility unaccepted."
             },
             {
-              "state": "partial",
-              "note": "Witcher input and OpenArena menu/settings input passed; active-match scope unaccepted."
+              "state": "pass",
+              "note": "AMD gameplay keyboard/mouse input accepted for all six games; OpenArena active-match input is now accepted. See docs/amd-five-validation.md. Public streaming was not rerun."
             },
             {
               "state": "pass",

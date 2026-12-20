@@ -1,5 +1,11 @@
 # Completed work
 
+## 2026-12-20
+
+- Reconciled Configuration B’s historical code review against `32fb291`, closed superseded UI findings and tracked remaining source findings separately from runtime acceptance. Updated the AMD game matrix while preserving the HoloCure exception and separate public/NVIDIA gates.
+
+- Completed AMD validation for all five remaining production games; the user accepted HoloCure’s raw-save-hash exception because its upgrade/settings reload and isolation pass. Cyberpunk’s black loading transition cleared into gameplay; no crash reproduced. Verified cached relaunches and removed all temporary resources. See [AMD evidence](docs/amd-five-validation.md).
+
 ## 2026-12-19
 
 - Migrated the front-desk UI to Tailwind CSS v4 with Cirrus tokens, preserved existing player/viewer changes, and corrected Preflight/cascade differences through desktop/mobile visual comparisons in both themes.
