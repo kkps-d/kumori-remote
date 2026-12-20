@@ -191,10 +191,12 @@ test("front-desk browser flows against real HTTP/WSS", { timeout: 180000 }, asyn
       const stoppingNotice = limitedPage.getByRole("status").filter({
         hasText: "OpenArena is stopping. Wait for it to finish before starting another game.",
       });
-      for (state of ["stopping", "stopped", "failed"]) {
+      for (state of ["preparing", "starting", "running", "stopping", "stopped", "failed"]) {
         await limitedPage.goto(url + "/games/second-game");
         await launch.waitFor();
-        await until(async () => (await launch.isDisabled()) === (state === "stopping"));
+        await until(
+          async () => (await launch.isDisabled()) === !["stopped", "failed"].includes(state),
+        );
         assert.equal(await stoppingNotice.count(), state === "stopping" ? 1 : 0);
         if (state === "stopping") {
           assert.equal(
@@ -203,7 +205,7 @@ test("front-desk browser flows against real HTTP/WSS", { timeout: 180000 }, asyn
               .count(),
             1,
           );
-        } else {
+        } else if (["stopped", "failed"].includes(state)) {
           assert.equal(await notice.count(), 0);
         }
       }

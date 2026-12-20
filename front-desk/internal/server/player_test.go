@@ -3,7 +3,9 @@ package server
 import (
 	"context"
 	"encoding/json"
+	"fmt"
 	"path/filepath"
+	"sync"
 	"testing"
 	"time"
 
@@ -256,6 +258,7 @@ func TestLocalWorkloadProjectionAndStopRetainPublicIdentity(t *testing.T) {
 // pending and stopping states stay fixed while the HTTP transaction runs.
 func TestPlayerOneActiveGame(t *testing.T) {
 	cases := []struct {
+		workloadVersion                         string
 		name, intentStatus, workloadState       string
 		sameGame, admin, otherUser, extraActive bool
 		want                                    int
@@ -270,8 +273,14 @@ func TestPlayerOneActiveGame(t *testing.T) {
 		{name: "reuse accepted", intentStatus: "accepted", sameGame: true, want: 202},
 		{name: "reuse cannot hide another intent", intentStatus: "accepted", sameGame: true, extraActive: true, want: 409},
 		{name: "reuse cannot hide local workload", intentStatus: "accepted", sameGame: true, workloadState: "running", extraActive: true, want: 409},
+		{name: "observed preparing", workloadState: "preparing", want: 409},
+		{name: "adopt observed preparing", workloadState: "preparing", sameGame: true, want: 202},
+		{name: "cancelled intent", intentStatus: "cancelled", want: 202},
+		{name: "rejected intent", intentStatus: "rejected", want: 202},
 		{name: "observed starting", workloadState: "starting", want: 409},
 		{name: "observed running", workloadState: "running", want: 409},
+		{name: "reuse older version", workloadState: "running", workloadVersion: "older-version", sameGame: true, want: 202},
+		{name: "another game older version", workloadState: "running", workloadVersion: "older-version", want: 409},
 		{name: "observed stopping", workloadState: "stopping", want: 409},
 		{name: "same observed stopping", workloadState: "stopping", sameGame: true, want: 409},
 		{name: "adopt observed starting", workloadState: "starting", sameGame: true, want: 202},
@@ -323,7 +332,11 @@ func TestPlayerOneActiveGame(t *testing.T) {
 					if tc.extraActive {
 						observedSoftware = "another-game"
 					}
-					s.Observation.Workloads["local"] = protocol.Workload{WorkloadID: "local", UserID: userID, SoftwareID: observedSoftware, State: tc.workloadState, CreatedAt: now}
+					version := tc.workloadVersion
+					if version == "" {
+						version = "0.8.8"
+					}
+					s.Observation.Workloads["local"] = protocol.Workload{WorkloadID: "local", UserID: userID, SoftwareID: observedSoftware, SoftwareVersion: version, State: tc.workloadState, CreatedAt: now}
 				} else if tc.extraActive {
 					s.Intents["other"] = domain.Intent{ID: "other", AccountID: account.ID, UserID: userID, SoftwareID: "another-game", Desired: "running", Status: "accepted", Created: now}
 				}
@@ -395,6 +408,93 @@ func TestPlayerOneActiveGame(t *testing.T) {
 				t.Fatal("allowed launch did not create an intent and command")
 			}
 			client.expect(t, "POST", route, "launch", body, 202)
+			client.expect(t, "POST", route, "fresh-key", body, 202)
+			final, err := f.store.Read(context.Background())
+			if err != nil {
+				t.Fatal(err)
+			}
+			if len(final.Intents) != len(after.Intents) || len(final.Commands) != len(after.Commands) {
+				t.Fatal("repeat launch created additional intent or command")
+			}
+		})
+	}
+}
+
+// Release requests together against the HTTP API, with no dispatcher to consume
+// pending intents, so admission must serialize competing launch transactions.
+func TestPlayerConcurrentLaunches(t *testing.T) {
+	for _, sameGame := range []bool{false, true} {
+		t.Run(fmt.Sprintf("sameGame=%t", sameGame), func(t *testing.T) {
+			f := setup(t)
+			f.account(t, "alice", "alice-save")
+			f.enroll(t)
+			now := time.Now().UTC()
+			err := f.store.Transact(context.Background(), func(s *domain.State) error {
+				s.Observation.ConnectionID = "test-connection"
+				s.Observation.Inventory = protocol.Check{Ready: true}
+				s.Observation.InventoryReceived = now
+				s.Observation.CatalogStatus = protocol.CatalogStatus{Available: true, Revision: "catalog", ObservedAt: &now}
+				s.Observation.Catalog = map[string]protocol.CatalogEntry{}
+				for _, id := range []string{"openarena", "second-game"} {
+					s.Observation.Catalog[id] = protocol.CatalogEntry{SoftwareID: id, SoftwareVersion: "0.8.8", SoftwareName: id}
+				}
+				return nil
+			})
+			if err != nil {
+				t.Fatal(err)
+			}
+			f.app.mu.Lock()
+			f.app.link = &authorityLink{id: "test-connection", synced: true}
+			f.app.mu.Unlock()
+			t.Cleanup(func() { f.app.mu.Lock(); f.app.link = nil; f.app.mu.Unlock() })
+			player := newBrowser(t, f.http.URL, "alice")
+			bodies := []map[string]any{launchBody(t, player), launchBody(t, player)}
+			if !sameGame {
+				state, err := f.store.Read(context.Background())
+				if err != nil {
+					t.Fatal(err)
+				}
+				bodies[1]["softwareId"] = "second-game"
+				for _, account := range state.Accounts {
+					if account.PlayerID == "alice-save" {
+						bodies[1]["catalogRevision"] = gameRevision(state, account, state.Observation.Catalog["second-game"])
+					}
+				}
+			}
+			start := make(chan struct{})
+			codes := make([]int, 2)
+			var workers sync.WaitGroup
+			for i := range bodies {
+				workers.Add(1)
+				go func(i int) {
+					defer workers.Done()
+					<-start
+					codes[i], _ = player.request(t, "POST", "/api/v1/play", fmt.Sprintf("launch-%d", i), bodies[i])
+				}(i)
+			}
+			close(start)
+			workers.Wait()
+			accepted, conflicts := 0, 0
+			for _, code := range codes {
+				switch code {
+				case 202:
+					accepted++
+				case 409:
+					conflicts++
+				default:
+					t.Fatalf("unexpected response %d", code)
+				}
+			}
+			if sameGame && accepted != 2 || !sameGame && (accepted != 1 || conflicts != 1) {
+				t.Fatalf("unexpected responses %v", codes)
+			}
+			state, err := f.store.Read(context.Background())
+			if err != nil {
+				t.Fatal(err)
+			}
+			if len(state.Intents) != 1 || len(state.Commands) != 1 {
+				t.Fatalf("competing launches created %d intents and %d commands", len(state.Intents), len(state.Commands))
+			}
 		})
 	}
 }
