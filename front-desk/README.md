@@ -28,15 +28,24 @@ Create an external JSON config, with paths relative to that config:
 {
   "public_origin": "https://games.example.com",
   "listen": "127.0.0.1:8080",
+  "trusted_proxy_ips": ["127.0.0.1", "::1"],
   "state_directory": "front-desk-state",
   "development": false
 }
 ```
 
 Terminate HTTPS/WSS at a reverse proxy on the configured public origin and forward
-HTTP and WebSocket upgrades to the loopback listener. No CORS or forwarded-client-IP
-trust is enabled. The listener's peer IP is used for login throttling. Development
-allows `"development": true` with a literal-loopback HTTP origin such as
+HTTP and WebSocket upgrades to the loopback listener. CORS remains disabled.
+`trusted_proxy_ips` defaults to an empty list: forwarding headers are ignored unless
+the socket peer is an explicitly trusted literal IP. For the local Caddy example,
+trust loopback as shown above. The proxy must overwrite untrusted incoming
+`X-Forwarded-For`; the supplied Caddy example does so. Trusted chains are walked
+right to left to the first untrusted address. Malformed trusted headers are rejected;
+missing headers fall back to the peer address. Never trust client-controlled peers
+or broad network ranges. Login failure buckets are per client and username;
+concurrent checks reserve allowance, while busy/storage errors do not count as
+credential failures. Successful login clears the username bucket, not the IP bucket.
+Development allows `"development": true` with a literal-loopback HTTP origin such as
 `http://127.0.0.1:8080`; it changes cookie security to match the origin scheme.
 
 Before first startup, create a private password file (mode 0600) containing a

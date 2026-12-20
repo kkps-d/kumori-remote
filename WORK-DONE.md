@@ -2,6 +2,8 @@
 
 ## 2026-12-20
 
+- Added explicit proxy-aware login throttling and unprivileged service configuration, rejected invalid snapshots without acknowledgement, preserved durable intent decisions and separated stream freshness from catalog availability. Added local HTTP/WSS and proxy regressions; service-account creation and deployment remain unapplied.
+
 - Preserved healthy viewers across brief storage-read failures, retained admission during resync, persisted bounded Stop backoff and removed redundant current-connection lookups. Stabilized accessibility scans after entrance animations; Preparing/retry browser flows pass. Production services were untouched.
 
 - Fixed Configuration B ownership-conflict signaling, registered-container direct HTTP exposure, streaming deadlines, credential-dialog recovery and stale-login expiry. Focused local acceptance passed; production services were untouched. Broad browser regressions remain tracked in STATUS.json.

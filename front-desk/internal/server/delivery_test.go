@@ -240,3 +240,15 @@ func TestResultResolvesLookupOnlyAfterPersistence(t *testing.T) {
 		t.Fatal("redundant lookup after known result")
 	}
 }
+
+func TestReconcilePreservesDurableIntentDecisions(t *testing.T) {
+	for _, status := range []string{"recoveryFault", "rejected"} {
+		for _, lifecycle := range []string{"running", "stopped", "failed"} {
+			s := domain.State{Intents: map[string]domain.Intent{"intent": {ID: "intent", Status: status, RequestedWorkloadID: "work", UserID: "alice", SoftwareID: "game", Desired: "running"}}, Observation: domain.Observation{Workloads: map[string]protocol.Workload{"work": {WorkloadID: "work", UserID: "alice", SoftwareID: "game", State: lifecycle}}}}
+			reconcileIntents(&s)
+			if s.Intents["intent"].Status != status || s.Intents["intent"].ActualWorkloadID != "" {
+				t.Fatal("durable decision overwritten", s.Intents)
+			}
+		}
+	}
+}

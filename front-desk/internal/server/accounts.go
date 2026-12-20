@@ -2,10 +2,12 @@ package server
 
 import (
 	"context"
+	"fmt"
 	protocol "github.com/kkps-d/kumori-remote/control-protocol"
 	"github.com/kkps-d/kumori-remote/front-desk/internal/domain"
 	"net"
 	"net/http"
+	"net/netip"
 	"sort"
 	"strings"
 	"time"
@@ -50,33 +52,11 @@ func (a *App) login(w http.ResponseWriter, r *http.Request) {
 		failure(w, fail(401, "invalid username or password"))
 		return
 	}
-	ip, _, _ := net.SplitHostPort(r.RemoteAddr)
-	now := time.Now()
-	a.mu.Lock()
-	for key, bucket := range a.attempts {
-		if !now.Before(bucket.Until) {
-			delete(a.attempts, key)
-		}
+	ip, err := a.loginClientIP(r)
+	if err != nil {
+		failure(w, fail(400, "invalid forwarded client address"))
+		return
 	}
-	keys := []string{"ip:" + ip, "user:" + name}
-	for _, key := range keys {
-		bucket := a.attempts[key]
-		if bucket.Failures >= 15 || len(a.attempts) >= 10000 {
-			a.mu.Unlock()
-			failure(w, fail(429, "too many sign-in attempts"))
-			return
-		}
-	}
-	// Count before verification so concurrent failures cannot evade the limit.
-	for _, key := range keys {
-		bucket := a.attempts[key]
-		if bucket.Until.IsZero() {
-			bucket.Until = now.Add(15 * time.Minute)
-		}
-		bucket.Failures++
-		a.attempts[key] = bucket
-	}
-	a.mu.Unlock()
 	select {
 	case a.hashing <- struct{}{}:
 		defer func() { <-a.hashing }()
@@ -84,6 +64,54 @@ func (a *App) login(w http.ResponseWriter, r *http.Request) {
 		failure(w, fail(429, "sign-in service is busy"))
 		return
 	}
+	now := time.Now()
+	a.mu.Lock()
+	for key, bucket := range a.attempts {
+		if bucket.Pending == 0 && !now.Before(bucket.Until) {
+			delete(a.attempts, key)
+		}
+	}
+	keys := []string{"ip:" + ip, "user:" + name}
+	for _, key := range keys {
+		bucket := a.attempts[key]
+		if bucket.Failures+bucket.Pending >= 15 || len(a.attempts) >= 10000 {
+			a.mu.Unlock()
+			failure(w, fail(429, "too many sign-in attempts"))
+			return
+		}
+	}
+	// Reserve concurrent attempts without charging service/storage failures.
+	for _, key := range keys {
+		bucket := a.attempts[key]
+		if bucket.Until.IsZero() {
+			bucket.Until = now.Add(15 * time.Minute)
+		}
+		bucket.Pending++
+		a.attempts[key] = bucket
+	}
+	a.mu.Unlock()
+	credentialFailure := false
+	authenticated := false
+	defer func() {
+		a.mu.Lock()
+		defer a.mu.Unlock()
+		for _, key := range keys {
+			bucket := a.attempts[key]
+			bucket.Pending--
+			if credentialFailure {
+				bucket.Failures++
+			}
+			// A valid account must not reset other clients' IP failures.
+			if authenticated && key == "user:"+name {
+				bucket.Failures = 0
+			}
+			if bucket.Pending == 0 && bucket.Failures == 0 {
+				delete(a.attempts, key)
+			} else {
+				a.attempts[key] = bucket
+			}
+		}
+	}()
 	state, err := a.repo.Read(r.Context())
 	if err != nil {
 		failure(w, err)
@@ -100,6 +128,7 @@ func (a *App) login(w http.ResponseWriter, r *http.Request) {
 	}
 	valid := domain.VerifyPassword(hash, body.Password)
 	if !valid || found.ID == "" || !found.Enabled {
+		credentialFailure = true
 		failure(w, fail(401, "invalid username or password"))
 		return
 	}
@@ -132,11 +161,7 @@ func (a *App) login(w http.ResponseWriter, r *http.Request) {
 		failure(w, err)
 		return
 	}
-	a.mu.Lock()
-	for _, key := range keys {
-		delete(a.attempts, key)
-	}
-	a.mu.Unlock()
+	authenticated = true
 	http.SetCookie(w, &http.Cookie{Name: "kumori_session", Value: secret, Path: "/", HttpOnly: true, Secure: strings.HasPrefix(a.config.Origin, "https://"), SameSite: http.SameSiteLaxMode, Expires: session.Expires, MaxAge: 8 * 60 * 60})
 	respond(w, 200, map[string]any{"account": found.Account, "csrfToken": csrf})
 }
@@ -318,4 +343,49 @@ func (a *App) password(w http.ResponseWriter, r *http.Request) {
 type adminAccount struct {
 	domain.Account
 	PlayerID string `json:"playerId"`
+}
+
+// Only an explicitly trusted immediate peer may supply forwarding information.
+// Walk from the socket toward the client, stopping at the first untrusted hop.
+func (a *App) loginClientIP(r *http.Request) (string, error) {
+	host, _, err := net.SplitHostPort(r.RemoteAddr)
+	if err != nil {
+		return "", err
+	}
+	peer, err := netip.ParseAddr(host)
+	if err != nil {
+		return "", err
+	}
+	trusted := func(ip netip.Addr) bool {
+		for _, address := range a.config.TrustedProxyIPs {
+			proxy, err := netip.ParseAddr(address)
+			if err == nil && proxy.Unmap() == ip.Unmap() {
+				return true
+			}
+		}
+		return false
+	}
+	forwarded := strings.Join(r.Header.Values("X-Forwarded-For"), ",")
+	if !trusted(peer) || forwarded == "" {
+		return peer.Unmap().String(), nil
+	}
+	if len(forwarded) > 4096 {
+		return "", fmt.Errorf("forwarding chain too long")
+	}
+	parts := strings.Split(forwarded, ",")
+	if len(parts) > 32 {
+		return "", fmt.Errorf("forwarding chain too long")
+	}
+	addresses := make([]netip.Addr, len(parts))
+	for i, part := range parts {
+		address, err := netip.ParseAddr(strings.TrimSpace(part))
+		if err != nil {
+			return "", err
+		}
+		addresses[i] = address.Unmap()
+	}
+	for i := len(addresses) - 1; i >= 0 && trusted(peer); i-- {
+		peer = addresses[i]
+	}
+	return peer.Unmap().String(), nil
 }

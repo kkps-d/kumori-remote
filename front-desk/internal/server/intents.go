@@ -246,7 +246,7 @@ func (a *App) workloads(w http.ResponseWriter, r *http.Request) {
 	workloads := []observed{}
 	a.mu.Lock()
 	for _, workload := range state.Observation.Workloads {
-		workloads = append(workloads, observed{!a.ready(state.Observation), workload})
+		workloads = append(workloads, observed{!a.observationReady(state.Observation), workload})
 	}
 
 	a.mu.Unlock()

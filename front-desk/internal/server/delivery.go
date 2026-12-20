@@ -89,6 +89,10 @@ func applyResult(s *domain.State, result protocol.Result) error {
 func reconcileIntents(s *domain.State) {
 	observation := s.Observation
 	for id, intent := range s.Intents {
+		// These are durable decisions, not observational lifecycle states.
+		if intent.Status == "recoveryFault" || intent.Status == "rejected" {
+			continue
+		}
 		actual := intent.ActualWorkloadID
 		if actual == "" {
 			if workload, exists := observation.Workloads[intent.RequestedWorkloadID]; exists {

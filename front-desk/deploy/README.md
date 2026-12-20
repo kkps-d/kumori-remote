@@ -8,6 +8,23 @@ configuration's `ui_directory` to the deployed UI, `listen` to `127.0.0.1:8080`,
 and `public_origin` to the exact HTTPS origin. Configure the existing coturn
 secret and IPv4 UDP address as described in the module guide.
 
+The supplied unit runs as `kumori-front-desk`, with an empty capability set and
+private devices. Before installing it, install `front-desk.sysusers.conf` under
+`/usr/lib/sysusers.d/` and create that system account with `systemd-sysusers`.
+The binary/UI and their parent directories must be readable/traversable by this
+account and remain operator-owned. Give only the private state directory and its
+existing contents to `kumori-front-desk:kumori-front-desk`; use directory mode
+`0700` and keep database files private. Give the private JSON configuration and
+TURN secret group `kumori-front-desk` with mode `0640` (operator-owned), including
+traversable parent directories. The unit permits writes only under its configured
+state path. Adjust `ReadWritePaths` if moving that directory. Perform ownership
+changes for an existing deployment only during the backed-up migration below.
+
+Configure `trusted_proxy_ips` for the actual proxy socket addresses (loopback for
+the supplied Caddy example). The example overwrites client forwarding headers;
+additional proxy hops require an explicitly reviewed trust chain. See the
+[module guide](../README.md) for address selection and login throttling behavior.
+
 Adapt the Caddy example to the existing TLS deployment. Forward every route to
 Go, preserving cookies, Origin, CSRF headers, raw SDP bodies and Location headers.
 Caddy handles WSS upgrades; immediate flushing keeps SSE timely. Allow at least

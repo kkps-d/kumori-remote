@@ -89,7 +89,7 @@ func (a *App) streamReady(s domain.State, id string) string {
 	if a.turn == nil {
 		return "Playback is unavailable. Contact the operator."
 	}
-	if s.Authority == nil || !s.Authority.Enabled || !a.ready(s.Observation) {
+	if s.Authority == nil || !s.Authority.Enabled || !a.observationReady(s.Observation) {
 		return "Waiting for current game management."
 	}
 	workload := s.Observation.Workloads[id]

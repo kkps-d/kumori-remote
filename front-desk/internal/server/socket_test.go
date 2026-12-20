@@ -286,3 +286,56 @@ func TestSequenceGapResyncAcceptsNextSnapshotSequence(t *testing.T) {
 	node.send(t, &protocol.Update{Header: node.header("update"), Sequence: node.sequence, ObservedAt: time.Now().UTC(), Inventory: &ready})
 	eventually(t, f.ready)
 }
+
+func TestInvalidRetainedSnapshotIsNotAcknowledged(t *testing.T) {
+	f := setup(t)
+	token := f.enroll(t)
+	if err := f.store.Transact(context.Background(), func(s *domain.State) error {
+		s.Observation.Users = map[string]protocol.User{"prior": {UserID: "prior", CreatedAt: time.Now().UTC()}}
+		return nil
+	}); err != nil {
+		t.Fatal(err)
+	}
+	conn, _, err := dialAuthority(t, f, token, true)
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer conn.CloseNow()
+	node := &simAuthority{conn: conn, state: simState{Users: map[string]protocol.User{}, Workloads: map[string]protocol.Workload{}}}
+	node.send(t, &protocol.Hello{Type: "hello", AuthorityID: "node", StateID: "state", BootID: "boot", AgentVersion: "test", Kind: "standalone"})
+	ctx, cancel := context.WithTimeout(context.Background(), 3*time.Second)
+	defer cancel()
+	_, data, err := conn.Read(ctx)
+	if err != nil {
+		t.Fatal(err)
+	}
+	message, err := protocol.Decode(data)
+	if err != nil {
+		t.Fatal(err)
+	}
+	node.id = message.(*protocol.Welcome).ConnectionID
+	node.snapshot(t)
+	for {
+		_, data, err = conn.Read(ctx)
+		if err != nil {
+			break
+		}
+		message, err = protocol.Decode(data)
+		if err != nil {
+			t.Fatal(err)
+		}
+		if _, ok := message.(*protocol.SnapshotAck); ok {
+			t.Fatal("invalid retained history acknowledged")
+		}
+	}
+	if ctx.Err() != nil {
+		t.Fatal("invalid snapshot did not close promptly")
+	}
+	after, err := f.store.Read(context.Background())
+	if err != nil {
+		t.Fatal(err)
+	}
+	if after.Observation.Fault == "" || after.Observation.Users["prior"].UserID != "prior" {
+		t.Fatal("fault/history not retained", after.Observation)
+	}
+}

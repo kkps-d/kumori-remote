@@ -31,10 +31,12 @@ type authorityObservation struct {
 	Fault             string                       `json:"recoveryFault,omitempty"`
 }
 
-func (a *App) ready(observation domain.Observation) bool {
+func (a *App) observationReady(observation domain.Observation) bool {
 	link := a.link
-	now := time.Now()
-	return link != nil && link.synced && link.snapshot == nil && link.id == observation.ConnectionID && observation.Fault == "" && observation.Inventory.Ready && now.Sub(observation.InventoryReceived) <= protocol.ReadinessMaxAge && observation.CatalogStatus.Available && observation.CatalogStatus.ObservedAt != nil && now.Sub(*observation.CatalogStatus.ObservedAt) <= protocol.CatalogMaxAge
+	return link != nil && link.synced && link.snapshot == nil && link.id == observation.ConnectionID && observation.Fault == "" && observation.Inventory.Ready && time.Since(observation.InventoryReceived) <= protocol.ReadinessMaxAge
+}
+func (a *App) ready(observation domain.Observation) bool {
+	return a.observationReady(observation) && observation.CatalogStatus.Available && observation.CatalogStatus.ObservedAt != nil && time.Since(*observation.CatalogStatus.ObservedAt) <= protocol.CatalogMaxAge
 }
 func (a *App) authority(w http.ResponseWriter, r *http.Request) {
 	state, err := a.repo.Read(r.Context())

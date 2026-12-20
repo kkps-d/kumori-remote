@@ -9,6 +9,7 @@ import (
 	"mime"
 	"net"
 	"net/http"
+	"net/netip"
 	"net/url"
 	"strings"
 	"sync"
@@ -18,16 +19,22 @@ import (
 )
 
 type Config struct {
-	TURNAddress    string `json:"turn_address,omitempty"`
-	TURNSecretFile string `json:"turn_secret_file,omitempty"`
-	UIDirectory    string `json:"ui_directory,omitempty"`
-	Origin         string `json:"public_origin"`
-	Listen         string `json:"listen"`
-	StateDirectory string `json:"state_directory"`
-	Development    bool   `json:"development"`
+	TrustedProxyIPs []string `json:"trusted_proxy_ips,omitempty"`
+	TURNAddress     string   `json:"turn_address,omitempty"`
+	TURNSecretFile  string   `json:"turn_secret_file,omitempty"`
+	UIDirectory     string   `json:"ui_directory,omitempty"`
+	Origin          string   `json:"public_origin"`
+	Listen          string   `json:"listen"`
+	StateDirectory  string   `json:"state_directory"`
+	Development     bool     `json:"development"`
 }
 
 func (c *Config) Validate() error {
+	for _, address := range c.TrustedProxyIPs {
+		if _, err := netip.ParseAddr(address); err != nil {
+			return fmt.Errorf("trusted_proxy_ips requires literal IP addresses")
+		}
+	}
 	u, err := url.Parse(c.Origin)
 	if err != nil || u.Host == "" || u.User != nil || u.RawQuery != "" || u.Fragment != "" || u.Path != "" {
 		return fmt.Errorf("public_origin must be an origin without path or credentials")
@@ -47,6 +54,7 @@ func (c *Config) Validate() error {
 
 type loginBucket struct {
 	Failures int
+	Pending  int
 	Until    time.Time
 }
 type App struct {

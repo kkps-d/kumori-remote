@@ -16,7 +16,8 @@ separate. Public streaming acceptance was not rerun and remains partial.
 
 ## Local remediation follow-up — 2026-12-20
 
-Local follow-ups close B1/B2/B4/B5/B7/B8, redundant result lookups,
+Local follow-ups close B1–B8 in code or the supplied service configuration,
+plus redundant result lookups,
 credential-dialog recovery and stale-login 401 handling. These changes do not
 supersede the AMD runtime evidence or establish deployment acceptance. Production services were left untouched.
 
@@ -55,6 +56,24 @@ admission survives a catalog or requested resnapshot after initial synchronizati
 initial-sync fencing remains enforced. Valid persisted results suppress redundant
 lookups on the current connection; reconnects still verify durable history.
 
+The third local follow-up adds explicit proxy-IP trust and walks forwarded chains
+from the trusted socket peer toward the first untrusted hop. Concurrent login
+checks reserve allowance; only credential failures consume it. Successful logins
+cannot reset IP failure buckets. Local reverse-proxy, spoofing and concurrency
+checks cover these rules. The service unit now declares a dedicated unprivileged
+identity, no capabilities and restricted devices. Its sysusers declaration was
+checked in dry-run mode; unit directives were verified with disposable path
+substitutions because the deployed binary path is absent locally. No system
+account was created and no systemd service was installed or started.
+
+Invalid retained-history snapshots now persist a fault and close without an
+acknowledgement. Reconciliation preserves rejected/recoveryFault intent decisions.
+Launch readiness still requires a fresh catalog, while attachment and workload
+freshness require current inventory/connection state. Local HTTP/WSS checks cover
+catalog outages, new-launch rejection and continued playback attachment, plus
+rejection when inventory itself becomes stale. Existing production configuration
+and deployment acceptance remain outside these fixes.
+
 ## Production findings
 
 “Still present” means the mechanism remains in source. It does not establish that
@@ -65,10 +84,10 @@ was accessed during this reconciliation.
 | --- | --- | --- |
 | B1 — HTTP write deadline | Fixed locally; deployment unverified | [stream handling](../../../front-desk/internal/server/stream.go) extends signaling deadlines and bounds individual SSE writes. A real-server 15s deadline regression delivers an offer after 16s and subsequent SSE heartbeat/termination. |
 | B2 — direct container signaling | Fixed locally; deployment unverified | [Docker creation](../../../node-agent/internal/linuxhost/docker.go) binds registered workloads to loopback and omits publication. Argument regressions and a disposable real-streamer listener check passed; standalone access is preserved. Existing production containers were not changed. |
-| B3 — proxy-wide login throttle | Still present | [accounts.go:53](../../../front-desk/internal/server/accounts.go#L53) keys throttling from `RemoteAddr` and charges attempts before hashing admission. Under a shared proxy address, clients share the IP bucket. Define trusted-proxy handling and charge actual credential failures. Live proxy behavior was not checked. |
+| B3 — proxy-wide login throttle | Fixed locally; proxy configuration required | [Login handling](../../../front-desk/internal/server/accounts.go) uses explicitly trusted proxy IPs, validates forwarding chains, reserves concurrent checks and charges credential failures only. [Proxy acceptance](../../../front-desk/internal/server/proxy_test.go) covers separate clients, spoofing and operational errors. Configure the deployed trust list and forwarding policy before acceptance. |
 | B4 — ownership-conflict sentinel | Fixed locally | [WireCheck](../../../node-agent/internal/agent/protocol.go#L207) preserves the sentinel while sanitizing other diagnostics. Real node/front-desk WSS delivery and conflict-authorization checks passed. |
 | B5 — command during catalog resync | Fixed locally | [Session admission](../../../node-agent/internal/upstream/session.go) distinguishes initial synchronization from mid-connection resnapshots. Play and Stop pass during both catalog-triggered and requested resync; initial-sync fencing remains tested. |
-| B6 — service privileges | Still present in supplied unit | [front-desk.service:6](../../../front-desk/deploy/front-desk.service#L6) has no User/Group. Configure an unprivileged service identity and appropriate sandboxing. Deployed identity needs live verification. |
+| B6 — service privileges | Fixed in supplied unit; deployment unverified | [Service unit](../../../front-desk/deploy/front-desk.service) declares User/Group, empty capabilities and private devices. [Deployment instructions](../../../front-desk/deploy/README.md) define account creation and private state/config ownership. Only directive verification and sysusers dry-run were performed; no account or service changes were applied. |
 | B7 — rejected Stop retry churn | Fixed locally | [Delivery](../../../front-desk/internal/server/delivery.go) persists exponential retry deadlines after rejected/expired Stop, bounded to 30s. Local tests cover reconnect, database reopen, delayed retry and the same workload target. |
 | B8 — repository read error tears down viewers | Fixed locally | [Streamer maintenance](../../../front-desk/internal/server/streamers.go) skips reconciliation on failed reads and permits up to five seconds of recovery. Local WSS/viewer checks cover recovery, revocation after recovery and closure on sustained outage. |
 
@@ -102,8 +121,8 @@ was accessed during this reconciliation.
 
 | Original finding | Disposition and current evidence |
 | --- | --- |
-| Invalid snapshot acknowledged; recovery/rejected intent overwritten; Result not marked looked-up | Snapshot acknowledgement and intent-status overwrites remain open: [snapshot handling](../../../front-desk/internal/server/socket.go#L263), [reconcileIntents](../../../front-desk/internal/server/delivery.go#L90). Redundant current-connection Result lookups are fixed: only persisted available outcomes mark resolution; unavailable/failed writes retain recovery and reconnects still verify history. |
-| Catalog outage prevents stream attachment; post-enrollment read can lose token response | Still present: [ready](../../../front-desk/internal/server/authority.go#L34) couples catalog freshness to stream readiness; [enroll](../../../front-desk/internal/server/authority.go#L91) reads again after commit. |
+| Invalid snapshot acknowledged; recovery/rejected intent overwritten; Result not marked looked-up | Fixed locally: [snapshot handling](../../../front-desk/internal/server/socket.go) persists a validation fault and closes without ack; [reconcileIntents](../../../front-desk/internal/server/delivery.go) preserves durable fault/rejection decisions. Persisted available outcomes suppress redundant current-connection lookups; unavailable/failed writes retain recovery, and reconnects still verify history. |
+| Catalog outage prevents stream attachment; post-enrollment read can lose token response | Catalog coupling fixed locally: [observation readiness](../../../front-desk/internal/server/authority.go) permits attachment and fresh workload projections during catalog outages while new launches remain blocked. Post-enrollment read/token-response failure remains open in [enroll](../../../front-desk/internal/server/authority.go). |
 | Relative TURN-secret path; ping deadline arithmetic | Still present: [path resolution](../../../front-desk/cmd/front-desk/main.go#L60) excludes TURN secret; [front-desk ping](../../../front-desk/internal/server/socket.go#L158) and [node ping](../../../node-agent/internal/upstream/session.go#L127) retain the extra interval. Reconcile documented and actual deadline semantics. |
 | Artwork validation/retry and HTTP-client/URL handling | Still present: [artwork download](../../../node-agent/internal/agent/artwork.go#L29) checks size but not raster/dimensions; [publisher](../../../node-agent/internal/upstream/artwork.go#L25) retries failures and constructs its own client. [Streamer publication](../../../node-agent/internal/upstream/streamers.go#L18) also bypasses the configured client and rewrites schemes with string replacement. |
 | Forced-stop provenance lost across removal retry; close before cancel; permanent pause on protocol Error | Still present: [Remove](../../../node-agent/internal/linuxhost/docker.go#L344), [session defer](../../../node-agent/internal/upstream/session.go#L22), [Error handling](../../../node-agent/internal/upstream/session.go#L266). |
@@ -143,11 +162,10 @@ was accessed during this reconciliation.
 
 ## Remaining priorities and verification limits
 
-1. Address proxy throttling (B3) and supplied service privileges (B6). B1/B2 are
-   fixed and locally verified; deployment acceptance remains separate.
-2. B4/B5/B7/B8 are fixed and locally verified. Address invalid-snapshot
-   acknowledgement and intent-status overwrites, catalog/stream-readiness coupling,
-   and the remaining protocol/hardening findings.
+1. B1–B8 have local fixes; deployed proxy trust, service identity/ownership and
+   runtime cutover still need their own acceptance. Production was untouched.
+2. Address enrollment token-response failure, secret-path resolution, remaining
+   protocol/input validation and browser lifecycle/hardening findings.
 3. Address lock stalls, polling/allocation costs, media cancellation and remaining
    browser lifecycle errors. Validate loss recovery independently of gameplay acceptance.
 4. Keep NVIDIA validation, external-browser public acceptance, two-node storage,

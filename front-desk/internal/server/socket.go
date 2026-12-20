@@ -260,11 +260,11 @@ func (l *authorityLink) receive(ctx context.Context, message any, size int) erro
 			return err
 		}
 		next := l.snapshot.observation
+		var invalidObservation error
 		err := a.repo.Transact(ctx, func(s *domain.State) error {
 			if err := validateObservation(s.Observation, next, true); err != nil {
-				old := s.Observation
-				old.Fault = err.Error()
-				s.Observation = old
+				invalidObservation = err
+				markFault(s, err.Error())
 				return nil
 			}
 			s.Observation = next
@@ -273,6 +273,10 @@ func (l *authorityLink) receive(ctx context.Context, message any, size int) erro
 		})
 		if err != nil {
 			return err
+		}
+		if invalidObservation != nil {
+			// Persist the fault, then close instead of acknowledging rejected state.
+			return badMessage("snapshot conflicts with retained observation")
 		}
 		l.sequence = message.Sequence
 		l.snapshot = nil

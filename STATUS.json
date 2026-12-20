@@ -138,8 +138,8 @@
           "title": "Close current Configuration B code-review findings",
           "status": "open",
           "area": "implementation",
-          "note": "Local follow-ups close B1/B2/B4/B5/B7/B8, redundant current-connection command lookups, credential-dialog recovery and stale-login expiry. Brief storage outages preserve healthy viewers; sustained outages remain bounded. Stop retry deadlines persist across reconnect/database reopen. Catalog/requested resync retains admission after initial sync. Browser contrast checks now wait for finite animations; the Preparing/retry flows pass without accessibility exclusions. Production was not changed; AMD, NVIDIA and public acceptance remain separate.",
-          "next_step": "Address proxy throttling (B3), supplied service identity (B6), invalid-snapshot acknowledgement, intent-status overwrites and catalog/stream-readiness coupling. Retain lock/polling, media cancellation and remaining browser/hardening follow-up; deployment acceptance of local fixes remains separate.",
+          "note": "Local follow-ups close B1–B8 in code or the supplied unit, invalid-snapshot acknowledgement, fault/rejection intent overwrites, catalog/stream readiness coupling, redundant lookups and credential/session recovery. Proxy handling trusts only configured literal IPs and charges credential failures with concurrent reservations. The supplied unit uses a dedicated unprivileged identity; only static/unit verification and sysusers dry-run were performed. Production was not changed; AMD, NVIDIA and public acceptance remain separate.",
+          "next_step": "Address enrollment token-response failure, relative secret paths, remaining protocol/input hardening, browser lifecycle errors, lock/polling costs and media cancellation. Plan separate deployment acceptance for proxy trust configuration, service identity/ownership and runtime changes; preserve completed AMD acceptance.",
           "depends_on": [],
           "refs": [
             {

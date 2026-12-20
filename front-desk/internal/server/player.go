@@ -73,7 +73,7 @@ func (a *App) games(w http.ResponseWriter, r *http.Request) {
 	respond(w, 200, map[string]any{"games": games})
 }
 func (a *App) projectIntent(state domain.State, intent domain.Intent) playerWorkload {
-	value := playerWorkload{ID: intent.ID, SoftwareID: intent.SoftwareID, Desired: intent.Desired, Status: intent.Status, Created: intent.Created, Stale: state.Authority == nil || !state.Authority.Enabled || !a.ready(state.Observation)}
+	value := playerWorkload{ID: intent.ID, SoftwareID: intent.SoftwareID, Desired: intent.Desired, Status: intent.Status, Created: intent.Created, Stale: state.Authority == nil || !state.Authority.Enabled || !a.observationReady(state.Observation)}
 	hasPlay := false
 	for _, command := range state.Commands {
 		if command.IntentID == intent.ID && command.Operation == protocol.Play {
@@ -163,7 +163,7 @@ func (a *App) playerWorkloads(w http.ResponseWriter, r *http.Request) {
 		}
 		display := workload.Display
 		updated := workload.UpdatedAt
-		values = append(values, playerWorkload{ID: id, SoftwareID: workload.SoftwareID, SoftwareVersion: workload.SoftwareVersion, Desired: "running", Status: workload.State, State: workload.State, Display: &display, Created: workload.CreatedAt, Updated: &updated, Stale: state.Authority == nil || !state.Authority.Enabled || !a.ready(observation)})
+		values = append(values, playerWorkload{ID: id, SoftwareID: workload.SoftwareID, SoftwareVersion: workload.SoftwareVersion, Desired: "running", Status: workload.State, State: workload.State, Display: &display, Created: workload.CreatedAt, Updated: &updated, Stale: state.Authority == nil || !state.Authority.Enabled || !a.observationReady(observation)})
 	}
 
 	for index := range values {

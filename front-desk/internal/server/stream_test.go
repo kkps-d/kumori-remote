@@ -536,3 +536,35 @@ func TestStreamerPersistentReadFailureClosesWithinGrace(t *testing.T) {
 	}
 	t.Fatal("persistent storage outage left authorization unchecked")
 }
+
+func TestCatalogOutagePreservesPlaybackButBlocksLaunch(t *testing.T) {
+	f := streamSetup(t)
+	for _, available := range []bool{false, true} {
+		if err := f.store.Transact(context.Background(), func(s *domain.State) error {
+			old := time.Now().Add(-time.Hour)
+			s.Observation.CatalogStatus.Available = available
+			s.Observation.CatalogStatus.ObservedAt = &old
+			s.Observation.InventoryReceived = time.Now()
+			return nil
+		}); err != nil {
+			t.Fatal(err)
+		}
+		checkStatus(t, rawStream(t, f.alice, "GET", "/api/v1/workloads/alias/stream/status", "", ""), 200)
+		status := checkStatus(t, rawStream(t, f.alice, "GET", "/api/v1/workloads/alias/stream/status", "", ""), 200)
+		if !strings.Contains(status, `"ready":true`) {
+			t.Fatal("catalog outage blocked playback", status)
+		}
+		if works := f.alice.expect(t, "GET", "/api/v1/workloads", "", nil, 200); strings.Contains(string(works), `"stale":true`) {
+			t.Fatal("catalog outage marked media stale", string(works))
+		}
+		f.alice.expect(t, "POST", "/api/v1/play", "catalog-outage", launchBody(t, f.alice), 409)
+	}
+	offerStream(t, f, "catalog-outage-viewer", false)
+	if err := f.store.Transact(context.Background(), func(s *domain.State) error { s.Observation.InventoryReceived = time.Now().Add(-time.Hour); return nil }); err != nil {
+		t.Fatal(err)
+	}
+	status := checkStatus(t, rawStream(t, f.alice, "GET", "/api/v1/workloads/alias/stream/status", "", ""), 200)
+	if !strings.Contains(status, `"ready":false`) {
+		t.Fatal("stale inventory permits attachment", status)
+	}
+}
