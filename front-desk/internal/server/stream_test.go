@@ -8,6 +8,7 @@ import (
 	"encoding/json"
 	"io"
 	"net/http"
+	"net/http/httptest"
 	"os"
 	"path/filepath"
 	"strings"
@@ -429,5 +430,62 @@ func TestStreamCancelledOfferClosesOnlyItsGeneration(t *testing.T) {
 	state, _ := f.store.Read(context.Background())
 	if state.Intents["alias"].Desired != "running" {
 		t.Fatal("offer cancellation stopped workload")
+	}
+}
+
+func TestStreamSurvivesProductionWriteDeadline(t *testing.T) {
+	f := streamSetup(t)
+	server := httptest.NewUnstartedServer(f.app.Handler())
+	server.Config.WriteTimeout = 15 * time.Second
+	server.Start()
+	defer server.Close()
+	f.alice.url = server.URL
+	f.alice.client.Timeout = 50 * time.Second
+	type offerResult struct {
+		response *http.Response
+		err      error
+	}
+	done := make(chan offerResult, 1)
+	go func() {
+		request, err := http.NewRequest("POST", server.URL+"/api/v1/workloads/alias/stream/offer", strings.NewReader("v=0\r\n"))
+		if err != nil {
+			done <- offerResult{err: err}
+			return
+		}
+		request.Header.Set("Content-Type", "application/sdp")
+		request.Header.Set("X-CSRF-Token", f.alice.csrf)
+		response, err := f.alice.client.Do(request)
+		done <- offerResult{response, err}
+	}()
+	request := readStream(t, f.conn)
+	time.Sleep(16 * time.Second)
+	// The controlled authority does not publish periodic inventory; retain fresh health
+	// so this check isolates HTTP deadlines rather than readiness expiry.
+	if err := f.store.Transact(context.Background(), func(s *domain.State) error {
+		s.Observation.InventoryReceived = time.Now().UTC()
+		return nil
+	}); err != nil {
+		t.Fatal(err)
+	}
+	writeStream(t, f.conn, map[string]any{"requestId": request["requestId"], "status": 201, "body": "answer", "sessionId": "delayed-viewer"})
+	result := <-done
+	if result.err != nil {
+		t.Fatal(result.err)
+	}
+	response := result.response
+	location := response.Header.Get("Location")
+	if body := checkStatus(t, response, 201); body != "answer" {
+		t.Fatal("lost delayed answer", body)
+	}
+	events := rawStream(t, f.alice, "GET", location+"/events", "", "")
+	defer events.Body.Close()
+	time.AfterFunc(16*time.Second, func() {
+		f.app.mu.Lock()
+		f.app.viewers["delayed-viewer"].end("captureFailed")
+		f.app.mu.Unlock()
+	})
+	body, err := io.ReadAll(events.Body)
+	if err != nil || !strings.Contains(string(body), ": keepalive") || !strings.Contains(string(body), "captureFailed") {
+		t.Fatalf("lost late SSE delivery: %s (%v)", body, err)
 	}
 }

@@ -936,9 +936,56 @@ function Confirm({
   );
 }
 
+function RotateCredential({
+  onClose,
+  onSaved,
+}: {
+  onClose: () => void;
+  onSaved: (value: { token: string }) => void;
+}) {
+  const task = useTask();
+  // Reopening must check current authority state before permitting another rotation.
+  const current = usePoll<Authority>("/api/v1/admin/authority");
+  return (
+    <Modal
+      title="Rotate backend credential?"
+      description="The existing credential and management connection will be revoked. Existing games keep running. Install the new token in the node credential file and restart node-agent."
+      onClose={onClose}
+    >
+      <ErrorNotice error={task.error || current.error} />
+      {task.uncertain && (
+        <Notice variant="warning">
+          The credential may already have rotated. Check the backend state before explicitly
+          rotating again.
+        </Notice>
+      )}
+      <div className="actions [&.start]:justify-start flex justify-end items-center gap-3 mt-6 flex-wrap">
+        <Button variant="secondary" onClick={onClose}>
+          Cancel
+        </Button>
+        <Button
+          variant="danger"
+          disabled={task.busy || task.uncertain || !current.data?.authority || !!current.error}
+          onClick={() =>
+            void task.run(async () => {
+              const value = await api<{ token: string }>(
+                "/api/v1/admin/authority/token",
+                "POST",
+                {},
+              );
+              onSaved(value);
+            })
+          }
+        >
+          Rotate credential
+        </Button>
+      </div>
+    </Modal>
+  );
+}
+
 function Backend() {
   const poll = usePoll<Authority>("/api/v1/admin/authority");
-  const task = useTask();
   const [enroll, setEnroll] = useState(false);
   const [rotate, setRotate] = useState(false);
   const [toggle, setToggle] = useState(false);
@@ -1028,42 +1075,17 @@ function Backend() {
         />
       )}
       {rotate && (
-        <Modal
-          title="Rotate backend credential?"
-          description="The existing credential and management connection will be revoked. Existing games keep running. Install the new token in the node credential file and restart node-agent."
-          onClose={() => setRotate(false)}
-        >
-          <ErrorNotice error={task.error} />
-          {task.uncertain && (
-            <Notice variant="warning">
-              The credential may already have rotated. Check the backend state before explicitly
-              rotating again.
-            </Notice>
-          )}
-          <div className="actions [&.start]:justify-start flex justify-end items-center gap-3 mt-6 flex-wrap">
-            <Button variant="secondary" onClick={() => setRotate(false)}>
-              Cancel
-            </Button>
-            <Button
-              variant="danger"
-              disabled={task.busy || task.uncertain}
-              onClick={() =>
-                void task.run(async () => {
-                  const value = await api<{ token: string }>(
-                    "/api/v1/admin/authority/token",
-                    "POST",
-                    {},
-                  );
-                  setSecret(value);
-                  setRotate(false);
-                  poll.refresh();
-                })
-              }
-            >
-              Rotate credential
-            </Button>
-          </div>
-        </Modal>
+        <RotateCredential
+          onClose={() => {
+            setRotate(false);
+            poll.refresh();
+          }}
+          onSaved={(value) => {
+            setSecret(value);
+            setRotate(false);
+            poll.refresh();
+          }}
+        />
       )}
       {secret && (
         <Modal

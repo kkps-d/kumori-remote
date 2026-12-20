@@ -3,6 +3,7 @@ package server
 import (
 	"context"
 	"encoding/json"
+	"errors"
 	"fmt"
 	"io"
 	"mime"
@@ -181,6 +182,11 @@ func terminalInfo(v *viewerSession) map[string]string {
 	return map[string]string{"sessionId": v.id, "state": "ended", "reason": v.reason}
 }
 func (a *App) stream(w http.ResponseWriter, r *http.Request) {
+	// Signaling permits 30s upstream work; the ordinary 15s server deadline is too short.
+	controller := http.NewResponseController(w)
+	if err := controller.SetWriteDeadline(time.Now().Add(45 * time.Second)); err != nil && !errors.Is(err, http.ErrNotSupported) {
+		return
+	}
 	w.Header().Set("Cache-Control", "no-store")
 	if origin := r.Header.Get("Origin"); origin != "" && origin != a.config.Origin {
 		failure(w, fail(403, "origin rejected"))
@@ -382,14 +388,16 @@ func (a *App) stream(w http.ResponseWriter, r *http.Request) {
 	_, _ = io.WriteString(w, reply.Body)
 }
 func (a *App) streamEvents(w http.ResponseWriter, r *http.Request, v *viewerSession) {
-	flush, ok := w.(http.Flusher)
-	if !ok {
+	controller := http.NewResponseController(w)
+	if err := controller.SetWriteDeadline(time.Time{}); err != nil && !errors.Is(err, http.ErrNotSupported) {
 		failure(w, fail(500, "events unavailable"))
 		return
 	}
 	w.Header().Set("Content-Type", "text/event-stream")
 	w.WriteHeader(200)
-	flush.Flush()
+	if err := writeStreamEvent(w, controller, ""); err != nil {
+		return
+	}
 	ticker := time.NewTicker(100 * time.Millisecond)
 	defer ticker.Stop()
 	heartbeat := time.NewTicker(15 * time.Second)
@@ -399,8 +407,9 @@ func (a *App) streamEvents(w http.ResponseWriter, r *http.Request, v *viewerSess
 		case <-r.Context().Done():
 			return
 		case <-heartbeat.C:
-			fmt.Fprint(w, ": keepalive\n\n")
-			flush.Flush()
+			if err := writeStreamEvent(w, controller, ": keepalive\n\n"); err != nil {
+				return
+			}
 		case <-ticker.C:
 			a.mu.Lock()
 			s, err := a.repo.Read(r.Context())
@@ -412,10 +421,26 @@ func (a *App) streamEvents(w http.ResponseWriter, r *http.Request, v *viewerSess
 			}
 			if reason != "" {
 				data, _ := json.Marshal(map[string]string{"sessionId": v.id, "reason": reason})
-				fmt.Fprintf(w, "event: sessionEnded\ndata: %s\n\n", data)
-				flush.Flush()
+				_ = writeStreamEvent(w, controller, fmt.Sprintf("event: sessionEnded\ndata: %s\n\n", data))
 				return
 			}
 		}
 	}
+}
+
+// Bound slow writes without imposing a lifetime deadline on an idle event stream.
+func writeStreamEvent(w http.ResponseWriter, controller *http.ResponseController, event string) error {
+	if err := controller.SetWriteDeadline(time.Now().Add(10 * time.Second)); err != nil && !errors.Is(err, http.ErrNotSupported) {
+		return err
+	}
+	if _, err := io.WriteString(w, event); err != nil {
+		return err
+	}
+	if err := controller.Flush(); err != nil {
+		return err
+	}
+	if err := controller.SetWriteDeadline(time.Time{}); err != nil && !errors.Is(err, http.ErrNotSupported) {
+		return err
+	}
+	return nil
 }

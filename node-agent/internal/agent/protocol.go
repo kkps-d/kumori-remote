@@ -205,7 +205,11 @@ func safeDetail(detail string) string {
 	return ""
 }
 func WireCheck(c Check) protocol.Check {
-	return protocol.Check{Ready: c.Ready, Reason: safeDetail(c.Reason)}
+	reason := safeDetail(c.Reason)
+	if c.Reason == protocol.InventoryOwnershipConflictReason {
+		reason = c.Reason
+	}
+	return protocol.Check{Ready: c.Ready, Reason: reason}
 }
 func wireDisk(d Disk) protocol.Disk {
 	return protocol.Disk{TotalBytes: d.Total, AvailableBytes: d.Available, Error: safeDetail(d.Error)}

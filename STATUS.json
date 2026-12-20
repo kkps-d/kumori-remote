@@ -138,8 +138,8 @@
           "title": "Close current Configuration B code-review findings",
           "status": "open",
           "area": "implementation",
-          "note": "Reconciled the original a5c9fd4..aea6b73 review against 32fb291. B1–B8 remain in source; obsolete viewer styling/import/audio findings are closed or superseded. AMD runtime acceptance does not close code findings or public acceptance. Deployed exposure and impact require scoped verification.",
-          "next_step": "Prioritize registered-container signaling isolation (B2), HTTP deadlines (B1), proxy throttling (B3), service identity (B6), ownership sentinel/resync handling (B4/B5), then Stop retry and storage-error handling (B7/B8). Track lock/polling, media cancellation and browser lifecycle follow-up in the reconciled review.",
+          "note": "Original review reconciled against 32fb291. Local follow-up fixes B1/B2/B4, uncertain credential-dialog recovery and stale-login 401 handling. Node/front-desk race tests and static checks, real delayed HTTP/SSE, real WSS sentinel delivery, focused browser checks and disposable streamer listener isolation passed. Production was not changed; AMD acceptance, NVIDIA and public acceptance remain separate. Broad browser contrast and Preparing/retry-flow failures remain unresolved.",
+          "next_step": "Address proxy throttling (B3), service identity (B6), resync handling (B5), Stop backoff (B7) and storage-error handling (B8). Investigate broad browser contrast/Preparing/retry failures; retain lock/polling and media cancellation follow-up. Deployment verification of local fixes remains separate.",
           "depends_on": [],
           "refs": [
             {

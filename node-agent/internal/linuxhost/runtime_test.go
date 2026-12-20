@@ -204,6 +204,12 @@ func TestStreamerEnvironmentFileIsPrivateAndRemoved(t *testing.T) {
 			token := strings.Repeat("a", 64)
 			environmentPath := ""
 			d := Docker{Config: agent.Config{NodeID: "node", GPUPCI: "0000:01:00.0"}, SysRoot: sys, DevRoot: dev, Execute: func(_ context.Context, _ string, args ...string) ([]byte, error) {
+				if len(args) > 1 && args[0] == "container" && args[1] == "create" && !strings.HasSuffix(args[3], "-prepare") {
+					joined := strings.Join(args, " ")
+					if strings.Contains(joined, "--publish") || !strings.Contains(joined, "CONTAINERZ_AGENT_BIND_ADDRESS=127.0.0.1") {
+						t.Fatal("registered workload exposes direct HTTP", joined)
+					}
+				}
 				for i, arg := range args {
 					if strings.Contains(arg, token) {
 						t.Fatal("token in process arguments")

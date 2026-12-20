@@ -275,3 +275,16 @@ func TestProjectionExcludesLocalRuntimeAndSecrets(t *testing.T) {
 		t.Fatal("projection aliases local state")
 	}
 }
+
+func TestWireCheckPreservesOnlyOwnershipSentinel(t *testing.T) {
+	for _, detail := range []string{"", protocol.InventoryOwnershipConflictReason, "private path /srv/secret"} {
+		got := WireCheck(Check{Reason: detail})
+		want := safeDetail(detail)
+		if detail == protocol.InventoryOwnershipConflictReason {
+			want = detail
+		}
+		if got.Ready || got.Reason != want {
+			t.Fatalf("wire check: got %+v, want reason %q", got, want)
+		}
+	}
+}

@@ -14,6 +14,37 @@ no crash was reproduced. See the [AMD report](../../amd-five-validation.md) and
 [machine-readable evidence](../../amd-five-validation.json). NVIDIA remains
 separate. Public streaming acceptance was not rerun and remains partial.
 
+## Local remediation follow-up — 2026-12-20
+
+This follow-up closes B1/B2/B4 and the credential-dialog and stale-login
+401 findings in local checks. It does not deploy changes or supersede the AMD
+runtime evidence. Production services were left untouched.
+
+- Ownership-conflict reasons now survive the wire while private diagnostics remain
+  sanitized. A real node/front-desk subprocess check verifies WSS delivery; the
+  front-desk conflict-authorization regression verifies rejection.
+- Registered workload creation binds direct HTTP to container loopback and omits
+  port publication; standalone creation retains direct access. Generated Docker
+  arguments are covered by tests. A disposable bridge-network check using the
+  cached streamer binary confirmed loopback readiness, peer rejection and no
+  published ports, with a successful standalone control. This was a listener test,
+  not a full new game launch or outbound streamer-registration acceptance.
+- Signaling uses a 45s write deadline around its 30s upstream timeout. SSE bounds
+  each write to 10s, clears the deadline while idle, and exits on write/flush errors.
+  Real HTTP acceptance with the ordinary 15s server deadline delivered a 16s offer,
+  a heartbeat and a later terminal event.
+- Credential rotation now owns task state in its dialog and checks authority state
+  on reopen. Request expiry is fenced by the captured login token; GET coalescing
+  also separates logins. Fresh browser sessions verified uncertain rotation
+  recovery, old-login 401 suppression and current-login expiry.
+
+Node and front-desk Go race tests, static checks, the front-desk build and focused
+browser/media checks passed.
+The broad front-desk browser suite also reported contrast and Preparing/retry-flow
+failures; those remain unresolved. The tables below retain the original baseline
+reconciliation except for these explicitly closed findings. Public/NVIDIA
+acceptance remains separate.
+
 ## Production findings
 
 “Still present” means the mechanism remains in source. It does not establish that
@@ -22,10 +53,10 @@ was accessed during this reconciliation.
 
 | ID | Disposition | Current evidence and remaining action |
 | --- | --- | --- |
-| B1 — HTTP write deadline | Still present | [main.go:98](../../../front-desk/cmd/front-desk/main.go#L98) retains a 15s write deadline; [stream.go:133](../../../front-desk/internal/server/stream.go#L133) permits 30s offers and [SSE writes](../../../front-desk/internal/server/stream.go#L402) ignore errors. Make deadlines compatible with offers/SSE and add a real-server timeout regression. Exact failure behavior needs verification; do not assert every expired handler spins. |
-| B2 — direct container signaling | Still present | [docker.go:269](../../../node-agent/internal/linuxhost/docker.go#L269) uses shared bridge networking and publishes 8080; [line 286](../../../node-agent/internal/linuxhost/docker.go#L286) binds to `0.0.0.0` even with outbound registration. Restrict registered-mode direct signaling. Live cross-container reachability depends on Docker/firewall policy. |
+| B1 — HTTP write deadline | Fixed locally; deployment unverified | [stream handling](../../../front-desk/internal/server/stream.go) extends signaling deadlines and bounds individual SSE writes. A real-server 15s deadline regression delivers an offer after 16s and subsequent SSE heartbeat/termination. |
+| B2 — direct container signaling | Fixed locally; deployment unverified | [Docker creation](../../../node-agent/internal/linuxhost/docker.go) binds registered workloads to loopback and omits publication. Argument regressions and a disposable real-streamer listener check passed; standalone access is preserved. Existing production containers were not changed. |
 | B3 — proxy-wide login throttle | Still present | [accounts.go:53](../../../front-desk/internal/server/accounts.go#L53) keys throttling from `RemoteAddr` and charges attempts before hashing admission. Under a shared proxy address, clients share the IP bucket. Define trusted-proxy handling and charge actual credential failures. Live proxy behavior was not checked. |
-| B4 — ownership-conflict sentinel | Still present | [manager.go:314](../../../node-agent/internal/agent/manager.go#L314) sets the sentinel; [WireCheck](../../../node-agent/internal/agent/protocol.go#L207) sanitizes it. Preserve the wire sentinel so the front-desk conflict check can operate. |
+| B4 — ownership-conflict sentinel | Fixed locally | [WireCheck](../../../node-agent/internal/agent/protocol.go#L207) preserves the sentinel while sanitizing other diagnostics. Real node/front-desk WSS delivery and conflict-authorization checks passed. |
 | B5 — command during catalog resync | Still present | [session.go:241](../../../node-agent/internal/upstream/session.go#L241) rejects commands outside ready/publishing-fresh with a permanent protocol error; [revision changes](../../../node-agent/internal/upstream/session.go#L326) start another snapshot. Distinguish initial synchronization from mid-connection resynchronization. |
 | B6 — service privileges | Still present in supplied unit | [front-desk.service:6](../../../front-desk/deploy/front-desk.service#L6) has no User/Group. Configure an unprivileged service identity and appropriate sandboxing. Deployed identity needs live verification. |
 | B7 — rejected Stop retry churn | Still present | [delivery.go:71](../../../front-desk/internal/server/delivery.go#L71) finishes rejected commands; [replacement Stop creation](../../../front-desk/internal/server/delivery.go#L244) has no rejection backoff. Bound retries and persistent command growth. |
@@ -51,8 +82,8 @@ was accessed during this reconciliation.
 | “Browser playback isn't available” notice | Fixed: removed from current [Player.tsx](../../../front-desk/ui/src/Player.tsx). |
 | Broken Tailwind controls, missing TooltipProvider, private cross-app imports | Fixed/superseded: [Tailwind import](../../../front-desk/ui/src/styles.css#L1), [local controls/hooks](../../../front-desk/ui/src/EmbeddedViewer.tsx#L24), and [TooltipProvider](../../../front-desk/ui/src/EmbeddedViewer.tsx#L224) replace the old integration. The viewer now has local input/settings/audio/stats controls; a shared package is an optional design decision. |
 | Adapter error mangling and ICE/terminal-reason race | Still present: [JSON error adaptation](../../../front-desk/ui/src/api.ts#L189), [postOffer catch](../../../web-stream-client/headless/src/streamer-agent-connection.ts#L339), and [ICE state handling](../../../web-stream-client/headless/src/stream-client.ts#L97). Preserve actionable server errors and allow terminal status reconciliation. |
-| Rotate Credential uncertain-state lockout | Still present: [Backend task state](../../../front-desk/ui/src/admin.tsx#L941) survives dialog close and [disables retry](../../../front-desk/ui/src/admin.tsx#L1049). Scope the task to the dialog or provide explicit recovery. |
-| Late 401 logs out replacement login; loose stream Location validation | Still present: [request](../../../front-desk/ui/src/api.ts#L24) does not fence late 401s by login; [endpoint validation](../../../front-desk/ui/src/api.ts#L200) allows sibling routes beneath the stream prefix. |
+| Rotate Credential uncertain-state lockout | Fixed locally: [dialog-owned task state](../../../front-desk/ui/src/admin.tsx) resets on reopen and checks authority state before retry. Focused browser acceptance passed. |
+| Late 401 logs out replacement login; loose stream Location validation | Login expiry fixed locally: [request](../../../front-desk/ui/src/api.ts) captures the token and separates coalesced reads by login. Browser checks cover old and current 401s. Loose sibling-route Location validation remains open. |
 | Pending retry flicker/key deletion, hidden-tab fetch, endless cover retries | Still present: [pending rows](../../../front-desk/ui/src/App.tsx#L203), [4xx key deletion](../../../front-desk/ui/src/api.ts#L153), [visibility handler](../../../front-desk/ui/src/api.ts#L90), [cover retries](../../../front-desk/ui/src/common.tsx#L211). |
 | Localhost-origin automatic muting | Fixed: [playback](../../../front-desk/ui/src/viewer/hooks.ts#L61) uses saved volume/mute preferences rather than front-desk origin. |
 | Missing StrictMode and unused-code checks | Still absent in [main.tsx](../../../front-desk/ui/src/main.tsx) and [tsconfig](../../../front-desk/ui/tsconfig.json); these remain optional development hardening, not runtime acceptance blockers. |
@@ -102,10 +133,10 @@ was accessed during this reconciliation.
 
 ## Remaining priorities and verification limits
 
-1. Close the registered-container signaling boundary (B2), HTTP deadline handling
-   (B1), proxy throttling (B3), and supplied service privileges (B6).
-2. Restore ownership-conflict signaling (B4) and safe mid-resync command handling
-   (B5); bound Stop retries (B7) and distinguish storage failure from revocation (B8).
+1. Address proxy throttling (B3) and supplied service privileges (B6). B1/B2 are
+   fixed and locally verified; deployment acceptance remains separate.
+2. Address safe mid-resync command handling (B5), Stop retries (B7), and storage
+   failure versus revocation (B8). B4 is fixed and locally verified.
 3. Address lock stalls, polling/allocation costs, media cancellation and remaining
    browser lifecycle errors. Validate loss recovery independently of gameplay acceptance.
 4. Keep NVIDIA validation, external-browser public acceptance, two-node storage,

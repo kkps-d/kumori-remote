@@ -2,6 +2,8 @@
 
 ## 2026-12-20
 
+- Fixed Configuration B ownership-conflict signaling, registered-container direct HTTP exposure, streaming deadlines, credential-dialog recovery and stale-login expiry. Focused local acceptance passed; production services were untouched. Broad browser regressions remain tracked in STATUS.json.
+
 - Reconciled Configuration B’s historical code review against `32fb291`, closed superseded UI findings and tracked remaining source findings separately from runtime acceptance. Updated the AMD game matrix while preserving the HoloCure exception and separate public/NVIDIA gates.
 
 - Completed AMD validation for all five remaining production games; the user accepted HoloCure’s raw-save-hash exception because its upgrade/settings reload and isolation pass. Cyberpunk’s black loading transition cleared into gameplay; no crash reproduced. Verified cached relaunches and removed all temporary resources. See [AMD evidence](docs/amd-five-validation.md).

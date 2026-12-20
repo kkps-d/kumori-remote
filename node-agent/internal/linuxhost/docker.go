@@ -266,7 +266,7 @@ func (d *Docker) CreateWithRegistration(ctx context.Context, w agent.Workload, r
 	if err != nil {
 		return err
 	}
-	args = []string{"container", "create", "--name", d.name(w), "--pull", "never", "--network", "bridge", "--publish", "127.0.0.1::8080/tcp", "--stop-timeout", strconv.Itoa(d.Config.StopSeconds), "--shm-size", "1g", "--ulimit", "core=0"}
+	args = []string{"container", "create", "--name", d.name(w), "--pull", "never", "--network", "bridge", "--stop-timeout", strconv.Itoa(d.Config.StopSeconds), "--shm-size", "1g", "--ulimit", "core=0"}
 	args = append(args, d.labels(w)...)
 	args = append(args, gpuArgs...)
 	for _, mount := range w.Entry.Definition.Mounts {
@@ -284,6 +284,12 @@ func (d *Docker) CreateWithRegistration(ctx context.Context, w agent.Workload, r
 	profile := w.Entry.Definition.Launch
 	display := w.EffectiveDisplay()
 	environment := map[string]string{"CONTAINERZ_AGENT_PORT": "8080", "CONTAINERZ_AGENT_BIND_ADDRESS": "0.0.0.0", "DISPLAY_WIDTH": strconv.Itoa(display.Width), "DISPLAY_HEIGHT": strconv.Itoa(display.Height), "DISPLAY_FPS": strconv.Itoa(display.FPS), "ENABLE_SSH": "0"}
+	if registration.Token != "" {
+		// Registered workloads signal outbound; keep direct HTTP private to this container.
+		environment["CONTAINERZ_AGENT_BIND_ADDRESS"] = "127.0.0.1"
+	} else {
+		args = append(args, "--publish", "127.0.0.1::8080/tcp")
+	}
 	for key, value := range profile.Environment {
 		if key == "GAME_STREAM_AGENT_URL" || key == "GAME_STREAM_LAUNCH_TOKEN" {
 			continue

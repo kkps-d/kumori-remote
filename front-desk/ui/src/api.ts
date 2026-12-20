@@ -22,6 +22,7 @@ export function setSession(session: Session | null) {
   }
 }
 async function request<T>(path: string, method = "GET", body?: unknown, key?: string): Promise<T> {
+  const token = csrf;
   let response: Response;
   try {
     response = await fetch(path, {
@@ -30,7 +31,7 @@ async function request<T>(path: string, method = "GET", body?: unknown, key?: st
       signal: AbortSignal.timeout(15000),
       headers: {
         "Content-Type": "application/json",
-        ...(method !== "GET" ? { "X-CSRF-Token": csrf } : {}),
+        ...(method !== "GET" ? { "X-CSRF-Token": token } : {}),
         ...(key ? { "Idempotency-Key": key } : {}),
       },
       ...(body !== undefined ? { body: JSON.stringify(body) } : {}),
@@ -43,7 +44,12 @@ async function request<T>(path: string, method = "GET", body?: unknown, key?: st
   }
   const data = response.status === 204 ? null : await response.json().catch(() => null);
   if (!response.ok) {
-    if (response.status === 401 && path !== "/api/v1/auth/login" && path !== "/api/v1/auth/session")
+    if (
+      response.status === 401 &&
+      token === csrf &&
+      path !== "/api/v1/auth/login" &&
+      path !== "/api/v1/auth/session"
+    )
       window.dispatchEvent(new Event("session-expired"));
     throw new APIError(
       data?.error ?? "The front desk could not complete this request.",
@@ -55,7 +61,7 @@ async function request<T>(path: string, method = "GET", body?: unknown, key?: st
 const reads = new Map<string, Promise<unknown>>();
 export function api<T>(path: string, method = "GET", body?: unknown, key?: string): Promise<T> {
   if (method !== "GET") return request<T>(path, method, body, key);
-  const identity = accountId + ":" + path;
+  const identity = accountId + ":" + csrf + ":" + path;
   const existing = reads.get(identity);
   if (existing) return existing as Promise<T>;
   const pending = request<T>(path).finally(() => reads.delete(identity));

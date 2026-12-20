@@ -315,6 +315,22 @@ func TestFrontDeskDurableRecovery(t *testing.T) {
 	if r.count() != 1 {
 		t.Fatal("offline Stop created a replacement game")
 	}
+	// An unknown owned container must retain its fail-closed reason over real WSS.
+	r.mu.Lock()
+	r.containers["orphan"] = agent.Container{WorkloadID: "orphan", UserID: "other", SoftwareID: "openarena", Version: "0.8.8"}
+	r.mu.Unlock()
+	eventually(t, func() bool {
+		data := admin.call(t, "GET", "/api/v1/admin/authority", "", nil, 200)
+		var authority struct {
+			Observation struct {
+				Inventory protocol.Check `json:"inventory"`
+			} `json:"observation"`
+		}
+		if err := json.Unmarshal(data, &authority); err != nil {
+			t.Fatal(err)
+		}
+		return !authority.Observation.Inventory.Ready && authority.Observation.Inventory.Reason == protocol.InventoryOwnershipConflictReason
+	})
 	// Tokens and authority/player identities stay out of player projections.
 	for _, path := range []string{"/api/v1/catalog", "/api/v1/workloads"} {
 		data := alice.call(t, "GET", path, "", nil, 200)
