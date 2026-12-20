@@ -101,10 +101,10 @@
         {
           "id": "b-external",
           "title": "External-browser media acceptance",
-          "status": "open",
+          "status": "partial",
           "area": "acceptance",
           "note": "External-browser public TURN media has not been accepted.",
-          "next_step": "Verify public sign-in → launch → play → stop → relaunch with saved settings from an external browser.",
+          "next_step": "Public-host SSH access confirmed, but its existing HTTPS proxy and TURN containers are stopped. Arrange a reviewed deployment/start under separate authorization, then verify external sign-in, launch, media/input, Stop and relaunch with saved settings.",
           "depends_on": ["b-ui", "b-streaming"],
           "refs": []
         },
@@ -139,7 +139,7 @@
           "status": "open",
           "area": "implementation",
           "note": "The first twelve remaining local remediation groups are implemented: enrollment/config paths, observer and viewer reasons, uncertain retries, TURN/SDP/handshake validation, credential files and terminal cleanup, HTTP hardening, node recovery, independent runtime workers, cooperative streamer cancellation and NACK/RTX. Local race/vet, Rust test/Clippy, builds and browser acceptance pass. Production was untouched. Native-driver/portal and deployment/public/NVIDIA acceptance remain distinct; AMD acceptance stays complete.",
-          "next_step": "Complete separate deployment/public/NVIDIA acceptance; verify real portal/native cancellation. Remaining code priorities are front-desk blocking lock scopes, artwork validation/retry/client handling, whole-state storage/history scaling and stale implementation-status introductions. See the local streaming report for measured latency and controlled loss.",
+          "next_step": "Targeted follow-up fixes socket lock stalls, idle observation copying, indexed SQLite updates and replacement-connection pragmas, artwork validation/retries/client handling, version warnings and operator recovery guidance. Broader whole-state repository/artwork transaction locks and bounded history require the storage-retention proposal. Public acceptance is blocked by stopped public HTTPS/TURN containers; production remains unchanged.",
           "depends_on": [],
           "refs": [
             {
@@ -157,7 +157,7 @@
           "title": "Version compatibility warning",
           "status": "open",
           "area": "product policy",
-          "note": "Player volumes remain stable across versions; version changes require an explicit compatibility warning.",
+          "note": "Version changes now warn before reusing retained player saves; no automatic migration. Local browser acceptance passed. Existing version exclusion remains enforced; live public acceptance was not rerun.",
           "next_step": "Verify the warning and live version exclusion without automatic save migration.",
           "depends_on": [],
           "refs": []
@@ -168,7 +168,7 @@
           "status": "open",
           "area": "operations",
           "note": "Protocol v1 enrollment/timing/retry/no-pruning baseline applies.",
-          "next_step": "Define bounded retention before sustained production or exceeding snapshot limits.",
+          "next_step": "Review docs/configurations/B/storage-retention-proposal.md: negotiate durable retirement watermarks and replay receipts before pruning. No history was pruned.",
           "depends_on": [],
           "refs": []
         },

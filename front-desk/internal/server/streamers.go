@@ -132,12 +132,24 @@ func (a *App) connectStreamer(w http.ResponseWriter, r *http.Request) {
 		failure(w, err)
 		return
 	}
+	previous := a.streamers[id]
+	a.mu.Unlock()
 	conn, err := websocket.Accept(w, r, nil)
 	if err != nil {
-		a.mu.Unlock()
 		return
 	}
 	conn.SetReadLimit(256 << 10)
+	a.mu.Lock()
+	// Authentication may change during the handshake; a newer accepted socket wins.
+	state, err = a.repo.Read(r.Context())
+	if err == nil {
+		err = authorizeStreamer(state, id, token)
+	}
+	if err != nil || a.streamers[id] != nil && a.streamers[id] != previous {
+		a.mu.Unlock()
+		conn.CloseNow()
+		return
+	}
 	a.streamerGeneration++
 	link := &streamerLink{conn: conn, generation: a.streamerGeneration, pending: map[string]chan streamReply{}, writes: make(chan struct{}, 1), terminals: map[string]string{}}
 	if old := a.streamers[id]; old != nil {

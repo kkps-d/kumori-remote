@@ -8,9 +8,11 @@ import (
 	"encoding/json"
 	"fmt"
 	protocol "github.com/kkps-d/kumori-remote/control-protocol"
+	"net/url"
 	"os"
 	"path/filepath"
 	"reflect"
+	"strings"
 	"sync"
 
 	"github.com/kkps-d/kumori-remote/front-desk/internal/domain"
@@ -34,14 +36,21 @@ func Open(directory string) (*Store, error) {
 	if err != nil {
 		return nil, err
 	}
-	db, err := sql.Open("sqlite", filepath.Join(directory, "front-desk.sqlite"))
+	databaseURL := url.URL{Scheme: "file", Path: filepath.Join(directory, "front-desk.sqlite")}
+	options := url.Values{}
+	// Apply connection-local settings on every connection, including replacements.
+	for _, pragma := range []string{"busy_timeout(5000)", "foreign_keys(ON)", "synchronous(FULL)"} {
+		options.Add("_pragma", pragma)
+	}
+	databaseURL.RawQuery = options.Encode()
+	db, err := sql.Open("sqlite", databaseURL.String())
 	if err != nil {
 		lock.close()
 		return nil, err
 	}
 	db.SetMaxOpenConns(1)
 	store := &Store{db: db, lock: lock}
-	for _, pragma := range []string{"PRAGMA journal_mode=WAL", "PRAGMA synchronous=FULL", "PRAGMA foreign_keys=ON", "PRAGMA busy_timeout=5000"} {
+	for _, pragma := range []string{"PRAGMA journal_mode=WAL"} {
 		if _, err := db.Exec(pragma); err != nil {
 			store.Close()
 			return nil, err
@@ -156,7 +165,13 @@ func syncRecords[T any](ctx context.Context, tx *sql.Tx, table string, before, a
 			placeholders += ",?"
 		}
 		// Identifiers come exclusively from this adapter's fixed schema.
-		query := "INSERT INTO " + table + "(id,data" + columns + ") VALUES(" + placeholders + ") ON CONFLICT(id) DO UPDATE SET data=excluded.data"
+		updates := "data=excluded.data"
+		for _, column := range strings.Split(strings.TrimPrefix(columns, ","), ",") {
+			if column != "" {
+				updates += "," + column + "=excluded." + column
+			}
+		}
+		query := "INSERT INTO " + table + "(id,data" + columns + ") VALUES(" + placeholders + ") ON CONFLICT(id) DO UPDATE SET " + updates
 		if _, err := tx.ExecContext(ctx, query, values...); err != nil {
 			return err
 		}

@@ -151,12 +151,7 @@ func backoff(attempt int, unit time.Duration) time.Duration {
 func (c *Client) connect(ctx context.Context, token string, ready <-chan struct{}) (bool, error) {
 	dialCtx, cancel := context.WithTimeout(ctx, protocol.HelloTimeout)
 	defer cancel()
-	httpClient := &http.Client{CheckRedirect: func(*http.Request, []*http.Request) error { return http.ErrUseLastResponse }}
-	if c.httpClient != nil {
-		copy := *c.httpClient
-		copy.CheckRedirect = httpClient.CheckRedirect
-		httpClient = &copy
-	}
+	httpClient := c.publicationClient()
 	conn, response, err := websocket.Dial(dialCtx, c.config.Upstream.URL, &websocket.DialOptions{HTTPClient: httpClient, Subprotocols: []string{protocol.Subprotocol}, HTTPHeader: http.Header{"Authorization": []string{"Bearer " + token}}, CompressionMode: websocket.CompressionDisabled})
 	if err != nil {
 		if response != nil {

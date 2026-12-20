@@ -1,7 +1,11 @@
 package agent
 
 import (
+	"bytes"
 	"context"
+	"errors"
+	"image"
+	"image/png"
 	"net/http"
 	"net/http/httptest"
 	"testing"
@@ -33,5 +37,30 @@ func TestArtworkReferenceAndCredentialScope(t *testing.T) {
 		if CoverID(e) != "" {
 			t.Fatal("unsupported artwork source accepted", source)
 		}
+	}
+}
+
+func TestArtworkValidatesRasterAndUsesConfiguredTLS(t *testing.T) {
+	var data []byte
+	server := httptest.NewTLSServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) { _, _ = w.Write(data) }))
+	defer server.Close()
+	repo := Repository{URL: server.URL, Client: server.Client()}
+	entry := testEntry()
+	entry.Definition.Cover = "/api/v1/artwork/cover.png"
+	data = []byte("not an image")
+	if _, err := repo.Artwork(context.Background(), entry); !errors.Is(err, ErrInvalidArtwork) {
+		t.Fatal(err)
+	}
+	var encoded bytes.Buffer
+	if err := png.Encode(&encoded, image.NewRGBA(image.Rect(0, 0, 2, 2))); err != nil {
+		t.Fatal(err)
+	}
+	data = encoded.Bytes()
+	if result, err := repo.Artwork(context.Background(), entry); err != nil || !bytes.Equal(result, data) {
+		t.Fatal(err)
+	}
+	data = data[:len(data)/2]
+	if _, err := repo.Artwork(context.Background(), entry); !errors.Is(err, ErrInvalidArtwork) {
+		t.Fatal("truncated image accepted", err)
 	}
 }

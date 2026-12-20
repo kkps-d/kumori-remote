@@ -3,9 +3,10 @@ package upstream
 import (
 	"bytes"
 	"context"
+	"errors"
+	"github.com/kkps-d/kumori-remote/node-agent/internal/agent"
 	"io"
 	"net/http"
-	"strings"
 	"time"
 
 	protocol "github.com/kkps-d/kumori-remote/control-protocol"
@@ -25,24 +26,28 @@ func (c *Client) publishArtwork(ctx context.Context, connection string) {
 			requestCtx, cancel := context.WithTimeout(ctx, 15*time.Second)
 			data, err := c.manager.Artwork(requestCtx, id)
 			if err == nil {
-				endpoint := strings.TrimSuffix(c.config.Upstream.URL, protocol.Endpoint) + "/api/v1/authority/artwork/" + id
-				endpoint = strings.Replace(endpoint, "wss://", "https://", 1)
-				endpoint = strings.Replace(endpoint, "ws://", "http://", 1)
-				request, e := http.NewRequestWithContext(requestCtx, "PUT", endpoint, bytes.NewReader(data))
+				endpoint, e := c.publicationURL("artwork", id)
+				var request *http.Request
+				if e == nil {
+					request, e = http.NewRequestWithContext(requestCtx, "PUT", endpoint, bytes.NewReader(data))
+				}
 				if e == nil {
 					token, e := ReadCredential(c.config.Upstream.CredentialFile)
 					if e == nil {
 						request.Header.Set("Authorization", "Bearer "+token)
 						request.Header.Set("X-Kumori-Connection-Id", connection)
-						client := &http.Client{CheckRedirect: func(*http.Request, []*http.Request) error { return http.ErrUseLastResponse }}
+						client := c.publicationClient()
 						response, e := client.Do(request)
 						if e == nil {
 							_, _ = io.Copy(io.Discard, io.LimitReader(response.Body, 4096))
 							response.Body.Close()
-							uploaded[id] = response.StatusCode == 204
+							uploaded[id] = response.StatusCode == 204 || permanentArtworkStatus(response.StatusCode)
 						}
 					}
 				}
+			}
+			if errors.Is(err, agent.ErrInvalidArtwork) {
+				uploaded[id] = true
 			}
 			cancel()
 		}

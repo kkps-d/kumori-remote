@@ -97,7 +97,7 @@ remain untouched.
 
 | Original finding | Disposition and current evidence |
 | --- | --- |
-| Global front-desk lock spans blocking work | Still present: [authority writes](../../../front-desk/internal/server/socket.go#L234), [WebSocket acceptance](../../../front-desk/internal/server/streamers.go#L122), and [artwork persistence](../../../front-desk/internal/server/artwork.go#L83). Narrow lock scopes without weakening generation fencing. |
+| Global front-desk lock spans blocking work | Partly fixed locally: [authority replies](../../../front-desk/internal/server/socket.go) and [streamer handshakes](../../../front-desk/internal/server/streamers.go) release App.mu before socket I/O, with post-handshake authorization and replacement checks. Whole-state transactions and artwork persistence remain coupled to the lock; the [storage proposal](storage-retention-proposal.md) defines the larger refactor. |
 | Serial Docker work makes inventory stale | Fixed locally: production [Run/Reconcile](../../../node-agent/internal/agent/manager.go#L269) schedules one runtime worker per workload, independently of inventory. A blocked-Stop acceptance verifies fresh inventory and another player’s admission. [GPU queries](../../../node-agent/internal/linuxhost/gpu.go#L65) now have independent 3s deadlines, including counter sampling. Shared asynchronous preparation is preserved. |
 | Streamer setup cancellation and lock stalls | Fixed for cooperative setup waits and identified lock scopes: [setup](../../../streamer-agent/src/viewer_sessions.rs#L94) checks cancellation while waiting for its gate; capture consent, encoder probes and SDP/ICE promises observe cancellation. [Replacement](../../../streamer-agent/src/stream_session.rs#L770) releases the video lock before its first-frame wait; [Stop](../../../streamer-agent/src/stream_session.rs#L260) flushes the bus before waiting for the media writer. HTTP info/stats use blocking workers, and viewer info releases the registry lock before reading media. Native driver calls and real portal cancellation still need platform acceptance; cancellation cannot preempt an arbitrary blocked native call. |
 | Destructor poison/runtime assumptions | Fixed locally: [StreamSession teardown](../../../streamer-agent/src/stream_session.rs#L260) recovers poisoned locks; [GameConnection Drop](../../../streamer-agent/src/game_registration.rs#L247) tolerates poison and absence of a Tokio runtime. Exceptional native driver teardown remains platform-dependent. |
@@ -126,23 +126,19 @@ remain untouched.
 | Invalid snapshot acknowledged; recovery/rejected intent overwritten; Result not marked looked-up | Fixed locally: [snapshot handling](../../../front-desk/internal/server/socket.go) persists a validation fault and closes without ack; [reconcileIntents](../../../front-desk/internal/server/delivery.go) preserves durable fault/rejection decisions. Persisted available outcomes suppress redundant current-connection lookups; unavailable/failed writes retain recovery, and reconnects still verify history. |
 | Catalog outage prevents stream attachment; post-enrollment read can lose token response | Fixed locally: catalog availability gates new launches separately from observation freshness. [Enrollment](../../../front-desk/internal/server/authority.go#L81) captures service identity within the committing transaction, avoiding a token-response read failure. Fault-injection coverage verifies the response. |
 | Relative TURN-secret path; ping deadline arithmetic | Fixed locally: [path resolution](../../../front-desk/cmd/front-desk/main.go#L111) resolves state/UI/TURN secret paths beside the config file. Authority ping waits subtract the 15s interval from the 45s missing-pong budget, matching the shared contract. |
-| Artwork validation/retry and HTTP-client/URL handling | Still present: [artwork download](../../../node-agent/internal/agent/artwork.go#L29) checks size but not raster/dimensions; [publisher](../../../node-agent/internal/upstream/artwork.go#L25) retries failures and constructs its own client. [Streamer publication](../../../node-agent/internal/upstream/streamers.go#L18) also bypasses the configured client and rewrites schemes with string replacement. |
+| Artwork validation/retry and HTTP-client/URL handling | Fixed locally: [downloads](../../../node-agent/internal/agent/artwork.go) decode bounded rasters; invalid bodies and terminal upload validation errors stop retrying for that connection. Temporary/authorization failures retry. [Publication](../../../node-agent/internal/upstream/publication.go) preserves configured CA/transport, refuses redirects and constructs URLs structurally. Streamer hashes acknowledged with 204 are not republished until reconnect. Local raster/TLS and reconnect regressions pass. |
 | Forced-stop provenance lost across removal retry; close before cancel; permanent pause on protocol Error | Fixed locally: [Remove](../../../node-agent/internal/linuxhost/docker.go#L344) retains exit-code 137 evidence and manager persistence ORs forced status across retry/reopen. Session cancellation precedes graceful socket close. Only the shared unavailable Error code retries; unknown/protocol errors still pause, with local WSS coverage. |
 | TURN URL validation, repeated SDP regex construction, reused handshake key | Fixed locally: [TURN validation](../../../streamer-agent/src/turn_url.rs) accepts only the escaped-credential IPv4/UDP contract before replacing a viewer; [SDP parsing](../../../streamer-agent/src/sdp.rs#L24) scans lines once and deduplicates payload mappings; every registration dial builds a fresh WebSocket handshake. Input and reconnect tests pass. |
 | Terminal credentials retained, env-file location, catalog-token file validation | Fixed locally: [terminal transitions/load](../../../node-agent/internal/agent/manager.go#L250) prune only streamer secrets while retaining replay history. Docker env files live under private StateDir. [Private-file reads](../../../node-agent/internal/agent/private_file.go) bound size and validate regular-file type/mode before and after open for registry, catalog and upstream credentials. |
 | Digest comparisons, Bearer prefix, revocation response ordering | Fixed locally: authority/CSRF checks use equalDigest, upload routes require Bearer, and streamer authentication precedes revoked-status disclosure for retained grants. Local HTTP/WSS checks cover these rules. |
 | Asset directory listing and API nosniff | Fixed locally: [asset serving](../../../front-desk/internal/server/ui.go) rejects directory requests, and [Handler](../../../front-desk/internal/server/server.go) applies nosniff to all routes without replacing the ResponseWriter interfaces required by streaming. Local HTTP tests cover missing/directory assets and API responses. |
-| Documentation says browser streaming is planned | Still stale in [lifecycle introduction](README.md#L3) and [protocol implementation status](node-protocol.md#L509). Implementation exists; full public acceptance remains separate. |
+| Documentation says browser streaming is planned | Fixed in the lifecycle introduction and protocol implementation status. Full public acceptance remains separate. |
 
 ## Scaling and architecture
 
 - **Still present:** whole-state SQLite reads/transaction cloning and row comparison
-  ([store.go:88](../../../front-desk/internal/sqlstore/store.go#L88)), idle node
-  observation cloning ([session.go:297](../../../node-agent/internal/upstream/session.go#L297)),
-  repeated HTTP grant publication ([streamers.go:13](../../../node-agent/internal/upstream/streamers.go#L13)),
-  redundant codec parsing ([codec.go](../../../control-protocol/codec.go)), and
-  header JSON round-trips ([socket.go:226](../../../front-desk/internal/server/socket.go#L226)).
-  Reconcile still clones historical workloads before skipping terminals. Reduce
+  ([store.go](../../../front-desk/internal/sqlstore/store.go)) and redundant codec parsing ([codec.go](../../../control-protocol/codec.go)).
+  Idle upstream ticks now skip projection until changes or the publication deadline, and wire observation avoids cloning private workload details. SQL upserts now update indexed fields and per-connection pragmas survive connection replacement. Whole-state storage and Reconcile history cloning remain open. Reduce
   measured hot-path allocations and polling; host OOM attribution needs heap
   profiles and incident evidence.
 - **Still present:** retained command/workload history and reconnect lookup costs
@@ -150,16 +146,13 @@ remain untouched.
   remains a contract decision, tracked separately in STATUS; do not silently prune
   identity/replay protection.
 - **Still present:** whole-world repository API
-  ([types.go:94](../../../front-desk/internal/domain/types.go#L94)), connection-local
-  SQLite pragmas ([store.go:44](../../../front-desk/internal/sqlstore/store.go#L44)),
-  and upserts updating JSON without indexed columns
-  ([store.go:159](../../../front-desk/internal/sqlstore/store.go#L159)). Targeted
+  ([types.go:94](../../../front-desk/internal/domain/types.go#L94)), historical query/scaling limitations. SQLite connection pragmas and indexed-column upserts now have local fixes with replacement-connection and account-rename regressions. Targeted
   queries would improve scaling and PostgreSQL adaptation; the old claim that
   PostgreSQL cannot implement the interface was too absolute.
 - **Still present:** broad App ownership/locking, large session/runtime modules,
   response scraping between Rust signaling/HTTP, sparse structured operational
-  logging and no explicit recovery workflow for
-  [recoveryFault](../../../front-desk/internal/server/delivery.go#L13). Treat module
+  logging. An operator investigation/backup/restore workflow for
+  [recoveryFault](../../../front-desk/README.md#investigating-a-recovery-fault) is now documented; unconditional fault reset remains intentionally unavailable. Treat module
   decomposition as a scoped refactor proposal, not a prerequisite to every fix.
 
 ## Remaining priorities and verification limits
@@ -168,8 +161,7 @@ remain untouched.
    cutover separately. Production services and player volumes were untouched.
 2. Address the remaining front-desk blocking lock scopes, whole-state storage and
    history/reconnect scaling after profiling; retention needs an explicit contract.
-3. Fix artwork download validation, permanent-error retry classification and shared
-   HTTP-client/URL handling. Refresh the stale implementation-status introductions.
+3. Artwork validation/retry/client handling, version-change warnings, operator fault-recovery guidance and stale implementation-status introductions have local fixes. Bounded retention and the broader repository refactor remain proposed, not implemented.
 4. Verify cooperative cancellation on a real GNOME portal and Windows/native
    drivers, and repeat streaming acceptance on the public route and NVIDIA.
    Keep two-node storage, endurance and resource-policy work in their own scopes.
@@ -185,3 +177,8 @@ records controlled-loss and loss-free measurement scope and limitations.
 Six plugin/device-dependent Rust tests remain ignored in the default suite;
 Windows live behavior and real portal consent cancellation were not accepted.
 Source closure, local measurement and deployed/public acceptance remain distinct.
+
+Production access follow-up: both provided SSH endpoints are reachable. Repository
+services are running; the public host’s existing HTTPS proxy and TURN containers
+are stopped, so external public acceptance is blocked. No production service was
+started or changed. Connection addresses and credentials remain outside tracked files.

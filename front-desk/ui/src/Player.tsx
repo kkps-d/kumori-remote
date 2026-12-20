@@ -487,6 +487,8 @@ export function GameDetail({
     .filter((w) => w.softwareId === game.softwareId)
     .sort((a, b) => Date.parse(b.createdAt) - Date.parse(a.createdAt));
   const current = sessions.find(activeWorkload);
+  const previousVersion = sessions[0]?.softwareVersion;
+  const versionChanged = !!previousVersion && previousVersion !== game.softwareVersion;
   const otherActive = (workloads ?? []).find(
     (workload) => activeWorkload(workload) && workload.softwareId !== game.softwareId,
   );
@@ -723,6 +725,13 @@ export function GameDetail({
                   >
                     {otherActiveActionLabel}
                   </Button>
+                </Notice>
+              )}
+              {versionChanged && (
+                <Notice variant="warning" role="status">
+                  This version ({game.softwareVersion}) shares your existing saves from version{" "}
+                  {previousVersion}. Back up important saves before continuing; compatibility is not
+                  guaranteed. Saves are not automatically migrated.
                 </Notice>
               )}
               <ErrorNotice error={task.error} />

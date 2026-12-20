@@ -4,6 +4,7 @@ import (
 	"context"
 	"encoding/json"
 	"errors"
+	"fmt"
 	"os"
 	"path/filepath"
 	"strings"
@@ -102,4 +103,24 @@ func TestUpstreamConfigurationValidation(t *testing.T) {
 	if err != nil || config.Upstream != nil {
 		t.Fatal("local-only configuration changed", err)
 	}
+}
+
+func BenchmarkObservationHistory(b *testing.B) {
+	m := &Manager{config: Config{ReconcileSeconds: 1}, state: State{Users: map[string]User{}, Workloads: map[string]Workload{}}, observed: time.Now()}
+	for i := 0; i < 1000; i++ {
+		id := fmt.Sprintf("work-%d", i)
+		m.state.Workloads[id] = Workload{ID: id, UserID: "alice", Entry: testEntry(), State: "stopped", Created: time.Now(), Diagnostic: strings.Repeat("diagnostic ", 100)}
+	}
+	b.Run("legacy_snapshot_freeze", func(b *testing.B) {
+		b.ReportAllocs()
+		for b.Loop() {
+			m.Snapshot()
+		}
+	})
+	b.Run("direct_wire_projection", func(b *testing.B) {
+		b.ReportAllocs()
+		for b.Loop() {
+			m.Observation()
+		}
+	})
 }

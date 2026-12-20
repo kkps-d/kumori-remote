@@ -2,6 +2,7 @@ package sqlstore
 
 import (
 	"context"
+	"database/sql/driver"
 	"errors"
 	"github.com/kkps-d/kumori-remote/front-desk/internal/domain"
 	"os"
@@ -80,5 +81,62 @@ func TestSchemaMismatchFailsClosed(t *testing.T) {
 	}
 	if err := store.migrate(); err == nil {
 		t.Fatal("unknown schema accepted")
+	}
+}
+
+func TestAccountRenameUpdatesIndexedUsername(t *testing.T) {
+	store, err := Open(t.TempDir())
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer store.Close()
+	ctx := context.Background()
+	if err := store.Transact(ctx, func(s *domain.State) error {
+		s.Accounts["a"] = domain.StoredAccount{Account: domain.Account{ID: "a", Username: "old"}, PlayerID: "player-a"}
+		return nil
+	}); err != nil {
+		t.Fatal(err)
+	}
+	if err := store.Transact(ctx, func(s *domain.State) error { a := s.Accounts["a"]; a.Username = "new"; s.Accounts["a"] = a; return nil }); err != nil {
+		t.Fatal(err)
+	}
+	var name string
+	if err := store.db.QueryRowContext(ctx, "SELECT username FROM accounts WHERE id='a'").Scan(&name); err != nil || name != "new" {
+		t.Fatal(name, err)
+	}
+	if err := store.Transact(ctx, func(s *domain.State) error {
+		s.Accounts["b"] = domain.StoredAccount{Account: domain.Account{ID: "b", Username: "old"}, PlayerID: "player-b"}
+		return nil
+	}); err != nil {
+		t.Fatal("old name incorrectly reserved", err)
+	}
+	if err := store.Transact(ctx, func(s *domain.State) error {
+		s.Accounts["c"] = domain.StoredAccount{Account: domain.Account{ID: "c", Username: "new"}, PlayerID: "player-c"}
+		return nil
+	}); err == nil {
+		t.Fatal("duplicate renamed username accepted")
+	}
+}
+
+func TestReplacementSQLiteConnectionKeepsDurabilityAndForeignKeys(t *testing.T) {
+	store, err := Open(t.TempDir())
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer store.Close()
+	ctx := context.Background()
+	connection, err := store.db.Conn(ctx)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if err := connection.Raw(func(any) error { return driver.ErrBadConn }); !errors.Is(err, driver.ErrBadConn) {
+		t.Fatal(err)
+	}
+	connection.Close()
+	for pragma, want := range map[string]int{"foreign_keys": 1, "synchronous": 2, "busy_timeout": 5000} {
+		var got int
+		if err := store.db.QueryRowContext(ctx, "PRAGMA "+pragma).Scan(&got); err != nil || got != want {
+			t.Fatal(pragma, got, err)
+		}
 	}
 }

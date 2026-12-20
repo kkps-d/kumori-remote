@@ -300,6 +300,9 @@ func (c *Client) session(parent context.Context, conn *websocket.Conn, id string
 			send(batch{kind: "reply", frames: [][]byte{data}})
 			continue
 		}
+		if phase == "ready" && !dirty && time.Since(lastPublication) < c.publishInterval {
+			continue
+		}
 		o := c.manager.Observation()
 		if phase == "preparing" {
 			select {

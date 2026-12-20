@@ -2,6 +2,8 @@
 
 ## 2026-12-20
 
+- Released front-desk locks around authority replies and streamer handshakes, reduced observation/publication overhead, fixed indexed SQLite upserts and replacement-connection pragmas, validated raster artwork with configured TLS transport, and added save-compatibility warnings and recovery guidance. Public access checks were read-only; HTTPS/TURN were stopped. Broader storage/retention work is proposed separately.
+
 - Hardened enrollment/configuration, viewer lifecycle/retries, protocol credentials and node recovery. Runtime mutations no longer block inventory; streamer setup observes cancellation and video repair negotiates NACK/RTX. Local acceptance and release latency evidence are recorded in [the acceptance report](docs/local-streaming-acceptance.md); production services were untouched.
 
 - Added explicit proxy-aware login throttling and unprivileged service configuration, rejected invalid snapshots without acknowledgement, preserved durable intent decisions and separated stream freshness from catalog availability. Added local HTTP/WSS and proxy regressions; service-account creation and deployment remain unapplied.

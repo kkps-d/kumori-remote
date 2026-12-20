@@ -11,6 +11,7 @@ require (
 	github.com/charmbracelet/x/term v0.2.2
 	github.com/coder/websocket v1.8.16
 	github.com/kkps-d/kumori-remote/control-protocol v0.0.0
+	golang.org/x/image v0.48.0
 )
 
 require (
@@ -27,7 +28,7 @@ require (
 	github.com/rivo/uniseg v0.4.8-0.20261110175422-3a370411ca06 // indirect
 	github.com/xo/terminfo v1.0.0 // indirect
 	golang.org/x/sync v0.22.0 // indirect
-	golang.org/x/sys v0.47.0 // indirect
+	golang.org/x/sys v0.50.0 // indirect
 )
 
 replace github.com/kkps-d/kumori-remote/control-protocol => ../control-protocol

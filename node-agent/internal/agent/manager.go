@@ -195,6 +195,10 @@ func (m *Manager) snapshotLocked() Snapshot {
 		workloads = append(workloads, w)
 	}
 	sort.Slice(workloads, func(i, j int) bool { return workloads[i].Created.Before(workloads[j].Created) })
+	check := m.inventoryCheckLocked()
+	return clone(Snapshot{StateID: m.state.StateID, Upstream: m.upstream, Users: userList(m.state.Users), NodeID: m.config.NodeID, Observed: m.observed, Inventory: check, CatalogError: m.catalogError, Workloads: workloads, Report: m.report})
+}
+func (m *Manager) inventoryCheckLocked() Check {
 	check := m.inventory
 	if m.storageError != "" {
 		check = Check{Reason: m.storageError}
@@ -202,7 +206,7 @@ func (m *Manager) snapshotLocked() Snapshot {
 	if time.Since(m.observed) > 3*time.Duration(m.config.ReconcileSeconds)*time.Second && check.Ready {
 		check = Check{Reason: "container inventory report is stale"}
 	}
-	return clone(Snapshot{StateID: m.state.StateID, Upstream: m.upstream, Users: userList(m.state.Users), NodeID: m.config.NodeID, Observed: m.observed, Inventory: check, CatalogError: m.catalogError, Workloads: workloads, Report: m.report})
+	return check
 }
 func (m *Manager) ListCatalog(ctx context.Context) ([]Entry, error) {
 	m.catalogMu.Lock()

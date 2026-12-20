@@ -164,6 +164,42 @@ test("front-desk browser flows against real HTTP/WSS", { timeout: 180000 }, asyn
     await page.getByRole("button", { name: "Keep running" }).click();
     assert.equal(await page.getByRole("dialog").count(), 0);
   });
+  await t.test("version changes warn before reusing retained saves", async () => {
+    const versionContext = await browser.newContext();
+    const versionPage = await versionContext.newPage();
+    await versionPage.route("**/api/v1/workloads", (route) =>
+      route.fulfill({
+        json: {
+          workloads: [
+            {
+              workloadId: "old-version",
+              softwareId: "openarena",
+              softwareVersion: "previous-version",
+              desired: "stopped",
+              status: "stopped",
+              state: "stopped",
+              createdAt: new Date().toISOString(),
+              stale: false,
+              streamReady: false,
+            },
+          ],
+        },
+      }),
+    );
+    try {
+      await login(versionPage, url);
+      await versionPage.goto(url + "/games/openarena");
+      await versionPage
+        .getByText(/shares your existing saves from version previous-version/)
+        .waitFor();
+      assert.equal(
+        await versionPage.getByRole("button", { name: "Play game", exact: true }).isEnabled(),
+        true,
+      );
+    } finally {
+      await versionContext.close();
+    }
+  });
   await t.test("another active game blocks launch and links to its stop controls", async () => {
     const limitedContext = await browser.newContext();
     const limitedPage = await limitedContext.newPage();

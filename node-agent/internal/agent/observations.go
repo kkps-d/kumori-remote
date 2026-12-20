@@ -1,6 +1,7 @@
 package agent
 
 import (
+	"sort"
 	"time"
 
 	protocol "github.com/kkps-d/kumori-remote/control-protocol"
@@ -31,9 +32,8 @@ type Observation struct {
 func (m *Manager) Observation() Observation {
 	m.mu.Lock()
 	defer m.mu.Unlock()
-	s := m.snapshotLocked()
 	o := Observation{
-		Inventory: WireCheck(s.Inventory), Report: WireReport(s.Report),
+		Inventory: WireCheck(m.inventoryCheckLocked()), Report: WireReport(m.report),
 		ObservedAt: time.Now().UTC(), InventoryObservedAt: m.observed,
 		CatalogStatus: clone(m.catalogStatus), Users: []protocol.User{},
 		Workloads: []protocol.Workload{}, Catalog: []protocol.CatalogEntry{},
@@ -42,10 +42,15 @@ func (m *Manager) Observation() Observation {
 		o.CatalogStatus.Available = false
 		o.CatalogStatus.Reason = "catalog has no current successful observation"
 	}
-	for _, u := range s.Users {
+	for _, u := range userList(m.state.Users) {
 		o.Users = append(o.Users, WireUser(u))
 	}
-	for _, w := range s.Workloads {
+	workloads := make([]Workload, 0, len(m.state.Workloads))
+	for _, w := range m.state.Workloads {
+		workloads = append(workloads, w)
+	}
+	sort.Slice(workloads, func(i, j int) bool { return workloads[i].Created.Before(workloads[j].Created) })
+	for _, w := range workloads {
 		o.Workloads = append(o.Workloads, WireWorkload(w))
 	}
 	for _, e := range m.catalogEntries {

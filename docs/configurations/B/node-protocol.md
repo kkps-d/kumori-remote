@@ -508,6 +508,7 @@ fences it on disconnect or overflow. Integration tests use the actual front desk
 and controlled runtime adapters; NVIDIA OpenArena acceptance verifies the remote
 control path with preserved saves and games surviving both service restarts.
 
-Browser signaling/TURN and the node-plexus worker/storage implementation remain
-separate milestones. The proposed optional plexus administration extension is
+Browser signaling/TURN and embedded playback are implemented; external-browser
+public acceptance remains separate. The node-plexus worker/storage implementation
+remains a separate milestone. The proposed optional plexus administration extension is
 still documentation only.

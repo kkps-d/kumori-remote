@@ -335,22 +335,33 @@ func TestRemoteAdmissionLookupAndReconnect(t *testing.T) {
 		t.Fatal(lookup, r.count())
 	}
 	stop := protocol.CommandMessage{Header: protocol.Header{Type: "command", ConnectionID: f.id}, Operation: protocol.Stop, Command: protocol.Command{CommandID: "stop", WorkloadID: first.WorkloadID, ExpiresAt: time.Now().UTC().Add(time.Minute)}}
-	send(t, f, &stop)
-	if result(t, d, "stop").Outcome != protocol.Accepted {
-		t.Fatal("stop rejected")
-	}
-	d.await(t, func(v any) bool {
-		u, ok := v.(*protocol.Update)
-		if !ok {
-			return false
-		}
-		for _, w := range u.Workloads {
-			if w.WorkloadID == first.WorkloadID && w.State == "stopped" {
-				return true
+
+	sawStopped := false
+	observeStopped := func(v any) bool {
+		update, ok := v.(*protocol.Update)
+		if ok {
+			for _, w := range update.Workloads {
+				if w.WorkloadID == first.WorkloadID && w.State == "stopped" {
+					sawStopped = true
+				}
 			}
 		}
-		return false
-	})
+		return sawStopped
+	}
+	send(t, f, &stop)
+	// Execution observations may precede command results; do not discard either.
+	reply := d.await(t, func(v any) bool {
+		observeStopped(v)
+		result, ok := v.(*protocol.Result)
+		return ok && result.CommandID == "stop"
+	}).message.(*protocol.Result)
+	if reply.Outcome != protocol.Accepted {
+		t.Fatal("stop rejected")
+	}
+	if !sawStopped {
+		d.await(t, observeStopped)
+	}
+
 }
 
 func TestRejectedOutcomeAndLookupBarrier(t *testing.T) {

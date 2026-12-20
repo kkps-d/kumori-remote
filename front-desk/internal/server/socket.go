@@ -224,15 +224,35 @@ func (l *authorityLink) write(ctx context.Context, message any) error {
 	return l.conn.Write(writeCtx, websocket.MessageText, data)
 }
 func connectionID(message any) string {
-	data, _ := json.Marshal(message)
-	var header protocol.Header
-	_ = json.Unmarshal(data, &header)
-	return header.ConnectionID
+	switch value := message.(type) {
+	case *protocol.SnapshotBegin:
+		return value.ConnectionID
+	case *protocol.SnapshotPage:
+		return value.ConnectionID
+	case *protocol.SnapshotEnd:
+		return value.ConnectionID
+	case *protocol.Update:
+		return value.ConnectionID
+	case *protocol.Result:
+		return value.ConnectionID
+	case *protocol.LookupResult:
+		return value.ConnectionID
+	default:
+		return ""
+	}
 }
-func (l *authorityLink) receive(ctx context.Context, message any, size int) error {
+
+func (l *authorityLink) receive(ctx context.Context, message any, size int) (receiveErr error) {
 	a := l.app
 	a.mu.Lock()
-	defer a.mu.Unlock()
+	var reply any
+	defer func() {
+		a.mu.Unlock()
+		// Replies belong to this socket generation; slow writes must not hold App.mu.
+		if receiveErr == nil && reply != nil {
+			receiveErr = l.write(ctx, reply)
+		}
+	}()
 	if a.link != l {
 		return badMessage("connection fenced")
 	}
@@ -284,7 +304,8 @@ func (l *authorityLink) receive(ctx context.Context, message any, size int) erro
 		l.syncStarted = time.Now()
 		identity := message.SnapshotIdentity
 		identity.Type = "snapshot.ack"
-		return l.write(ctx, &protocol.SnapshotAck{SnapshotIdentity: identity})
+		reply = &protocol.SnapshotAck{SnapshotIdentity: identity}
+		return nil
 	case *protocol.Update:
 		if message.Sequence <= l.sequence {
 			return nil
@@ -297,7 +318,8 @@ func (l *authorityLink) receive(ctx context.Context, message any, size int) erro
 			l.synced = false
 			l.waitingFresh = false
 			l.syncStarted = time.Now()
-			return l.write(ctx, &protocol.Resync{Header: protocol.Header{Type: "resync", ConnectionID: l.id}})
+			reply = &protocol.Resync{Header: protocol.Header{Type: "resync", ConnectionID: l.id}}
+			return nil
 		}
 
 		inconsistent := false
@@ -328,7 +350,8 @@ func (l *authorityLink) receive(ctx context.Context, message any, size int) erro
 			l.synced = false
 			l.waitingFresh = false
 			l.syncStarted = time.Now()
-			return l.write(ctx, &protocol.Resync{Header: protocol.Header{Type: "resync", ConnectionID: l.id}})
+			reply = &protocol.Resync{Header: protocol.Header{Type: "resync", ConnectionID: l.id}}
+			return nil
 		}
 		l.sequence = message.Sequence
 		if message.Inventory != nil {

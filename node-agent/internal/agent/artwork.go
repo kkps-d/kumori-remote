@@ -1,10 +1,17 @@
 package agent
 
 import (
+	"bytes"
 	"context"
 	"crypto/sha256"
 	"encoding/hex"
+	"errors"
 	"fmt"
+	_ "golang.org/x/image/webp"
+	"image"
+	_ "image/gif"
+	_ "image/jpeg"
+	_ "image/png"
 	"io"
 	"net/http"
 	"net/url"
@@ -12,6 +19,8 @@ import (
 	"strings"
 	"time"
 )
+
+var ErrInvalidArtwork = errors.New("invalid or oversized raster artwork")
 
 // CoverID hides the repository path while keeping artwork independent of fetch
 // success, metrics and launch revision calculation.
@@ -35,7 +44,11 @@ func (r Repository) Artwork(ctx context.Context, e Entry) ([]byte, error) {
 		return nil, err
 	}
 	request.Header.Set("Authorization", "Bearer "+r.Token)
-	client := &http.Client{Timeout: 10 * time.Second, CheckRedirect: func(*http.Request, []*http.Request) error { return http.ErrUseLastResponse }}
+	client := http.Client{Timeout: 10 * time.Second}
+	if r.Client != nil {
+		client = *r.Client
+	}
+	client.CheckRedirect = func(*http.Request, []*http.Request) error { return http.ErrUseLastResponse }
 	response, err := client.Do(request)
 	if err != nil {
 		return nil, err
@@ -49,7 +62,14 @@ func (r Repository) Artwork(ctx context.Context, e Entry) ([]byte, error) {
 		return nil, err
 	}
 	if len(data) > 5<<20 {
-		return nil, fmt.Errorf("artwork exceeds limit")
+		return nil, ErrInvalidArtwork
+	}
+	config, _, err := image.DecodeConfig(bytes.NewReader(data))
+	if err != nil || config.Width < 1 || config.Height < 1 || config.Width > 10000 || config.Height > 10000 || int64(config.Width)*int64(config.Height) > 16_000_000 {
+		return nil, ErrInvalidArtwork
+	}
+	if _, _, err := image.Decode(bytes.NewReader(data)); err != nil {
+		return nil, ErrInvalidArtwork
 	}
 	return data, nil
 }

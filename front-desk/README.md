@@ -316,3 +316,21 @@ simulated streamer replies and deterministic WebRTC media. This verifies adapter
 and UI lifetimes, not public TURN reachability or physical input/audio delivery.
 Thread 4 deployment and public acceptance are deferred until the user transfers
 ignored credentials from the other node and explicitly instructs the cutover.
+
+### Investigating a recovery fault
+
+Read the administrator authority observation's `recoveryFault` and identify the
+specific conflicting command/workload before attempting recovery. Save private
+copies of both front-desk and authority state using their normal stopped-service
+backup procedures; record the matching service/state/player identities. Treat
+these copies as credentials because they contain tokens and password hashes.
+Compare the retained command result with the authority's local command history
+and current Docker ownership labels. Resolve uncertain acceptance through lookup;
+a failed or unavailable lookup does not mean that execution never happened.
+
+Repair storage/connectivity first and resynchronize the same authority. If the
+fault survives, restore a matching state pair or plan an explicit migration with
+save backups and a rollback. Do not clear `recoveryFault`, delete history, replace
+state IDs or mint a new command merely to bypass the conflict. There is no safe
+unconditional reset command. Public acceptance requires a functioning deployed
+front desk, HTTPS and TURN; SSH access alone does not establish that they run.
