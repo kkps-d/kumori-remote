@@ -148,7 +148,7 @@ func (m tuiModel) overviewContent() string {
 	for _, w := range m.snapshot.Workloads {
 		counts[w.State]++
 	}
-	body += "\n" + m.section("Workloads") + fmt.Sprintf("%d running   %d starting   %d stopping   %d completed", counts["running"], counts["starting"], counts["stopping"], counts["stopped"]+counts["failed"])
+	body += "\n" + m.section("Workloads") + fmt.Sprintf("%d running   %d preparing   %d starting   %d stopping   %d completed", counts["running"], counts["preparing"], counts["starting"], counts["stopping"], counts["stopped"]+counts["failed"])
 	return body
 }
 func (m tuiModel) masterDetail(list, detail string) string {

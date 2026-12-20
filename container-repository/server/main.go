@@ -37,6 +37,9 @@ func readSecret(name string) (string, error) {
 }
 
 func run() error {
+	if len(os.Args) > 1 && (os.Args[1] == "migrate-catalog" || os.Args[1] == "migrate-node-state") {
+		return migrationCommand(os.Args[1:])
+	}
 	password, err := readSecret("REPOSITORY_ADMIN_PASSWORD_FILE")
 	if err != nil {
 		return err

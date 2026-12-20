@@ -19,7 +19,8 @@ const definition = {
   description: "An installed game shared across the local network.",
   software_platform: "Windows",
   execution_environment: "Linux with Wine",
-  container_image: "kumori/synthetic:dev",
+  container_image:
+    "registry.example.test/kumori/synthetic@sha256:aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
   cover_image: "",
   instructions: "Build the runtime in your terminal. Supply game files separately.",
   mounts: [

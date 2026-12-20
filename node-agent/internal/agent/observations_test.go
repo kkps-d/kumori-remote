@@ -64,7 +64,7 @@ func TestObservationCatalogRetentionAndCachedResources(t *testing.T) {
 func TestUpstreamConfigurationValidation(t *testing.T) {
 	directory := t.TempDir()
 	path := filepath.Join(directory, "node.json")
-	base := map[string]any{"node_id": "node", "state_directory": "state", "repository_url": "http://127.0.0.1:8090", "catalog_token_file": "catalog-token", "gpu_pci": "0000:01:00.0"}
+	base := map[string]any{"registry_host": "registry.example.test", "registry_credentials_file": "registry.json", "node_id": "node", "state_directory": "state", "repository_url": "http://127.0.0.1:8090", "catalog_token_file": "catalog-token", "gpu_pci": "0000:01:00.0"}
 	cases := []struct {
 		url, id, file string
 		valid         bool

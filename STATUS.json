@@ -109,6 +109,16 @@
           "refs": []
         },
         {
+          "id": "b-registry-verification",
+          "title": "Verify The Witcher 3 registry launches on AMD",
+          "status": "done",
+          "area": "acceptance",
+          "note": "Passed on 2026-12-19 with isolated candidate registry/catalog on the shared server and isolated AMD Docker+containerd engines: access isolation (401 denied push), cold Preparing→Starting→Running pull of sha256:91465c5f913f..., RX 6650 XT RADV/VA-API 60fps gameplay/audio/input, NFSv4.2 read-only mount, cached relaunch (live HEAD 200, 0 blob pulls) with reloaded save/MasterVolume=87, second-player isolation, scoped outage, failure/concurrency/restart/changed-digest checks, and previous-release rollback. Same-host AMD was excluded by scope; NVIDIA remains separate.",
+          "next_step": "Execute NVIDIA verification handoff and coordinate production registry cutover when ready.",
+          "depends_on": [],
+          "refs": []
+        },
+        {
           "id": "b-runtimes",
           "title": "Refresh remaining catalog runtimes",
           "status": "open",

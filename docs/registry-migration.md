@@ -6,17 +6,17 @@ Build each game runtime once and distribute it through the container repository.
 
 - Require the container repository for game definitions, installation files and runtime images.
 - Add a private image registry alongside the catalog and read-only NFS service.
-- Replace [per-node builds and imports](../node-agent/docs/new-node.md#prepare-runtime-images-locally) with pulls of the image selected by the catalog.
+- Replace [per-node builds and imports](../node-agent/docs/new-node.md#configure-runtime-registry-access) with pulls of the image selected by the catalog.
 - Keep standalone operation without node-plexus through the same repository deployment.
 - Require a live registry check for every new launch. If the registry is unavailable, block the launch even when the exact image is cached. Running games continue.
 - Pull images on demand. A catalog refresh downloads no images. After the registry check succeeds, reuse the exact cached image or pull it if missing.
 - One Play action starts the download and launches the game automatically. Show **Preparing** during the download. A cached launch skips this step.
 
-| Launch conditions | What the player sees |
-| --- | --- |
-| Registry online, image missing | Play → Preparing → Starting → Running |
-| Registry online, exact match cached | Play → Starting → Running |
-| Registry unreachable, any cache state | Play → Registry unavailable |
+| Launch conditions                     | What the player sees                  |
+| ------------------------------------- | ------------------------------------- |
+| Registry online, image missing        | Play → Preparing → Starting → Running |
+| Registry online, exact match cached   | Play → Starting → Running             |
+| Registry unreachable, any cache state | Play → Registry unavailable           |
 
 ## Migration decision
 
@@ -58,6 +58,12 @@ Verify that a download longer than the default 180-second startup window can suc
 2. Replace per-node build instructions with registry setup. Run module builds and tests, then rehearse fresh and cached launches on both deployment layouts. Verify new game versions pull the expected digest and existing saves still load.
 3. Pause new launches, let sessions drain and back up the catalog, configuration and durable service state. Retain the prior binaries and local images. Switch the catalog, repository, Front Desk and agents together.
 4. Before reopening access, verify catalog sync, a first launch, a cached relaunch and Stop. If checks fail, stop test workloads, restore the previous release and matching state together, and verify the old launch path. Preserve player data throughout.
+
+## Implementation
+
+The worktree implementation and copy-only migration commands are described in the
+[registry operator guide](../container-repository/docs/registry.md). Live cutover and
+real-engine acceptance remain operator review steps.
 
 ## Open questions
 

@@ -9,22 +9,26 @@ import (
 	"os"
 	"path/filepath"
 	"regexp"
+	"strings"
 	"time"
 
 	protocol "github.com/kkps-d/kumori-remote/control-protocol"
 )
 
 type Config struct {
-	Upstream         *UpstreamConfig `json:"upstream,omitempty"`
-	NodeID           string          `json:"node_id"`
-	StateDir         string          `json:"state_directory"`
-	RepositoryURL    string          `json:"repository_url"`
-	TokenFile        string          `json:"catalog_token_file"`
-	GPUPCI           string          `json:"gpu_pci"`
-	StartupSeconds   int             `json:"startup_timeout_seconds"`
-	StopSeconds      int             `json:"stop_timeout_seconds"`
-	ReconcileSeconds int             `json:"reconcile_interval_seconds"`
-	MonitorSeconds   int             `json:"monitor_interval_seconds"`
+	RegistryHost            string          `json:"registry_host"`
+	RegistryCredentialsFile string          `json:"registry_credentials_file"`
+	PreparationSeconds      int             `json:"preparation_timeout_seconds"`
+	Upstream                *UpstreamConfig `json:"upstream,omitempty"`
+	NodeID                  string          `json:"node_id"`
+	StateDir                string          `json:"state_directory"`
+	RepositoryURL           string          `json:"repository_url"`
+	TokenFile               string          `json:"catalog_token_file"`
+	GPUPCI                  string          `json:"gpu_pci"`
+	StartupSeconds          int             `json:"startup_timeout_seconds"`
+	StopSeconds             int             `json:"stop_timeout_seconds"`
+	ReconcileSeconds        int             `json:"reconcile_interval_seconds"`
+	MonitorSeconds          int             `json:"monitor_interval_seconds"`
 }
 
 type UpstreamConfig struct {
@@ -58,11 +62,14 @@ func LoadConfig(path string) (Config, error) {
 	if c.StateDir == "" || c.TokenFile == "" {
 		return c, fmt.Errorf("state_directory and catalog_token_file are required")
 	}
+	if c.RegistryHost == "" || c.RegistryCredentialsFile == "" || protocol.ValidateImage(c.RegistryHost+"/runtime@sha256:"+strings.Repeat("a", 64), c.RegistryHost) != nil {
+		return c, fmt.Errorf("registry_host and registry_credentials_file are required")
+	}
 	base, err := filepath.Abs(filepath.Dir(path))
 	if err != nil {
 		return c, err
 	}
-	for _, p := range []*string{&c.StateDir, &c.TokenFile} {
+	for _, p := range []*string{&c.StateDir, &c.TokenFile, &c.RegistryCredentialsFile} {
 		if !filepath.IsAbs(*p) {
 			*p = filepath.Join(base, *p)
 		}
@@ -93,6 +100,9 @@ func LoadConfig(path string) (Config, error) {
 	if u.Scheme != "https" && (u.Scheme != "http" || !privateHost(u.Hostname())) {
 		return c, fmt.Errorf("repository_url requires HTTPS or a private/loopback HTTP address")
 	}
+	if c.PreparationSeconds == 0 {
+		c.PreparationSeconds = 3600
+	}
 	if c.StartupSeconds == 0 {
 		c.StartupSeconds = 180
 	}
@@ -105,7 +115,7 @@ func LoadConfig(path string) (Config, error) {
 	if c.MonitorSeconds == 0 {
 		c.MonitorSeconds = 5
 	}
-	for _, seconds := range []int{c.StartupSeconds, c.StopSeconds, c.ReconcileSeconds, c.MonitorSeconds} {
+	for _, seconds := range []int{c.PreparationSeconds, c.StartupSeconds, c.StopSeconds, c.ReconcileSeconds, c.MonitorSeconds} {
 		if seconds < 1 || seconds > 86400 {
 			return c, fmt.Errorf("timeouts and intervals must be between 1 and 86400 seconds")
 		}
@@ -118,3 +128,10 @@ func privateHost(host string) bool {
 }
 func (c Config) Socket() string                { return filepath.Join(c.StateDir, "agent.sock") }
 func (c Config) StartupTimeout() time.Duration { return time.Duration(c.StartupSeconds) * time.Second }
+
+func (c Config) PreparationTimeout() time.Duration {
+	if c.PreparationSeconds == 0 {
+		return time.Hour
+	}
+	return time.Duration(c.PreparationSeconds) * time.Second
+}

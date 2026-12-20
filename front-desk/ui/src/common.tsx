@@ -147,6 +147,7 @@ export function stateLabel(state: string | undefined) {
     recoveryFault: "Needs operator attention",
     cancelled: "Cancelled",
     rejected: "Launch declined",
+    preparing: "Preparing",
     starting: "Starting",
     running: "Running",
     stopping: "Stopping",
@@ -160,7 +161,8 @@ export type StateTone = "running" | "starting" | "stopping" | "error" | "neutral
 
 export function stateTone(state: string | undefined): StateTone {
   if (state === "running") return "running";
-  if (state === "starting" || state === "pending" || state === "accepted") return "starting";
+  if (state === "preparing" || state === "starting" || state === "pending" || state === "accepted")
+    return "starting";
   if (state === "stopping" || state === "pendingStop") return "stopping";
   if (state === "failed" || state === "rejected" || state === "recoveryFault") return "error";
   return "neutral";

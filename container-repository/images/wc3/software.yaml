@@ -4,13 +4,11 @@ software_name: Warcraft III - The Frozen Throne
 description: Classic Warcraft III with shared read-only assets and separate player saves, maps and replays.
 software_platform: Windows
 execution_environment: Linux amd64 with Wine, OpenGL and gamescope
-container_image: kumori/wc3:dev
+container_image: registry.example.test/kumori/wc3@sha256:aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa
 cover_image: ""
 alternate_image: ""
 instructions: |
-  Build kumori/base:dev, kumori/display:dev and kumori/streamer:dev first.
-  From the Kumori repository root:
-    docker build --platform linux/amd64 -t kumori/wc3:dev container-repository/images/wc3
+  Publish this runtime with scripts/build-images.sh and replace the example digest.
 
   Supply a prepared classic 1.26.0.6401 installation independently.
   Exclude player saves, replays, screenshots, logs, caches and CustomKeys.txt.

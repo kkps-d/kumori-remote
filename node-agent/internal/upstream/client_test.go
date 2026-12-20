@@ -99,7 +99,7 @@ func (c *catalogStub) List(ctx context.Context) ([]agent.Entry, error) {
 	return []agent.Entry{e}, err
 }
 func entry() agent.Entry {
-	return agent.Entry{Definition: agent.Definition{ID: "openarena", Version: "0.8.8", Name: "OpenArena", Description: "Arena", Platform: "Linux", Runtime: "native", Image: "kumori/openarena:dev", Mounts: []agent.Mount{{Purpose: "software", ContainerPath: "/opt/openarena"}, {Purpose: "player", ContainerPath: "/home/player/.openarena"}}, Launch: agent.LaunchProfile{Width: 1280, Height: 720, FPS: 60}}, Storage: agent.SoftwareStorage{Server: "127.0.0.1", Port: "2049", Export: "/openarena/0.8.8", Protocol: "nfs4", Access: "read-only"}}
+	return agent.Entry{Definition: agent.Definition{ID: "openarena", Version: "0.8.8", Name: "OpenArena", Description: "Arena", Platform: "Linux", Runtime: "native", Image: "registry.example.test/kumori/openarena@sha256:aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa", Mounts: []agent.Mount{{Purpose: "software", ContainerPath: "/opt/openarena"}, {Purpose: "player", ContainerPath: "/home/player/.openarena"}}, Launch: agent.LaunchProfile{Width: 1280, Height: 720, FPS: 60}}, Storage: agent.SoftwareStorage{Server: "127.0.0.1", Port: "2049", Export: "/openarena/0.8.8", Protocol: "nfs4", Access: "read-only"}}
 }
 func eventually(t *testing.T, f func() bool) {
 	t.Helper()

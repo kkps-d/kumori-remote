@@ -4,13 +4,11 @@ software_name: Minecraft Java Edition
 description: Vanilla Minecraft with shared read-only software and separate player worlds and settings.
 software_platform: Linux
 execution_environment: Linux amd64 with the prepared Java runtime and gamescope
-container_image: kumori/minecraft:dev
+container_image: registry.example.test/kumori/minecraft@sha256:aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa
 cover_image: ""
 alternate_image: ""
 instructions: |
-  Build kumori/base:dev, kumori/display:dev and kumori/streamer:dev first.
-  From the Kumori repository root:
-    docker build --platform linux/amd64 -t kumori/minecraft:dev container-repository/images/minecraft
+  Publish this runtime with scripts/build-images.sh and replace the example digest.
 
   Prepare vanilla 1.21.11 outside the published repository with minecraft-runtime prepare.
   See images/minecraft/README.md for preparation and launch instructions.

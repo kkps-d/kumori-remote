@@ -79,7 +79,7 @@ func (r *fakeRuntime) Remove(_ context.Context, w Workload) (bool, error) {
 	return false, nil
 }
 func testEntry() Entry {
-	return Entry{Definition: Definition{ID: "openarena", Version: "0.8.8", Name: "OpenArena", Image: "kumori/openarena:dev", Platform: "Linux", Mounts: []Mount{{"software", "/opt/openarena"}, {"player", "/home/player/.openarena"}}, Launch: LaunchProfile{Width: 1280, Height: 720, FPS: 60}}, Storage: SoftwareStorage{Server: "192.168.1.2", Port: "2049", Export: "/openarena/0.8.8", Protocol: "nfs4", Access: "read-only"}}
+	return Entry{Definition: Definition{ID: "openarena", Version: "0.8.8", Name: "OpenArena", Image: "registry.example.test/kumori/openarena@sha256:aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa", Platform: "Linux", Mounts: []Mount{{"software", "/opt/openarena"}, {"player", "/home/player/.openarena"}}, Launch: LaunchProfile{Width: 1280, Height: 720, FPS: 60}}, Storage: SoftwareStorage{Server: "192.168.1.2", Port: "2049", Export: "/openarena/0.8.8", Protocol: "nfs4", Access: "read-only"}}
 }
 func testManager(t *testing.T) (*Manager, *fakeRuntime, *memoryStore) {
 	t.Helper()

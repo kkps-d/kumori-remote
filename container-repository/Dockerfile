@@ -9,9 +9,11 @@ COPY container-repository/ui ui
 RUN npm run build
 
 FROM golang:1.27.4-bookworm AS server-builder
-WORKDIR /src
+WORKDIR /src/container-repository
+COPY control-protocol/go.mod ../control-protocol/go.mod
 COPY container-repository/go.mod container-repository/go.sum ./
 RUN go mod download
+COPY control-protocol/*.go ../control-protocol/
 COPY container-repository/server server
 COPY container-repository/schema schema
 RUN CGO_ENABLED=0 go build -trimpath -o /repository ./server

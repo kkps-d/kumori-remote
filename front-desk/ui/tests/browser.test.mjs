@@ -211,6 +211,25 @@ test("front-desk browser flows against real HTTP/WSS", { timeout: 180000 }, asyn
       await limitedContext.close();
     }
   });
+  await t.test("preparing survives reload and keeps Stop available", async () => {
+    await page.route("**/api/v1/workloads", async (route) => {
+      const response = await route.fetch();
+      const body = await response.json();
+      body.workloads = body.workloads.map((workload) => ({
+        ...workload,
+        state: "preparing",
+        streamReady: false,
+      }));
+      await route.fulfill({ response, json: body });
+    });
+    await page.reload();
+    await page.getByText("Preparing", { exact: true }).first().waitFor();
+    await page.getByRole("button", { name: "Stop game", exact: true }).click();
+    await page.getByRole("button", { name: "Keep running" }).click();
+    await page.unroute("**/api/v1/workloads");
+    await page.reload();
+    await page.getByText("Running", { exact: true }).first().waitFor();
+  });
   await t.test("two-user isolation and operator route guard", async () => {
     const bob = await browser.newContext();
     const bobPage = await bob.newPage();

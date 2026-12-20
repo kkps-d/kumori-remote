@@ -12,6 +12,7 @@ import (
 	"time"
 
 	"github.com/kkps-d/kumori-remote/container-repository/schema"
+	protocol "github.com/kkps-d/kumori-remote/control-protocol"
 	"github.com/santhosh-tekuri/jsonschema/v6"
 	"go.yaml.in/yaml/v3"
 )
@@ -140,6 +141,9 @@ func parseDefinition(data []byte, validator *jsonschema.Schema) (Definition, err
 	var definition Definition
 	if err := json.Unmarshal(encoded, &definition); err != nil {
 		return Definition{}, problem(400, "Invalid definition: %v", err)
+	}
+	if err := protocol.ValidateImage(definition.ContainerImage, ""); err != nil {
+		return Definition{}, problem(400, "%s", err)
 	}
 	if !validIdentifier(definition.SoftwareID) || !validIdentifier(definition.SoftwareVersion) {
 		return Definition{}, problem(400, "Software ID and version must be safe, descriptive names")

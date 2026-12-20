@@ -13,15 +13,15 @@ TURN and resource management remain planned. Operators control how many games ru
 CPU/RAM limits, reservations, quotas and automatic GPU selection are not implemented.
 
 For a fresh machine using an existing repository, follow the
-[new-node setup checklist](docs/new-node.md), including local runtime images and
+[new-node setup checklist](docs/new-node.md), including registry access and
 front-desk enrollment.
 
 ## Prepare the host
 
-Use Go 1.27.4 and a local Docker Engine, with prepared Kumori runtime images,
+Use Go 1.27.4 and a local Docker Engine, with access to the private runtime registry,
 NFS client support, and access to the repository's read-only catalog and NFS
 export. The daemon's OS account needs Docker and GPU-tool access. Remote Docker
-engines are unsupported. No image pulls or player-data migrations happen automatically.
+engines are unsupported. Runtime images are pulled on Play; player data is never migrated automatically.
 
 Choose one GPU from `/dev/dri/by-path`. NVIDIA requires a working `nvidia-smi`
 and NVIDIA Container Toolkit/CDI configuration. AMD requires its DRM card/render
@@ -45,6 +45,8 @@ repository administration access. For example, create `node.json` there:
   "state_directory": "state",
   "repository_url": "http://REPOSITORY_LAN_IP:8090",
   "catalog_token_file": "catalog-token",
+  "registry_host": "registry.example.com:5443",
+  "registry_credentials_file": "registry-credentials.json",
   "gpu_pci": "0000:01:00.0"
 }
 ```
@@ -57,12 +59,13 @@ state storage stable across restarts.
 
 Optional settings, in seconds:
 
-| Setting                      | Default |
-| ---------------------------- | ------- |
-| `startup_timeout_seconds`    | 180     |
-| `stop_timeout_seconds`       | 15      |
-| `reconcile_interval_seconds` | 2       |
-| `monitor_interval_seconds`   | 5       |
+| Setting                       | Default |
+| ----------------------------- | ------- |
+| `preparation_timeout_seconds` | 3600    |
+| `startup_timeout_seconds`     | 180     |
+| `stop_timeout_seconds`        | 15      |
+| `reconcile_interval_seconds`  | 2       |
+| `monitor_interval_seconds`    | 5       |
 
 All must be integers from 1 through 86400. Catalog requests time out after ten seconds;
 local client requests after twenty. Most Docker commands time out after fifteen
@@ -215,7 +218,7 @@ restart; legacy workloads without that field use their stored catalog profile.
 Workload details and CLI status show the effective display.
 
 Retrying a command must retain its original display overrides. Play for a user/game
-that is already starting, running or stopping returns that workload unchanged.
+that is already preparing, starting, running or stopping returns that workload unchanged.
 Stop it and start a new workload to apply different display settings. Catalog
 records, user profiles and other workloads are never updated by launch overrides.
 
@@ -315,3 +318,5 @@ entire state directory; older binaries cannot read v4. Existing containers need
 relaunch to receive credentials. Credential preparation needs no front-desk
 connection. See the shared [registration contract](../streamer-agent/docs/game-signaling.md#configuration-b-registration-contract)
 for publication, digest encoding and retry semantics.
+
+Runtime publication, TLS trust, pull-only credentials and coordinated migration are documented in the [registry guide](../container-repository/docs/registry.md).

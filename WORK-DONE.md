@@ -141,3 +141,7 @@
 ## Predecessor streaming comparison — 2026-12-19
 
 - Rebuilt the preserved predecessor agent offline and reproduced loss-associated freezes in three moving OpenArena relay samples. A shared-runtime new-agent control also froze; both omit generic NACK/RTX. This isolates shared agent behavior, not the complete historical stack. Diagnostic workloads and signaling were stopped; original data and public service were preserved. See [measurements and limits](streamer-agent/docs/gameplay-hitching.md#reconstructed-predecessor-agent-comparison).
+
+## 2026-12-19
+
+- Implemented centralized digest-pinned runtime distribution and durable Preparing lifecycle, including authenticated launch checks, shared cancellable downloads, restart recovery and copy-only cutover tooling. Verified The Witcher 3 AMD shared-repository launches, gameplay, saves, outage/failure recovery and rollback; remaining acceptance is tracked in STATUS.json.

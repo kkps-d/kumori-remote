@@ -56,7 +56,7 @@ func TestConfigDefaultsAndValidation(t *testing.T) {
 	file := filepath.Join(dir, "node.json")
 	write := func(url string) {
 		t.Helper()
-		data, _ := json.Marshal(Config{NodeID: "test", StateDir: "state", TokenFile: "token", RepositoryURL: url, GPUPCI: "0000:01:00.0"})
+		data, _ := json.Marshal(Config{RegistryHost: "registry.example.test", RegistryCredentialsFile: "registry.json", NodeID: "test", StateDir: "state", TokenFile: "token", RepositoryURL: url, GPUPCI: "0000:01:00.0"})
 		if err := os.WriteFile(file, data, 0600); err != nil {
 			t.Fatal(err)
 		}
