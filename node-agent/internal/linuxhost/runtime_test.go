@@ -15,7 +15,7 @@ import (
 )
 
 func runtimeEntry() agent.Entry {
-	return agent.Entry{Definition: agent.Definition{ID: "openarena", Version: "0.8.8", Name: "OpenArena", Image: "kumori/openarena:dev", Platform: "Linux", Mounts: []agent.Mount{{Purpose: "software", ContainerPath: "/opt/openarena"}, {Purpose: "player", ContainerPath: "/home/player/.openarena"}}, Launch: agent.LaunchProfile{Width: 1280, Height: 720, FPS: 60}}, Storage: agent.SoftwareStorage{Server: "192.168.1.2", Port: "2049", Export: "/openarena/0.8.8", Protocol: "nfs4", Access: "read-only"}}
+	return agent.Entry{Definition: agent.Definition{ID: "openarena", Version: "0.8.8", Name: "OpenArena", Image: "registry.example.test/kumori/openarena@sha256:aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa", Platform: "Linux", Mounts: []agent.Mount{{Purpose: "software", ContainerPath: "/opt/openarena"}, {Purpose: "player", ContainerPath: "/home/player/.openarena"}}, Launch: agent.LaunchProfile{Width: 1280, Height: 720, FPS: 60}}, Storage: agent.SoftwareStorage{Server: "192.168.1.2", Port: "2049", Export: "/openarena/0.8.8", Protocol: "nfs4", Access: "read-only"}}
 }
 func gpuFixture(t *testing.T, vendor string) (string, string) {
 	t.Helper()
@@ -244,5 +244,40 @@ func TestStreamerEnvironmentFileIsPrivateAndRemoved(t *testing.T) {
 				t.Fatal("environment file retained")
 			}
 		})
+	}
+}
+
+func TestPullUsesPrivateHostBoundDockerCredentials(t *testing.T) {
+	directory := t.TempDir()
+	credentials := filepath.Join(directory, "credentials.json")
+	if err := os.WriteFile(credentials, []byte(`{"username":"node","password":"secret"}`), 0600); err != nil {
+		t.Fatal(err)
+	}
+	var temporaryConfig string
+	docker := &Docker{Config: agent.Config{RegistryHost: "registry.example.test", RegistryCredentialsFile: credentials, PreparationSeconds: 3600}}
+	docker.Execute = func(ctx context.Context, name string, args ...string) ([]byte, error) {
+		if name != "docker" || len(args) != 6 || args[0] != "--config" || args[2] != "pull" {
+			t.Fatalf("unexpected pull command: %v %v", name, args)
+		}
+		temporaryConfig = filepath.Join(args[1], "config.json")
+		data, err := os.ReadFile(temporaryConfig)
+		if err != nil {
+			t.Fatal(err)
+		}
+		if !strings.Contains(string(data), `"registry.example.test"`) || strings.Contains(strings.Join(args, " "), "secret") {
+			t.Fatal("credential scope or argv")
+		}
+		return nil, nil
+	}
+	if err := docker.PullImage(context.Background(), runtimeEntry()); err != nil {
+		t.Fatal(err)
+	}
+	if _, err := os.Stat(temporaryConfig); !os.IsNotExist(err) {
+		t.Fatal("temporary credentials retained")
+	}
+	bad := runtimeEntry()
+	bad.Definition.Image = strings.Replace(bad.Definition.Image, "registry.example.test", "evil.example", 1)
+	if docker.PullImage(context.Background(), bad) == nil {
+		t.Fatal("untrusted pull accepted")
 	}
 }

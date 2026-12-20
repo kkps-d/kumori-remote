@@ -81,9 +81,22 @@ func (m *Manager) admit(ctx context.Context, op string, c Command, generation ui
 	m.mu.Unlock()
 	var entry Entry
 	var display DisplaySettings
+	var preparedImage string
 	code, message := validateCommand(c)
 	if code == "" && op == "play" {
 		entry, display, code, message = m.preparePlay(ctx, c)
+		if code == "" {
+			if source, ok := m.runtime.(ImageSource); ok {
+				if err := source.CheckImage(ctx, entry); err != nil {
+					code, message = protocol.RegistryUnavailable, "Registry unavailable"
+					if failure, ok := err.(*CommandError); ok {
+						code, message = failure.Code, failure.Message
+					}
+				} else {
+					preparedImage, _ = m.runtime.ResolveImage(ctx, entry)
+				}
+			}
+		}
 	}
 
 	// Legacy local Stop callers supplied user/software metadata. Preserve that
@@ -114,7 +127,7 @@ func (m *Manager) admit(ctx context.Context, op string, c Command, generation ui
 	result := rejected(op, c, code, message)
 	if code == "" {
 		if op == "play" {
-			result = m.acceptPlay(&next, c, entry, display)
+			result = m.acceptPlay(&next, c, entry, display, preparedImage)
 		} else {
 			result = acceptStop(&next, c)
 		}
@@ -131,6 +144,7 @@ func (m *Manager) admit(ctx context.Context, op string, c Command, generation ui
 		return r, resultError(r)
 	}
 	m.state = next
+	m.cancelPreparationsLocked()
 	m.notify()
 	return clone(result), resultError(result)
 }
@@ -173,7 +187,7 @@ func (m *Manager) preparePlay(ctx context.Context, c Command) (Entry, DisplaySet
 	}
 	return fail(protocol.SoftwareUnavailable, "software is not active in the catalog")
 }
-func (m *Manager) acceptPlay(s *State, c Command, entry Entry, display DisplaySettings) Result {
+func (m *Manager) acceptPlay(s *State, c Command, entry Entry, display DisplaySettings, preparedImage string) Result {
 	reject := func(code protocol.Code, msg string) Result { return rejected("play", c, code, msg) }
 	if _, ok := s.Workloads[c.WorkloadID]; ok {
 		return reject(protocol.WorkloadIDUsed, "workload ID has already been used")
@@ -199,7 +213,11 @@ func (m *Manager) acceptPlay(s *State, c Command, entry Entry, display DisplaySe
 	if _, ok := s.Users[c.UserID]; !ok {
 		s.Users[c.UserID] = User{ID: c.UserID, DisplayName: c.UserID, Created: now, Updated: now}
 	}
-	s.Workloads[c.WorkloadID] = Workload{Display: &display, ID: c.WorkloadID, UserID: c.UserID, Entry: entry, State: "starting", Created: now, Updated: now, Deadline: now.Add(m.config.StartupTimeout())}
+	state, deadline := "starting", now.Add(m.config.StartupTimeout())
+	if _, ok := m.runtime.(ImageSource); ok && preparedImage == "" {
+		state, deadline = "preparing", now.Add(m.config.PreparationTimeout())
+	}
+	s.Workloads[c.WorkloadID] = Workload{Display: &display, ID: c.WorkloadID, UserID: c.UserID, Entry: entry, State: state, ImageID: preparedImage, Created: now, Updated: now, Deadline: deadline}
 	return result
 }
 func acceptStop(s *State, c Command) Result {

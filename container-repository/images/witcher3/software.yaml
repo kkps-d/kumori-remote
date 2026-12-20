@@ -4,13 +4,11 @@ software_name: The Witcher 3
 description: The Witcher 3 with a shared read-only installation and a separate player profile.
 software_platform: Windows
 execution_environment: Linux amd64 with Wine, VKD3D-Proton and gamescope
-container_image: kumori/witcher3:dev
+container_image: registry.example.test/kumori/witcher3@sha256:aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa
 cover_image: ""
 alternate_image: ""
 instructions: |
-  Build the shared base, display and streamer images first.
-  From the Kumori repository root:
-    docker build --platform linux/amd64 -t kumori/witcher3:dev container-repository/images/witcher3
+  Publish this runtime with scripts/build-images.sh and replace the example digest.
 
   Supply a prepared Windows installation independently, including
   bin/x64_dx12/witcher3.exe and compatible dxgi.dll, d3d12.dll and d3d12core.dll.

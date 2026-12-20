@@ -28,6 +28,8 @@ type Persistence interface {
 	Save(State) error
 }
 type Manager struct {
+	preparationWorkers   sync.WaitGroup
+	preparations         map[string]*preparation
 	catalogMu            sync.Mutex
 	catalogEntries       []Entry
 	catalogStatus        protocol.CatalogStatus
@@ -73,7 +75,7 @@ func NewManager(c Config, r Runtime, cat Catalog, monitor Monitor, store Persist
 			}
 		}
 		switch w.State {
-		case "starting", "running", "stopping", "stopped", "failed":
+		case "preparing", "starting", "running", "stopping", "stopped", "failed":
 		default:
 			return nil, fmt.Errorf("invalid persisted workload state")
 		}
@@ -142,7 +144,7 @@ func NewManager(c Config, r Runtime, cat Catalog, monitor Monitor, store Persist
 	}
 
 	return &Manager{
-		config: c, runtime: r, catalog: cat, monitor: monitor, store: store, state: s,
+		preparations: map[string]*preparation{}, config: c, runtime: r, catalog: cat, monitor: monitor, store: store, state: s,
 		inventory: Check{Reason: "initial reconciliation pending"},
 		changes:   make(chan struct{}, 1), reconcileRequested: make(chan struct{}, 1),
 		upstream: UpstreamStatus{State: "disabled", ChangedAt: time.Now().UTC()},
@@ -200,6 +202,14 @@ func (m *Manager) ListCatalog(ctx context.Context) ([]Entry, error) {
 	if err == nil {
 		revision, err = CatalogRevision(entries)
 	}
+	if err == nil && m.config.RegistryHost != "" {
+		for _, entry := range entries {
+			if validation := protocol.ValidateImage(entry.Definition.Image, m.config.RegistryHost); validation != nil {
+				err = validation
+				break
+			}
+		}
+	}
 	entries = clone(entries)
 	m.mu.Lock()
 	if err != nil {
@@ -244,6 +254,7 @@ func (m *Manager) fail(id, reason string, err error) {
 	})
 }
 func (m *Manager) Run(ctx context.Context) {
+	defer m.preparationWorkers.Wait()
 	ticker := time.NewTicker(time.Duration(m.config.ReconcileSeconds) * time.Second)
 	defer ticker.Stop()
 	sampleDone := make(chan struct{})
@@ -322,6 +333,15 @@ func (m *Manager) Reconcile(ctx context.Context) {
 		}
 		c, exists := owned[w.ID]
 		switch w.State {
+		case "preparing":
+			if !time.Now().Before(w.Deadline) {
+				m.fail(w.ID, "preparationTimeout", fmt.Errorf("runtime preparation deadline exceeded"))
+				m.mu.Lock()
+				m.cancelPreparationsLocked()
+				m.mu.Unlock()
+				continue
+			}
+			m.prepareImage(ctx, w)
 		case "starting":
 			if time.Now().After(w.Deadline) {
 				m.fail(w.ID, "startupTimeout", fmt.Errorf("game did not become ready before startup deadline"))
@@ -332,7 +352,11 @@ func (m *Manager) Reconcile(ctx context.Context) {
 					m.fail(w.ID, "containerMissing", fmt.Errorf("attempted container is missing"))
 					continue
 				}
-				image, err := m.runtime.ResolveImage(ctx, w.Entry)
+				image := w.ImageID
+				var err error
+				if image == "" {
+					image, err = m.runtime.ResolveImage(ctx, w.Entry)
+				}
 				if err != nil {
 					if ctx.Err() == nil {
 						m.fail(w.ID, "launchPrerequisite", err)

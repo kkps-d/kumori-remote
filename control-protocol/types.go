@@ -61,6 +61,9 @@ const (
 type Code string
 
 const (
+	RegistryUnavailable Code = "registryUnavailable"
+	RegistryDenied      Code = "registryDenied"
+	ImageUnavailable    Code = "imageUnavailable"
 	InvalidCommand      Code = "invalidCommand"
 	InvalidDisplay      Code = "invalidDisplay"
 	CommandExpired      Code = "commandExpired"

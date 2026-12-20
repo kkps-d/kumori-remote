@@ -1,5 +1,27 @@
 name: kumori-container-repository
 services:
+  registry:
+    image: registry:2.8.3
+    environment:
+      REGISTRY_STORAGE_FILESYSTEM_ROOTDIRECTORY: /var/lib/registry
+      REGISTRY_STORAGE_DELETE_ENABLED: "false"
+    volumes:
+      - registry-data:/var/lib/registry
+    restart: unless-stopped
+  registry-gateway:
+    image: nginx:1.28-alpine
+    ports:
+      - "${REPOSITORY_LAN_ADDRESS}:${REGISTRY_TLS_PORT:-5443}:443"
+    volumes:
+      - ./deploy/registry-nginx.conf:/etc/nginx/nginx.conf:ro
+    secrets:
+      - registry_certificate
+      - registry_key
+      - registry_readers
+      - registry_publishers
+    depends_on:
+      - registry
+    restart: unless-stopped
   repository:
     image: kumori/container-repository:dev
     build:
@@ -48,9 +70,18 @@ services:
       - repository-data:/data
       - ./scripts/staging.sh:/tools/staging.sh:ro
 secrets:
+  registry_certificate:
+    file: ${REGISTRY_CERTIFICATE:-./secrets/registry.crt}
+  registry_key:
+    file: ${REGISTRY_KEY:-./secrets/registry.key}
+  registry_readers:
+    file: ${REGISTRY_READERS:-./secrets/registry-readers.htpasswd}
+  registry_publishers:
+    file: ${REGISTRY_PUBLISHERS:-./secrets/registry-publishers.htpasswd}
   admin_password:
     file: ${REPOSITORY_ADMIN_SECRET:-./secrets/admin_password}
   catalog_token:
     file: ${REPOSITORY_CATALOG_SECRET:-./secrets/catalog_token}
 volumes:
+  registry-data:
   repository-data:

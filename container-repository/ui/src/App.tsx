@@ -721,8 +721,9 @@ function DefinitionEditor({
                 {(id) => (
                   <Input
                     id={id}
+                    placeholder="registry.example.com/kumori/game@sha256:…"
+                    pattern="[^ ]+@sha256:[a-f0-9]{64}"
                     value={draft.container_image}
-                    placeholder="kumori/cyberpunk2077:dev"
                     required
                     onChange={(event) => change("container_image", event.target.value)}
                   />

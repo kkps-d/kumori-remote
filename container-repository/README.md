@@ -5,6 +5,8 @@ supplied installations over read-only NFS. The standalone LAN admin UI uses
 Kumori Cirrus. Player data belongs to `node-plexus`; this module never manages it.
 See [scope and boundaries](DESIGN.md) and the [API contract](server/README.md).
 
+See the [runtime registry and coordinated cutover guide](docs/registry.md) for TLS, publishing, node credentials and migration.
+
 ## Run on a storage host
 
 Use native Linux amd64 with Docker Engine/Compose, NFS client/server kernel
@@ -22,6 +24,7 @@ mkdir -p secrets
 umask 077
 openssl rand -hex 24 > secrets/admin_password
 openssl rand -hex 32 > secrets/catalog_token
+# Provision registry TLS and htpasswd secrets as described in docs/registry.md.
 docker compose up -d --build
 ```
 
@@ -42,10 +45,11 @@ deletes the deployment's data.
 1. Build the runtime images from the repository root:
 
    ```sh
-   bash container-repository/scripts/build-images.sh
+   REGISTRY_HOST=registry.example.com:5443 PUBLISH_TAG=release-20261219 \
+     bash container-repository/scripts/build-images.sh
    ```
 
-2. Add software in the UI and import
+2. Replace template runtime digests with the published values. Add software in the UI and import
    [Cyberpunk's definition](images/cyberpunk2077/software.yaml),
    [HoloCure's definition](images/holocure/software.yaml),
    [The Witcher 3's definition](images/witcher3/software.yaml),

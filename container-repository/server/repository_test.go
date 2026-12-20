@@ -21,7 +21,7 @@ func exampleDefinition() Definition {
 	return Definition{
 		SoftwareID: "example-game", SoftwareVersion: "first", SoftwareName: "Example Game",
 		Description: "Synthetic test installation", SoftwarePlatform: "Windows", ExecutionEnvironment: "Linux with Wine",
-		ContainerImage: "kumori/example:dev",
+		ContainerImage: "registry.example.test/kumori/example@sha256:aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
 		Mounts:         []Mount{{Purpose: "software", ContainerPath: "/opt/game"}, {Purpose: "player", ContainerPath: "/home/player/profile"}},
 		LaunchProfile:  LaunchProfile{WidthPx: 1280, HeightPx: 720, FramesPerSecond: 60, Arguments: []string{}, Environment: map[string]string{}},
 	}
@@ -124,7 +124,7 @@ func TestDistributedCyberpunkDefinition(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	if definition.SoftwareID != "cyberpunk2077" || definition.ContainerImage != "kumori/cyberpunk2077:dev" {
+	if definition.SoftwareID != "cyberpunk2077" || definition.ContainerImage != "registry.example.test/kumori/cyberpunk2077@sha256:aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa" {
 		t.Fatal("distributed definition does not identify the migrated runtime")
 	}
 }
@@ -142,7 +142,7 @@ func TestDistributedHoloCureDefinition(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	if definition.SoftwareID != "holocure" || definition.ContainerImage != "kumori/holocure:dev" {
+	if definition.SoftwareID != "holocure" || definition.ContainerImage != "registry.example.test/kumori/holocure@sha256:aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa" {
 		t.Fatal("distributed HoloCure definition does not identify the external installation")
 	}
 }

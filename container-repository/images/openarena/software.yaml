@@ -4,13 +4,11 @@ software_name: OpenArena
 description: OpenArena with shared read-only game data and separate player settings, demos and downloaded maps.
 software_platform: Linux
 execution_environment: Linux amd64 with ioquake3, OpenGL and gamescope
-container_image: kumori/openarena:dev
+container_image: registry.example.test/kumori/openarena@sha256:aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa
 cover_image: ""
 alternate_image: ""
 instructions: |
-  Build kumori/base:dev, kumori/display:dev and kumori/streamer:dev first.
-  From the Kumori repository root:
-    docker build --platform linux/amd64 -t kumori/openarena:dev container-repository/images/openarena
+  Publish this runtime with scripts/build-images.sh and replace the example digest.
 
   Prepare the Ubuntu OpenArena 0.8.8 data and native game modules separately.
   See images/openarena/README.md for the software build target and extraction.

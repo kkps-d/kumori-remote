@@ -99,7 +99,7 @@ func compatibleWorkload(before, after protocol.Workload) bool {
 	if domain.Terminal(before.State) && before.State != after.State {
 		return false
 	}
-	allowed := map[string]map[string]bool{"starting": {"starting": true, "running": true, "stopping": true, "stopped": true, "failed": true}, "running": {"running": true, "stopping": true, "stopped": true, "failed": true}, "stopping": {"stopping": true, "stopped": true, "failed": true}, "stopped": {"stopped": true}, "failed": {"failed": true}}
+	allowed := map[string]map[string]bool{"preparing": {"preparing": true, "starting": true, "running": true, "stopping": true, "stopped": true, "failed": true}, "starting": {"starting": true, "running": true, "stopping": true, "stopped": true, "failed": true}, "running": {"running": true, "stopping": true, "stopped": true, "failed": true}, "stopping": {"stopping": true, "stopped": true, "failed": true}, "stopped": {"stopped": true}, "failed": {"failed": true}}
 	return allowed[before.State][after.State]
 }
 func validateObservation(before, next domain.Observation, full bool) error {

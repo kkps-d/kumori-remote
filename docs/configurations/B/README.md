@@ -91,7 +91,7 @@ remain optional follow-up work.
 ## Admission and persistent data
 
 The node enforces at most one nonterminal workload per `(userId, software_id)`,
-including attempts that are starting, stopping or awaiting cleanup. Different
+including attempts that are preparing, starting, stopping or awaiting cleanup. Different
 users and different software may run concurrently; initial operation relies on
 the operator to avoid overcommitting the host. Two versions of the same software cannot run against the same player's files at once.
 
@@ -111,20 +111,23 @@ instruct standalone nodes to contact a plexus; mode determines player storage.
 
 Check installation access, usable local player storage, image availability and
 the configured GPU/runtime before starting the game. Catalog resource estimates
-are advisory; zero means unmeasured. Initially require prepared local images;
-automatic image distribution is deferred. Reject launches when inventory or
+are advisory; zero means unmeasured. Require an authenticated live manifest check
+for every new launch, then reuse the exact cached image or prepare it on demand.
+The [registry contract](../../registry-migration.md) defines immutable image references
+and the [operator guide](../../../container-repository/docs/registry.md) defines provisioning. Reject launches when inventory or
 required prerequisites cannot be verified. Hold the user/software exclusion
 until cleanup is confirmed.
 
 ## Workload states
 
-| State      | Meaning and allowed next states                                                                                                                                                            |
-| ---------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
-| `starting` | Launch intent is persisted and admission/startup is in progress. Moves to `running` or `stopping`.                                                                                         |
-| `running`  | The game container is live and local agent readiness has passed. Moves to `stopping` on explicit stop, process exit or fatal workload failure. Stream availability is reported separately. |
-| `stopping` | Startup is cancelled or container termination/removal is in progress. Moves to `stopped` or `failed` only after cleanup is confirmed.                                                      |
-| `stopped`  | Terminal: explicit stop or normal game exit, with no owned game container or active stream remaining. Player data is retained.                                                             |
-| `failed`   | Terminal: startup or execution failed and cleanup is confirmed. Includes a stable reason and safe diagnostic message. Player data is retained.                                             |
+| State       | Meaning and allowed next states                                                                                                                                                            |
+| ----------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| `preparing` | Launch intent is persisted while the selected runtime is downloaded. Moves to `starting` when ready or `stopping` on cancellation, failure or timeout.                                     |
+| `starting`  | Launch intent is persisted and admission/startup is in progress. Moves to `running` or `stopping`.                                                                                         |
+| `running`   | The game container is live and local agent readiness has passed. Moves to `stopping` on explicit stop, process exit or fatal workload failure. Stream availability is reported separately. |
+| `stopping`  | Startup is cancelled or container termination/removal is in progress. Moves to `stopped` or `failed` only after cleanup is confirmed.                                                      |
+| `stopped`   | Terminal: explicit stop or normal game exit, with no owned game container or active stream remaining. Player data is retained.                                                             |
+| `failed`    | Terminal: startup or execution failed and cleanup is confirmed. Includes a stable reason and safe diagnostic message. Player data is retained.                                             |
 
 Admission rejection creates no container and returns an actionable error. Once a
 launch is accepted, its attempt remains queryable through a terminal outcome.

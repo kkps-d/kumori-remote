@@ -7,6 +7,7 @@ import (
 	"encoding/hex"
 	"encoding/json"
 	"fmt"
+	protocol "github.com/kkps-d/kumori-remote/control-protocol"
 	"io"
 	"net"
 	"net/http"
@@ -67,6 +68,9 @@ func (r Repository) List(ctx context.Context) ([]Entry, error) {
 }
 func ValidateEntry(e Entry) error {
 	d, s := e.Definition, e.Storage
+	if err := protocol.ValidateImage(d.Image, ""); err != nil {
+		return err
+	}
 	if !ValidID(d.ID) || !ValidID(d.Version) || d.Name == "" || d.Image == "" || strings.HasPrefix(d.Image, "-") || strings.ContainsAny(d.Image, " \t\r\n\x00") {
 		return fmt.Errorf("invalid software identity or image")
 	}

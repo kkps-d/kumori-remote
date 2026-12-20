@@ -26,7 +26,7 @@ type displayCatalog struct{}
 func (displayCatalog) List(context.Context) ([]agent.Entry, error) {
 	entry := tuiEntry("openarena")
 	entry.Definition.Platform = "Linux"
-	entry.Definition.Image = "kumori/openarena:dev"
+	entry.Definition.Image = "registry.example.test/kumori/openarena@sha256:aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
 	entry.Definition.Mounts = []agent.Mount{{Purpose: "software", ContainerPath: "/opt/openarena"}, {Purpose: "player", ContainerPath: "/home/player/.openarena"}}
 	entry.Storage = agent.SoftwareStorage{Server: "192.168.1.2", Port: "2049", Export: "/openarena/0.8.8", Protocol: "nfs4", Access: "read-only"}
 	return []agent.Entry{entry}, nil

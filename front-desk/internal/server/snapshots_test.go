@@ -45,3 +45,19 @@ func TestSnapshotCountsOrderDuplicatesAndBounds(t *testing.T) {
 		})
 	}
 }
+
+func TestPreparingTransitionsAndSkippedSnapshots(t *testing.T) {
+	before := protocol.Workload{WorkloadID: "work", UserID: "player", SoftwareID: "game", SoftwareVersion: "one", State: "preparing"}
+	for _, state := range []string{"preparing", "starting", "running", "stopping", "stopped", "failed"} {
+		after := before
+		after.State = state
+		if !compatibleWorkload(before, after) {
+			t.Fatalf("rejected preparation transition to %s", state)
+		}
+	}
+	after := before
+	before.State = "running"
+	if compatibleWorkload(before, after) {
+		t.Fatal("running workload returned to preparing")
+	}
+}

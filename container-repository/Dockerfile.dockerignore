@@ -12,3 +12,7 @@ container-repository/ui/dist
 !web/packages
 !web/packages/ui/**
 !web/aesthetics/**
+
+!control-protocol
+!control-protocol/go.mod
+!control-protocol/*.go

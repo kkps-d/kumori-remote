@@ -4,7 +4,7 @@ software_name: Cyberpunk 2077
 description: Cyberpunk 2077 with an external read-only installation and a separate player profile.
 software_platform: Windows
 execution_environment: Linux amd64 with Wine, VKD3D-Proton and gamescope
-container_image: kumori/cyberpunk2077:dev
+container_image: registry.example.test/kumori/cyberpunk2077@sha256:aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa
 cover_image: ""
 alternate_image: ""
 instructions: |

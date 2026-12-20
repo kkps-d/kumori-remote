@@ -50,32 +50,14 @@ Check `/healthz`, then authenticate `GET /api/v1/catalog` using the token. Keep
 tokens out of command arguments, logs, and tracked examples. Confirm the returned
 software storage address/export can be reached from this machine.
 
-## Prepare runtime images locally
+## Configure runtime registry access
 
-Inspect each selected catalog entry's `container_image`. Build or import that
-exact Linux amd64 image on every execution node. Neither catalog synchronization
-nor Play downloads runtime images. Copying the game installation onto the node
-is unnecessary when its read-only NFS export is available.
-
-For Witcher 3, run from the checkout root in dependency order:
-
-```sh
-docker build --platform linux/amd64 -t kumori/base:dev container-repository/images/base
-docker build --platform linux/amd64 -t kumori/display:dev container-repository/images/display
-docker build --platform linux/amd64 --build-context streamer=./streamer-agent \
-  -t kumori/streamer:dev container-repository/images/streamer
-docker build --platform linux/amd64 -t kumori/witcher3:dev container-repository/images/witcher3
-docker image inspect --format '{{.Os}}/{{.Architecture}} {{.Id}}' kumori/witcher3:dev
-```
-
-These builds download packages and compile Gamescope and the streaming agent.
-Allow time and disk space for build layers. To reuse a prepared runtime, export
-it with `docker image save` on a trusted build host, transfer the archive, then
-use `docker image load` on the node and verify its tag and architecture.
-See the [Witcher 3 guide](../../container-repository/images/witcher3/README.md)
-for the runtime/installation compatibility requirements. Build other game images
-only as needed, or use the repository's full
-[image build script](../../container-repository/scripts/build-images.sh).
+Use the repository's [TLS registry setup](../../container-repository/docs/registry.md).
+Set `registry_host` and `registry_credentials_file` in the private node configuration.
+Install the registry CA in both the host and Docker trust stores. Use node-specific
+pull-only credentials. Play checks registry access every time, reuses the exact cached
+image or downloads it while showing Preparing, then starts automatically. Catalog
+refresh downloads no images. Keep installation files on read-only NFS.
 
 ## Connect the front desk
 

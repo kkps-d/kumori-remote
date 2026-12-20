@@ -1,5 +1,10 @@
 # Work
 
+## Registry cutover
+
+- Implemented the [central registry migration](docs/registry-migration.md) in isolation: digest-only runtimes, TLS/pull-only gateway, publishing, live manifest checks, cancellable shared preparation and copy-only catalog/node-state conversion. Keep the [cutover/rollback guide](container-repository/docs/registry.md) as the operator procedure.
+- Before production cutover, complete disposable-engine acceptance on shared and same-host layouts: clean pull and denied push, fresh/cached launches, real GPU/NFS save loading and failure recovery. Live infrastructure and player volumes have not been changed.
+
 ## Configuration B
 
 - Implement the [single-node lifecycle contract](docs/configurations/B/README.md). Keep workload identity/state separate from viewer sessions and connectivity; standalone `node-agent` owns local player volumes and enforces one active workload per user/software across versions. Preserve existing streamer registration and catalog interfaces while migrating the predecessor services.

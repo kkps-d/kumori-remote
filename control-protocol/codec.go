@@ -422,7 +422,7 @@ func validateWorkload(w Workload) error {
 		return fmt.Errorf("invalid local agent URL")
 	}
 	switch w.State {
-	case "starting", "running", "stopping", "stopped", "failed":
+	case "preparing", "starting", "running", "stopping", "stopped", "failed":
 	default:
 		return fmt.Errorf("invalid workload state")
 	}
@@ -454,7 +454,7 @@ func validateResult(r Result) error {
 		}
 	case Rejected:
 		switch r.Code {
-		case InvalidCommand, InvalidDisplay, CommandExpired, CommandConflict, WorkloadIDUsed, WorkloadNotFound, NodeUnavailable, CatalogUnavailable, CatalogChanged, SoftwareUnavailable, UserArchived:
+		case RegistryUnavailable, RegistryDenied, ImageUnavailable, InvalidCommand, InvalidDisplay, CommandExpired, CommandConflict, WorkloadIDUsed, WorkloadNotFound, NodeUnavailable, CatalogUnavailable, CatalogChanged, SoftwareUnavailable, UserArchived:
 		default:
 			return fmt.Errorf("invalid rejection code")
 		}
