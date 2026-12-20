@@ -138,13 +138,17 @@
           "title": "Close current Configuration B code-review findings",
           "status": "open",
           "area": "implementation",
-          "note": "Local follow-ups close B1–B8 in code or the supplied unit, invalid-snapshot acknowledgement, fault/rejection intent overwrites, catalog/stream readiness coupling, redundant lookups and credential/session recovery. Proxy handling trusts only configured literal IPs and charges credential failures with concurrent reservations. The supplied unit uses a dedicated unprivileged identity; only static/unit verification and sysusers dry-run were performed. Production was not changed; AMD, NVIDIA and public acceptance remain separate.",
-          "next_step": "Address enrollment token-response failure, relative secret paths, remaining protocol/input hardening, browser lifecycle errors, lock/polling costs and media cancellation. Plan separate deployment acceptance for proxy trust configuration, service identity/ownership and runtime changes; preserve completed AMD acceptance.",
+          "note": "The first twelve remaining local remediation groups are implemented: enrollment/config paths, observer and viewer reasons, uncertain retries, TURN/SDP/handshake validation, credential files and terminal cleanup, HTTP hardening, node recovery, independent runtime workers, cooperative streamer cancellation and NACK/RTX. Local race/vet, Rust test/Clippy, builds and browser acceptance pass. Production was untouched. Native-driver/portal and deployment/public/NVIDIA acceptance remain distinct; AMD acceptance stays complete.",
+          "next_step": "Complete separate deployment/public/NVIDIA acceptance; verify real portal/native cancellation. Remaining code priorities are front-desk blocking lock scopes, artwork validation/retry/client handling, whole-state storage/history scaling and stale implementation-status introductions. See the local streaming report for measured latency and controlled loss.",
           "depends_on": [],
           "refs": [
             {
               "label": "Current code-review reconciliation",
               "href": "docs/configurations/B/review.md"
+            },
+            {
+              "label": "Local acceptance and latency evidence",
+              "href": "docs/local-streaming-acceptance.md"
             }
           ]
         },
@@ -1052,19 +1056,23 @@
   "investigations": [
     {
       "id": "invest-hitching",
-      "title": "Gameplay hitching / missing NACK-RTX",
-      "mode": "diagnostic_only",
+      "title": "Gameplay hitching / local NACK-RTX repair",
+      "mode": "active",
       "severity": "high",
       "status": "reproduced",
-      "summary": "Loss-correlated H.264 freezes reproduced in copied-save OpenArena/Witcher (max 0.967/2.0 s). Three reconstructed predecessor samples and one new-agent sample froze; both omit generic NACK/RTX. Full historical stack and new-agent setup failures unverified.",
+      "summary": "Historical OpenArena/Witcher loss-correlated freezes remain valid production evidence. The local candidate now negotiates NACK/RTX; three paired release trials per condition recovered 47 lost packets with zero freezes versus 33 baseline freezes, with no measurable loss-free regression in this local configuration. This isolated synthetic acceptance does not establish that the public route or every gameplay hitch is fixed.",
       "constraints": [
-        "Keep Gamescope and production defaults unchanged. Preserve original profiles."
+        "Keep Gamescope and production services unchanged. Preserve original profiles; do not add frame queues or increase jitter-buffer latency."
       ],
-      "next_step": "Validate retransmission/keyframe recovery in isolation before any production fix; locate route loss separately.",
+      "next_step": "Retain local controlled-loss/latency evidence; verify the separate public route and locate its packet loss before production acceptance. Keep native/platform limitations explicit.",
       "refs": [
         {
           "label": "Source",
           "href": "streamer-agent/docs/gameplay-hitching.md"
+        },
+        {
+          "label": "Local repair acceptance",
+          "href": "docs/local-streaming-acceptance.md"
         }
       ]
     },

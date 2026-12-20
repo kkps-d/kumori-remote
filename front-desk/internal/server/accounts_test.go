@@ -87,3 +87,24 @@ func TestPlayerIdentityIsAccountScopedAndUnique(t *testing.T) {
 		t.Fatal("account lost its player identity")
 	}
 }
+
+func TestEnrollmentReturnsCredentialWithoutPostCommitRead(t *testing.T) {
+	f := setup(t)
+	before, err := f.store.Read(context.Background())
+	if err != nil {
+		t.Fatal(err)
+	}
+	f.failure.failReadAfterWrite.Store(true)
+	data := f.admin.expect(t, "POST", "/api/v1/admin/authority", "", map[string]string{"authorityId": "node", "stateId": "state", "kind": "standalone"}, 201)
+	var response struct {
+		Token       string `json:"token"`
+		FrontDeskID string `json:"frontDeskId"`
+	}
+	if err := json.Unmarshal(data, &response); err != nil {
+		t.Fatal(err)
+	}
+	if len(response.Token) != 64 || response.FrontDeskID != before.ServiceID || f.failure.readFailures.Load() != 1 {
+		t.Fatal("enrollment used a post-commit read", string(data))
+	}
+	f.failure.readFailures.Store(0)
+}

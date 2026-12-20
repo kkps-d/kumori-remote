@@ -209,13 +209,13 @@ export function Cover({
     setAttempt(0);
   }, [url]);
   useEffect(() => {
-    if (!failed) return;
+    if (!failed || attempt >= 3) return;
     const timer = setTimeout(() => {
       setFailed(false);
       setAttempt((v) => v + 1);
     }, 10000);
     return () => clearTimeout(timer);
-  }, [failed]);
+  }, [failed, attempt]);
   const hue = Array.from(name).reduce(
     (hash, letter) => (hash * 31 + letter.charCodeAt(0)) % 360,
     0,

@@ -9,7 +9,7 @@ use std::sync::atomic::{AtomicBool, Ordering};
 
 use super::Capture;
 use crate::pipeline::{
-    H264_CONSTRAINED_BASELINE_CAPS, ProbeError, by_name, probe_first_buffer_status, static_pad,
+    H264_CONSTRAINED_BASELINE_CAPS, ProbeError, by_name, probe_first_buffer_cancellable, static_pad,
 };
 use crate::stream_settings::Resolution;
 
@@ -159,6 +159,7 @@ pub fn probe(
     size: Resolution,
     framerate: i32,
     path: &VideoPath,
+    cancelled: &dyn Fn() -> bool,
 ) -> Result<(), ProbeError> {
     let pipeline = gst::parse::launch(&format!(
         "h264parse name=probe_parse ! {H264_CONSTRAINED_BASELINE_CAPS} ! \
@@ -209,7 +210,7 @@ pub fn probe(
             }
         }
         let pad = static_pad(&by_name(&pipeline, "probe")?, "sink")?;
-        probe_first_buffer_status(&pipeline, &pad)?;
+        probe_first_buffer_cancellable(&pipeline, &pad, cancelled)?;
         if path.is_gpu()
             && (!imported.load(Ordering::Relaxed) || !gpu_input.load(Ordering::Relaxed))
         {

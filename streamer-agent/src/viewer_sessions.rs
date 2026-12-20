@@ -97,12 +97,31 @@ impl ViewerSessions {
         turn_url: Option<&str>,
         connected: Option<&std::sync::atomic::AtomicBool>,
     ) -> Result<(String, String), StartError> {
+        if let Some(url) = turn_url {
+            crate::turn_url::validate(url)
+                .map_err(|message| StartError::InvalidOffer(message.into()))?;
+        }
         // Reject an unusable offer before it disconnects the current viewer.
         gstreamer_sdp::SDPMessage::parse_buffer(offer_sdp.as_bytes())
             .map_err(|_| StartError::InvalidOffer("The offer is not valid SDP.".into()))?;
         let codec = sdp::find_h264_codec(offer_sdp)?;
 
-        let _setup = lock(&self.setup);
+        let cancelled = || {
+            self.shutting_down.load(std::sync::atomic::Ordering::SeqCst)
+                || connected.is_some_and(|alive| !alive.load(std::sync::atomic::Ordering::SeqCst))
+        };
+        let _setup = loop {
+            if cancelled() {
+                return Err(StartError::Failed("Session setup cancelled".into()));
+            }
+            match self.setup.try_lock() {
+                Ok(gate) => break gate,
+                Err(std::sync::TryLockError::Poisoned(error)) => break error.into_inner(),
+                Err(std::sync::TryLockError::WouldBlock) => {
+                    std::thread::sleep(std::time::Duration::from_millis(10))
+                }
+            }
+        };
         if self.shutting_down.load(std::sync::atomic::Ordering::SeqCst)
             || connected.is_some_and(|alive| !alive.load(std::sync::atomic::Ordering::SeqCst))
         {
@@ -130,6 +149,7 @@ impl ViewerSessions {
             &self.config,
             self.capture.as_ref(),
             turn_url,
+            &cancelled,
             on_ended,
         )?;
 
@@ -140,6 +160,7 @@ impl ViewerSessions {
         let mut state = lock(&self.state);
         // stop() ignores a session that isn't current yet, so catch one that already ended.
         if let Some(reason) = session.end_reason() {
+            drop(state);
             session.stop();
             return Err(StartError::Failed(format!(
                 "Session ended during setup: {reason:?}"
@@ -188,7 +209,9 @@ impl ViewerSessions {
     pub fn info(&self, id: &str) -> Option<SessionInfo> {
         let mut state = lock(&self.state);
         if let Some(session) = state.current.as_ref().filter(|session| session.id() == id) {
-            return Some(SessionInfo::Active(Box::new(self.info_of(session))));
+            let session = session.clone();
+            drop(state);
+            return Some(SessionInfo::Active(Box::new(self.info_of(&session))));
         }
         state.records.ended(id).map(SessionInfo::Ended)
     }

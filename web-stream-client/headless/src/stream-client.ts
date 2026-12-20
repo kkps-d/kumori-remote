@@ -96,7 +96,11 @@ export function createStreamClient({
           break
         case "failed":
         case "closed":
-          fail()
+          // Give terminal observation a bounded chance to retain the real reason.
+          if (opened.checkSessionStatus) {
+            void opened.checkSessionStatus()
+            reconnectTimeout ??= setTimeout(fail, 1000)
+          } else fail()
           break
         default:
           update({ status: "connecting", address, connection: opened })

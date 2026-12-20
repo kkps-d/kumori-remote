@@ -2,6 +2,7 @@ package main
 
 import (
 	"encoding/json"
+	"github.com/kkps-d/kumori-remote/front-desk/internal/server"
 	"os"
 	"path/filepath"
 	"strings"
@@ -46,5 +47,19 @@ func TestRemovedLocalViewerConfigurationExplainsMigration(t *testing.T) {
 	os.Args = []string{"front-desk", "serve", "--config", config}
 	if err := run(); err == nil || !strings.Contains(err.Error(), "remove obsolete local_viewer_origin") {
 		t.Fatalf("missing migration guidance: %v", err)
+	}
+}
+
+func TestPrivatePathsResolveBesideConfig(t *testing.T) {
+	config := server.Config{StateDirectory: "state", UIDirectory: "ui", TURNSecretFile: "private/turn"}
+	path := filepath.Join(t.TempDir(), "config.json")
+	resolveConfigPaths(&config, path)
+	if config.TURNSecretFile != filepath.Join(filepath.Dir(path), "private/turn") || config.StateDirectory != filepath.Join(filepath.Dir(path), "state") {
+		t.Fatal(config)
+	}
+	absolute := config.TURNSecretFile
+	resolveConfigPaths(&config, "/another/config.json")
+	if config.TURNSecretFile != absolute {
+		t.Fatal("absolute secret changed")
 	}
 }

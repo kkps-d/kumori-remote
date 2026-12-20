@@ -1,10 +1,11 @@
 # Configuration B — code review reconciliation
 
-Reconciled on 2026-12-20 against `32fb291`, including player admission limiting
+Initially reconciled on 2026-12-20 against `32fb291`, including player admission limiting
 (`edfb544`) and centralized runtime registry preparation (`7ad74e4`/`32fb291`).
 The original review covered `a5c9fd4..aea6b73`; its findings are reconciled below,
 not assumed to describe current code unchanged. Active remediation and acceptance
-are tracked in [STATUS.json](../../../STATUS.json).
+are tracked in [STATUS.json](../../../STATUS.json). The latest local follow-up is
+based on `26cdada` plus the working-tree changes described here.
 
 **Code-review closure and runtime acceptance are separate.** All five remaining
 production games passed AMD acceptance; The Witcher 3 was already accepted.
@@ -77,8 +78,9 @@ and deployment acceptance remain outside these fixes.
 ## Production findings
 
 “Still present” means the mechanism remains in source. It does not establish that
-the deployed configuration has exercised it. No infrastructure or running service
-was accessed during this reconciliation.
+the deployed configuration has exercised it. The initial reconciliation was read-only. Subsequent acceptance uses disposable
+local subprocesses and labeled containers; production services and player volumes
+remain untouched.
 
 | ID | Disposition | Current evidence and remaining action |
 | --- | --- | --- |
@@ -96,24 +98,24 @@ was accessed during this reconciliation.
 | Original finding | Disposition and current evidence |
 | --- | --- |
 | Global front-desk lock spans blocking work | Still present: [authority writes](../../../front-desk/internal/server/socket.go#L234), [WebSocket acceptance](../../../front-desk/internal/server/streamers.go#L122), and [artwork persistence](../../../front-desk/internal/server/artwork.go#L83). Narrow lock scopes without weakening generation fencing. |
-| Serial Docker work makes inventory stale | Partly superseded: [image preparation](../../../node-agent/internal/agent/preparation.go#L34) is now shared, asynchronous and cancellable. Create/Start/Ready/Remove remain serial in [Reconcile](../../../node-agent/internal/agent/manager.go#L335). The [NVIDIA probe](../../../node-agent/internal/linuxhost/gpu.go#L64) still lacks its own timeout. Preserve asynchronous preparation while addressing remaining mutation stalls. |
-| Streamer setup cancellation and lock stalls | Still present: [start_scoped](../../../streamer-agent/src/viewer_sessions.rs#L105) checks connection state around setup rather than cancelling native setup; [replace_video](../../../streamer-agent/src/stream_session.rs#L674) holds the video lock through its wait; [stop](../../../streamer-agent/src/stream_session.rs#L242) takes the media writer before teardown. Info/stats still synchronously acquire session/media locks ([http.rs:53](../../../streamer-agent/src/http.rs#L53), [viewer_sessions.rs:188](../../../streamer-agent/src/viewer_sessions.rs#L188)). Measure actual stalls; the old claim that Stop always waits 200ms is too absolute. |
-| Destructor poison/runtime assumptions | Still present: [StreamSession stop/Drop](../../../streamer-agent/src/stream_session.rs#L242) unwraps its media lock; [GameConnection Drop](../../../streamer-agent/src/game_registration.rs#L238) unwraps ownership and unconditionally spawns blocking work. Harden exceptional teardown. |
-| Cold-start software encoder fallback and probe latency | Still possible: [encoder selection](../../../streamer-agent/src/stream_session.rs#L325) only returns NotReady if no default exists; [probe](../../../streamer-agent/src/pipeline.rs#L232) waits before inspecting errors. A current production fallback was not demonstrated; AMD hardware-encoder acceptance does not prove this race absent. |
-| Missing explicit NACK/RTX configuration | Still present: [answer setup](../../../streamer-agent/src/stream_session.rs#L341) has no explicit do-nack configuration. [Measured loss-associated freezes](../../../streamer-agent/docs/gameplay-hitching.md) remain evidence of a delivery problem, not proof of every reported hitch's cause. Validate any repair under controlled sparse loss. |
+| Serial Docker work makes inventory stale | Fixed locally: production [Run/Reconcile](../../../node-agent/internal/agent/manager.go#L269) schedules one runtime worker per workload, independently of inventory. A blocked-Stop acceptance verifies fresh inventory and another player’s admission. [GPU queries](../../../node-agent/internal/linuxhost/gpu.go#L65) now have independent 3s deadlines, including counter sampling. Shared asynchronous preparation is preserved. |
+| Streamer setup cancellation and lock stalls | Fixed for cooperative setup waits and identified lock scopes: [setup](../../../streamer-agent/src/viewer_sessions.rs#L94) checks cancellation while waiting for its gate; capture consent, encoder probes and SDP/ICE promises observe cancellation. [Replacement](../../../streamer-agent/src/stream_session.rs#L770) releases the video lock before its first-frame wait; [Stop](../../../streamer-agent/src/stream_session.rs#L260) flushes the bus before waiting for the media writer. HTTP info/stats use blocking workers, and viewer info releases the registry lock before reading media. Native driver calls and real portal cancellation still need platform acceptance; cancellation cannot preempt an arbitrary blocked native call. |
+| Destructor poison/runtime assumptions | Fixed locally: [StreamSession teardown](../../../streamer-agent/src/stream_session.rs#L260) recovers poisoned locks; [GameConnection Drop](../../../streamer-agent/src/game_registration.rs#L247) tolerates poison and absence of a Tokio runtime. Exceptional native driver teardown remains platform-dependent. |
+| Cold-start software encoder fallback and probe latency | Fixed locally: [encoder selection](../../../streamer-agent/src/stream_session.rs#L360) returns NotReady instead of selecting software while hardware probes remain unresolved. [Probe](../../../streamer-agent/src/pipeline.rs) observes errors/cancellation every 10ms rather than waiting out the full no-frame timeout. Explicit permanent hardware failures still permit the existing software fallback. |
+| Missing explicit NACK/RTX configuration | Fixed locally: [answer setup](../../../streamer-agent/src/stream_session.rs#L916) enables do-nack on the video transceiver without adding queues or increasing jitter-buffer latency. Controlled-loss and loss-free release measurements are recorded in the local acceptance report. Historical public-route/gameplay freezes still require their own verification. |
 
 ## Browser and UI
 
 | Original finding | Disposition and current evidence |
 | --- | --- |
-| Observer close/terminal race; PATCH timeout | Still present: [session-lifecycle.ts:50](../../../web-stream-client/headless/src/session-lifecycle.ts#L50) excludes PATCH from the built-in timeout and may construct an ended error without terminal metadata after close. |
-| Workload polls overwrite terminal viewer reason | Still present with changed UX: [EmbeddedViewer:103](../../../front-desk/ui/src/EmbeddedViewer.tsx#L103) closes stopped workloads, while failed workloads repeatedly disconnect as workload objects change. Preserve meaningful terminal errors. |
+| Observer close/terminal race; PATCH timeout | Fixed locally: [session observer](../../../web-stream-client/headless/src/session-lifecycle.ts#L48) checks cancellation after responses/body decoding and bounds PATCH to 45s. Regressions cover pending terminal responses and stalled updates. |
+| Workload polls overwrite terminal viewer reason | Fixed locally: [EmbeddedViewer](../../../front-desk/ui/src/EmbeddedViewer.tsx#L115) retains ended/failed state across failed-workload polls and allows a bounded 1s terminal-observation grace when the poll arrives first. Browser acceptance checks the terminal message across repeated failed polls. |
 | “Browser playback isn't available” notice | Fixed: removed from current [Player.tsx](../../../front-desk/ui/src/Player.tsx). |
 | Broken Tailwind controls, missing TooltipProvider, private cross-app imports | Fixed/superseded: [Tailwind import](../../../front-desk/ui/src/styles.css#L1), [local controls/hooks](../../../front-desk/ui/src/EmbeddedViewer.tsx#L24), and [TooltipProvider](../../../front-desk/ui/src/EmbeddedViewer.tsx#L224) replace the old integration. The viewer now has local input/settings/audio/stats controls; a shared package is an optional design decision. |
-| Adapter error mangling and ICE/terminal-reason race | Still present: [JSON error adaptation](../../../front-desk/ui/src/api.ts#L189), [postOffer catch](../../../web-stream-client/headless/src/streamer-agent-connection.ts#L339), and [ICE state handling](../../../web-stream-client/headless/src/stream-client.ts#L97). Preserve actionable server errors and allow terminal status reconciliation. |
+| Adapter error mangling and ICE/terminal-reason race | Fixed locally: [error adaptation](../../../front-desk/ui/src/api.ts#L208) tolerates malformed JSON and rewrites representation headers; postOffer preserves custom errors. [ICE failure](../../../web-stream-client/headless/src/stream-client.ts#L97) allows bounded terminal reconciliation; captureFailed observation retains its typed reason in regression coverage. |
 | Rotate Credential uncertain-state lockout | Fixed locally: [dialog-owned task state](../../../front-desk/ui/src/admin.tsx) resets on reopen and checks authority state before retry. Focused browser acceptance passed. |
-| Late 401 logs out replacement login; loose stream Location validation | Login expiry fixed locally: [request](../../../front-desk/ui/src/api.ts) captures the token and separates coalesced reads by login. Browser checks cover old and current 401s. Loose sibling-route Location validation remains open. |
-| Pending retry flicker/key deletion, hidden-tab fetch, endless cover retries | Still present: [pending rows](../../../front-desk/ui/src/App.tsx#L203), [4xx key deletion](../../../front-desk/ui/src/api.ts#L153), [visibility handler](../../../front-desk/ui/src/api.ts#L90), [cover retries](../../../front-desk/ui/src/common.tsx#L211). |
+| Late 401 logs out replacement login; loose stream Location validation | Fixed locally: request expiry is fenced by the captured login token; [session URL validation](../../../front-desk/ui/src/api.ts#L236) requires the same-origin workload sessions route and a single valid session ID. Unrelated sibling endpoints are rejected. |
+| Pending retry flicker/key deletion, hidden-tab fetch, endless cover retries | Fixed locally: [pending rows](../../../front-desk/ui/src/App.tsx#L203) stay visible during explicit retry; [keys](../../../front-desk/ui/src/api.ts#L121) survive 401/429 and account switches, with late results updating the originating account. Focus/visibility polling skips hidden documents. [Covers](../../../front-desk/ui/src/common.tsx#L212) stop after three retries. |
 | Localhost-origin automatic muting | Fixed: [playback](../../../front-desk/ui/src/viewer/hooks.ts#L61) uses saved volume/mute preferences rather than front-desk origin. |
 | Missing StrictMode and unused-code checks | Still absent in [main.tsx](../../../front-desk/ui/src/main.tsx) and [tsconfig](../../../front-desk/ui/tsconfig.json); these remain optional development hardening, not runtime acceptance blockers. |
 
@@ -122,14 +124,14 @@ was accessed during this reconciliation.
 | Original finding | Disposition and current evidence |
 | --- | --- |
 | Invalid snapshot acknowledged; recovery/rejected intent overwritten; Result not marked looked-up | Fixed locally: [snapshot handling](../../../front-desk/internal/server/socket.go) persists a validation fault and closes without ack; [reconcileIntents](../../../front-desk/internal/server/delivery.go) preserves durable fault/rejection decisions. Persisted available outcomes suppress redundant current-connection lookups; unavailable/failed writes retain recovery, and reconnects still verify history. |
-| Catalog outage prevents stream attachment; post-enrollment read can lose token response | Catalog coupling fixed locally: [observation readiness](../../../front-desk/internal/server/authority.go) permits attachment and fresh workload projections during catalog outages while new launches remain blocked. Post-enrollment read/token-response failure remains open in [enroll](../../../front-desk/internal/server/authority.go). |
-| Relative TURN-secret path; ping deadline arithmetic | Still present: [path resolution](../../../front-desk/cmd/front-desk/main.go#L60) excludes TURN secret; [front-desk ping](../../../front-desk/internal/server/socket.go#L158) and [node ping](../../../node-agent/internal/upstream/session.go#L127) retain the extra interval. Reconcile documented and actual deadline semantics. |
+| Catalog outage prevents stream attachment; post-enrollment read can lose token response | Fixed locally: catalog availability gates new launches separately from observation freshness. [Enrollment](../../../front-desk/internal/server/authority.go#L81) captures service identity within the committing transaction, avoiding a token-response read failure. Fault-injection coverage verifies the response. |
+| Relative TURN-secret path; ping deadline arithmetic | Fixed locally: [path resolution](../../../front-desk/cmd/front-desk/main.go#L111) resolves state/UI/TURN secret paths beside the config file. Authority ping waits subtract the 15s interval from the 45s missing-pong budget, matching the shared contract. |
 | Artwork validation/retry and HTTP-client/URL handling | Still present: [artwork download](../../../node-agent/internal/agent/artwork.go#L29) checks size but not raster/dimensions; [publisher](../../../node-agent/internal/upstream/artwork.go#L25) retries failures and constructs its own client. [Streamer publication](../../../node-agent/internal/upstream/streamers.go#L18) also bypasses the configured client and rewrites schemes with string replacement. |
-| Forced-stop provenance lost across removal retry; close before cancel; permanent pause on protocol Error | Still present: [Remove](../../../node-agent/internal/linuxhost/docker.go#L344), [session defer](../../../node-agent/internal/upstream/session.go#L22), [Error handling](../../../node-agent/internal/upstream/session.go#L266). |
-| TURN URL validation, repeated SDP regex construction, reused handshake key | Still present: [TURN input](../../../streamer-agent/src/game_signaling.rs#L59), [SDP parsing](../../../streamer-agent/src/sdp.rs#L26), [request reuse](../../../streamer-agent/src/game_registration.rs#L86). Bound and validate inputs; build a fresh handshake per dial. |
-| Terminal credentials retained, env-file location, catalog-token file validation | Still present: [terminal transition](../../../node-agent/internal/agent/manager.go#L440), [temporary env file](../../../node-agent/internal/linuxhost/docker.go#L302), [catalog token load](../../../node-agent/cmd/node-agent/main.go#L90). |
-| Digest comparisons, Bearer prefix, revocation response ordering | Still present: [authority comparison](../../../front-desk/internal/server/socket.go#L39), [CSRF comparison](../../../front-desk/internal/server/server.go#L171), [registration authorization](../../../front-desk/internal/server/streamers.go#L51), [revocation ordering](../../../front-desk/internal/server/streamers.go#L89), [artwork authorization](../../../front-desk/internal/server/artwork.go#L53). |
-| Asset directory listing and API nosniff | Still present: [UI asset serving](../../../front-desk/internal/server/ui.go#L21) uses the file server with immutable caching; nosniff is set in the UI handler rather than globally for API/proxy responses. |
+| Forced-stop provenance lost across removal retry; close before cancel; permanent pause on protocol Error | Fixed locally: [Remove](../../../node-agent/internal/linuxhost/docker.go#L344) retains exit-code 137 evidence and manager persistence ORs forced status across retry/reopen. Session cancellation precedes graceful socket close. Only the shared unavailable Error code retries; unknown/protocol errors still pause, with local WSS coverage. |
+| TURN URL validation, repeated SDP regex construction, reused handshake key | Fixed locally: [TURN validation](../../../streamer-agent/src/turn_url.rs) accepts only the escaped-credential IPv4/UDP contract before replacing a viewer; [SDP parsing](../../../streamer-agent/src/sdp.rs#L24) scans lines once and deduplicates payload mappings; every registration dial builds a fresh WebSocket handshake. Input and reconnect tests pass. |
+| Terminal credentials retained, env-file location, catalog-token file validation | Fixed locally: [terminal transitions/load](../../../node-agent/internal/agent/manager.go#L250) prune only streamer secrets while retaining replay history. Docker env files live under private StateDir. [Private-file reads](../../../node-agent/internal/agent/private_file.go) bound size and validate regular-file type/mode before and after open for registry, catalog and upstream credentials. |
+| Digest comparisons, Bearer prefix, revocation response ordering | Fixed locally: authority/CSRF checks use equalDigest, upload routes require Bearer, and streamer authentication precedes revoked-status disclosure for retained grants. Local HTTP/WSS checks cover these rules. |
+| Asset directory listing and API nosniff | Fixed locally: [asset serving](../../../front-desk/internal/server/ui.go) rejects directory requests, and [Handler](../../../front-desk/internal/server/server.go) applies nosniff to all routes without replacing the ResponseWriter interfaces required by streaming. Local HTTP tests cover missing/directory assets and API responses. |
 | Documentation says browser streaming is planned | Still stale in [lifecycle introduction](README.md#L3) and [protocol implementation status](node-protocol.md#L509). Implementation exists; full public acceptance remains separate. |
 
 ## Scaling and architecture
@@ -162,30 +164,24 @@ was accessed during this reconciliation.
 
 ## Remaining priorities and verification limits
 
-1. B1–B8 have local fixes; deployed proxy trust, service identity/ownership and
-   runtime cutover still need their own acceptance. Production was untouched.
-2. Address enrollment token-response failure, secret-path resolution, remaining
-   protocol/input validation and browser lifecycle/hardening findings.
-3. Address lock stalls, polling/allocation costs, media cancellation and remaining
-   browser lifecycle errors. Validate loss recovery independently of gameplay acceptance.
-4. Keep NVIDIA validation, external-browser public acceptance, two-node storage,
-   endurance and resource-policy work in their existing separate scopes. AMD
-   runtime refresh is complete and must not be reopened by this review.
+1. Accept deployed proxy trust, service identity/ownership and coordinated runtime
+   cutover separately. Production services and player volumes were untouched.
+2. Address the remaining front-desk blocking lock scopes, whole-state storage and
+   history/reconnect scaling after profiling; retention needs an explicit contract.
+3. Fix artwork download validation, permanent-error retry classification and shared
+   HTTP-client/URL handling. Refresh the stale implementation-status introductions.
+4. Verify cooperative cancellation on a real GNOME portal and Windows/native
+   drivers, and repeat streaming acceptance on the public route and NVIDIA.
+   Keep two-node storage, endurance and resource-policy work in their own scopes.
+   AMD runtime acceptance is complete, including the approved HoloCure exception.
 
-Player admission now limits player API launches to one active game
-([intents.go:110](../../../front-desk/internal/server/intents.go#L110)); admin/local
-activity is accounted for but those paths are not globally restricted by that rule.
-Registry launches now use authenticated digest checks and durable Preparing with
-shared cancellable downloads and restart recovery
-([preparation.go](../../../node-agent/internal/agent/preparation.go),
-[registry.go](../../../node-agent/internal/agent/registry.go)). These changes do not
-close unrelated protocol or runtime-mutation findings.
-
-The original review reported Go race/vet, Rust test/Clippy and browser suites green
-at its historical baseline. Those results are not current-main verification.
-During reconciliation, STATUS validation and AMD JSON parsing passed, as did
-selected preparation/cancellation/restart tests. Player-limit and registry HTTP
-tests were blocked by sandbox restrictions on loopback listeners. No full suite,
-production configuration, public streaming or live failure-injection rerun was
-performed. Source presence, measured impact and accepted runtime behavior must
-remain distinct.
+The first twelve local remediation groups now cover enrollment/path handling,
+browser lifecycle/retries, protocol/credential/HTTP hardening, node recovery,
+asynchronous runtime mutation, media setup/teardown and retransmission. Local
+Go race/vet, Rust test/Clippy, release builds, client builds and browser checks
+are current verification, rather than the original review’s historical results.
+The [local streaming acceptance report](../../local-streaming-acceptance.md)
+records controlled-loss and loss-free measurement scope and limitations.
+Six plugin/device-dependent Rust tests remain ignored in the default suite;
+Windows live behavior and real portal consent cancellation were not accepted.
+Source closure, local measurement and deployed/public acceptance remain distinct.

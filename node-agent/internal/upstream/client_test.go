@@ -828,3 +828,15 @@ func TestCommandsDuringResyncRetainAdmission(t *testing.T) {
 		})
 	}
 }
+
+func TestTransientConnectionErrorRetriesInsteadOfPausing(t *testing.T) {
+	m, config := newManager(t, &runtimeStub{containers: map[string]agent.Container{}}, &catalogStub{entry: entry()})
+	d := newDesk(t)
+	runClient(t, m, config, d)
+	f := d.fresh(t)
+	send(t, f, &protocol.Error{Type: "error", ConnectionID: f.id, Code: protocol.ErrorUnavailable, Message: "temporarily unavailable"})
+	next := d.fresh(t)
+	if next.id == f.id || m.Snapshot().Upstream.State == "paused" {
+		t.Fatal("transient connection error paused management")
+	}
+}

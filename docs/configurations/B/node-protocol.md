@@ -453,7 +453,7 @@ node-owned.
 | Hello or welcome deadline                                    | 5 seconds each                                                                    |
 | Full snapshot transfer deadline                              | 30 seconds                                                                        |
 | Snapshot acknowledgement deadline                            | 5 seconds after end                                                               |
-| WebSocket ping / missing-pong deadline                       | 15 / 45 seconds; either peer closes an unresponsive connection                    |
+| WebSocket ping / missing-pong deadline                       | 15 / 45 seconds from ping-cycle start (30s ping wait); either peer closes an unresponsive connection                    |
 | Inventory/report publication and front-desk readiness expiry | 5 / 15 seconds                                                                    |
 | Catalog refresh / maximum age                                | 30 / 90 seconds                                                                   |
 | Command result wait and retry interval                       | 15 seconds; retry with the same ID while its validity remains open                |
@@ -482,7 +482,9 @@ operator restart to avoid competing instances reconnecting indefinitely. Transie
 failures do not exit the daemon.
 
 An `error` message may carry `connectionId`, `code` and a safe `message` before
-closing; it never stands in for a command result. Snapshot overflow or invalid
+closing; it never stands in for a command result. Code `unavailable` indicates a
+transient connection failure and follows reconnect backoff; unknown error codes
+remain fail-closed and pause retries. Snapshot overflow or invalid
 paging leaves the old view stale and blocks Play. Send an actionable error and
 require recovery, rather than dropping records. Bound the outgoing queue too:
 merge state upserts, keep only the latest pending health sample, and close a slow

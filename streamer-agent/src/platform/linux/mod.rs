@@ -149,9 +149,10 @@ pub fn probe_encoder(
     encoder: &str,
     size: Resolution,
     framerate: i32,
+    cancelled: &dyn Fn() -> bool,
 ) -> Result<(), crate::pipeline::ProbeError> {
     exit_on_driver_mismatch();
-    let result = capture.probe_encoder(encoder, size, framerate);
+    let result = capture.probe_encoder(encoder, size, framerate, cancelled);
     if result.is_err() {
         exit_on_driver_mismatch();
     }

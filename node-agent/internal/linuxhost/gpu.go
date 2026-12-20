@@ -10,6 +10,7 @@ import (
 	"strconv"
 	"strings"
 	"syscall"
+	"time"
 
 	"github.com/kkps-d/kumori-remote/node-agent/internal/agent"
 )
@@ -61,7 +62,9 @@ func (d *Docker) gpu(ctx context.Context) ([]string, agent.GPU, error) {
 	case "0x10de":
 		info.Vendor = "NVIDIA"
 		info.Capabilities = []string{"NVIDIA CDI", "NVENC runtime"}
-		out, err := d.Execute(ctx, "nvidia-smi", "--id="+pci, "--query-gpu=uuid", "--format=csv,noheader")
+		gpuCtx, cancel := context.WithTimeout(ctx, 3*time.Second)
+		defer cancel()
+		out, err := d.Execute(gpuCtx, "nvidia-smi", "--id="+pci, "--query-gpu=uuid", "--format=csv,noheader")
 		if err != nil {
 			return nil, info, err
 		}
@@ -114,7 +117,9 @@ func gpuCounters(ctx context.Context, execute RunFunc, sys, pci, vendor string) 
 		}
 		gpu.Capabilities = []string{"DRM", "VA-API runtime"}
 	} else {
-		out, err := execute(ctx, "nvidia-smi", "--id="+pci, "--query-gpu=name,utilization.gpu,memory.total,memory.used", "--format=csv,noheader,nounits")
+		gpuCtx, cancel := context.WithTimeout(ctx, 3*time.Second)
+		defer cancel()
+		out, err := execute(gpuCtx, "nvidia-smi", "--id="+pci, "--query-gpu=name,utilization.gpu,memory.total,memory.used", "--format=csv,noheader,nounits")
 		if err != nil {
 			gpu.Error = err.Error()
 			return gpu

@@ -342,10 +342,15 @@ async function postOffer(
         headers: { "Content-Type": "application/sdp" },
         body: sdp,
       })
-    } catch {
-      throw new Error(
-        `Couldn't reach the streamer agent at ${offerUrl.host}. Check the address and that the streamer agent is running.`,
-      )
+    } catch (error) {
+      if (error instanceof TypeError && /fetch|network|load/i.test(error.message)) {
+        throw new Error(
+          `Couldn't reach the streamer agent at ${offerUrl.host}. Check the address and that the streamer agent is running.`,
+          { cause: error },
+        )
+      }
+      if (error instanceof Error) throw error
+      throw new Error(`Couldn't reach the streamer agent at ${offerUrl.host}.`)
     }
     if (response.status !== 503 || response.headers.get("Retry-After") !== "1") return response
     await response.text()

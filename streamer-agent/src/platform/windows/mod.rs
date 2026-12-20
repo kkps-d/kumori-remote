@@ -38,6 +38,15 @@ impl Capture {
     pub fn open(_config: Option<&CaptureConfig>) -> Result<Self, String> {
         Ok(Self)
     }
+    pub fn open_cancellable(
+        config: Option<&CaptureConfig>,
+        cancelled: &dyn Fn() -> bool,
+    ) -> Result<Self, String> {
+        if cancelled() {
+            return Err("Capture setup cancelled".into());
+        }
+        Self::open(config)
+    }
 
     /// The capture segment of the pipeline; its source is named "capture". The frame rate is in
     /// the output caps.
@@ -296,12 +305,13 @@ pub fn probe_encoder(
     encoder: &str,
     size: Resolution,
     framerate: i32,
+    cancelled: &dyn Fn() -> bool,
 ) -> Result<(), crate::pipeline::ProbeError> {
     let pipeline = gst::parse::launch(&format!("{} ! {} ! {encoder} ! h264parse ! {H264_CONSTRAINED_BASELINE_CAPS} ! fakesink name=probe sync=false",
         capture.description(framerate), output_caps(Some(size), framerate)))
         .map_err(|error| error.to_string())?.downcast::<gst::Pipeline>().map_err(|_| "Invalid encoder probe")?;
     let pad = crate::pipeline::static_pad(&crate::pipeline::by_name(&pipeline, "probe")?, "sink")?;
-    let result = crate::pipeline::probe_first_buffer_status(&pipeline, &pad);
+    let result = crate::pipeline::probe_first_buffer_cancellable(&pipeline, &pad, cancelled);
     let _ = pipeline.set_state(gst::State::Null);
     result
 }

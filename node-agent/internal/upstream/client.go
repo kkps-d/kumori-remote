@@ -8,7 +8,6 @@ import (
 	"io"
 	"math/rand/v2"
 	"net/http"
-	"os"
 	"runtime/debug"
 	"strings"
 	"time"
@@ -37,22 +36,9 @@ func transient(reason string) error {
 
 // ReadCredential deliberately returns no path, token or underlying OS error.
 func ReadCredential(path string) (string, error) {
-	info, err := os.Stat(path)
-	if err != nil || !info.Mode().IsRegular() || info.Mode().Perm()&0077 != 0 || info.Size() > 4096 {
-		return "", invalid("upstream credential must be a private regular file of at most 4096 bytes")
-	}
-	file, err := os.Open(path)
+	data, err := agent.ReadPrivateFile(path, 4096)
 	if err != nil {
-		return "", invalid("cannot open upstream credential file; correct it and restart")
-	}
-	defer file.Close()
-	info, err = file.Stat()
-	if err != nil || !info.Mode().IsRegular() || info.Mode().Perm()&0077 != 0 || info.Size() > 4096 {
 		return "", invalid("upstream credential must be a private regular file of at most 4096 bytes")
-	}
-	data, err := io.ReadAll(io.LimitReader(file, 4097))
-	if err != nil || len(data) > 4096 {
-		return "", invalid("cannot read upstream credential file")
 	}
 	token := strings.TrimSpace(string(data))
 	decoded, err := hex.DecodeString(token)

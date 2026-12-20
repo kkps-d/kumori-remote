@@ -21,11 +21,11 @@ func (c *Client) session(parent context.Context, conn *websocket.Conn, id string
 	var workers sync.WaitGroup
 	defer func() {
 		admission.Close()
+		cancel()
 		var f *failure
 		if errors.As(sessionErr, &f) {
 			_ = conn.Close(f.code, f.reason)
 		}
-		cancel()
 		conn.CloseNow()
 		workers.Wait()
 	}()
@@ -131,7 +131,7 @@ func (c *Client) session(parent context.Context, conn *websocket.Conn, id string
 			case <-ctx.Done():
 				return
 			case <-ticker.C:
-				pingCtx, stop := context.WithTimeout(ctx, c.pongTimeout)
+				pingCtx, stop := context.WithTimeout(ctx, c.pongTimeout-c.pingInterval)
 				err := conn.Ping(pingCtx)
 				stop()
 				if err != nil {
@@ -268,7 +268,12 @@ func (c *Client) session(parent context.Context, conn *websocket.Conn, id string
 				if m.ConnectionID != "" && m.ConnectionID != id {
 					return synchronized, invalid("error connection identity mismatch")
 				}
-				return synchronized, invalid("front desk reported a management protocol error")
+				switch m.Code {
+				case protocol.ErrorUnavailable:
+					return synchronized, transient("front desk temporarily unavailable")
+				default:
+					return synchronized, invalid("front desk reported a management protocol error")
+				}
 			default:
 				return synchronized, invalid("unexpected front-desk message")
 			}

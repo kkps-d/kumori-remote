@@ -5,7 +5,6 @@ import (
 	"encoding/json"
 	"fmt"
 	"net/http"
-	"os"
 	"strings"
 	"time"
 
@@ -19,7 +18,7 @@ type RegistryCredentials struct {
 
 func (c Config) RegistryCredentials() (RegistryCredentials, error) {
 	var credentials RegistryCredentials
-	data, err := os.ReadFile(c.RegistryCredentialsFile)
+	data, err := ReadPrivateFile(c.RegistryCredentialsFile, 4096)
 	if err != nil {
 		return credentials, fmt.Errorf("read registry credentials: %w", err)
 	}

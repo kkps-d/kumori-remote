@@ -332,7 +332,10 @@ test("front-desk browser flows against real HTTP/WSS", { timeout: 180000 }, asyn
     await page.route("**/api/v1/workloads", (route) =>
       route.fulfill({ status: 401, json: { error: "Sign in" } }),
     );
-    await page.getByRole("button", { name: "Refresh", exact: true }).click();
+    // Polling may consume the injected 401 before the Refresh click is actionable.
+    await page.evaluate(() => {
+      window.dispatchEvent(new Event("focus"));
+    });
     await page.getByRole("button", { name: "Sign in", exact: true }).waitFor();
     await page.unroute("**/api/v1/workloads");
     await page.setViewportSize({ width: 1440, height: 1000 });

@@ -6,6 +6,7 @@ import {
 } from "./protocol.ts"
 
 const STATUS_TIMEOUT_MS = 3000
+const UPDATE_TIMEOUT_MS = 45000
 const reasons = new Set([
   "replaced",
   "userDisconnected",
@@ -47,10 +48,12 @@ export function observeSession(
     if (terminal) throw new SessionEndedError(terminal)
     const signal = AbortSignal.any([
       lifetime.signal,
-      ...(init.method === "PATCH" ? [] : [AbortSignal.timeout(STATUS_TIMEOUT_MS)]),
+      AbortSignal.timeout(init.method === "PATCH" ? UPDATE_TIMEOUT_MS : STATUS_TIMEOUT_MS),
       ...(init.signal ? [init.signal] : []),
     ])
     const response = await request(sessionUrl, { ...init, signal })
+    if (terminal) throw new SessionEndedError(terminal)
+    lifetime.signal.throwIfAborted()
     if (response.status === 404) {
       finish({ sessionId: sessionUrl.pathname.split("/").at(-1)!, reason: null })
     } else if (!response.ok) {
@@ -59,6 +62,8 @@ export function observeSession(
       )
     } else {
       const info = (await response.json()) as SessionInfo
+      if (terminal) throw new SessionEndedError(terminal)
+      lifetime.signal.throwIfAborted()
       if (info.state === "ended") finish(info)
       else {
         if (terminal) throw new SessionEndedError(terminal)

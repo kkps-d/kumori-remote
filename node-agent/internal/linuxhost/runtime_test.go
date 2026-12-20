@@ -10,6 +10,7 @@ import (
 	"reflect"
 	"strings"
 	"testing"
+	"time"
 
 	"github.com/kkps-d/kumori-remote/node-agent/internal/agent"
 )
@@ -203,7 +204,8 @@ func TestStreamerEnvironmentFileIsPrivateAndRemoved(t *testing.T) {
 			sys, dev := gpuFixture(t, "0x1002")
 			token := strings.Repeat("a", 64)
 			environmentPath := ""
-			d := Docker{Config: agent.Config{NodeID: "node", GPUPCI: "0000:01:00.0"}, SysRoot: sys, DevRoot: dev, Execute: func(_ context.Context, _ string, args ...string) ([]byte, error) {
+			privateDirectory := t.TempDir()
+			d := Docker{Config: agent.Config{NodeID: "node", GPUPCI: "0000:01:00.0", StateDir: privateDirectory}, SysRoot: sys, DevRoot: dev, Execute: func(_ context.Context, _ string, args ...string) ([]byte, error) {
 				if len(args) > 1 && args[0] == "container" && args[1] == "create" && !strings.HasSuffix(args[3], "-prepare") {
 					joined := strings.Join(args, " ")
 					if strings.Contains(joined, "--publish") || !strings.Contains(joined, "CONTAINERZ_AGENT_BIND_ADDRESS=127.0.0.1") {
@@ -218,6 +220,9 @@ func TestStreamerEnvironmentFileIsPrivateAndRemoved(t *testing.T) {
 						continue
 					}
 					environmentPath = args[i+1]
+					if filepath.Dir(environmentPath) != privateDirectory {
+						t.Fatal("private environment outside state directory")
+					}
 					info, err := os.Stat(environmentPath)
 					if err != nil || info.Mode().Perm() != 0600 {
 						t.Fatal("environment file not private")
@@ -285,5 +290,23 @@ func TestPullUsesPrivateHostBoundDockerCredentials(t *testing.T) {
 	bad.Definition.Image = strings.Replace(bad.Definition.Image, "registry.example.test", "evil.example", 1)
 	if docker.PullImage(context.Background(), bad) == nil {
 		t.Fatal("untrusted pull accepted")
+	}
+}
+
+func TestNVIDIAQueriesHaveIndependentDeadlines(t *testing.T) {
+	sys, dev := gpuFixture(t, "0x10de")
+	execute := func(ctx context.Context, _ string, _ ...string) ([]byte, error) {
+		deadline, ok := ctx.Deadline()
+		if !ok || time.Until(deadline) > 3*time.Second {
+			t.Error("GPU query has no short deadline")
+		}
+		return nil, errors.New("unavailable")
+	}
+	d := Docker{Config: agent.Config{GPUPCI: "0000:01:00.0"}, SysRoot: sys, DevRoot: dev, Execute: execute}
+	if _, _, err := d.gpu(context.Background()); err == nil {
+		t.Fatal("failed GPU query accepted")
+	}
+	if info := gpuCounters(context.Background(), execute, sys, "0000:01:00.0", "NVIDIA"); info.Error == "" {
+		t.Fatal("failed counters accepted")
 	}
 }

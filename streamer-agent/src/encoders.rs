@@ -93,17 +93,33 @@ impl EncoderInventory {
         capture: &platform::Capture,
         config: &StreamConfig,
     ) -> Result<Arc<EncoderCatalog>, String> {
+        self.for_capture_cancellable(capture, config, &|| false)
+    }
+    pub fn for_capture_cancellable(
+        &self,
+        capture: &platform::Capture,
+        config: &StreamConfig,
+        cancelled: &dyn Fn() -> bool,
+    ) -> Result<Arc<EncoderCatalog>, String> {
         let gpu = capture.gpu();
         EncoderCatalog::select(
             &self.candidates,
             gpu.as_ref(),
             |definition, factory, limits| {
+                if cancelled() {
+                    return Err(ProbeError::Failed("Encoder setup cancelled".into()));
+                }
                 let source = capture.size().ok_or(ProbeError::NoData)?;
                 let size = initial_size(limits, config.max_size(), Some(source)).unwrap_or(source);
                 let description =
                     (definition.describe)(factory.name().as_str(), config.default_bitrate_kbps);
-                let checked =
-                    platform::probe_encoder(capture, &description, size, config.default_fps);
+                let checked = platform::probe_encoder(
+                    capture,
+                    &description,
+                    size,
+                    config.default_fps,
+                    cancelled,
+                );
                 checked.map_err(|error| {
                     debug!(factory = %factory.name(), %error, "Encoder startup check failed");
                     match error {

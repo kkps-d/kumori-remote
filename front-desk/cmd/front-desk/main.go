@@ -57,15 +57,7 @@ func run() error {
 	if err := config.Validate(); err != nil {
 		return err
 	}
-	if !filepath.IsAbs(config.StateDirectory) {
-		config.StateDirectory = filepath.Join(filepath.Dir(*configPath), config.StateDirectory)
-	}
-	if err := config.Validate(); err != nil {
-		return err
-	}
-	if config.UIDirectory != "" && !filepath.IsAbs(config.UIDirectory) {
-		config.UIDirectory = filepath.Join(filepath.Dir(*configPath), config.UIDirectory)
-	}
+	resolveConfigPaths(&config, *configPath)
 	store, err := sqlstore.Open(config.StateDirectory)
 	if err != nil {
 		return err
@@ -113,5 +105,13 @@ func main() {
 	if err := run(); err != nil {
 		fmt.Fprintln(os.Stderr, err)
 		os.Exit(1)
+	}
+}
+
+func resolveConfigPaths(config *server.Config, configPath string) {
+	for _, path := range []*string{&config.StateDirectory, &config.UIDirectory, &config.TURNSecretFile} {
+		if *path != "" && !filepath.IsAbs(*path) {
+			*path = filepath.Join(filepath.Dir(configPath), *path)
+		}
 	}
 }

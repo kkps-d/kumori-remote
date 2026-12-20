@@ -87,11 +87,11 @@ func run() error {
 	client := operator.NewClient(config.Socket())
 	switch command {
 	case "serve":
-		token, err := os.ReadFile(config.TokenFile)
+		data, err := agent.ReadPrivateFile(config.TokenFile, 4096)
 		if err != nil {
 			return err
 		}
-		secret := strings.TrimSpace(string(token))
+		secret := strings.TrimSpace(string(data))
 		if secret == "" || strings.ContainsAny(secret, "\r\n") {
 			return fmt.Errorf("catalog token file must contain one nonempty token")
 		}

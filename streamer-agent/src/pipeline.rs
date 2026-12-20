@@ -208,6 +208,17 @@ pub fn probe_first_buffer_status(
     pipeline: &gst::Pipeline,
     pad: &gst::Pad,
 ) -> Result<(), ProbeError> {
+    probe_first_buffer_cancellable(pipeline, pad, &|| false)
+}
+
+pub fn probe_first_buffer_cancellable(
+    pipeline: &gst::Pipeline,
+    pad: &gst::Pad,
+    cancelled: &dyn Fn() -> bool,
+) -> Result<(), ProbeError> {
+    if cancelled() {
+        return Err(ProbeError::Failed("Encoder setup cancelled".into()));
+    }
     let (sender, receiver) = std::sync::mpsc::channel();
     pad.add_probe(gst::PadProbeType::BUFFER, move |_, _| {
         let _ = sender.send(());
@@ -229,19 +240,27 @@ pub fn probe_first_buffer_status(
             error.unwrap_or_else(|| "Probe could not start".into()),
         ));
     }
-    receiver
-        .recv_timeout(std::time::Duration::from_secs(2))
-        .map_err(|_| {
-            pipeline
-                .bus()
-                .and_then(|bus| bus.pop_filtered(&[gst::MessageType::Error]))
-                .and_then(|message| match message.view() {
-                    gst::MessageView::Error(error) => Some(error.error().to_string()),
-                    _ => None,
-                })
-                .map(ProbeError::Failed)
-                .unwrap_or(ProbeError::NoData)
-        })
+    let deadline = std::time::Instant::now() + std::time::Duration::from_secs(2);
+    loop {
+        if cancelled() {
+            return Err(ProbeError::Failed("Encoder setup cancelled".into()));
+        }
+        if let Some(message) = pipeline
+            .bus()
+            .and_then(|bus| bus.pop_filtered(&[gst::MessageType::Error]))
+            && let gst::MessageView::Error(error) = message.view()
+        {
+            return Err(ProbeError::Failed(error.error().to_string()));
+        }
+        if std::time::Instant::now() >= deadline {
+            return Err(ProbeError::NoData);
+        }
+        match receiver.recv_timeout(std::time::Duration::from_millis(10)) {
+            Ok(()) => return Ok(()),
+            Err(std::sync::mpsc::RecvTimeoutError::Timeout) => (),
+            Err(_) => return Err(ProbeError::Failed("Encoder probe stopped".into())),
+        }
+    }
 }
 
 #[cfg(test)]
@@ -335,5 +354,57 @@ mod tests {
             );
         }
         pipeline.set_state(gst::State::Null).unwrap();
+    }
+}
+
+#[cfg(test)]
+mod cancellation_tests {
+    use super::*;
+    #[test]
+    fn stalled_probe_observes_cancellation_before_its_frame_timeout() {
+        use std::sync::Arc;
+        use std::sync::atomic::{AtomicBool, Ordering};
+        gst::init().unwrap();
+        let pipeline = gst::parse::launch("appsrc ! fakesink name=probe")
+            .unwrap()
+            .downcast::<gst::Pipeline>()
+            .unwrap();
+        let pad = static_pad(&by_name(&pipeline, "probe").unwrap(), "sink").unwrap();
+        let cancelled = Arc::new(AtomicBool::new(false));
+        let signal = cancelled.clone();
+        let stop = std::thread::spawn(move || {
+            std::thread::sleep(std::time::Duration::from_millis(25));
+            signal.store(true, Ordering::SeqCst);
+        });
+        let started = std::time::Instant::now();
+        let result =
+            probe_first_buffer_cancellable(&pipeline, &pad, &|| cancelled.load(Ordering::SeqCst));
+        let elapsed = started.elapsed();
+        let _ = pipeline.set_state(gst::State::Null);
+        stop.join().unwrap();
+        assert!(
+            matches!(result, Err(ProbeError::Failed(message)) if message.contains("cancelled"))
+        );
+        assert!(
+            elapsed < std::time::Duration::from_millis(500),
+            "stalled probe did not cancel: {elapsed:?}"
+        );
+    }
+
+    #[test]
+    fn cancelled_probe_exits_before_starting_pipeline() {
+        gst::init().unwrap();
+        let pipeline = gst::parse::launch("videotestsrc is-live=true ! fakesink name=probe")
+            .unwrap()
+            .downcast::<gst::Pipeline>()
+            .unwrap();
+        let pad = static_pad(&by_name(&pipeline, "probe").unwrap(), "sink").unwrap();
+        let started = std::time::Instant::now();
+        assert!(matches!(
+            probe_first_buffer_cancellable(&pipeline, &pad, &|| true),
+            Err(ProbeError::Failed(_))
+        ));
+        assert!(started.elapsed() < std::time::Duration::from_millis(100));
+        assert_eq!(pipeline.current_state(), gst::State::Null);
     }
 }

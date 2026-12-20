@@ -140,6 +140,7 @@ type OnEnded = Arc<dyn Fn(&str, EndReason) + Send + Sync>;
 pub struct StreamSession {
     id: String,
     media: RwLock<Option<Arc<SessionMedia>>>,
+    bus: gst::Bus,
     closing: AtomicBool,
     settings: Arc<Mutex<StreamSettings>>,
     source_size: Arc<OnceLock<Resolution>>,
@@ -163,10 +164,15 @@ impl StreamSession {
             encode_timing: media.encode_timing.clone(),
             touch_supported: media.touch_supported,
             audio_requested: media.audio_requested,
+            bus: media.pipeline.bus().expect("a pipeline has a bus"),
             media: RwLock::new(Some(media)),
             closing: AtomicBool::new(false),
         })
     }
+    #[allow(
+        clippy::too_many_arguments,
+        reason = "Startup cancellation is scoped to synchronous setup"
+    )]
     pub fn start(
         offer_sdp: &str,
         codec: &H264Codec,
@@ -174,6 +180,7 @@ impl StreamSession {
         config: &StreamConfig,
         capture_config: Option<&CaptureConfig>,
         turn_url: Option<&str>,
+        cancelled: &dyn Fn() -> bool,
         on_ended: impl Fn(&str, EndReason) + Send + Sync + 'static,
     ) -> Result<(Arc<Self>, String), StartError> {
         SessionMedia::start(
@@ -183,6 +190,7 @@ impl StreamSession {
             config,
             capture_config,
             turn_url,
+            cancelled,
             on_ended,
         )
     }
@@ -190,7 +198,10 @@ impl StreamSession {
         &self.id
     }
     pub fn settings(&self) -> StreamSettings {
-        self.settings.lock().unwrap().clone()
+        self.settings
+            .lock()
+            .unwrap_or_else(std::sync::PoisonError::into_inner)
+            .clone()
     }
     pub fn encoder_options(&self) -> &[EncoderOption] {
         self.encoders.options()
@@ -202,10 +213,14 @@ impl StreamSession {
         })
     }
     pub fn input_unavailable(&self) -> Option<String> {
-        self.media.read().unwrap().as_ref().map_or_else(
-            || Some("Session stopped".into()),
-            |media| media.input_unavailable(),
-        )
+        self.media
+            .read()
+            .unwrap_or_else(std::sync::PoisonError::into_inner)
+            .as_ref()
+            .map_or_else(
+                || Some("Session stopped".into()),
+                |media| media.input_unavailable(),
+            )
     }
     pub fn touch_supported(&self) -> bool {
         self.touch_supported
@@ -230,7 +245,10 @@ impl StreamSession {
         update: &StreamSettingsUpdate,
         config: &StreamConfig,
     ) -> Result<(), UpdateError> {
-        let media = self.media.read().unwrap();
+        let media = self
+            .media
+            .read()
+            .unwrap_or_else(std::sync::PoisonError::into_inner);
         if self.closing.load(Ordering::SeqCst) {
             return Err(UpdateError::Stopped);
         }
@@ -241,9 +259,13 @@ impl StreamSession {
     }
     pub fn stop(&self) {
         self.closing.store(true, Ordering::SeqCst);
+        self.bus.set_flushing(true);
         // A writer fences pending updates/monitor reads. The taken resource bundle
         // is destroyed before releasing the fence, even if callers retain this record.
-        let mut media = self.media.write().unwrap();
+        let mut media = self
+            .media
+            .write()
+            .unwrap_or_else(std::sync::PoisonError::into_inner);
         if let Some(media) = media.take() {
             media.stop();
         }
@@ -290,6 +312,10 @@ impl SessionMedia {
     /// Starts streaming and returns the session and its SDP answer. Blocks for up to a few
     /// seconds. `on_ended` is called once, from a background thread, when the connection fails
     /// or the pipeline errors.
+    #[allow(
+        clippy::too_many_arguments,
+        reason = "Startup cancellation is scoped to synchronous setup"
+    )]
     pub fn start(
         offer_sdp: &str,
         codec: &H264Codec,
@@ -297,6 +323,7 @@ impl SessionMedia {
         config: &StreamConfig,
         capture_config: Option<&CaptureConfig>,
         turn_url: Option<&str>,
+        cancelled: &dyn Fn() -> bool,
         on_ended: impl Fn(&str, EndReason) + Send + Sync + 'static,
     ) -> Result<(Arc<StreamSession>, String), StartError> {
         let audio = audio_offer(find_opus_payload_type(offer_sdp), capture_config);
@@ -322,9 +349,20 @@ impl SessionMedia {
                 let _ = audio_unavailable.set(reason.into());
             }
         }
-        let capture = platform::Capture::open(capture_config).map_err(failed)?;
-        let encoders = inventory.for_capture(&capture, config).map_err(failed)?;
-        if encoders.default().is_none() && encoders.waiting_for_frames() {
+        let capture =
+            platform::Capture::open_cancellable(capture_config, cancelled).map_err(failed)?;
+        let encoders = inventory
+            .for_capture_cancellable(&capture, config, cancelled)
+            .map_err(failed)?;
+        if cancelled() {
+            return Err(failed("Session setup cancelled"));
+        }
+        let software_default = encoders.default().is_none_or(|id| {
+            platform::ENCODERS
+                .iter()
+                .any(|encoder| encoder.id == id && !encoder.on_gpu)
+        });
+        if software_default && encoders.waiting_for_frames() {
             return Err(StartError::NotReady);
         }
         let encoder = encoders
@@ -376,7 +414,12 @@ impl SessionMedia {
         let cursor_capture = Arc::new(Mutex::new(video.capture.clone()));
         let cursor_target = cursor_capture.clone();
         let input = InputChannel::connect(&webrtc, &id, capture_config, move |visible| {
-            platform::show_cursor(&cursor_target.lock().unwrap(), visible);
+            platform::show_cursor(
+                &cursor_target
+                    .lock()
+                    .unwrap_or_else(std::sync::PoisonError::into_inner),
+                visible,
+            );
         });
         if let Err(reason) = &input {
             info!("Session {id}: streaming without input: {reason}");
@@ -419,6 +462,7 @@ impl SessionMedia {
             offer_sdp,
             capture_config.map(CaptureConfig::resolution),
             &owner,
+            cancelled,
         ) {
             Ok(answer) => Ok((owner, answer)),
             Err(error) => {
@@ -439,18 +483,32 @@ impl SessionMedia {
         offer_sdp: &str,
         expected_source: Option<Resolution>,
         owner: &Arc<StreamSession>,
+        cancelled: &dyn Fn() -> bool,
     ) -> Result<String, StartError> {
         self.watch_bus(owner);
         // A failure posts an error on the bus, which the waits in answer() report.
         let _ = self.pipeline.set_state(gst::State::Playing);
-        let answer = self.answer(offer_sdp, expected_source)?;
+        let answer = self.answer(offer_sdp, expected_source, cancelled)?;
 
         // answer() waits for the first frame, so the output caps are known by now.
-        let _ = self
-            .source_size
-            .set(caps_size(&self.video.lock().unwrap().capture_src));
-        let size = caps_size(&self.video.lock().unwrap().output_src);
-        let mut settings = self.settings.lock().unwrap();
+        let _ = self.source_size.set(caps_size(
+            &self
+                .video
+                .lock()
+                .unwrap_or_else(std::sync::PoisonError::into_inner)
+                .capture_src,
+        ));
+        let size = caps_size(
+            &self
+                .video
+                .lock()
+                .unwrap_or_else(std::sync::PoisonError::into_inner)
+                .output_src,
+        );
+        let mut settings = self
+            .settings
+            .lock()
+            .unwrap_or_else(std::sync::PoisonError::into_inner);
         settings.width = size.width;
         settings.height = size.height;
         drop(settings);
@@ -461,15 +519,23 @@ impl SessionMedia {
 
     /// The stream's current settings.
     pub fn settings(&self) -> StreamSettings {
-        self.settings.lock().unwrap().clone()
+        self.settings
+            .lock()
+            .unwrap_or_else(std::sync::PoisonError::into_inner)
+            .clone()
     }
 
     /// The captured desktop's resolution.
     pub fn source_resolution(&self) -> Resolution {
-        self.source_size
-            .get()
-            .copied()
-            .unwrap_or_else(|| caps_size(&self.video.lock().unwrap().capture_src))
+        self.source_size.get().copied().unwrap_or_else(|| {
+            caps_size(
+                &self
+                    .video
+                    .lock()
+                    .unwrap_or_else(std::sync::PoisonError::into_inner)
+                    .capture_src,
+            )
+        })
     }
 
     /// Why input cannot be injected, or None while it is available.
@@ -486,7 +552,10 @@ impl SessionMedia {
         update: &StreamSettingsUpdate,
         config: &StreamConfig,
     ) -> Result<(), UpdateError> {
-        let _updating = self.updating.lock().unwrap();
+        let _updating = self
+            .updating
+            .lock()
+            .unwrap_or_else(std::sync::PoisonError::into_inner);
         // ViewerSessions doesn't hold its lock while updating, so the session may have been
         // stopped since it was found, e.g. by DELETE or an earlier failed switch.
         if self.stopped.load(Ordering::SeqCst) {
@@ -513,7 +582,10 @@ impl SessionMedia {
         if encoder_changed {
             self.swap_video(&next)?;
         } else {
-            let capture = self.capture.lock().unwrap();
+            let capture = self
+                .capture
+                .lock()
+                .unwrap_or_else(std::sync::PoisonError::into_inner);
             let capture = capture.as_ref().ok_or(UpdateError::Stopped)?;
             if next.framerate != current.framerate {
                 capture.set_framerate(&self.pipeline, next.framerate)?;
@@ -521,7 +593,11 @@ impl SessionMedia {
             if next.size() != current.size() || next.framerate != current.framerate {
                 let encoder = encoders.describe(&next.encoder, next.bitrate_kbps);
                 capture.set_output_caps(
-                    &self.video.lock().unwrap().bin,
+                    &self
+                        .video
+                        .lock()
+                        .unwrap_or_else(std::sync::PoisonError::into_inner)
+                        .bin,
                     &encoder,
                     Some(next.size()),
                     next.framerate,
@@ -537,7 +613,10 @@ impl SessionMedia {
         }
 
         info!("Session {} settings changed to {next:?}", self.id);
-        *self.settings.lock().unwrap() = next;
+        *self
+            .settings
+            .lock()
+            .unwrap_or_else(std::sync::PoisonError::into_inner) = next;
         Ok(())
     }
 
@@ -548,7 +627,10 @@ impl SessionMedia {
             .describe(&settings.encoder, settings.bitrate_kbps);
         let attempt = (|| {
             let next = {
-                let capture = self.capture.lock().unwrap();
+                let capture = self
+                    .capture
+                    .lock()
+                    .unwrap_or_else(std::sync::PoisonError::into_inner);
                 let capture = capture.as_ref().ok_or("Capture stopped")?;
                 VideoBin::create(
                     capture,
@@ -561,7 +643,7 @@ impl SessionMedia {
         })();
         let result = attempt.or_else(|error| {
             let next = {
-                let capture = self.capture.lock().unwrap();
+                let capture = self.capture.lock().unwrap_or_else(std::sync::PoisonError::into_inner);
                 let capture = capture.as_ref().ok_or("Capture stopped")?;
                 if !capture.fallback_to_cpu(&description) {
                     return Err(error);
@@ -595,24 +677,35 @@ impl SessionMedia {
         let session = Arc::downgrade(self);
         // Windows retains its capture/preprocessing branch and exchanges only the encoder,
         // as before. Its source thread stays blocked until the new encoder is linked.
-        self.video.lock().unwrap().output_src.add_probe(
-            gst::PadProbeType::BLOCK_DOWNSTREAM,
-            move |_, _| {
+        self.video
+            .lock()
+            .unwrap_or_else(std::sync::PoisonError::into_inner)
+            .output_src
+            .add_probe(gst::PadProbeType::BLOCK_DOWNSTREAM, move |_, _| {
                 if let Some(session) = session.upgrade()
-                    && let Some(next) = next.lock().unwrap().take()
+                    && let Some(next) = next
+                        .lock()
+                        .unwrap_or_else(std::sync::PoisonError::into_inner)
+                        .take()
                     && !session.stopped.load(Ordering::SeqCst)
                 {
                     let _ = sender.send(session.replace_windows_encoder(next));
                 }
                 gst::PadProbeReturn::Remove
-            },
-        );
+            });
         match received.recv_timeout(SETUP_TIMEOUT) {
             Ok(Ok(())) => {
-                let capture = self.capture.lock().unwrap();
+                let capture = self
+                    .capture
+                    .lock()
+                    .unwrap_or_else(std::sync::PoisonError::into_inner);
                 let capture = capture.as_ref().ok_or(UpdateError::Stopped)?;
                 capture.set_output_caps(
-                    &self.video.lock().unwrap().bin,
+                    &self
+                        .video
+                        .lock()
+                        .unwrap_or_else(std::sync::PoisonError::into_inner)
+                        .bin,
                     &self
                         .encoders
                         .describe(&settings.encoder, settings.bitrate_kbps),
@@ -634,7 +727,10 @@ impl SessionMedia {
 
     #[cfg(windows)]
     fn replace_windows_encoder(&self, next: gst::Bin) -> Result<(), String> {
-        let mut video = self.video.lock().unwrap();
+        let mut video = self
+            .video
+            .lock()
+            .unwrap_or_else(std::sync::PoisonError::into_inner);
         let previous = std::mem::replace(&mut video.encoding, next);
         let input = static_pad(&by_name(&video.bin, "encode_input")?, "src")?;
         let _ = input.unlink(&static_pad(&previous, "sink")?);
@@ -673,9 +769,15 @@ impl SessionMedia {
     // Source elements own streaming threads. Stop them from the caller, never inside a pad probe.
     fn replace_video(&self, next: VideoBin) -> Result<(), String> {
         debug!(session = %self.id, "Replacing the video branch");
-        let mut current = self.video.lock().unwrap();
+        let mut current = self
+            .video
+            .lock()
+            .unwrap_or_else(std::sync::PoisonError::into_inner);
         let previous = std::mem::replace(&mut *current, next);
-        *self.retired_video.lock().unwrap() = Some(previous.bin.clone());
+        *self
+            .retired_video
+            .lock()
+            .unwrap_or_else(std::sync::PoisonError::into_inner) = Some(previous.bin.clone());
         let _ = previous.src.unlink(&self.parse_sink);
         previous
             .bin
@@ -693,7 +795,10 @@ impl SessionMedia {
         if let Some(benchmark) = &self.benchmark {
             benchmark.attach(&current.capture_src, &current.encode_sink, &current.src);
         }
-        *self.cursor_capture.lock().unwrap() = current.capture.clone();
+        *self
+            .cursor_capture
+            .lock()
+            .unwrap_or_else(std::sync::PoisonError::into_inner) = current.capture.clone();
         current
             .src
             .link(&self.parse_sink)
@@ -705,14 +810,19 @@ impl SessionMedia {
                 let _ = sender.try_send(());
                 gst::PadProbeReturn::Remove
             });
-        current
-            .bin
-            .sync_state_with_parent()
+        let bin = current.bin.clone();
+        drop(current);
+        bin.sync_state_with_parent()
             .map_err(|error| error.to_string())?;
         debug!(session = %self.id, "Started the replacement video branch");
-        received
+        let result = received
             .recv_timeout(SETUP_TIMEOUT)
-            .map_err(|_| "The replacement video path produced no H.264 frames".to_owned())
+            .map_err(|_| "The replacement video path produced no H.264 frames".to_owned());
+        self.retired_video
+            .lock()
+            .unwrap_or_else(std::sync::PoisonError::into_inner)
+            .take();
+        result
     }
 
     fn fallback_video(&self, reason: &str) -> Result<bool, String> {
@@ -721,7 +831,10 @@ impl SessionMedia {
             .encoders
             .describe(&settings.encoder, settings.bitrate_kbps);
         let next = {
-            let capture = self.capture.lock().unwrap();
+            let capture = self
+                .capture
+                .lock()
+                .unwrap_or_else(std::sync::PoisonError::into_inner);
             let capture = capture.as_ref().ok_or("Capture stopped")?;
             if !capture.fallback_to_cpu(&description) {
                 return Ok(false);
@@ -752,14 +865,20 @@ impl SessionMedia {
         if self.stopped.swap(true, Ordering::SeqCst) {
             return;
         }
-        self.stop_monitor.lock().unwrap().take();
+        self.stop_monitor
+            .lock()
+            .unwrap_or_else(std::sync::PoisonError::into_inner)
+            .take();
         // Cancellation may happen before ICE connects. Flush transport before
         // unlinking or deactivating any source pads: their in-flight pushes can
         // otherwise wait on WebRTC queues while teardown waits on their stream locks.
         self.webrtc.send_event(gst::event::FlushStart::new());
         {
             // Serialize pipeline shutdown with changes to the optional audio branch.
-            let mut audio = self.named_audio.lock().unwrap();
+            let mut audio = self
+                .named_audio
+                .lock()
+                .unwrap_or_else(std::sync::PoisonError::into_inner);
             if let Some(audio) = audio.as_mut() {
                 audio.stop(&self.webrtc);
             }
@@ -774,7 +893,10 @@ impl SessionMedia {
         if let Ok(input) = &self.input {
             input.stop();
         }
-        self.capture.lock().unwrap().take();
+        self.capture
+            .lock()
+            .unwrap_or_else(std::sync::PoisonError::into_inner)
+            .take();
         if let Some(bus) = self.pipeline.bus() {
             bus.set_flushing(true);
         }
@@ -787,13 +909,19 @@ impl SessionMedia {
         &self,
         offer_sdp: &str,
         expected_source: Option<Resolution>,
+        cancelled: &dyn Fn() -> bool,
     ) -> Result<String, StartError> {
         // Until the first frame arrives our video pad has no caps, and webrtcbin can't match it
         // to the offer; it would answer with an unrelated, inactive transceiver.
         let video_pad = static_pad(&self.webrtc, "sink_0")?;
+        // Enable repair without increasing jitter-buffer latency or adding frame queues.
+        let transceiver =
+            video_pad.property::<gstreamer_webrtc::WebRTCRTPTransceiver>("transceiver");
+        transceiver.set_property("do-nack", true);
         self.wait_until(
             || video_pad.current_caps().is_some(),
             "No video from the capture pipeline.",
+            cancelled,
         )?;
         if let Some(expected) = expected_source {
             let actual = self.source_resolution();
@@ -810,12 +938,12 @@ impl SessionMedia {
         let sdp = gst_sdp::SDPMessage::parse_buffer(offer_sdp.as_bytes())
             .map_err(|_| StartError::InvalidOffer("The offer is not valid SDP.".into()))?;
         let offer = WebRTCSessionDescription::new(WebRTCSDPType::Offer, sdp);
-        self.emit_and_wait("set-remote-description", &offer)?;
-        let reply = self.emit_and_wait("create-answer", &None::<gst::Structure>)?;
+        self.emit_and_wait("set-remote-description", &offer, cancelled)?;
+        let reply = self.emit_and_wait("create-answer", &None::<gst::Structure>, cancelled)?;
         let answer = reply
             .and_then(|reply| reply.get::<WebRTCSessionDescription>("answer").ok())
             .ok_or_else(|| failed("webrtcbin create-answer replied without an answer."))?;
-        self.emit_and_wait("set-local-description", &answer)?;
+        self.emit_and_wait("set-local-description", &answer, cancelled)?;
 
         // Non-trickle ICE: wait until every local candidate is in the local description.
         self.wait_until(
@@ -825,6 +953,7 @@ impl SessionMedia {
                     == WebRTCICEGatheringState::Complete
             },
             "ICE gathering did not complete.",
+            cancelled,
         )?;
         let local = self
             .webrtc
@@ -844,7 +973,10 @@ impl SessionMedia {
     fn start_named_audio(&self) {
         let deadline = Instant::now() + AUDIO_TIMEOUT;
         let pad = {
-            let mut audio = self.named_audio.lock().unwrap();
+            let mut audio = self
+                .named_audio
+                .lock()
+                .unwrap_or_else(std::sync::PoisonError::into_inner);
             let Some(audio) = audio.as_mut() else {
                 return;
             };
@@ -859,7 +991,10 @@ impl SessionMedia {
 
         loop {
             {
-                let mut audio = self.named_audio.lock().unwrap();
+                let mut audio = self
+                    .named_audio
+                    .lock()
+                    .unwrap_or_else(std::sync::PoisonError::into_inner);
                 if self.audio_unavailable.get().is_some() || self.end_reason().is_some() {
                     return;
                 }
@@ -893,6 +1028,7 @@ impl SessionMedia {
         &self,
         signal: &str,
         argument: &dyn ToValue,
+        cancelled: &dyn Fn() -> bool,
     ) -> Result<Option<gst::Structure>, StartError> {
         let (sender, receiver) = mpsc::sync_channel(1);
         let promise = gst::Promise::with_change_func(move |reply| {
@@ -900,7 +1036,17 @@ impl SessionMedia {
         });
         self.webrtc
             .emit_by_name::<()>(signal, &[argument, &promise]);
-        let Ok(Ok(reply)) = receiver.recv_timeout(SETUP_TIMEOUT) else {
+        let deadline = Instant::now() + SETUP_TIMEOUT;
+        let received = loop {
+            if cancelled() || Instant::now() >= deadline {
+                break Err(mpsc::RecvTimeoutError::Timeout);
+            }
+            match receiver.recv_timeout(Duration::from_millis(10)) {
+                Err(mpsc::RecvTimeoutError::Timeout) => continue,
+                received => break received,
+            }
+        };
+        let Ok(Ok(reply)) = received else {
             // Interrupting releases a reply webrtcbin may still send.
             promise.interrupt();
             return Err(failed(format!("webrtcbin {signal} did not reply.")));
@@ -926,9 +1072,13 @@ impl SessionMedia {
         &self,
         condition: impl Fn() -> bool,
         timeout_message: &str,
+        cancelled: &dyn Fn() -> bool,
     ) -> Result<(), StartError> {
         let deadline = Instant::now() + SETUP_TIMEOUT;
         while !condition() {
+            if cancelled() {
+                return Err(failed("Session setup cancelled"));
+            }
             // Fail with the pipeline's own error instead of waiting out the timeout.
             if let Some(reason) = self.end_reason() {
                 return Err(failed(format!("Session ended: {reason:?}")));
@@ -951,7 +1101,10 @@ impl SessionMedia {
                     let Some(session) = session.upgrade() else {
                         return;
                     };
-                    let media = session.media.read().unwrap();
+                    let media = session
+                        .media
+                        .read()
+                        .unwrap_or_else(std::sync::PoisonError::into_inner);
                     let Some(session) = media.as_ref() else {
                         return;
                     };
@@ -979,11 +1132,21 @@ impl SessionMedia {
         let source = message
             .src()
             .map_or_else(String::new, |source| source.name().to_string());
-        if let Some(retired) = self.retired_video.lock().unwrap().as_ref()
+        if let Some(retired) = self
+            .retired_video
+            .lock()
+            .unwrap_or_else(std::sync::PoisonError::into_inner)
+            .as_ref()
             && message
                 .src()
                 .is_some_and(|source| source.has_as_ancestor(retired))
         {
+            return true;
+        }
+        if message.src().is_some_and(|source| {
+            source != self.pipeline.upcast_ref::<gst::Object>()
+                && !source.has_as_ancestor(&self.pipeline)
+        }) {
             return true;
         }
         // The message structure holds both the error text and the debug details.
@@ -1019,21 +1182,40 @@ impl SessionMedia {
             gst::MessageView::Error(pipeline_error) => {
                 platform::exit_on_driver_mismatch();
                 let error = pipeline_error.error();
-                if let Some(audio) = self.named_audio.lock().unwrap().as_mut()
+                if let Some(audio) = self
+                    .named_audio
+                    .lock()
+                    .unwrap_or_else(std::sync::PoisonError::into_inner)
+                    .as_mut()
                     && message.src().is_some_and(|source| audio.owns(source))
                 {
                     self.disable_named_audio(audio, &error);
                     return true;
                 }
-                let video_error = message
-                    .src()
-                    .is_some_and(|source| source.has_as_ancestor(&self.video.lock().unwrap().bin));
+                let video_error = message.src().is_some_and(|source| {
+                    source.has_as_ancestor(
+                        &self
+                            .video
+                            .lock()
+                            .unwrap_or_else(std::sync::PoisonError::into_inner)
+                            .bin,
+                    )
+                });
                 if video_error {
-                    let _updating = self.updating.lock().unwrap();
+                    let _updating = self
+                        .updating
+                        .lock()
+                        .unwrap_or_else(std::sync::PoisonError::into_inner);
                     // A settings change may already have retired this branch while the
                     // bus thread waited for the update lock.
                     if !message.src().is_some_and(|source| {
-                        source.has_as_ancestor(&self.video.lock().unwrap().bin)
+                        source.has_as_ancestor(
+                            &self
+                                .video
+                                .lock()
+                                .unwrap_or_else(std::sync::PoisonError::into_inner)
+                                .bin,
+                        )
                     }) {
                         return true;
                     }
@@ -1060,7 +1242,10 @@ impl SessionMedia {
 
     fn monitor_connection(self: &Arc<Self>, owner: &Arc<StreamSession>) {
         let (stop_sender, stop) = mpsc::channel::<()>();
-        *self.stop_monitor.lock().unwrap() = Some(stop_sender);
+        *self
+            .stop_monitor
+            .lock()
+            .unwrap_or_else(std::sync::PoisonError::into_inner) = Some(stop_sender);
         let session = Arc::downgrade(owner);
         let mut connect_deadline = Some(Instant::now() + CONNECT_TIMEOUT);
         let mut disconnected_since = None;
@@ -1073,7 +1258,10 @@ impl SessionMedia {
                     let Some(session) = session.upgrade() else {
                         return;
                     };
-                    let media = session.media.read().unwrap();
+                    let media = session
+                        .media
+                        .read()
+                        .unwrap_or_else(std::sync::PoisonError::into_inner);
                     let Some(session) = media.as_ref() else {
                         return;
                     };
@@ -1237,8 +1425,22 @@ mod rate_tests {
                     &config,
                 )
                 .unwrap();
-            assert_eq!(session.video.lock().unwrap().capture, source);
-            assert_eq!(session.video.lock().unwrap().encoder, encoder);
+            assert_eq!(
+                session
+                    .video
+                    .lock()
+                    .unwrap_or_else(std::sync::PoisonError::into_inner)
+                    .capture,
+                source
+            );
+            assert_eq!(
+                session
+                    .video
+                    .lock()
+                    .unwrap_or_else(std::sync::PoisonError::into_inner)
+                    .encoder,
+                encoder
+            );
             while frames.try_recv().is_ok() {}
             for _ in 0..120 {
                 let mut buffer = gst::Buffer::with_size(320 * 240 * 4).unwrap();
@@ -1264,10 +1466,16 @@ mod rate_tests {
             assert_eq!(session.settings().framerate, fps);
         }
         let (audio, drained) = NamedAudio::blocked_transport_for_test(&session.pipeline);
-        *session.named_audio.lock().unwrap() = Some(audio);
+        *session
+            .named_audio
+            .lock()
+            .unwrap_or_else(std::sync::PoisonError::into_inner) = Some(audio);
         let weak_source = source.downgrade();
         drop(session);
-        let lease = owner.media.read().unwrap();
+        let lease = owner
+            .media
+            .read()
+            .unwrap_or_else(std::sync::PoisonError::into_inner);
         let stopping = owner.clone();
         let (done, stopped) = mpsc::sync_channel(1);
         let stop = thread::spawn(move || {

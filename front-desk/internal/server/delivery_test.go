@@ -57,6 +57,7 @@ func TestDurableRejectionAndAliasValidation(t *testing.T) {
 }
 
 type failingRepository struct {
+	failReadAfterWrite atomic.Bool
 	domain.Repository
 	fail         atomic.Bool
 	readFailures atomic.Int64
@@ -73,7 +74,11 @@ func (f *failingRepository) Transact(ctx context.Context, fn func(*domain.State)
 	if f.fail.Load() {
 		return errors.New("disk unavailable")
 	}
-	return f.Repository.Transact(ctx, fn)
+	err := f.Repository.Transact(ctx, fn)
+	if err == nil && f.failReadAfterWrite.Swap(false) {
+		f.readFailures.Store(1)
+	}
+	return err
 }
 func TestPersistenceFailureDoesNotDispatch(t *testing.T) {
 	f := setup(t)

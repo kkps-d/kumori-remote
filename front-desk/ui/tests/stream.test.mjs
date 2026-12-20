@@ -258,6 +258,35 @@ test(
       offers,
       "replaced viewers must not reclaim playback",
     );
+    // A later failed workload poll must retain the stream's known terminal reason.
+    let failedPolls = 0;
+    await page.route("**/api/v1/workloads", async (route) => {
+      const response = await route.fetch();
+      const workloads = await response.json();
+      failedPolls++;
+      await route.fulfill({
+        response,
+        json: {
+          ...workloads,
+          workloads: workloads.workloads.map((workload) => ({
+            ...workload,
+            state: "failed",
+            status: "failed",
+            desired: "running",
+            streamReady: false,
+          })),
+        },
+      });
+    });
+    await page.bringToFront();
+    await page.evaluate(() => window.dispatchEvent(new Event("focus")));
+    await until(() => failedPolls >= 2);
+    assert.equal(
+      await page.getByText("This stream was opened in another viewer.", { exact: true }).count(),
+      1,
+    );
+    await page.unroute("**/api/v1/workloads");
+    await second.bringToFront();
     await page.getByRole("button", { name: "Close stream" }).click();
     await second
       .getByRole("status")

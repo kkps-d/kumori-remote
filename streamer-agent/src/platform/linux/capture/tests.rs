@@ -40,7 +40,9 @@ fn forced_gpu_rejects_a_software_encoder_before_opening_the_source() {
     gst::init().unwrap();
     let capture = named_capture(VideoMode::Gpu);
     let error = capture
-        .probe_encoder("x264enc name=encoder", capture.size().unwrap(), 60)
+        .probe_encoder("x264enc name=encoder", capture.size().unwrap(), 60, &|| {
+            false
+        })
         .unwrap_err();
     assert!(
         error
@@ -89,7 +91,12 @@ fn forced_gpu_explains_a_missing_gl_plugin_before_opening_the_source() {
     assert!(gst::ElementFactory::find("glupload").is_none());
     let capture = named_capture(VideoMode::Gpu);
     let error = capture
-        .probe_encoder("nvh264enc name=encoder", capture.size().unwrap(), 60)
+        .probe_encoder(
+            "nvh264enc name=encoder",
+            capture.size().unwrap(),
+            60,
+            &|| false,
+        )
         .unwrap_err();
     assert!(error.to_string().contains("needs glupload"));
 }

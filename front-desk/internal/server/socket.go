@@ -36,7 +36,7 @@ type incoming struct {
 }
 
 func tokenAuthority(state domain.State, token string) (domain.StoredAuthority, bool) {
-	if len(token) != 64 || state.Authority == nil || state.Authority.TokenHash != domain.Digest(token) {
+	if len(token) != 64 || state.Authority == nil || !equalDigest(state.Authority.TokenHash, domain.Digest(token)) {
 		return domain.StoredAuthority{}, false
 	}
 	return *state.Authority, true
@@ -162,7 +162,7 @@ func (a *App) connect(w http.ResponseWriter, r *http.Request) {
 			case <-ctx.Done():
 				return
 			case <-ticker.C:
-				pingCtx, cancel := context.WithTimeout(ctx, protocol.PongTimeout)
+				pingCtx, cancel := context.WithTimeout(ctx, protocol.PongTimeout-protocol.PingInterval)
 				err := conn.Ping(pingCtx)
 				cancel()
 				if err != nil {
@@ -411,4 +411,12 @@ func badMessage(message string) error {
 }
 func tooLarge(message string) error {
 	return &wireError{code: websocket.StatusMessageTooBig, message: message}
+}
+
+func bearerToken(r *http.Request) string {
+	value := r.Header.Get("Authorization")
+	if !strings.HasPrefix(value, "Bearer ") {
+		return ""
+	}
+	return strings.TrimPrefix(value, "Bearer ")
 }

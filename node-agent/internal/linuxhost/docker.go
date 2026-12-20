@@ -305,7 +305,7 @@ func (d *Docker) CreateWithRegistration(ctx context.Context, w agent.Workload, r
 		args = append(args, "--env", key+"="+environment[key])
 	}
 	if registration.Token != "" {
-		file, err := os.CreateTemp("", "kumori-streamer-*.env")
+		file, err := os.CreateTemp(d.Config.StateDir, "kumori-streamer-*.env")
 		if err != nil {
 			return fmt.Errorf("create private streamer environment")
 		}
@@ -367,6 +367,10 @@ func (d *Docker) Remove(ctx context.Context, w agent.Workload) (bool, error) {
 		}
 		if len(items) != 1 || items[0].Config.Labels[labelPrefix+"node"] != d.Config.NodeID || items[0].Config.Labels[labelPrefix+"workload"] != w.ID {
 			return forced, fmt.Errorf("refusing to remove a container with mismatched ownership")
+		}
+		// A previous removal attempt may already have stopped this container.
+		if items[0].State.ExitCode == 137 {
+			forced = true
 		}
 		if items[0].State.Running {
 			out, err = d.run(ctx, time.Duration(d.Config.StopSeconds+15)*time.Second, "stop", "--time", strconv.Itoa(d.Config.StopSeconds), name)

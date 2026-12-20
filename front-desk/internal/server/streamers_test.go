@@ -133,6 +133,7 @@ func TestStreamerHTTPWSSFencingRestartAndRevocation(t *testing.T) {
 	}
 	player.expect(t, "POST", "/api/v1/workloads/public/stop", "stop", map[string]any{}, 202)
 	dial(token, 410)
+	dial(strings.Repeat("b", 64), 401)
 	after, _ = f.store.Read(context.Background())
 	if !after.StreamerGrants["game"].Revoked {
 		t.Fatal("Stop did not persist tombstone")

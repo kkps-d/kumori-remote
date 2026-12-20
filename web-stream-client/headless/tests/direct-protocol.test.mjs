@@ -362,3 +362,56 @@ test("cancelling direct setup deletes a late offer's session exactly once", asyn
   await assert.rejects(pending, { name: "AbortError" })
   assert.equal(requests.filter((r) => r.method === "DELETE").length, 1)
 })
+
+test("close while a terminal HTTP response is pending rejects as cancellation, not an undefined terminal", async (t) => {
+  const { observeSession } = await import("../dist/session-lifecycle.js")
+  fixture(t)
+  let resolve
+  const observer = observeSession(
+    new URL("http://pc/sessions/abc"),
+    () => {},
+    () =>
+      new Promise((done) => {
+        resolve = done
+      }),
+  )
+  const pending = observer.read()
+  observer.close()
+  resolve(new Response(null, { status: 404 }))
+  await assert.rejects(pending, { name: "AbortError" })
+})
+
+test("PATCH observation has a finite timeout independent of status checks", async (t) => {
+  const { observeSession } = await import("../dist/session-lifecycle.js")
+  fixture(t)
+  const durations = []
+  t.mock.method(AbortSignal, "timeout", (duration) => {
+    durations.push(duration)
+    return new AbortController().signal
+  })
+  const observer = observeSession(
+    new URL("http://pc/sessions/abc"),
+    () => {},
+    async () => Response.json(active),
+  )
+  await observer.read({ method: "PATCH" })
+  assert.deepEqual(durations, [45000])
+  observer.close()
+})
+
+test("ICE failure lets terminal observation retain capture failure within the bounded grace", async (t) => {
+  t.mock.timers.enable({ apis: ["setTimeout"] })
+  fixture(t)
+  const client = createStreamClient()
+  await client.connect("pc")
+  Peer.last.connectionState = "failed"
+  Peer.last.dispatchEvent(new Event("connectionstatechange"))
+  assert.notEqual(client.getSnapshot().status, "failed")
+  Events.last.end("captureFailed")
+  await flush()
+  assert.equal(client.getSnapshot().status, "ended")
+  assert.equal(client.getSnapshot().reason, "captureFailed")
+  t.mock.timers.tick(1000)
+  assert.equal(client.getSnapshot().status, "ended")
+  client.dispose()
+})

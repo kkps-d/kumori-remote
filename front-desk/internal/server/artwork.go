@@ -11,7 +11,6 @@ import (
 	_ "image/png"
 	"io"
 	"net/http"
-	"strings"
 
 	protocol "github.com/kkps-d/kumori-remote/control-protocol"
 	"github.com/kkps-d/kumori-remote/front-desk/internal/domain"
@@ -38,7 +37,7 @@ func (a *App) uploadArtwork(w http.ResponseWriter, r *http.Request) {
 		failure(w, fail(400, "invalid artwork identity"))
 		return
 	}
-	token := strings.TrimPrefix(r.Header.Get("Authorization"), "Bearer ")
+	token := bearerToken(r)
 	connection := r.Header.Get("X-Kumori-Connection-Id")
 	authorize := func(s domain.State) error {
 		authority, ok := tokenAuthority(s, token)

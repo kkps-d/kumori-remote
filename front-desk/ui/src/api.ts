@@ -15,7 +15,7 @@ export function setSession(session: Session | null) {
   csrf = session?.csrfToken ?? "";
   const next = session?.account.accountId ?? "";
   if (next !== accountId) {
-    clearPending();
+    // Storage is account-scoped: keep uncertain keys across expiry/sign-in.
     accountId = next;
     const restored = pendingActions();
     if (restored.length) writePending(restored.map((item) => ({ ...item, sending: false })));
@@ -97,7 +97,9 @@ export function usePoll<T>(path: string, interval = 2000) {
     const timer = window.setInterval(() => {
       if (!document.hidden) void load();
     }, interval);
-    const focus = () => void load();
+    const focus = () => {
+      if (!document.hidden) void load();
+    };
     window.addEventListener("focus", focus);
     document.addEventListener("visibilitychange", focus);
     return () => {
@@ -116,11 +118,11 @@ export type Pending = {
   label: string;
   sending?: boolean;
 };
-let fallback: Pending[] = [];
-const storageKey = () => `kumori-pending:${accountId}`;
-export function pendingActions(): Pending[] {
+const fallback = new Map<string, Pending[]>();
+const storageKey = (owner: string) => `kumori-pending:${owner}`;
+export function pendingActions(owner = accountId): Pending[] {
   try {
-    const stored: unknown = JSON.parse(sessionStorage.getItem(storageKey()) ?? "[]");
+    const stored: unknown = JSON.parse(sessionStorage.getItem(storageKey(owner)) ?? "[]");
     if (!Array.isArray(stored)) return [];
     return stored.filter(
       (item): item is Pending =>
@@ -131,36 +133,47 @@ export function pendingActions(): Pending[] {
         /^\/api\/v1(?:\/admin)?\/(?:play|workloads\/[A-Za-z0-9_.-]+\/stop)$/.test(item.path),
     );
   } catch {
-    return fallback;
+    return fallback.get(owner) ?? [];
   }
 }
-function writePending(items: Pending[]) {
-  fallback = items;
+function writePending(items: Pending[], owner = accountId) {
+  fallback.set(owner, items);
   try {
-    sessionStorage.setItem(storageKey(), JSON.stringify(items));
+    sessionStorage.setItem(storageKey(owner), JSON.stringify(items));
   } catch {
     /* Keep retries available in memory. */
   }
   window.dispatchEvent(new Event("actions-change"));
 }
-function clearPending() {
-  try {
-    sessionStorage.removeItem(storageKey());
-  } catch {}
-  fallback = [];
-}
 export async function retryAction(item: Pending) {
-  writePending(pendingActions().map((p) => (p.key === item.key ? { ...p, sending: true } : p)));
+  const owner = accountId;
+  writePending(
+    pendingActions(owner).map((p) => (p.key === item.key ? { ...p, sending: true } : p)),
+    owner,
+  );
   try {
     const value = await api(item.path, "POST", item.body, item.key);
-    writePending(pendingActions().filter((p) => p.key !== item.key));
+    writePending(
+      pendingActions(owner).filter((p) => p.key !== item.key),
+      owner,
+    );
     return value;
   } catch (e) {
-    if (e instanceof APIError && e.status >= 400 && e.status < 500)
-      writePending(pendingActions().filter((p) => p.key !== item.key));
+    if (
+      e instanceof APIError &&
+      e.status >= 400 &&
+      e.status < 500 &&
+      e.status !== 401 &&
+      e.status !== 429
+    )
+      writePending(
+        pendingActions(owner).filter((p) => p.key !== item.key),
+        owner,
+      );
     else
       writePending(
-        pendingActions().map((p) => (p.key === item.key ? { ...p, sending: false } : p)),
+        pendingActions(owner).map((p) => (p.key === item.key ? { ...p, sending: false } : p)),
+        owner,
       );
     throw e;
   }
@@ -193,10 +206,14 @@ export function streamRequest(base: URL): typeof fetch {
     if (response.status === 401 && token === csrf)
       window.dispatchEvent(new Event("session-expired"));
     if (!response.ok && response.headers.get("Content-Type")?.includes("application/json")) {
-      const data = await response.json();
-      return new Response(data.error ?? "The front desk could not open the stream.", {
+      const data = await response.json().catch(() => null);
+      const errorHeaders = new Headers(response.headers);
+      errorHeaders.set("Content-Type", "text/plain; charset=utf-8");
+      errorHeaders.delete("Content-Length");
+      errorHeaders.delete("Content-Encoding");
+      return new Response(data?.error ?? "The front desk could not open the stream.", {
         status: response.status,
-        headers: response.headers,
+        headers: errorHeaders,
       });
     }
     return response;
@@ -214,4 +231,11 @@ export function validateStreamEndpoint(base: URL, url: URL) {
   ) {
     throw new Error("Invalid stream endpoint.");
   }
+}
+
+export function validateStreamSessionEndpoint(base: URL, url: URL) {
+  validateStreamEndpoint(base, url);
+  const suffix = url.pathname.slice(base.pathname.length);
+  if (!/^\/sessions\/[A-Za-z0-9_-]+$/.test(suffix))
+    throw new Error("Invalid stream session endpoint.");
 }

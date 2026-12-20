@@ -2,6 +2,8 @@
 
 ## 2026-12-20
 
+- Hardened enrollment/configuration, viewer lifecycle/retries, protocol credentials and node recovery. Runtime mutations no longer block inventory; streamer setup observes cancellation and video repair negotiates NACK/RTX. Local acceptance and release latency evidence are recorded in [the acceptance report](docs/local-streaming-acceptance.md); production services were untouched.
+
 - Added explicit proxy-aware login throttling and unprivileged service configuration, rejected invalid snapshots without acknowledgement, preserved durable intent decisions and separated stream freshness from catalog availability. Added local HTTP/WSS and proxy regressions; service-account creation and deployment remain unapplied.
 
 - Preserved healthy viewers across brief storage-read failures, retained admission during resync, persisted bounded Stop backoff and removed redundant current-connection lookups. Stabilized accessibility scans after entrance animations; Preparing/retry browser flows pass. Production services were untouched.

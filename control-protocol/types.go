@@ -17,6 +17,7 @@ import (
 const InventoryOwnershipConflictReason = "conflicting or unrecognized owned containers require operator resolution"
 
 const (
+	ErrorUnavailable       = "unavailable" // A transient connection error; never a command outcome.
 	Subprotocol            = "kumori.authority.v1"
 	Endpoint               = "/api/v1/authority/connect"
 	MaxMessageBytes        = 1 << 20

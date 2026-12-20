@@ -53,3 +53,27 @@ func TestStreamerCredentialsDurablePrivateAndOffline(t *testing.T) {
 		t.Fatal("migration changed identity")
 	}
 }
+
+func TestTerminalStreamerSecretsArePrunedWithoutLosingHistory(t *testing.T) {
+	m, _, store := testManager(t)
+	m.config.Upstream = &UpstreamConfig{URL: "wss://offline.invalid/api/v1/authority/connect"}
+	launchRunning(t, m, "private")
+	token := store.state.StreamerCredentials["private"]
+	if _, err := m.Stop(context.Background(), command("stop-private", "private")); err != nil {
+		t.Fatal(err)
+	}
+	m.Reconcile(context.Background())
+	if _, exists := store.state.StreamerCredentials["private"]; exists {
+		t.Fatal("terminal credential retained")
+	}
+	if len(store.state.Commands) == 0 || !store.state.Workloads["private"].Terminal() {
+		t.Fatal("history pruned with credential")
+	}
+	store.state.StreamerCredentials["private"] = token
+	if _, err := NewManager(m.config, m.runtime, m.catalog, nil, store); err != nil {
+		t.Fatal(err)
+	}
+	if len(store.state.StreamerCredentials) != 0 {
+		t.Fatal("legacy terminal credential not pruned on load")
+	}
+}

@@ -8,13 +8,11 @@ use std::path::{Path, PathBuf};
 use std::pin::pin;
 use std::str::FromStr;
 use std::sync::{Mutex, OnceLock};
-use std::thread;
 use std::time::Duration;
 
 use ashpd::desktop::screencast::{CursorMode, Screencast, SelectSourcesOptions, SourceType};
 use ashpd::desktop::{PersistMode, ResponseError, Session};
 use ashpd::zbus::block_on;
-use futures_channel::oneshot;
 use futures_util::future::{self, Either};
 use gstreamer as gst;
 use gstreamer::prelude::*;
@@ -97,6 +95,15 @@ impl Capture {
     /// Opens a named source or asks the portal to share a monitor. A portal request can block
     /// for up to `CONSENT_TIMEOUT`.
     pub fn open(config: Option<&CaptureConfig>) -> Result<Self, String> {
+        Self::open_cancellable(config, &|| false)
+    }
+    pub fn open_cancellable(
+        config: Option<&CaptureConfig>,
+        cancelled: &dyn Fn() -> bool,
+    ) -> Result<Self, String> {
+        if cancelled() {
+            return Err("Capture setup cancelled".into());
+        }
         let mode = VideoMode::from_env()?;
         if let Some(config) = config {
             if gst::ElementFactory::find("pipewiresrc").is_none() {
@@ -114,21 +121,30 @@ impl Capture {
             return Ok(Self::new(CaptureSource::PipeWireNode(config.clone()), mode));
         }
 
-        block_on(async {
+        // This executor is local to blocking setup, never the media processing path.
+        let runtime = tokio::runtime::Builder::new_current_thread()
+            .enable_all()
+            .build()
+            .map_err(|e| e.to_string())?;
+        runtime.block_on(async {
             let portal = Screencast::new().await.map_err(open_error)?;
             let session = portal
                 .create_session(Default::default())
                 .await
                 .map_err(open_error)?;
-            let shared = match authorization_before_deadline(
-                share_monitor(&portal, &session),
-                sleep(CONSENT_TIMEOUT),
-            )
-            .await
-            {
-                Some(shared) => shared.map_err(open_error),
-                None => Err("Nobody answered the screen sharing dialog in time.".to_owned()),
-            };
+            let shared =
+                match authorization_before_deadline(share_monitor(&portal, &session), async {
+                    let deadline = std::time::Instant::now() + CONSENT_TIMEOUT;
+                    while !cancelled() && std::time::Instant::now() < deadline {
+                        tokio::time::sleep(Duration::from_millis(20)).await;
+                    }
+                })
+                .await
+                {
+                    Some(shared) => shared.map_err(open_error),
+                    None if cancelled() => Err("Capture setup cancelled".to_owned()),
+                    None => Err("Nobody answered the screen sharing dialog in time.".to_owned()),
+                };
             match shared {
                 Ok(monitor) => Ok(Self::new(
                     CaptureSource::Portal(PortalCapture { session, monitor }),
@@ -287,13 +303,14 @@ impl Capture {
         encoder: &str,
         size: Resolution,
         framerate: i32,
+        cancelled: &dyn Fn() -> bool,
     ) -> Result<(), ProbeError> {
         let mut path = VideoPath::Cpu;
         if self.mode != VideoMode::Cpu {
             let checked = VideoPath::gpu(self, encoder)
                 .map_err(ProbeError::from)
                 .and_then(|gpu_path| {
-                    video::probe(self, encoder, size, framerate, &gpu_path)?;
+                    video::probe(self, encoder, size, framerate, &gpu_path, cancelled)?;
                     Ok(gpu_path)
                 });
             match checked {
@@ -306,7 +323,7 @@ impl Capture {
             }
         }
         if !path.is_gpu() {
-            video::probe(self, encoder, size, framerate, &path)?;
+            video::probe(self, encoder, size, framerate, &path, cancelled)?;
         }
         info!(
             factory = video::encoder_factory(encoder),
@@ -470,17 +487,6 @@ fn capture_uses_dmabuf(pipeline: &gst::Pipeline) -> bool {
             caps.features(0)
                 .is_some_and(|features| features.contains("memory:DMABuf"))
         })
-}
-
-/// Completes after `duration` on any executor. A thread does the waiting, since zbus's
-/// `block_on` offers no timer of its own.
-fn sleep(duration: Duration) -> oneshot::Receiver<()> {
-    let (elapsed, receiver) = oneshot::channel();
-    thread::spawn(move || {
-        thread::sleep(duration);
-        let _ = elapsed.send(());
-    });
-    receiver
 }
 
 async fn authorization_before_deadline<T, D>(

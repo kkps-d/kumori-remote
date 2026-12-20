@@ -78,11 +78,13 @@ func (a *App) enroll(w http.ResponseWriter, r *http.Request) {
 		failure(w, err)
 		return
 	}
+	var serviceID string
 	authority := domain.Authority{ID: body.ID, Kind: body.Kind, StateID: body.StateID, Enabled: true}
 	err = a.mutate(r, true, func(s *domain.State) error {
 		if s.Authority != nil {
 			return fail(409, "an execution authority is already enrolled; replacement requires explicit recovery")
 		}
+		serviceID = s.ServiceID
 		s.Authority = &domain.StoredAuthority{Authority: authority, TokenHash: domain.Digest(token)}
 		return nil
 	})
@@ -90,12 +92,7 @@ func (a *App) enroll(w http.ResponseWriter, r *http.Request) {
 		failure(w, err)
 		return
 	}
-	state, err := a.repo.Read(r.Context())
-	if err != nil {
-		failure(w, err)
-		return
-	}
-	respond(w, 201, map[string]any{"authority": authority, "token": token, "frontDeskId": state.ServiceID})
+	respond(w, 201, map[string]any{"authority": authority, "token": token, "frontDeskId": serviceID})
 }
 func (a *App) disconnectAuthority() {
 	a.mu.Lock()

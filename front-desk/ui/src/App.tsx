@@ -205,7 +205,11 @@ function PendingRequests() {
   const [error, setError] = useState("");
   const [busy, setBusy] = useState("");
   useEffect(() => {
-    const update = () => setItems(pendingActions().filter((p) => !p.sending));
+    const update = () =>
+      setItems((previous) => {
+        const visible = new Set(previous.map((item) => item.key));
+        return pendingActions().filter((item) => !item.sending || visible.has(item.key));
+      });
     window.addEventListener("actions-change", update);
     return () => window.removeEventListener("actions-change", update);
   }, []);
@@ -230,7 +234,7 @@ function PendingRequests() {
           <Button
             variant="secondary"
             size="compact"
-            disabled={!!busy}
+            disabled={!!busy || !!item.sending}
             onClick={async () => {
               setBusy(item.key);
               setError("");

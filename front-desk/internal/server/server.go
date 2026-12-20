@@ -176,7 +176,7 @@ func (a *App) protected(admin bool, next http.HandlerFunc) http.HandlerFunc {
 				failure(w, fail(403, "origin rejected"))
 				return
 			}
-			if r.Header.Get("X-CSRF-Token") == "" || domain.Digest(r.Header.Get("X-CSRF-Token")) != domain.Digest(session.CSRF) {
+			if r.Header.Get("X-CSRF-Token") == "" || !equalDigest(domain.Digest(r.Header.Get("X-CSRF-Token")), domain.Digest(session.CSRF)) {
 				failure(w, fail(403, "CSRF token required"))
 				return
 			}
@@ -237,6 +237,9 @@ func (a *App) Handler() http.Handler {
 	if a.config.UIDirectory != "" {
 		mux.Handle("/", uiHandler(a.config.UIDirectory))
 	}
-	return mux
+	return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		w.Header().Set("X-Content-Type-Options", "nosniff")
+		mux.ServeHTTP(w, r)
+	})
 }
 func isAdminRoute(r *http.Request) bool { return strings.HasPrefix(r.URL.Path, "/api/v1/admin/") }

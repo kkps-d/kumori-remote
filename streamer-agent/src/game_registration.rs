@@ -81,9 +81,17 @@ pub async fn run(request: Request, sessions: Arc<ViewerSessions>) {
         let config = WebSocketConfig::default()
             .max_message_size(Some(256 * 1024))
             .max_frame_size(Some(256 * 1024));
+        let mut dial_request = request
+            .uri()
+            .to_string()
+            .into_client_request()
+            .expect("validated registration URI");
+        dial_request
+            .headers_mut()
+            .insert(AUTHORIZATION, request.headers()[AUTHORIZATION].clone());
         let connection = tokio::select! {
             _ = shutdown.wait_for(|done| *done) => return,
-            result = timeout(Duration::from_secs(5), connect_async_with_config(request.clone(), Some(config), false)) => result,
+            result = timeout(Duration::from_secs(5), connect_async_with_config(dial_request, Some(config), false)) => result,
         };
         match connection {
             Ok(Ok((socket, _))) => {
@@ -131,7 +139,10 @@ impl GameConnection {
     }
 
     fn watch_session(&mut self, id: &str) {
-        self.owned.lock().unwrap().insert(id.to_owned());
+        self.owned
+            .lock()
+            .unwrap_or_else(std::sync::PoisonError::into_inner)
+            .insert(id.to_owned());
         if let Some(mut receiver) = self.sessions.subscribe(id) {
             self.endings.push(Box::pin(async move {
                 loop {
@@ -182,7 +193,7 @@ impl GameConnection {
                 }
                 Some(ended) = self.endings.next(), if !self.endings.is_empty() => {
                     if let Some(ended) = ended {
-                        self.owned.lock().unwrap().remove(&ended.session_id);
+                        self.owned.lock().unwrap_or_else(std::sync::PoisonError::into_inner).remove(&ended.session_id);
                         let event = serde_json::json!({
                             "event": "sessionEnded",
                             "sessionId": ended.session_id,
@@ -206,7 +217,7 @@ impl GameConnection {
                             let task = tokio::spawn(async move {
                                 let response = game_signaling::respond(sessions.clone(), &request, connected.clone()).await;
                                 if let Some(id) = response.as_ref().and_then(|reply| reply.session_id.as_ref()) {
-                                    owned.lock().unwrap().insert(id.clone());
+                                    owned.lock().unwrap_or_else(std::sync::PoisonError::into_inner).insert(id.clone());
                                 }
                                 if !connected.load(std::sync::atomic::Ordering::SeqCst)
                                     && let Some(id) = response.as_ref().and_then(|reply| reply.session_id.as_ref()) {
@@ -237,10 +248,19 @@ impl Drop for GameConnection {
     fn drop(&mut self) {
         self.connected
             .store(false, std::sync::atomic::Ordering::SeqCst);
-        for id in self.owned.lock().unwrap().iter() {
+        for id in self
+            .owned
+            .lock()
+            .unwrap_or_else(std::sync::PoisonError::into_inner)
+            .iter()
+        {
             let sessions = self.sessions.clone();
             let id = id.clone();
-            tokio::task::spawn_blocking(move || sessions.stop_connection_session(&id));
+            if let Ok(runtime) = tokio::runtime::Handle::try_current() {
+                runtime.spawn_blocking(move || sessions.stop_connection_session(&id));
+            } else {
+                sessions.stop_connection_session(&id);
+            }
         }
     }
 }
@@ -450,6 +470,8 @@ mod tests {
         use std::sync::atomic::{AtomicUsize, Ordering};
         let calls = Arc::new(AtomicUsize::new(0));
         let handler_calls = calls.clone();
+        let keys = Arc::new(std::sync::Mutex::new(Vec::new()));
+        let handler_keys = keys.clone();
         let token = "a".repeat(64);
         let handler_token = token.clone();
         let router = axum::Router::new().route(
@@ -457,8 +479,12 @@ mod tests {
             axum::routing::get(move |headers: axum::http::HeaderMap| {
                 let calls = handler_calls.clone();
                 let token = handler_token.clone();
+                let keys = handler_keys.clone();
                 async move {
                     assert_eq!(headers["authorization"], format!("Bearer {token}"));
+                    keys.lock()
+                        .unwrap()
+                        .push(headers["sec-websocket-key"].clone());
                     if calls.fetch_add(1, Ordering::SeqCst) == 0 {
                         axum::http::StatusCode::SERVICE_UNAVAILABLE
                     } else {
@@ -480,6 +506,9 @@ mod tests {
             .await
             .unwrap();
         assert_eq!(calls.load(Ordering::SeqCst), 2);
+        let keys = keys.lock().unwrap();
+        assert_eq!(keys.len(), 2);
+        assert_ne!(keys[0], keys[1]);
         server.abort();
     }
 

@@ -14,6 +14,7 @@ mod session_lifecycle;
 mod stream_session;
 mod stream_settings;
 mod telemetry;
+mod turn_url;
 mod video_benchmark;
 mod viewer_sessions;
 

@@ -28,6 +28,9 @@ type Persistence interface {
 	Save(State) error
 }
 type Manager struct {
+	asyncRuntime         bool
+	runtimeJobs          map[string]bool
+	runtimeWorkers       sync.WaitGroup
 	preparationWorkers   sync.WaitGroup
 	preparations         map[string]*preparation
 	catalogMu            sync.Mutex
@@ -136,15 +139,22 @@ func NewManager(c Config, r Runtime, cat Catalog, monitor Monitor, store Persist
 			return nil, fmt.Errorf("invalid private streamer credential record")
 		}
 	}
+	prunedCredentials := false
+	for id := range s.StreamerCredentials {
+		if s.Workloads[id].Terminal() {
+			delete(s.StreamerCredentials, id)
+			prunedCredentials = true
+		}
+	}
 	s.Version = 4
-	if originalVersion != 4 {
+	if originalVersion != 4 || prunedCredentials {
 		if err := store.Save(s); err != nil {
 			return nil, fmt.Errorf("could not initialize node state: %w", err)
 		}
 	}
 
 	return &Manager{
-		preparations: map[string]*preparation{}, config: c, runtime: r, catalog: cat, monitor: monitor, store: store, state: s,
+		runtimeJobs: map[string]bool{}, preparations: map[string]*preparation{}, config: c, runtime: r, catalog: cat, monitor: monitor, store: store, state: s,
 		inventory: Check{Reason: "initial reconciliation pending"},
 		changes:   make(chan struct{}, 1), reconcileRequested: make(chan struct{}, 1),
 		upstream: UpstreamStatus{State: "disabled", ChangedAt: time.Now().UTC()},
@@ -237,6 +247,9 @@ func (m *Manager) update(id string, fn func(*Workload)) error {
 		fn(&w)
 		w.Updated = time.Now().UTC()
 		s.Workloads[id] = w
+		if w.Terminal() {
+			delete(s.StreamerCredentials, id)
+		}
 		return nil
 	})
 }
@@ -254,6 +267,11 @@ func (m *Manager) fail(id, reason string, err error) {
 	})
 }
 func (m *Manager) Run(ctx context.Context) {
+	m.mu.Lock()
+	m.asyncRuntime = true
+	m.mu.Unlock()
+	defer m.runtimeWorkers.Wait()
+
 	defer m.preparationWorkers.Wait()
 	ticker := time.NewTicker(time.Duration(m.config.ReconcileSeconds) * time.Second)
 	defer ticker.Stop()
@@ -290,6 +308,7 @@ func (m *Manager) sampleLoop(ctx context.Context) {
 	}
 }
 func (m *Manager) Reconcile(ctx context.Context) {
+	inventoryStarted := time.Now()
 	containers, err := m.runtime.Inventory(ctx)
 	check := Check{Ready: err == nil}
 	if err != nil {
@@ -300,6 +319,9 @@ func (m *Manager) Reconcile(ctx context.Context) {
 	conflicts := map[string]bool{}
 	for _, c := range containers {
 		w := m.current(c.WorkloadID)
+		if w.Terminal() && w.Updated.After(inventoryStarted) {
+			continue
+		}
 		if w.ID == "" || w.Terminal() || w.UserID != c.UserID || w.Entry.Definition.ID != c.SoftwareID || w.Entry.Definition.Version != c.Version {
 			conflicts[c.WorkloadID] = true
 		}
@@ -327,127 +349,162 @@ func (m *Manager) Reconcile(ctx context.Context) {
 		if ctx.Err() != nil {
 			return
 		}
+		if prior.Terminal() {
+			continue
+		}
 		w := m.current(prior.ID)
 		if w.Terminal() || conflicts[w.ID] {
 			continue
 		}
 		c, exists := owned[w.ID]
-		switch w.State {
-		case "preparing":
-			if !time.Now().Before(w.Deadline) {
-				m.fail(w.ID, "preparationTimeout", fmt.Errorf("runtime preparation deadline exceeded"))
+		m.mu.Lock()
+		async := m.asyncRuntime
+		if async && m.runtimeJobs[w.ID] {
+			m.mu.Unlock()
+			continue
+		}
+		if async {
+			m.runtimeJobs[w.ID] = true
+			m.runtimeWorkers.Add(1)
+		}
+		m.mu.Unlock()
+		if !async {
+			m.reconcileWorkload(ctx, w, c, exists)
+			continue
+		}
+		go func() {
+			defer m.runtimeWorkers.Done()
+			defer func() {
 				m.mu.Lock()
-				m.cancelPreparationsLocked()
+				delete(m.runtimeJobs, w.ID)
 				m.mu.Unlock()
-				continue
+			}()
+			m.reconcileWorkload(ctx, w, c, exists)
+		}()
+
+	}
+}
+
+// Runtime work is serialized per workload while production inventory polling stays independent.
+func (m *Manager) reconcileWorkload(ctx context.Context, w Workload, c Container, exists bool) {
+	switch w.State {
+	case "preparing":
+		if !time.Now().Before(w.Deadline) {
+			m.fail(w.ID, "preparationTimeout", fmt.Errorf("runtime preparation deadline exceeded"))
+			m.mu.Lock()
+			m.cancelPreparationsLocked()
+			m.mu.Unlock()
+			return
+		}
+		m.prepareImage(ctx, w)
+	case "starting":
+		if time.Now().After(w.Deadline) {
+			m.fail(w.ID, "startupTimeout", fmt.Errorf("game did not become ready before startup deadline"))
+			return
+		}
+		if !exists {
+			if w.CreateAttempted {
+				m.fail(w.ID, "containerMissing", fmt.Errorf("attempted container is missing"))
+				return
 			}
-			m.prepareImage(ctx, w)
-		case "starting":
-			if time.Now().After(w.Deadline) {
-				m.fail(w.ID, "startupTimeout", fmt.Errorf("game did not become ready before startup deadline"))
-				continue
+			image := w.ImageID
+			var err error
+			if image == "" {
+				image, err = m.runtime.ResolveImage(ctx, w.Entry)
 			}
-			if !exists {
-				if w.CreateAttempted {
-					m.fail(w.ID, "containerMissing", fmt.Errorf("attempted container is missing"))
-					continue
-				}
-				image := w.ImageID
-				var err error
-				if image == "" {
-					image, err = m.runtime.ResolveImage(ctx, w.Entry)
-				}
-				if err != nil {
-					if ctx.Err() == nil {
-						m.fail(w.ID, "launchPrerequisite", err)
-					}
-					continue
-				}
-				if err := m.prepareStreamer(w.ID); err != nil {
-					return
-				}
-				if err := m.update(w.ID, func(current *Workload) {
-					if current.State == "starting" {
-						current.ImageID = image
-						current.CreateAttempted = true
-					}
-				}); err != nil {
-					return
-				}
-				w = m.current(w.ID)
-				if w.State != "starting" {
-					continue
-				}
-				if err := m.createWithStreamer(ctx, w); err != nil {
-					if ctx.Err() == nil {
-						m.fail(w.ID, "createFailed", err)
-					}
-					continue
-				}
-				continue
-			}
-			if !c.Running {
-				// A previously started container must not be restarted after an early exit.
-				if c.ExitCode != -1 {
-					m.fail(w.ID, "startupExited", fmt.Errorf("container exited before readiness with code %d", c.ExitCode))
-					continue
-				}
-				if err := m.runtime.Start(ctx, w); err != nil && ctx.Err() == nil {
-					m.fail(w.ID, "startFailed", err)
-				}
-				continue
-			}
-			ready, err := m.runtime.Ready(ctx, w)
-			if err != nil {
-				_ = m.update(w.ID, func(current *Workload) { current.Diagnostic = err.Error() })
-				continue
-			}
-			if ready {
-				_ = m.update(w.ID, func(current *Workload) {
-					if current.State == "starting" {
-						current.State = "running"
-						current.AgentURL = c.AgentURL
-						current.Diagnostic = ""
-					}
-				})
-			}
-		case "running":
-			if !exists {
-				m.fail(w.ID, "containerMissing", fmt.Errorf("running container is missing"))
-				continue
-			}
-			if !c.Running {
-				if c.ExitCode == 0 {
-					_ = m.update(w.ID, func(current *Workload) {
-						if current.State == "running" {
-							current.State = "stopping"
-							current.Reason = "gameExited"
-						}
-					})
-				} else {
-					m.fail(w.ID, "gameCrashed", fmt.Errorf("container exited with code %d", c.ExitCode))
-				}
-				continue
-			}
-		case "stopping":
-			forced, err := m.runtime.Remove(ctx, w)
 			if err != nil {
 				if ctx.Err() == nil {
-					_ = m.update(w.ID, func(current *Workload) { current.Diagnostic = err.Error() })
+					m.fail(w.ID, "launchPrerequisite", err)
 				}
-				continue
+				return
 			}
-			_ = m.update(w.ID, func(current *Workload) {
-				current.State = "stopped"
-				if current.Failure {
-					current.State = "failed"
+			if err := m.prepareStreamer(w.ID); err != nil {
+				return
+			}
+			if err := m.update(w.ID, func(current *Workload) {
+				if current.State == "starting" {
+					current.ImageID = image
+					current.CreateAttempted = true
 				}
-				current.AgentURL = ""
-				current.Forced = forced
-				if !current.Failure {
+			}); err != nil {
+				return
+			}
+			w = m.current(w.ID)
+			if w.State != "starting" {
+				return
+			}
+			if err := m.createWithStreamer(ctx, w); err != nil {
+				if ctx.Err() == nil {
+					m.fail(w.ID, "createFailed", err)
+				}
+				return
+			}
+			return
+		}
+		if !c.Running {
+			// A previously started container must not be restarted after an early exit.
+			if c.ExitCode != -1 {
+				m.fail(w.ID, "startupExited", fmt.Errorf("container exited before readiness with code %d", c.ExitCode))
+				return
+			}
+			if err := m.runtime.Start(ctx, w); err != nil && ctx.Err() == nil {
+				m.fail(w.ID, "startFailed", err)
+			}
+			return
+		}
+		ready, err := m.runtime.Ready(ctx, w)
+		if err != nil {
+			_ = m.update(w.ID, func(current *Workload) { current.Diagnostic = err.Error() })
+			return
+		}
+		if ready {
+			_ = m.update(w.ID, func(current *Workload) {
+				if current.State == "starting" {
+					current.State = "running"
+					current.AgentURL = c.AgentURL
 					current.Diagnostic = ""
 				}
 			})
 		}
+	case "running":
+		if !exists {
+			m.fail(w.ID, "containerMissing", fmt.Errorf("running container is missing"))
+			return
+		}
+		if !c.Running {
+			if c.ExitCode == 0 {
+				_ = m.update(w.ID, func(current *Workload) {
+					if current.State == "running" {
+						current.State = "stopping"
+						current.Reason = "gameExited"
+					}
+				})
+			} else {
+				m.fail(w.ID, "gameCrashed", fmt.Errorf("container exited with code %d", c.ExitCode))
+			}
+			return
+		}
+	case "stopping":
+		forced, err := m.runtime.Remove(ctx, w)
+		if err != nil {
+			if ctx.Err() == nil {
+				_ = m.update(w.ID, func(current *Workload) {
+					current.Diagnostic = err.Error()
+					current.Forced = current.Forced || forced
+				})
+			}
+			return
+		}
+		_ = m.update(w.ID, func(current *Workload) {
+			current.State = "stopped"
+			if current.Failure {
+				current.State = "failed"
+			}
+			current.AgentURL = ""
+			current.Forced = current.Forced || forced
+			if !current.Failure {
+				current.Diagnostic = ""
+			}
+		})
 	}
 }

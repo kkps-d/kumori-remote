@@ -54,7 +54,10 @@ pub(crate) async fn info(
     State(sessions): State<Arc<ViewerSessions>>,
     Path(id): Path<String>,
 ) -> Response {
-    match sessions.info(&id) {
+    match tokio::task::spawn_blocking(move || sessions.info(&id))
+        .await
+        .unwrap_or(None)
+    {
         Some(info) => Json(info).into_response(),
         None => StatusCode::NOT_FOUND.into_response(),
     }
@@ -161,7 +164,10 @@ pub(crate) async fn stats(
     State(sessions): State<Arc<ViewerSessions>>,
     Path(id): Path<String>,
 ) -> Response {
-    match sessions.stats(&id) {
+    match tokio::task::spawn_blocking(move || sessions.stats(&id))
+        .await
+        .unwrap_or(None)
+    {
         Some(stats) => Json(stats).into_response(),
         None => StatusCode::NOT_FOUND.into_response(),
     }

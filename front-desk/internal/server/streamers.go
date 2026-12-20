@@ -48,7 +48,7 @@ func (a *App) uploadStreamer(w http.ResponseWriter, r *http.Request) {
 	}
 	a.mu.Lock()
 	err := a.repo.Transact(r.Context(), func(s *domain.State) error {
-		authority, ok := tokenAuthority(*s, strings.TrimPrefix(r.Header.Get("Authorization"), "Bearer "))
+		authority, ok := tokenAuthority(*s, bearerToken(r))
 		if !ok || !authority.Enabled {
 			return fail(401, "execution authority credential rejected")
 		}
@@ -85,6 +85,9 @@ func authorizeStreamer(s domain.State, id, token string) error {
 		return fail(403, "execution authority disabled")
 	}
 	grant, exists := s.StreamerGrants[id]
+	if exists && !equalDigest(grant.TokenHash, domain.Digest(token)) {
+		return fail(401, "streamer credential rejected")
+	}
 	workload, observed := s.Observation.Workloads[id]
 	if grant.Revoked || domain.StreamerStopped(s, id) || observed && s.Observation.Inventory.Ready && s.Observation.Fault == "" && (domain.Terminal(workload.State) || workload.State == "stopping") {
 		return fail(410, "streamer registration revoked")

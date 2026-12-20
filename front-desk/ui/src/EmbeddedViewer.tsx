@@ -19,7 +19,7 @@ import {
 } from "lucide-react";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { flushSync } from "react-dom";
-import { streamRequest, validateStreamEndpoint } from "./api";
+import { streamRequest, validateStreamSessionEndpoint } from "./api";
 import type { Game, Workload } from "./types";
 import {
   useGamingMouse,
@@ -68,7 +68,7 @@ export function EmbeddedViewer({
         {
           request,
           observeSession: true,
-          validateSessionUrl: (url) => validateStreamEndpoint(base, url),
+          validateSessionUrl: (url) => validateStreamSessionEndpoint(base, url),
         },
       );
     };
@@ -112,10 +112,17 @@ export function EmbeddedViewer({
         autoClosed.current = true;
         onClose();
       }
-    } else if (workloadState === "failed") {
-      disconnect();
+    } else if (
+      workloadState === "failed" &&
+      state.status !== "ended" &&
+      state.status !== "failed" &&
+      state.status !== "idle"
+    ) {
+      // A terminal SSE/status reply can follow the management poll by a moment.
+      const timer = window.setTimeout(disconnect, 1000);
+      return () => clearTimeout(timer);
     }
-  }, [workload, workloadState, disconnect, onClose]);
+  }, [workload, workloadState, disconnect, onClose, state.status]);
 
   useEffect(() => {
     if (

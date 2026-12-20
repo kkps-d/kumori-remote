@@ -1,5 +1,6 @@
 //! Reads the codecs the stream must use from the browser's SDP offer.
 
+use std::collections::{HashMap, HashSet};
 use std::sync::LazyLock;
 
 use regex::Regex;
@@ -14,32 +15,57 @@ pub struct H264Codec {
     pub profile_level_id: String,
 }
 
-static H264_RTPMAP: LazyLock<Regex> =
-    LazyLock::new(|| Regex::new(r"a=rtpmap:(\d+) H264/90000").unwrap());
-static CONSTRAINED_BASELINE: LazyLock<Regex> =
-    LazyLock::new(|| Regex::new("profile-level-id=(42e0[0-9a-f]{2})").unwrap());
 // Encoding names are case-insensitive (RFC 4566).
 static OPUS_RTPMAP: LazyLock<Regex> =
     LazyLock::new(|| Regex::new(r"(?i)a=rtpmap:(\d+) opus/48000/2").unwrap());
 
 /// Finds the browser's constrained-baseline, packetization-mode=1 H.264 codec in the offer.
 pub fn find_h264_codec(offer_sdp: &str) -> Result<H264Codec, InvalidOffer> {
-    for rtpmap in H264_RTPMAP.captures_iter(offer_sdp) {
-        let payload_type = &rtpmap[1];
-        // `.` stops at \n but not \r, so the value keeps the CRLF's \r.
-        let fmtp = Regex::new(&format!("a=fmtp:{payload_type} (.*)")).unwrap();
-        let Some(parameters) = fmtp.captures(offer_sdp).map(|fmtp| fmtp[1].to_owned()) else {
-            continue;
-        };
-        let Some(profile_level_id) = CONSTRAINED_BASELINE.captures(&parameters) else {
-            continue;
-        };
-        if parameters.contains("packetization-mode=1")
-            && let Ok(payload_type) = payload_type.parse()
+    let mut payloads = Vec::new();
+    let mut seen_payloads = HashSet::new();
+    let mut parameters = HashMap::new();
+    for line in offer_sdp.lines() {
+        let line = line.trim();
+        if let Some(value) = line.strip_prefix("a=rtpmap:")
+            && let Some((payload, codec)) = value.split_once(' ')
+            && codec.eq_ignore_ascii_case("H264/90000")
+            && let Ok(payload) = payload.parse::<u32>()
+            && seen_payloads.insert(payload)
         {
+            payloads.push(payload);
+        }
+        if let Some(value) = line.strip_prefix("a=fmtp:")
+            && let Some((payload, fields)) = value.split_once(' ')
+            && let Ok(payload) = payload.parse::<u32>()
+        {
+            parameters.entry(payload).or_insert(fields);
+        }
+    }
+    for payload_type in payloads {
+        let Some(fields) = parameters.get(&payload_type) else {
+            continue;
+        };
+        let mut packetization = false;
+        let mut profile = None;
+        for field in fields.split(';') {
+            let Some((key, value)) = field.trim().split_once('=') else {
+                continue;
+            };
+            if key == "packetization-mode" && value == "1" {
+                packetization = true;
+            }
+            if key == "profile-level-id"
+                && value.len() == 6
+                && value.bytes().all(|b| b.is_ascii_hexdigit())
+                && value[..4].eq_ignore_ascii_case("42e0")
+            {
+                profile = Some(value.to_ascii_lowercase());
+            }
+        }
+        if packetization && let Some(profile_level_id) = profile {
             return Ok(H264Codec {
                 payload_type,
-                profile_level_id: profile_level_id[1].to_owned(),
+                profile_level_id,
             });
         }
     }
@@ -177,5 +203,27 @@ mod tests {
         assert_eq!(find_opus_payload_type(&audio_offer(&[])), None);
         let g722 = audio_offer(&["m=audio 9 UDP/TLS/RTP/SAVPF 9", "a=rtpmap:9 G722/8000"]);
         assert_eq!(find_opus_payload_type(&g722), None);
+    }
+}
+
+#[cfg(test)]
+mod strict_parameter_tests {
+    #[test]
+    fn parameters_are_not_substring_matches() {
+        let prefix = "a=rtpmap:96 H264/90000\r\n";
+        assert!(
+            super::find_h264_codec(&format!(
+                "{prefix}a=fmtp:96 packetization-mode=11;profile-level-id=42e01f\r\n"
+            ))
+            .is_err()
+        );
+        assert!(
+            super::find_h264_codec(&format!(
+                "{prefix}a=fmtp:96 packetization-mode=1;profile-level-id=42E01F\r\n"
+            ))
+            .is_ok()
+        );
+        let repeated = "a=rtpmap:97 H264/90000\r\na=fmtp:97 packetization-mode=0\r\n".repeat(1000);
+        assert!(super::find_h264_codec(&repeated).is_err());
     }
 }
