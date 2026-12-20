@@ -17,6 +17,23 @@ async function login(page, url, user = "alice") {
   await page.getByRole("heading", { name: "Library", exact: true }).waitFor();
 }
 const pause = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
+async function scanAccessibility(page) {
+  // Contrast during an entrance fade is not the final rendered contrast.
+  await page.evaluate(async () => {
+    await document.fonts.ready;
+    await Promise.all(
+      document
+        .getAnimations()
+        .filter((animation) => {
+          const timing = animation.effect?.getComputedTiming();
+          return timing && Number.isFinite(timing.endTime);
+        })
+        .map((animation) => animation.finished.catch(() => {})),
+    );
+  });
+  return new AxeBuilder({ page }).analyze();
+}
+
 async function until(fn, timeout = 10000) {
   const end = Date.now() + timeout;
   while (Date.now() < end) {
@@ -102,7 +119,7 @@ test("front-desk browser flows against real HTTP/WSS", { timeout: 180000 }, asyn
         ),
     );
     assert.equal(await page.getByRole("link", { name: "Administration", exact: true }).count(), 0);
-    const scan = await new AxeBuilder({ page }).analyze();
+    const scan = await scanAccessibility(page);
     assert.deepEqual(
       scan.violations.map((v) => ({ id: v.id, nodes: v.nodes.map((n) => n.target) })),
       [],
@@ -127,9 +144,12 @@ test("front-desk browser flows against real HTTP/WSS", { timeout: 180000 }, asyn
     assert.equal(await page.getByLabel("Width", { exact: true }).inputValue(), "");
     await page.getByLabel("Width", { exact: true }).fill("1600");
     await page.getByLabel("Height", { exact: true }).fill("900");
-    const detailScan = await new AxeBuilder({ page }).analyze();
+    const detailScan = await scanAccessibility(page);
     assert.deepEqual(
-      detailScan.violations.map((v) => v.id),
+      detailScan.violations.map((v) => ({
+        id: v.id,
+        nodes: v.nodes.map((n) => ({ target: n.target, summary: n.failureSummary })),
+      })),
       [],
     );
     await page.getByRole("button", { name: "60 default", exact: true }).click();
@@ -290,7 +310,7 @@ test("front-desk browser flows against real HTTP/WSS", { timeout: 180000 }, asyn
         document.documentElement.dataset.theme === "dark" &&
         document.documentElement.dataset.themeTransition === undefined,
     );
-    const darkScan = await new AxeBuilder({ page }).analyze();
+    const darkScan = await scanAccessibility(page);
     assert.deepEqual(
       darkScan.violations.map((v) => v.id),
       [],
@@ -298,7 +318,7 @@ test("front-desk browser flows against real HTTP/WSS", { timeout: 180000 }, asyn
     await page.screenshot({ path: path.join(output, "library-dark.png"), fullPage: true });
     await page.setViewportSize({ width: 390, height: 844 });
     await page.screenshot({ path: path.join(output, "library-mobile.png"), fullPage: true });
-    const mobileScan = await new AxeBuilder({ page }).analyze();
+    const mobileScan = await scanAccessibility(page);
     assert.deepEqual(
       mobileScan.violations.map((v) => v.id),
       [],
@@ -325,7 +345,7 @@ test("front-desk browser flows against real HTTP/WSS", { timeout: 180000 }, asyn
     await page.getByRole("heading", { name: "Overview", exact: true }).waitFor();
     await page.getByRole("heading", { name: "CPU", exact: true }).waitFor();
     await page.getByRole("menu").waitFor({ state: "detached" });
-    const overviewScan = await new AxeBuilder({ page }).analyze();
+    const overviewScan = await scanAccessibility(page);
     assert.deepEqual(
       overviewScan.violations.map((v) => ({
         id: v.id,

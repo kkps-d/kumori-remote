@@ -2,6 +2,8 @@
 
 ## 2026-12-20
 
+- Preserved healthy viewers across brief storage-read failures, retained admission during resync, persisted bounded Stop backoff and removed redundant current-connection lookups. Stabilized accessibility scans after entrance animations; Preparing/retry browser flows pass. Production services were untouched.
+
 - Fixed Configuration B ownership-conflict signaling, registered-container direct HTTP exposure, streaming deadlines, credential-dialog recovery and stale-login expiry. Focused local acceptance passed; production services were untouched. Broad browser regressions remain tracked in STATUS.json.
 
 - Reconciled Configuration B’s historical code review against `32fb291`, closed superseded UI findings and tracked remaining source findings separately from runtime acceptance. Updated the AMD game matrix while preserving the HoloCure exception and separate public/NVIDIA gates.

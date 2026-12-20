@@ -787,3 +787,44 @@ func TestSnapshotOverflowNeverTruncatesRecords(t *testing.T) {
 		t.Fatal("oversized complete history was truncated")
 	}
 }
+
+func TestCommandsDuringResyncRetainAdmission(t *testing.T) {
+	for _, trigger := range []string{"requested", "catalog"} {
+		t.Run(trigger, func(t *testing.T) {
+			cat := &catalogStub{entry: entry()}
+			m, config := newManager(t, &runtimeStub{containers: map[string]agent.Container{}}, cat)
+			d := newDesk(t)
+			runClient(t, m, config, d)
+			f := d.fresh(t)
+			d.ack.Store(false)
+			if trigger == "catalog" {
+				cat.mu.Lock()
+				cat.entry.Definition.Launch.FPS = 55
+				cat.mu.Unlock()
+				if _, err := m.ListCatalog(context.Background()); err != nil {
+					t.Fatal(err)
+				}
+			} else {
+				send(t, f, &protocol.Resync{Header: protocol.Header{Type: "resync", ConnectionID: f.id}})
+			}
+			end := d.await(t, func(v any) bool { _, ok := v.(*protocol.SnapshotEnd); return ok }).message.(*protocol.SnapshotEnd)
+			send(t, f, &protocol.CommandMessage{Header: protocol.Header{Type: "command", ConnectionID: f.id}, Operation: protocol.Stop, Command: protocol.Command{CommandID: "resync-stop", WorkloadID: "missing", ExpiresAt: time.Now().UTC().Add(time.Minute)}})
+			if result(t, d, "resync-stop").Code != protocol.WorkloadNotFound {
+				t.Fatal("resync Stop was not admitted")
+			}
+			command := play("resync-play", f.id)
+			command.Command.CatalogRevision = m.Observation().CatalogStatus.Revision
+			send(t, f, command)
+			if result(t, d, "resync-play").Outcome != protocol.Accepted {
+				t.Fatal("resync Play was not admitted")
+			}
+			identity := end.SnapshotIdentity
+			identity.Type = "snapshot.ack"
+			send(t, f, &protocol.SnapshotAck{SnapshotIdentity: identity})
+			d.fresh(t)
+			if d.connections.Load() != 1 || m.Snapshot().Upstream.State == "paused" {
+				t.Fatal("resync command replaced/paused the connection")
+			}
+		})
+	}
+}

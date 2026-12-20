@@ -209,6 +209,7 @@ func (a *App) connectStreamer(w http.ResponseWriter, r *http.Request) {
 			}
 		}
 	}()
+	var readFailureSince time.Time
 	ticker := time.NewTicker(100 * time.Millisecond)
 	defer ticker.Stop()
 	for {
@@ -219,9 +220,24 @@ func (a *App) connectStreamer(w http.ResponseWriter, r *http.Request) {
 			a.mu.Lock()
 			state, err := a.repo.Read(ctx)
 			current := a.streamers[id] == link
-			if err == nil {
-				err = authorizeStreamer(state, id, token)
+			if !current {
+				a.mu.Unlock()
+				return
 			}
+			if err != nil {
+				// Unknown storage state is not a revocation. Allow brief recovery,
+				// but bound how long authorization can go unchecked.
+				if readFailureSince.IsZero() {
+					readFailureSince = time.Now()
+				}
+				a.mu.Unlock()
+				if time.Since(readFailureSince) >= 5*time.Second {
+					return
+				}
+				continue
+			}
+			readFailureSince = time.Time{}
+			err = authorizeStreamer(state, id, token)
 			a.reconcileViewers(state, link)
 			a.mu.Unlock()
 			if !current || err != nil {

@@ -58,13 +58,14 @@ type Intent struct {
 	Created             time.Time `json:"createdAt"`
 }
 type Dispatch struct {
-	ID        string             `json:"commandId"`
-	IntentID  string             `json:"intentId"`
-	Operation protocol.Operation `json:"operation"`
-	Command   protocol.Command   `json:"command"`
-	SentAt    time.Time          `json:"sentAt,omitempty"`
-	Result    *protocol.Result   `json:"result,omitempty"`
-	Finished  bool               `json:"finished"`
+	RetryAfter time.Time          `json:"retryAfter,omitempty"`
+	ID         string             `json:"commandId"`
+	IntentID   string             `json:"intentId"`
+	Operation  protocol.Operation `json:"operation"`
+	Command    protocol.Command   `json:"command"`
+	SentAt     time.Time          `json:"sentAt,omitempty"`
+	Result     *protocol.Result   `json:"result,omitempty"`
+	Finished   bool               `json:"finished"`
 }
 type Request struct {
 	ActorID  string `json:"actorId"`

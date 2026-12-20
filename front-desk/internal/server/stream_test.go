@@ -489,3 +489,50 @@ func TestStreamSurvivesProductionWriteDeadline(t *testing.T) {
 		t.Fatalf("lost late SSE delivery: %s (%v)", body, err)
 	}
 }
+
+func TestStreamerReadFailuresPreserveMediaAndEnforceRecoveredRevocation(t *testing.T) {
+	f := streamSetup(t)
+	offerStream(t, f, "healthy-viewer", false)
+	f.failure.readFailures.Store(4)
+	eventually(t, func() bool { return f.failure.readFailures.Load() == 0 })
+	f.app.mu.Lock()
+	alive := f.app.streamers["game"] != nil && f.app.viewers["healthy-viewer"].reason == ""
+	f.app.mu.Unlock()
+	if !alive {
+		t.Fatal("transient read failure revoked healthy media")
+	}
+	// Real signaling still traverses the same socket after storage recovers.
+	offerStream(t, f, "replacement-viewer", false)
+	f.failure.readFailures.Store(1000)
+	if err := f.store.Transact(context.Background(), func(s *domain.State) error {
+		grant := s.StreamerGrants["game"]
+		grant.Revoked = true
+		s.StreamerGrants["game"] = grant
+		return nil
+	}); err != nil {
+		t.Fatal(err)
+	}
+	f.failure.readFailures.Store(0)
+	eventually(t, func() bool {
+		f.app.mu.Lock()
+		defer f.app.mu.Unlock()
+		return f.app.streamers["game"] == nil && f.app.viewers["replacement-viewer"].reason != ""
+	})
+}
+
+func TestStreamerPersistentReadFailureClosesWithinGrace(t *testing.T) {
+	f := streamSetup(t)
+	f.failure.readFailures.Store(1000)
+	deadline := time.Now().Add(7 * time.Second)
+	for time.Now().Before(deadline) {
+		f.app.mu.Lock()
+		closed := f.app.streamers["game"] == nil
+		f.app.mu.Unlock()
+		if closed {
+			f.failure.readFailures.Store(0)
+			return
+		}
+		time.Sleep(20 * time.Millisecond)
+	}
+	t.Fatal("persistent storage outage left authorization unchecked")
+}

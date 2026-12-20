@@ -332,7 +332,12 @@ func (l *authorityLink) receive(ctx context.Context, message any, size int) erro
 			l.waitingFresh = false
 		}
 	case *protocol.Result:
-		return a.repo.Transact(ctx, func(s *domain.State) error { return applyResult(s, *message) })
+		err := a.repo.Transact(ctx, func(s *domain.State) error { return applyResult(s, *message) })
+		if err == nil && message.Outcome != protocol.Unavailable {
+			// This connection has resolved the dispatch; reconnects still verify history.
+			l.lookedUp[message.CommandID] = true
+		}
+		return err
 	case *protocol.LookupResult:
 		pending, ok := l.lookups[message.RequestID]
 		if !ok {

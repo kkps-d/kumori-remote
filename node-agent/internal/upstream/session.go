@@ -238,7 +238,8 @@ func (c *Client) session(parent context.Context, conn *websocket.Conn, id string
 					startSnapshot()
 				}
 			case *protocol.CommandMessage:
-				if m.ConnectionID != id || phase != "ready" && phase != "publishing_fresh" {
+				// A catalog resnapshot does not revoke this connection's established admission.
+				if m.ConnectionID != id || !synchronized && phase != "publishing_fresh" {
 					return synchronized, invalid("command received before synchronization")
 				}
 				if inflight >= protocol.MaxPendingAdmissions {

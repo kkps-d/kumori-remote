@@ -78,6 +78,9 @@ func applyResult(s *domain.State, result protocol.Result) error {
 	}
 	command.Result = &result
 	command.Finished = true
+	if command.Operation == protocol.Stop && result.Outcome == protocol.Rejected {
+		command.RetryAfter = time.Now().UTC().Add(stopRetryDelay(s, command.IntentID))
+	}
 	s.Commands[command.ID] = command
 	s.Intents[intent.ID] = intent
 	reconcileIntents(s)
@@ -249,6 +252,16 @@ func (l *authorityLink) pump(ctx context.Context) error {
 				}
 			}
 			if stop.ID == "" {
+				waiting := false
+				for _, command := range commands {
+					if command.IntentID == intent.ID && command.Operation == protocol.Stop && command.RetryAfter.After(now) {
+						waiting = true
+						break
+					}
+				}
+				if waiting {
+					continue
+				}
 				id, err := protocol.NewID()
 				if err != nil {
 					return err
@@ -257,6 +270,7 @@ func (l *authorityLink) pump(ctx context.Context) error {
 			}
 			if !stop.Command.ExpiresAt.After(now) {
 				stop.Finished = true
+				stop.RetryAfter = now.Add(stopRetryDelay(s, intent.ID))
 				s.Commands[stop.ID] = stop
 				continue
 			}
@@ -312,4 +326,20 @@ func (l *authorityLink) pump(ctx context.Context) error {
 		return l.write(ctx, outgoing)
 	}
 	return nil
+}
+
+// Persist the retry deadline with each rejected/expired Stop so reconnects and
+// service restarts cannot reset the backoff. Accepted Stop remains final.
+func stopRetryDelay(s *domain.State, intentID string) time.Duration {
+	delay := time.Second
+	for _, command := range s.Commands {
+		if command.IntentID != intentID || command.Operation != protocol.Stop || !command.Finished {
+			continue
+		}
+		delay *= 2
+		if delay >= 30*time.Second {
+			return 30 * time.Second
+		}
+	}
+	return delay
 }
