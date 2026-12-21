@@ -1,4 +1,4 @@
-<img src="web/aesthetics/brand/readme-banner.svg" alt="Kumori — Fold cloud logo and wordmark" width="100%">  
+<img src="web/aesthetics/brand/readme-banner.svg" alt="Kumori — Crest cloud and wordmark above two intertwined waves" width="100%">
 
 <br>
 Stream containerized apps, games, or entire desktops to a browser. Kumori is a self-hostable platform with support for Ubuntu GNOME and Windows 11 hosts.

@@ -1,3 +1,5 @@
-# Fold brand assets
+# Crest brand assets
 
-[fold.svg](fold.svg) is the canonical Kumori symbol. Keep the path and transform in [favicon.svg](favicon.svg) synchronized with it. See [provenance.json](provenance.json) for asset provenance.
+Use [Crest](crest.svg) as the source for the cloud paths in the [favicon](favicon.svg), [app icon](app-icon.svg), and [Duplex banner](readme-banner.svg). Keep the SVGs self-contained so they work as standalone images.
+
+[Fold](fold.svg) remains available for existing CSS masks. See [provenance](provenance.json) for both designs.

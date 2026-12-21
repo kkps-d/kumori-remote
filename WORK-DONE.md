@@ -2,6 +2,8 @@
 
 ## 2026-12-21
 
+- Adopted Crest for the README’s Duplex banner, app icon, and theme-aware favicon.
+
 - Trimmed game runtime images (dropped test binaries, stripped `streamer-agent` and docs/locales, added shared 64-bit `kumori/wine-devel` base), smoke-tested all six games on RTX 5080 over LAN NFS, pushed to the LAN registry, and pruned 11.37 GB of superseded images.
 - Fixed `b-node-create-timeout` in `node-agent` (60s Docker create/probe timeouts and late-helper reaping for terminal workloads) and `b-streamer-container-capture` in `streamer-agent` (allowed Base64 `+`/`=` in `turn_url::validate` and added `warn` logging for rejected offers).
 - Closed out NVIDIA published-runtime and registry acceptance across all six games on RTX 5080/NVENC (gameplay, audio, save/settings reload, isolation, isolated cold pulls, outage/failure/rollback, and same-host embedded relay playback).
