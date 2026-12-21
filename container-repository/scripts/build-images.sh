@@ -15,6 +15,8 @@ docker build "${options[@]}" --build-context "streamer=$repo_dir/streamer-agent"
 game_options=()
 if [[ -n ${UBUNTU_MIRROR:-} ]]; then game_options+=(--build-arg "UBUNTU_MIRROR=$UBUNTU_MIRROR"); fi
 docker build "${options[@]}" "${game_options[@]}" \
+    -t kumori/wine-devel:dev "$module_dir/images/wine-devel"
+docker build "${options[@]}" "${game_options[@]}" \
     -t kumori/cyberpunk2077:dev "$module_dir/images/cyberpunk2077"
 docker build "${options[@]}" -t kumori/holocure:dev "$module_dir/images/holocure"
 docker build "${options[@]}" "${game_options[@]}" \

@@ -8,12 +8,12 @@ RUN if [ -n "$UBUNTU_MIRROR" ]; then \
     && apt-get update \
     && apt-get install -y --no-install-recommends python3-venv fonts-dejavu-core \
         libasound2t64 libfontconfig1 libfreetype6 libx11-6 libxext6 libxi6 libxrender1 libxtst6 \
-    && rm -rf /var/lib/apt/lists/* \
     && python3 -m venv /opt/minecraft-launcher \
+    && /opt/minecraft-launcher/bin/pip install --no-cache-dir minecraft-launcher-lib==8.0 \
+    && /opt/minecraft-launcher/bin/pip uninstall -y pip \
+    && rm -rf /var/lib/apt/lists/* /usr/share/doc/* /usr/share/man/* \
     && install -d -m 0700 -o player -g player /home/player/.minecraft
 
-# Pin the command generator used for preparation and read-only launches.
-RUN /opt/minecraft-launcher/bin/pip install --no-cache-dir minecraft-launcher-lib==8.0
 COPY --chmod=0755 minecraft.py /usr/local/bin/minecraft-runtime
 
 ENV XDG_CACHE_HOME=/home/player/.minecraft/cache \

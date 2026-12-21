@@ -2,6 +2,8 @@
 
 ## 2026-12-21
 
+- Trimmed game runtime images while keeping AMD+NVIDIA drivers and core debugging tools: dropped SSH/test binaries (`piano-tester`, `input-visualizer`, `audio-test`, `libsdl3-0`, `gstreamer1.0-plugins-ugly`), stripped `streamer-agent` and docs/man/locales, added a shared 64-bit `kumori/wine-devel` base (dropping 763 MB of `i386-windows` for Witcher 3 and Cyberpunk 2077), and dropped 557 MB of `i386-windows` from 64-bit HoloCure while keeping WoW64 for 32-bit WC3. All six games passed RTX 5080 smoke tests against LAN NFS exports, were pushed to `192.168.0.18:5443` and activated in the LAN catalog, and 11.37 GB of superseded images were pruned on `kumoridockerhost`.
+
 - Fixed and verified `b-node-create-timeout` in `node-agent`: raised container create / helper probe timeouts from 15s/30s to 60s in `linuxhost.Docker`, and updated `agent.Manager.Reconcile` to reap late-created matching stopped helpers or never-started containers owned by terminal workloads while keeping unrecognized or unexpected containers fail-closed. Verified with `go vet` and `go test -race ./...`.
 
 - Fixed and verified `b-streamer-container-capture` in `streamer-agent` (`96f9b10`): allowed RFC 3986 Base64 userinfo characters (`+` and `=`) produced by `front-desk`'s Go `url.UserPassword` in `turn_url::validate`, added a regression test, and added `warn` logging for `InvalidOffer` rejections. Passed Rust formatting, Clippy, unit tests and an OpenArena container embedded TURN relay smoke (NVENC 1280×720, 131 decoded frames in 2.0s, 96,000 audio samples, input channel open).

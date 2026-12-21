@@ -13,7 +13,7 @@ FROM kumori/streamer:dev AS runtime
 USER root
 RUN apt-get update \
     && apt-get install -y --no-install-recommends wine wine64 fonts-wine python3-pil smpq \
-    && rm -rf /var/lib/apt/lists/* \
+    && rm -rf /var/lib/apt/lists/* /usr/share/doc/* /usr/share/man/* \
     && install -d -m 0700 -o player -g player /home/player/.wine-wc3
 
 ENV WINEPREFIX=/home/player/.wine-wc3 \

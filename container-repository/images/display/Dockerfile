@@ -37,7 +37,7 @@ RUN --mount=type=bind,from=gamescope-builder,source=/packages,target=/packages \
         libvulkan1 mesa-vulkan-drivers libegl1 libgl1 libgles2 \
         pipewire pipewire-bin wireplumber dbus-daemon dbus-user-session \
         vulkan-tools mesa-utils x11-utils \
-    && rm -rf /var/lib/apt/lists/*
+    && rm -rf /var/lib/apt/lists/* /usr/share/doc/* /usr/share/man/*
 
 COPY --chmod=0755 start-display.sh /usr/local/bin/start-display
 

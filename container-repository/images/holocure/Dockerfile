@@ -1,9 +1,13 @@
 FROM kumori/streamer:dev
 
 USER root
+# HoloCure.exe is 64-bit (x86_64), so drop the 32-bit Windows PE Wine DLL tree.
 RUN apt-get update \
     && apt-get install -y --no-install-recommends wine wine64 fonts-wine \
     && rm -rf /var/lib/apt/lists/* \
+        /usr/lib/x86_64-linux-gnu/wine/i386-windows \
+        /usr/share/doc/* \
+        /usr/share/man/* \
     && install -d -m 0700 -o player -g player /home/player/.wine-holocure
 
 ENV WINEPREFIX=/home/player/.wine-holocure \

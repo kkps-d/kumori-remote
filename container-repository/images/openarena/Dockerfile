@@ -23,7 +23,7 @@ USER root
 RUN sed -i 's|http://|https://|g' /etc/apt/sources.list.d/ubuntu.sources \
     && apt-get update \
     && apt-get install -y --no-install-recommends ioquake3 libpulse0 \
-    && rm -rf /var/lib/apt/lists/* \
+    && rm -rf /var/lib/apt/lists/* /usr/share/doc/* /usr/share/man/* \
     && install -d -m 0700 -o player -g player /home/player/.openarena
 
 ENV XDG_CACHE_HOME=/home/player/.openarena/cache \
