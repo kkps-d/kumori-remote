@@ -268,6 +268,15 @@ function SignedIn({
   const workloads = usePoll<{ workloads: Workload[] }>("/api/v1/workloads");
   const [query, setQuery] = useState("");
   const searchRef = useRef<HTMLInputElement>(null);
+  const [librarySearch, setLibrarySearch] = useState(
+    () => matchMedia("(max-width: 1100px)").matches,
+  );
+  useEffect(() => {
+    const media = matchMedia("(max-width: 1100px)");
+    const update = () => setLibrarySearch(media.matches);
+    media.addEventListener("change", update);
+    return () => media.removeEventListener("change", update);
+  }, []);
   const previousPath = useRef("/");
   const isShelf = path === "/" || path === "/games";
   const detailMatch = /^\/games?\/([^/]+)$/.exec(path);
@@ -299,6 +308,7 @@ function SignedIn({
     const shortcut = (e: KeyboardEvent) => {
       if (
         e.key === "/" &&
+        !matchMedia("(max-width: 700px)").matches &&
         !e.metaKey &&
         !e.ctrlKey &&
         !e.altKey &&
@@ -394,7 +404,16 @@ function SignedIn({
         </Empty>
       );
     } else if (isShelf) {
-      content = <Library games={catalog.data?.games} query={query} {...props} />;
+      content = (
+        <Library
+          games={catalog.data?.games}
+          query={query}
+          onQueryChange={setQuery}
+          searchRef={searchRef}
+          librarySearch={librarySearch}
+          {...props}
+        />
+      );
     } else {
       content = <Empty title="Page not found">Choose Play to continue.</Empty>;
     }
@@ -436,7 +455,7 @@ function SignedIn({
               </nav>
             )}
             <div className="header-tools flex gap-2.5 items-center ml-auto max-[700px]:contents">
-              {isShelf && (
+              {isShelf && !librarySearch && (
                 <div className="header-search [&_input:hover]:border-(--color-input-border) relative flex items-center w-60 [&_input]:w-full [&_input]:h-[var(--topbar-control-height)] [&_input]:p-[0_34px_0_36px] [&_input]:rounded-[var(--radius-control)] [&_input]:[border:1px_solid_var(--color-border)] [&_input]:bg-(--color-surface-raised) [&_input]:text-(--color-text) [&_input]:text-[0.85rem] [&_input]:[transition:background-color_var(--duration-fast)_var(--ease-out),_border-color_var(--duration-fast)_var(--ease-out),_color_var(--duration-fast)_var(--ease-out),_box-shadow_var(--duration-fast)_var(--ease-out)] [&_kbd]:absolute [&_kbd]:right-2.5 [&_kbd]:inline-grid [&_kbd]:place-items-center [&_kbd]:min-w-5 [&_kbd]:h-5 [&_kbd]:p-[0_5px] [&_kbd]:rounded-[5px] [&_kbd]:[border:1px_solid_var(--color-border)] [&_kbd]:[font-family:inherit] [&_kbd]:text-[0.72rem] [&_kbd]:text-(--color-text-secondary) [&_kbd]:pointer-events-none max-[700px]:[order:4] max-[700px]:w-full">
                   <button
                     type="button"
@@ -459,7 +478,14 @@ function SignedIn({
               )}
               <ThemeToggle iconOnly />
               <DropdownMenu>
-                <DropdownMenuTrigger className="user-trigger [&:hover]:bg-(--color-secondary) [&:hover]:border-(--color-input-border) [&:active]:[transform:scale(0.97)] [&_.avatar]:w-6 [&_.avatar]:h-6 inline-flex items-center gap-2 h-[var(--topbar-control-height)] [border:1px_solid_var(--color-border)] rounded-[var(--radius-control)] bg-(--color-surface-raised) text-(--color-text) p-[0_10px] text-[0.85rem] font-semibold cursor-pointer [transition:background-color_var(--duration-fast)_var(--ease-out),_border-color_var(--duration-fast)_var(--ease-out),_color_var(--duration-fast)_var(--ease-out),_box-shadow_var(--duration-fast)_var(--ease-out),_transform_var(--duration-fast)_var(--ease-out)]">
+                <DropdownMenuTrigger
+                  aria-label={
+                    librarySearch
+                      ? `${session.account.username.slice(0, 2).toUpperCase()} ${session.account.username} account menu`
+                      : undefined
+                  }
+                  className="user-trigger [&:hover]:bg-(--color-secondary) [&:hover]:border-(--color-input-border) [&:active]:[transform:scale(0.97)] [&_.avatar]:w-6 [&_.avatar]:h-6 inline-flex items-center gap-2 h-[var(--topbar-control-height)] [border:1px_solid_var(--color-border)] rounded-[var(--radius-control)] bg-(--color-surface-raised) text-(--color-text) p-[0_10px] text-[0.85rem] font-semibold cursor-pointer [transition:background-color_var(--duration-fast)_var(--ease-out),_border-color_var(--duration-fast)_var(--ease-out),_color_var(--duration-fast)_var(--ease-out),_box-shadow_var(--duration-fast)_var(--ease-out),_transform_var(--duration-fast)_var(--ease-out)]"
+                >
                   <span className="avatar grid place-items-center w-7.5 h-7.5 rounded-[50%] bg-(--color-primary) text-(--color-on-primary) text-[0.74rem] font-bold shrink-0">
                     {session.account.username.slice(0, 2).toUpperCase()}
                   </span>

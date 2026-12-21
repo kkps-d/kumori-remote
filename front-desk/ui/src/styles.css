@@ -18,6 +18,19 @@
     --topbar-control-height: var(--control-height-topbar);
     --hero-art-height: 430px;
     --library-art-scale: 1.03;
+    --game-art-shade:
+      linear-gradient(
+        90deg,
+        rgba(10, 18, 22, 0.92) 0%,
+        rgba(10, 18, 22, 0.52) 55%,
+        rgba(10, 18, 22, 0.28) 100%
+      ),
+      linear-gradient(
+        180deg,
+        rgba(10, 18, 22, 0.5) 0%,
+        transparent 32%,
+        rgba(10, 18, 22, 0.82) 100%
+      );
     font-synthesis: none;
     color-scheme: light;
   }
@@ -203,14 +216,7 @@ html[data-theme="dark"] .tab-indicator--admin {
   position: absolute;
   inset: 0;
   z-index: -1;
-  background:
-    linear-gradient(
-      90deg,
-      rgba(10, 18, 22, 0.92) 0%,
-      rgba(10, 18, 22, 0.52) 55%,
-      rgba(10, 18, 22, 0.28) 100%
-    ),
-    linear-gradient(180deg, rgba(10, 18, 22, 0.5) 0%, transparent 32%, rgba(10, 18, 22, 0.82) 100%);
+  background: var(--game-art-shade);
 }
 .live-dot--starting {
   background: var(--color-status-starting-dot);
@@ -254,12 +260,14 @@ html[data-theme="dark"] .tile-link:focus-visible .tile-media {
   content: "";
   position: absolute;
   inset: 0;
-  background: linear-gradient(
-    180deg,
-    rgba(10, 16, 20, 0.52) 0%,
-    rgba(10, 16, 20, 0.18) 38%,
-    var(--color-canvas) 100%
-  );
+  background:
+    linear-gradient(
+      180deg,
+      rgba(10, 16, 20, 0.52) 0%,
+      rgba(10, 16, 20, 0.18) 38%,
+      var(--color-canvas) 100%
+    ),
+    var(--game-art-shade);
 }
 .session-state--running {
   color: var(--color-primary);
@@ -546,12 +554,108 @@ html[data-theme="dark"] .metric progress::-webkit-progress-bar {
 
 @media (max-width: 700px) {
   .shelf-hero {
-    padding-top: 208px;
+    min-height: 0;
+    padding-block: 128px 20px;
   }
   .hero-copy {
     width: 100%;
   }
   .hero-game-link {
     max-width: 100%;
+  }
+}
+
+.library-search-row {
+  margin-bottom: 20px;
+}
+.library-search {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-height: 46px;
+  padding-inline: 12px;
+  border: 1px solid var(--color-input-border);
+  border-radius: var(--radius-control);
+  background: var(--color-surface-raised);
+  color: var(--color-text-secondary);
+}
+.library-search input {
+  width: 100%;
+  min-width: 0;
+  height: 44px;
+  border: 0;
+  background: transparent;
+  color: var(--color-text);
+  font: inherit;
+  font-size: 16px;
+}
+@media (max-width: 700px) {
+  .shelf-hero h1 {
+    font-size: 2rem;
+    margin-block: 8px 10px;
+  }
+  .shelf-hero .hero-meta {
+    gap: 6px 14px;
+    font-size: 0.78rem;
+  }
+  .shelf-hero .actions {
+    margin-top: 12px;
+  }
+}
+
+/* Keep the launch controls beside the summary on desktop, ahead of history when stacked. */
+@media (min-width: 1101px) {
+  .detail-columns {
+    row-gap: 0;
+  }
+  .detail-summary {
+    grid-column: 1;
+    grid-row: 1;
+  }
+  .detail-columns > .launch-card {
+    grid-column: 2;
+    grid-row: 1 / span 2;
+  }
+  .detail-columns > .recent-sessions {
+    grid-column: 1;
+    grid-row: 2;
+  }
+}
+@media (max-width: 1100px) {
+  .detail-summary .game-facts {
+    margin-bottom: 0;
+  }
+}
+
+.library-pagination {
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  gap: 16px;
+  margin-top: 32px;
+}
+.library-pagination .k-button {
+  width: 44px;
+  min-height: 44px;
+  padding: 0;
+}
+.library-pagination span {
+  font-size: 0.875rem;
+  color: var(--color-text-secondary);
+  white-space: nowrap;
+}
+@media (max-width: 700px) {
+  .user-trigger .user-trigger-name,
+  .user-trigger > svg {
+    display: none;
+  }
+  .user-trigger {
+    min-width: 44px;
+    min-height: 44px;
+    justify-content: center;
+    padding-inline: 8px;
+  }
+  .library-pagination {
+    gap: 12px;
   }
 }

@@ -2,6 +2,14 @@
 
 ## 2026-12-21
 
+- Added responsive library pagination (20 desktop, 12 mobile/tablet) with chevron controls and search/filter resets, hid the total count, and made the phone account trigger avatar-only.
+
+- Placed the game launch card before session history in stacked details layouts and removed the shortcut indicator from mobile/tablet search.
+
+- Capped game details history at five recent sessions, shared the hero artwork shade beneath the details gradient, and removed save-retention metadata from the hero.
+
+- Moved mobile/tablet search below the library filters, disabled the phone slash shortcut, and shortened the phone artwork hero.
+
 - Kept the full artwork hero and overlaid navbar on mobile/tablet, replacing the compact session-card layout and retaining responsive search and game actions.
 
 - Tightened hero bottom spacing, matched the library artwork crop to the details zoom start, and replaced freshness text buttons with an animated refresh icon after the timestamp.

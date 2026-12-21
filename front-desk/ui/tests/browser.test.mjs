@@ -164,6 +164,139 @@ test("front-desk browser flows against real HTTP/WSS", { timeout: 180000 }, asyn
     await page.getByRole("button", { name: "Keep running" }).click();
     await page.getByRole("dialog").waitFor({ state: "detached" });
   });
+  await t.test("library pagination and mobile avatar menu", async () => {
+    const libraryContext = await browser.newContext({ viewport: { width: 390, height: 844 } });
+    const libraryPage = await libraryContext.newPage();
+    await libraryPage.route("**/api/v1/catalog", async (route) => {
+      const response = await route.fetch();
+      const catalog = await response.json();
+      await route.fulfill({
+        json: {
+          games: Array.from({ length: 35 }, (_, index) => ({
+            ...catalog.games[0],
+            softwareId: `mock-${index}`,
+            softwareName: `Mock game ${index + 1}`,
+            description: "Pagination fixture",
+          })),
+        },
+      });
+    });
+    await libraryPage.route("**/api/v1/workloads", (route) =>
+      route.fulfill({ json: { workloads: [] } }),
+    );
+    try {
+      await login(libraryPage, url);
+      const count = () => libraryPage.locator(".game-grid .game").count();
+      const pagination = libraryPage.getByRole("navigation", { name: "Library pagination" });
+      assert.equal(await count(), 12);
+      assert.equal(
+        await pagination.getByRole("button", { name: "Previous page" }).isDisabled(),
+        true,
+      );
+      await pagination.getByRole("button", { name: "Next page" }).click();
+      await pagination.getByText("Page 2 of 3").waitFor();
+      assert.equal(await count(), 12);
+      await pagination.getByRole("button", { name: "Next page" }).click();
+      await pagination.getByText("Page 3 of 3").waitFor();
+      assert.equal(await count(), 11);
+      assert.equal(await pagination.getByRole("button", { name: "Next page" }).isDisabled(), true);
+      await pagination.getByRole("button", { name: "Previous page" }).click();
+      await pagination.getByText("Page 2 of 3").waitFor();
+      await libraryPage.getByRole("searchbox", { name: "Search games" }).fill("Mock game 35");
+      await until(async () => (await count()) === 1);
+      assert.equal(await pagination.count(), 0);
+      await libraryPage.getByRole("searchbox", { name: "Search games" }).fill("");
+      await pagination.getByText("Page 1 of 3").waitFor();
+      await pagination.getByRole("button", { name: "Next page" }).click();
+      await libraryPage.getByRole("button", { name: "Recently played", exact: true }).click();
+      await libraryPage.getByRole("heading", { name: "No recently played games" }).waitFor();
+      assert.equal(await pagination.count(), 0);
+      await libraryPage.getByRole("button", { name: "All", exact: true }).click();
+      await pagination.getByText("Page 1 of 3").waitFor();
+      assert.equal(await libraryPage.locator(".user-trigger-name").isVisible(), false);
+      assert.equal(await libraryPage.locator(".user-trigger > svg").isVisible(), false);
+      await libraryPage.getByRole("button", { name: "AL alice account menu" }).click();
+      await libraryPage.getByRole("menuitem", { name: "Sign out" }).waitFor();
+      assert.equal(
+        await libraryPage
+          .locator(".user-menu-header")
+          .getByText("alice", { exact: true })
+          .isVisible(),
+        true,
+      );
+      await libraryPage.keyboard.press("Escape");
+      const scan = await scanAccessibility(libraryPage);
+      assert.deepEqual(
+        scan.violations.map((violation) => violation.id),
+        [],
+      );
+      await libraryPage.screenshot({
+        path: path.join(output, "library-pagination-mobile.png"),
+        fullPage: true,
+      });
+      await libraryPage.setViewportSize({ width: 1440, height: 1000 });
+      await until(async () => (await count()) === 20);
+      await pagination.getByText("Page 1 of 2").waitFor();
+      assert.equal(await libraryPage.locator(".library-title small").count(), 0);
+      assert.equal(await libraryPage.locator(".user-trigger-name").isVisible(), true);
+      await libraryPage.screenshot({
+        path: path.join(output, "library-pagination-desktop.png"),
+        fullPage: true,
+      });
+    } finally {
+      await libraryContext.close();
+    }
+  });
+  await t.test(
+    "details show only the five newest sessions while retaining older active controls",
+    async () => {
+      const historyContext = await browser.newContext();
+      const historyPage = await historyContext.newPage();
+      await historyPage.route("**/api/v1/workloads", (route) =>
+        route.fulfill({
+          json: {
+            workloads: Array.from({ length: 8 }, (_, index) => ({
+              workloadId: `history-${index}`,
+              softwareId: "openarena",
+              softwareVersion: "v1",
+              state: index === 0 ? "running" : "stopped",
+              status: index === 0 ? "running" : "stopped",
+              desired: index === 0 ? "running" : "stopped",
+              stale: false,
+              streamReady: true,
+              createdAt: new Date(Date.UTC(2026, 0, index + 1)).toISOString(),
+              updatedAt: new Date(Date.UTC(2026, 0, index + 1, 1)).toISOString(),
+              display: { width: 1280 + index, height: 720, fps: 60 },
+            })),
+          },
+        }),
+      );
+      try {
+        await login(historyPage, url);
+        assert.equal(
+          await historyPage.locator(".shelf-hero").getByText("Saves kept on stop").count(),
+          0,
+        );
+        await historyPage.goto(url + "/games/openarena");
+        await historyPage.locator(".recent-sessions tbody tr").first().waitFor();
+        assert.equal(await historyPage.locator(".recent-sessions tbody tr").count(), 5);
+        assert.deepEqual(
+          await historyPage.locator(".recent-sessions tbody tr td:nth-child(3)").allTextContents(),
+          [7, 6, 5, 4, 3].map((index) => `${1280 + index} × 720 · 60 FPS`),
+        );
+        assert.equal(
+          await historyPage.getByRole("button", { name: "Stop game", exact: true }).isVisible(),
+          true,
+        );
+        await historyPage.screenshot({
+          path: path.join(output, "details-history-light.png"),
+          fullPage: true,
+        });
+      } finally {
+        await historyContext.close();
+      }
+    },
+  );
   await t.test("version changes warn before reusing retained saves", async () => {
     const versionContext = await browser.newContext();
     const versionPage = await versionContext.newPage();
@@ -382,12 +515,26 @@ test("front-desk browser flows against real HTTP/WSS", { timeout: 180000 }, asyn
         };
       });
       assert.deepEqual(heroLayout, { fullWidth: true, titleBelowHeader: true });
+      const searchOrder = await page.locator(".library-search").evaluate((search) => {
+        const filters = document.querySelector(".filters").getBoundingClientRect();
+        return search.getBoundingClientRect().top >= filters.bottom;
+      });
+      assert.ok(searchOrder);
+      assert.equal(await page.locator(".library-search kbd").count(), 0);
+      if (width <= 700) {
+        assert.ok(
+          await page
+            .locator(".shelf-hero")
+            .evaluate((hero) => hero.getBoundingClientRect().height < 430),
+        );
+        assert.equal(await page.locator(".library-search kbd").isVisible(), false);
+      }
       await page.keyboard.press("/");
       assert.equal(
         await page
           .getByRole("searchbox", { name: "Search games" })
           .evaluate((el) => el === document.activeElement),
-        true,
+        width > 700,
       );
       await page.getByRole("searchbox", { name: "Search games" }).blur();
       assert.ok(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth));
@@ -396,6 +543,29 @@ test("front-desk browser flows against real HTTP/WSS", { timeout: 180000 }, asyn
     await page.setViewportSize({ width: 390, height: 844 });
     await page.getByRole("button", { name: "Open details for OpenArena", exact: true }).click();
     await page.getByRole("button", { name: "Play game", exact: true }).waitFor();
+    for (const width of [390, 820]) {
+      await page.setViewportSize({ width, height: 844 });
+      assert.ok(
+        await page
+          .locator(".launch-card")
+          .evaluate(
+            (card) =>
+              card.getBoundingClientRect().bottom <=
+              document.querySelector(".recent-sessions").getBoundingClientRect().top,
+          ),
+      );
+    }
+    await page.setViewportSize({ width: 390, height: 844 });
+    const mobileDetailsScan = await scanAccessibility(page);
+    assert.deepEqual(
+      mobileDetailsScan.violations.map((violation) => violation.id),
+      [],
+    );
+    await page.screenshot({
+      path: path.join(output, "details-mobile-card-order.png"),
+      fullPage: true,
+    });
+
     assert.ok(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth));
     await page.keyboard.press("Escape");
     await page.getByRole("heading", { name: "Library", exact: true }).waitFor();

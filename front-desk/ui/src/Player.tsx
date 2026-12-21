@@ -2,14 +2,16 @@ import { Badge, Button, Notice } from "@kumori/ui";
 import {
   ArrowLeft,
   Check,
+  ChevronLeft,
   ChevronRight,
   Clock,
   HardDrive,
   Monitor,
   Play,
+  Search,
   Square,
 } from "lucide-react";
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState, type RefObject } from "react";
 import { mutate } from "./api";
 import {
   Cover,
@@ -201,18 +203,61 @@ type PlayerProps = {
   onNavigate: (p: string) => void;
 };
 
+function LibraryPagination({
+  page,
+  pageCount,
+  onPageChange,
+}: {
+  page: number;
+  pageCount: number;
+  onPageChange: (page: number) => void;
+}) {
+  if (pageCount <= 1) return null;
+  return (
+    <nav className="library-pagination" aria-label="Library pagination">
+      <Button
+        variant="secondary"
+        aria-label="Previous page"
+        disabled={page === 1}
+        onClick={() => onPageChange(page - 1)}
+      >
+        <ChevronLeft size={18} aria-hidden="true" />
+      </Button>
+      <span role="status">
+        Page {page} of {pageCount}
+      </span>
+      <Button
+        variant="secondary"
+        aria-label="Next page"
+        disabled={page === pageCount}
+        onClick={() => onPageChange(page + 1)}
+      >
+        <ChevronRight size={18} aria-hidden="true" />
+      </Button>
+    </nav>
+  );
+}
+
 export function Library({
   games,
   workloads,
   query,
+  librarySearch,
+  searchRef,
+  onQueryChange,
   error,
   updated,
   onRefresh,
   onNavigate,
 }: PlayerProps & {
   query: string;
+  librarySearch: boolean;
+  searchRef: RefObject<HTMLInputElement | null>;
+  onQueryChange: (query: string) => void;
 }) {
   const [filter, setFilter] = useState("All");
+  const [pagination, setPagination] = useState({ page: 1, query: "", filter: "All" });
+  const headingRef = useRef<HTMLHeadingElement>(null);
   const [stopping, setStopping] = useState<Workload>();
   const task = useTask();
 
@@ -221,6 +266,9 @@ export function Library({
   );
   const active = recent.filter(activeWorkload);
   const effectiveFilter = filter === "Running" && !active.length ? "All" : filter;
+  useEffect(() => {
+    setPagination({ page: 1, query, filter: effectiveFilter });
+  }, [query, effectiveFilter]);
   const primary = active[0];
   let featured = games?.find((g) => g.softwareId === primary?.softwareId);
   if (!primary) {
@@ -249,6 +297,17 @@ export function Library({
       );
   }
 
+  const pageSize = librarySearch ? 12 : 20;
+  const pageCount = Math.max(1, Math.ceil(filtered.length / pageSize));
+  const sameCriteria = pagination.query === query && pagination.filter === effectiveFilter;
+  const page = Math.min(sameCriteria ? pagination.page : 1, pageCount);
+  const visibleGames = filtered.slice((page - 1) * pageSize, page * pageSize);
+  const changePage = (nextPage: number) => {
+    setPagination({ page: nextPage, query, filter: effectiveFilter });
+    headingRef.current?.focus({ preventScroll: true });
+    headingRef.current?.scrollIntoView({ block: "start" });
+  };
+
   let emptyTitle = "No games published yet";
   let emptyBody = "Check back later once games are published to this front desk.";
   if (query) {
@@ -258,8 +317,6 @@ export function Library({
     emptyTitle = "No recently played games";
     emptyBody = "Games you launch will appear here.";
   }
-
-  const gameCount = games?.length ?? 0;
 
   return (
     <div className="shelf-view [&_>_.library-heading]:[animation:view-enter_var(--duration-normal)_var(--ease-out)] [&_>_.empty]:[animation:view-enter_var(--duration-normal)_var(--ease-out)] [&_>_.freshness]:[animation:view-enter_var(--duration-normal)_var(--ease-out)]">
@@ -327,10 +384,6 @@ export function Library({
                       <Monitor size={15} aria-hidden="true" />
                       {spec(primary)}
                     </li>
-                    <li>
-                      <HardDrive size={15} aria-hidden="true" />
-                      Saves kept on stop
-                    </li>
                   </ul>
                   <SessionActions
                     workload={primary}
@@ -352,10 +405,6 @@ export function Library({
                       <li>
                         <Monitor size={15} aria-hidden="true" />
                         {spec({ display: featured.launchDefaults })}
-                      </li>
-                      <li>
-                        <HardDrive size={15} aria-hidden="true" />
-                        Saves kept on stop
                       </li>
                     </ul>
                     <div className="actions [&.start]:justify-start flex justify-end items-center gap-3 mt-6 flex-wrap start hero-idle-actions items-center">
@@ -412,10 +461,9 @@ export function Library({
       {error && <Freshness error={error} updated={updated} onRefresh={onRefresh} />}
       <div className="library-heading flex items-center justify-between flex-wrap gap-4 m-[20px_0_22px]">
         <div className="library-title flex items-baseline gap-3 [&_h2]:m-0">
-          <h2>Library</h2>
-          <small>
-            {gameCount} {gameCount === 1 ? "game" : "games"}
-          </small>
+          <h2 ref={headingRef} tabIndex={-1}>
+            Library
+          </h2>
         </div>
         <div className="library-controls flex items-center flex-wrap gap-3.5">
           {!error && <Freshness compact error="" updated={updated} onRefresh={onRefresh} />}
@@ -434,10 +482,25 @@ export function Library({
           </div>
         </div>
       </div>
+      {librarySearch && (
+        <div className="library-search-row">
+          <label className="library-search">
+            <Search size={18} aria-hidden="true" />
+            <input
+              ref={searchRef}
+              type="search"
+              aria-label="Search games"
+              placeholder="Search games"
+              value={query}
+              onChange={(event) => onQueryChange(event.target.value)}
+            />
+          </label>
+        </div>
+      )}
       {!games && <Empty title="Loading your games">Fetching the published game library.</Empty>}
       {games && !filtered.length && <Empty title={emptyTitle}>{emptyBody}</Empty>}
       <div className="game-grid [&_.game:nth-child(2)]:[animation-delay:20ms] [&_.game:nth-child(3)]:[animation-delay:40ms] [&_.game:nth-child(4)]:[animation-delay:60ms] [&_.game:nth-child(5)]:[animation-delay:80ms] [&_.game:nth-child(6)]:[animation-delay:100ms] [&_.game:nth-child(7)]:[animation-delay:120ms] [&_.game:nth-child(8)]:[animation-delay:140ms] [&_.game:nth-child(9)]:[animation-delay:160ms] [&_.game:nth-child(n_+_10)]:[animation-delay:180ms] grid grid-cols-[repeat(4,_minmax(0,_1fr))] gap-[28px_22px] max-[1100px]:grid-cols-[repeat(2,_minmax(0,_1fr))] max-[700px]:grid-cols-[repeat(2,_minmax(0,_1fr))] max-[700px]:gap-[18px_12px]">
-        {filtered.map((g) => {
+        {visibleGames.map((g) => {
           const current = active.find((w) => w.softwareId === g.softwareId);
           const last = recent.find((w) => w.softwareId === g.softwareId);
           return (
@@ -481,6 +544,7 @@ export function Library({
           );
         })}
       </div>
+      <LibraryPagination page={page} pageCount={pageCount} onPageChange={changePage} />
       {stopping && (
         <StopDialog
           name={
@@ -577,7 +641,7 @@ export function GameDetail({
         />
       </div>
       <div className="detail-columns grid grid-cols-[minmax(0,_1.55fr)_minmax(320px,_400px)] gap-14 items-start [&_>_div]:[animation:view-enter_var(--duration-normal)_var(--ease-out)_backwards] [&_>_.launch-card]:[animation:view-enter_var(--duration-normal)_var(--ease-out)_40ms_backwards] max-[1100px]:grid-cols-[1fr] max-[1100px]:gap-7">
-        <div>
+        <div className="detail-summary">
           <Button variant="secondary" className="mb-4" onClick={() => onNavigate("/")}>
             <ArrowLeft size={15} aria-hidden="true" />
             Back to library
@@ -615,37 +679,6 @@ export function GameDetail({
               <dd>Kept on host</dd>
             </div>
           </dl>
-          <div className="recent-sessions pt-6 [border-top:1px_solid_var(--color-border)] [&_h2]:[font-family:var(--font-body,_'Manrope',_sans-serif)] [&_h2]:text-[0.75rem] [&_h2]:font-bold [&_h2]:uppercase [&_h2]:tracking-[0.08em] [&_h2]:text-(--color-text-secondary) [&_h2]:mb-3.5">
-            <h2>Recent sessions</h2>
-            {sessions.length > 0 ? (
-              <div className="table-scroll overflow-auto">
-                <table className="sessions-table [&_tbody_tr]:[transition:background-color_var(--duration-fast)_var(--ease-out)] [&_tbody_tr:hover]:[background-color:color-mix(in_srgb,_var(--color-secondary)_55%,_transparent)] w-full [border-collapse:collapse] text-[0.85rem] [&_thead]:absolute [&_thead]:w-[1px] [&_thead]:h-[1px] [&_thead]:overflow-hidden [&_thead]:[clip:rect(0,_0,_0,_0)] [&_td]:p-[13px_10px] [&_td]:[border-bottom:1px_solid_var(--color-border)] [&_td]:text-(--color-text-secondary) [&_td:first-child]:text-(--color-text) [&_td:first-child]:font-medium">
-                  <thead>
-                    <tr>
-                      <th>Started</th>
-                      <th>Duration</th>
-                      <th>Display</th>
-                      <th>State</th>
-                    </tr>
-                  </thead>
-                  <tbody>
-                    {sessions.map((w) => (
-                      <tr key={w.workloadId}>
-                        <td>{new Date(w.createdAt).toLocaleString()}</td>
-                        <td>{sessionDuration(w)}</td>
-                        <td>{spec(w)}</td>
-                        <td className={`session-state session-state--${workloadTone(w)}`}>
-                          {workloadLabel(w)}
-                        </td>
-                      </tr>
-                    ))}
-                  </tbody>
-                </table>
-              </div>
-            ) : (
-              <p className="muted">No sessions yet.</p>
-            )}
-          </div>
         </div>
         <aside
           className={`launch-card bg-(--color-surface-raised) [border:1px_solid_var(--color-border)] rounded-[var(--radius-card)] p-6.5 [box-shadow:var(--shadow-card)] [&_fieldset]:[border:0] [&_fieldset]:p-0 [&_fieldset]:m-[0_0_22px] [&_legend]:text-[0.84rem] [&_legend]:font-semibold [&_legend]:text-(--color-text-secondary) [&_legend]:mb-2.5 ${current ? "active-session [&.active-session]:[border-color:color-mix(in_srgb,_var(--color-primary)_65%,_var(--color-border))]" : ""}`}
@@ -808,6 +841,37 @@ export function GameDetail({
             </form>
           )}
         </aside>
+        <div className="recent-sessions pt-6 [border-top:1px_solid_var(--color-border)] [&_h2]:[font-family:var(--font-body,_'Manrope',_sans-serif)] [&_h2]:text-[0.75rem] [&_h2]:font-bold [&_h2]:uppercase [&_h2]:tracking-[0.08em] [&_h2]:text-(--color-text-secondary) [&_h2]:mb-3.5">
+          <h2>Recent sessions</h2>
+          {sessions.length > 0 ? (
+            <div className="table-scroll overflow-auto">
+              <table className="sessions-table [&_tbody_tr]:[transition:background-color_var(--duration-fast)_var(--ease-out)] [&_tbody_tr:hover]:[background-color:color-mix(in_srgb,_var(--color-secondary)_55%,_transparent)] w-full [border-collapse:collapse] text-[0.85rem] [&_thead]:absolute [&_thead]:w-[1px] [&_thead]:h-[1px] [&_thead]:overflow-hidden [&_thead]:[clip:rect(0,_0,_0,_0)] [&_td]:p-[13px_10px] [&_td]:[border-bottom:1px_solid_var(--color-border)] [&_td]:text-(--color-text-secondary) [&_td:first-child]:text-(--color-text) [&_td:first-child]:font-medium">
+                <thead>
+                  <tr>
+                    <th>Started</th>
+                    <th>Duration</th>
+                    <th>Display</th>
+                    <th>State</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  {sessions.slice(0, 5).map((w) => (
+                    <tr key={w.workloadId}>
+                      <td>{new Date(w.createdAt).toLocaleString()}</td>
+                      <td>{sessionDuration(w)}</td>
+                      <td>{spec(w)}</td>
+                      <td className={`session-state session-state--${workloadTone(w)}`}>
+                        {workloadLabel(w)}
+                      </td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </div>
+          ) : (
+            <p className="muted">No sessions yet.</p>
+          )}
+        </div>
       </div>
       <Freshness error={error} updated={updated} onRefresh={onRefresh} />
       {stopping && current && (
