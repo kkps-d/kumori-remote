@@ -36,8 +36,7 @@ Starter preferences seed new prefixes; interrupted setup resumes without replaci
 existing preferences. There is no writable overlay and no
 per-user game copy. Installation-directory writes fail.
 
-For an NFS acceptance run use `scripts/run-cyberpunk-test.sh` as documented in the
-module README. Native Linux and a Vulkan GPU are required; choose NVIDIA CDI or
+Native Linux and a Vulkan GPU are required; choose NVIDIA CDI or
 AMD DRM device arguments on the launch host.
 
 The migrated runtime initialized an NFS-backed prefix, streamed its intro through

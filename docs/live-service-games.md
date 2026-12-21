@@ -147,7 +147,7 @@ and gameplay, so blanket network blocking is not an update solution.
 The [Docker adapter](../node-agent/internal/linuxhost/docker.go) already mounts
 software read-only over NFS and persists a separate player volume. Workloads
 record their selected catalog entry, and their software volume identity includes
-the export path. The [repository](../container-repository/DESIGN.md) already
+the export path. The [repository](../container-repository/README.md) already
 provides staging, immutable installation publication and active-version selection.
 These mechanisms can distribute complete operator-prepared snapshots now.
 

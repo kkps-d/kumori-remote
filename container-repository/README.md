@@ -2,10 +2,8 @@
 
 Build software runtime images, maintain a YAML catalog and publish externally
 supplied installations over read-only NFS. The standalone LAN admin UI uses
-Kumori Cirrus. Player data belongs to `node-plexus`; this module never manages it.
-See [scope and boundaries](DESIGN.md) and the [API contract](server/README.md).
-
-See the [runtime registry and coordinated cutover guide](docs/registry.md) for TLS, publishing, node credentials and migration.
+Kumori Cirrus. Player data belongs to `node-plexus` (or `node-agent` in standalone mode); this module never manages it.
+See the [API contract](server/README.md) and [runtime registry guide](docs/registry.md).
 
 ## Run on a storage host
 
@@ -117,25 +115,6 @@ It creates and removes its own test containers/volumes, uses loopback TCP port
 22049, and checks read-only software, player writes, symlinks, locking and
 container recreation. The service test also checks the packaged UI/API, staging
 helper, publication and production export on loopback ports 18090 and 24049. The writable player export is test-only.
-
-For a real Cyberpunk run, prepare a published software export and a player-owned
-UID/GID 1000 directory on the user share. From each native Linux launch node:
-
-```sh
-AGENT_BIND_ADDRESS=0.0.0.0 \
-  bash container-repository/scripts/run-cyberpunk-test.sh \
-  SOFTWARE_SERVER /cyberpunk2077/initial PLAYER_SERVER /users/PLAYER/cyberpunk2077 \
-  --device nvidia.com/gpu=all
-```
-
-For AMD, replace the NVIDIA CDI option with the appropriate DRM devices and
-supplementary device groups. The helper adds the local DRM device groups for
-either GPU vendor; explicitly supply them if launching against a remote Docker
-engine. Connect the existing browser viewer to the node's
-direct agent endpoint. Stop the session before running the same user/software on
-another node. Verify saves, settings, audio/input and gameplay on both nodes.
-`SOFTWARE_NFS_PORT`, `PLAYER_NFS_PORT`, `AGENT_PORT`, `DISPLAY_WIDTH`,
-`DISPLAY_HEIGHT` and `DISPLAY_FPS` override test defaults.
 
 Node placement, resource enforcement, per-user session exclusion and unavailable
 mount handling belong to future node management. The repository catalog omits

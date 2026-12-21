@@ -2,11 +2,11 @@
 
 Native Linux amd64 daemon for running catalog-backed game containers on one host, with a scriptable CLI and TUI. Manages local player volumes, container cleanup, restart recovery, and host health/resource reporting. See [configuration B's lifecycle contract](../docs/configurations/B/README.md) and [execution authority v1](../docs/configurations/B/node-protocol.md).
 
-For a fresh machine using an existing repository, follow the [new-node setup checklist](docs/new-node.md). Resource limits, quotas, and automatic GPU selection are not implemented; operators control how many games run.
+Resource limits, quotas, and automatic GPU selection are not implemented; operators control how many games run.
 
 ## Prepare the host
 
-Requires Go 1.27.4, a local Docker Engine (remote engines are unsupported), NFS client support, and access to the repository's catalog, private runtime registry, and read-only NFS export. The daemon account needs Docker and GPU-tool access.
+Requires Go 1.27.4, a local Docker Engine (remote engines are unsupported), NFS client support (`sudo modprobe nfs` if modular), and access to the repository's catalog, private runtime registry (see [registry.md](../container-repository/docs/registry.md)), and read-only NFS export. The daemon account needs Docker and GPU-tool access.
 
 Choose one GPU from `/dev/dri/by-path`:
 - **NVIDIA:** working `nvidia-smi` and NVIDIA Container Toolkit/CDI.

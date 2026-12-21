@@ -20,10 +20,10 @@ flowchart LR
 
 Choose the guide for the computer whose screen you want to stream:
 
-| Host                                                            | Guide                               |
-| --------------------------------------------------------------- | ----------------------------------- |
-| Ubuntu 26.04 LTS x86-64, with a logged-in GNOME Wayland desktop | [Set up a Linux host](linux.md)     |
-| Windows 11 x86-64, with a logged-in desktop                     | [Set up a Windows host](windows.md) |
+| Host                                                            | Guide                                                                        |
+| --------------------------------------------------------------- | ---------------------------------------------------------------------------- |
+| Ubuntu 26.04 LTS x86-64, with a logged-in GNOME Wayland desktop | [Linux runtime guide](../../../streamer-agent/docs/distribution-linux.md)    |
+| Windows 11 x86-64, with a logged-in desktop                     | [Windows runtime guide](../../../streamer-agent/docs/distribution-windows.md) |
 
 Both guides start from an agent archive. Obtain the agent and viewer archives
 from the same **Build release artifacts** workflow run, or build them using the
@@ -166,7 +166,7 @@ input before removing the old installation.
 | Audio is silent or echoes                                     | Enable viewer audio and play sound on the host. Test from a second device; the host's mute setting does not mute capture.                             |
 | The stream ends when another viewer connects                  | This is expected: configuration A permits one viewer. Reconnect manually when you want to take over.                                                  |
 
-For platform diagnostics, use the [Linux guide](linux.md#troubleshooting),
-[Windows guide](windows.md#troubleshooting), and
+For platform diagnostics, use the [Linux guide](../../../streamer-agent/docs/distribution-linux.md),
+[Windows guide](../../../streamer-agent/docs/distribution-windows.md), and
 [known issues](../../../streamer-agent/docs/known-issues.md). For client
 integration and exact request formats, see the [protocol reference](protocol.md).

@@ -20,7 +20,7 @@
 ## 2026-12-18
 
 - Implemented Configuration B authenticated streaming signaling, durable streamer registration (state/schema v4), temporary coturn REST credentials, and explicit relay-only embedded viewer playback; removed temporary local-viewer links.
-- Added [new-node setup checklist](node-agent/docs/new-node.md) and documented parked [live-service game research](docs/live-service-games.md).
+- Documented parked [live-service game research](docs/live-service-games.md).
 
 ## 2026-12-17
 
