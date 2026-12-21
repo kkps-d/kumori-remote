@@ -2,6 +2,16 @@
 
 ## 2026-12-21
 
+- Kept the full artwork hero and overlaid navbar on mobile/tablet, replacing the compact session-card layout and retaining responsive search and game actions.
+
+- Tightened hero bottom spacing, matched the library artwork crop to the details zoom start, and replaced freshness text buttons with an animated refresh icon after the timestamp.
+
+- Aligned recent and playing library heroes with shared spacing, metadata rows and reserved status text; removed the redundant Details & display button.
+
+- Simplified the player launch warning with a direct Stop action, removed the stream-opening footnote, linked hero titles to details, and retained modals through their closing transitions.
+
+- Added the front-desk Dark Reader exclusion, aligned player navigation across Play/details/Lobbies, and reserved scrollbar space across page changes and modal scroll locking.
+
 - Updated shared and static header logos with gradient light/dark symbols and monochrome artwork-overlay variants.
 
 - Removed generated landing screenshot and recording exports from Git; retained local capture tools and gallery templates.

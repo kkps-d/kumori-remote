@@ -162,7 +162,7 @@ test("front-desk browser flows against real HTTP/WSS", { timeout: 180000 }, asyn
     await page.getByText("Running", { exact: true }).first().waitFor();
     await page.getByRole("button", { name: "Stop game", exact: true }).click();
     await page.getByRole("button", { name: "Keep running" }).click();
-    assert.equal(await page.getByRole("dialog").count(), 0);
+    await page.getByRole("dialog").waitFor({ state: "detached" });
   });
   await t.test("version changes warn before reusing retained saves", async () => {
     const versionContext = await browser.newContext();
@@ -200,10 +200,14 @@ test("front-desk browser flows against real HTTP/WSS", { timeout: 180000 }, asyn
       await versionContext.close();
     }
   });
-  await t.test("another active game blocks launch and links to its stop controls", async () => {
+  await t.test("another active game blocks launch and can be stopped directly", async () => {
     const limitedContext = await browser.newContext();
     const limitedPage = await limitedContext.newPage();
     let state = "running";
+    await limitedPage.route("**/api/v1/workloads/active-game/stop", (route) => {
+      state = "stopping";
+      return route.fulfill({ status: 202, json: {} });
+    });
     await limitedPage.route("**/api/v1/catalog", async (route) => {
       const response = await route.fetch();
       const catalog = await response.json();
@@ -238,12 +242,16 @@ test("front-desk browser flows against real HTTP/WSS", { timeout: 180000 }, asyn
       const launch = limitedPage.getByRole("button", { name: "Play game", exact: true });
       const notice = limitedPage
         .getByRole("status")
-        .filter({ hasText: "OpenArena is currently active" });
+        .filter({ hasText: "Please stop OpenArena first before starting another game." });
       await notice.waitFor();
       assert.equal(await launch.isDisabled(), true);
-      await notice.getByRole("button", { name: "View or stop OpenArena", exact: true }).click();
-      await limitedPage.getByRole("button", { name: "Stop game", exact: true }).waitFor();
-      assert.equal(new URL(limitedPage.url()).pathname, "/games/openarena");
+      assert.equal(
+        await notice.evaluate((element) => getComputedStyle(element).flexDirection),
+        "column",
+      );
+      await notice.getByRole("button", { name: "Stop OpenArena", exact: true }).click();
+      await limitedPage.getByRole("button", { name: "Stopping OpenArena…", exact: true }).waitFor();
+      assert.equal(new URL(limitedPage.url()).pathname, "/games/second-game");
       const stoppingNotice = limitedPage.getByRole("status").filter({
         hasText: "OpenArena is stopping. Wait for it to finish before starting another game.",
       });
@@ -257,7 +265,7 @@ test("front-desk browser flows against real HTTP/WSS", { timeout: 180000 }, asyn
         if (state === "stopping") {
           assert.equal(
             await stoppingNotice
-              .getByRole("button", { name: "View OpenArena", exact: true })
+              .getByRole("button", { name: "Stopping OpenArena…", exact: true })
               .count(),
             1,
           );
@@ -362,7 +370,18 @@ test("front-desk browser flows against real HTTP/WSS", { timeout: 180000 }, asyn
     assert.ok(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth));
     for (const width of [390, 820, 1100]) {
       await page.setViewportSize({ width, height: 844 });
-      await page.waitForFunction(() => document.querySelector(".shelf-view[data-compact]"));
+      await page.locator(".site-header--overlay").waitFor();
+      const heroLayout = await page.locator(".shelf-hero").evaluate((hero) => {
+        const art = hero.querySelector(":scope > .cover").getBoundingClientRect();
+        const bounds = hero.getBoundingClientRect();
+        const header = document.querySelector(".site-header").getBoundingClientRect();
+        const title = hero.querySelector("h1").getBoundingClientRect();
+        return {
+          fullWidth: Math.abs(art.width - bounds.width) < 1,
+          titleBelowHeader: title.top >= header.bottom,
+        };
+      });
+      assert.deepEqual(heroLayout, { fullWidth: true, titleBelowHeader: true });
       await page.keyboard.press("/");
       assert.equal(
         await page
@@ -371,36 +390,8 @@ test("front-desk browser flows against real HTTP/WSS", { timeout: 180000 }, asyn
         true,
       );
       await page.getByRole("searchbox", { name: "Search games" }).blur();
-      // Extend only the fixture DOM so a small real catalog can exercise sticky scrolling.
-      await page.evaluate(() => {
-        const grid = document.querySelector(".game-grid");
-        for (let index = 0; index < 24; index++) {
-          const slot = grid.firstElementChild.cloneNode(true);
-          slot.dataset.scrollFixture = "true";
-          grid.append(slot);
-        }
-        window.scrollTo(0, 650);
-      });
-      await page.waitForFunction(() => {
-        const header = document.querySelector(".site-header").getBoundingClientRect();
-        const controls = document.querySelector(".library-heading").getBoundingClientRect();
-        return (
-          window.scrollY >= 649 &&
-          Math.abs(header.top) < 1 &&
-          Math.abs(controls.top - header.bottom) < 2
-        );
-      });
-      assert.ok(
-        await page
-          .locator(".compact-library-title")
-          .evaluate((el) => el.getBoundingClientRect().bottom < 0),
-      );
       assert.ok(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth));
-      await page.screenshot({ path: path.join(output, `library-sticky-${width}.png`) });
-      await page.evaluate(() => {
-        document.querySelectorAll("[data-scroll-fixture]").forEach((el) => el.remove());
-        window.scrollTo(0, 0);
-      });
+      await page.screenshot({ path: path.join(output, `library-hero-${width}.png`) });
     }
     await page.setViewportSize({ width: 390, height: 844 });
     await page.getByRole("button", { name: "Open details for OpenArena", exact: true }).click();
@@ -520,7 +511,7 @@ test("front-desk browser flows against real HTTP/WSS", { timeout: 180000 }, asyn
       false,
     );
     await page.keyboard.press("Escape");
-    assert.equal(await page.getByLabel("Backend token").count(), 0);
+    await page.getByLabel("Backend token").waitFor({ state: "detached" });
   });
   await t.test("initial enrollment and one-time credential", async () => {
     const fixture = spawn(

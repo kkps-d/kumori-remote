@@ -1,6 +1,15 @@
 import { Badge, Button, Notice } from "@kumori/ui";
-import { Check, Clock, HardDrive, Monitor, Play, Search, Square } from "lucide-react";
-import { useEffect, useState, type RefObject } from "react";
+import {
+  ArrowLeft,
+  Check,
+  ChevronRight,
+  Clock,
+  HardDrive,
+  Monitor,
+  Play,
+  Square,
+} from "lucide-react";
+import { useEffect, useState } from "react";
 import { mutate } from "./api";
 import {
   Cover,
@@ -37,29 +46,33 @@ export function StopDialog({
       description="Save inside the game first. Stopping removes the running game, but keeps saved data. If the service is offline, the request waits for it to reconnect."
       onClose={onClose}
     >
-      <ErrorNotice error={task.error} />
-      <div className="actions [&.start]:justify-start flex justify-end items-center gap-3 mt-6 flex-wrap">
-        <Button variant="secondary" onClick={onClose}>
-          Keep running
-        </Button>
-        <Button
-          variant="danger"
-          disabled={task.busy || task.uncertain}
-          onClick={() =>
-            void task.run(async () => {
-              await mutate(
-                `${admin ? "/api/v1/admin" : "/api/v1"}/workloads/${encodeURIComponent(id)}/stop`,
-                {},
-                `Stop ${name}`,
-              );
-              onSubmitted();
-              onClose();
-            })
-          }
-        >
-          {task.busy ? "Requesting stop…" : "Stop game"}
-        </Button>
-      </div>
+      {(close) => (
+        <>
+          <ErrorNotice error={task.error} />
+          <div className="actions [&.start]:justify-start flex justify-end items-center gap-3 mt-6 flex-wrap">
+            <Button variant="secondary" onClick={close}>
+              Keep running
+            </Button>
+            <Button
+              variant="danger"
+              disabled={task.busy || task.uncertain}
+              onClick={() =>
+                void task.run(async () => {
+                  await mutate(
+                    `${admin ? "/api/v1/admin" : "/api/v1"}/workloads/${encodeURIComponent(id)}/stop`,
+                    {},
+                    `Stop ${name}`,
+                  );
+                  onSubmitted();
+                  close();
+                })
+              }
+            >
+              {task.busy ? "Requesting stop…" : "Stop game"}
+            </Button>
+          </div>
+        </>
+      )}
     </Modal>
   );
 }
@@ -111,14 +124,12 @@ function SessionActions({
   workload,
   error,
   layout = "row",
-  compact = false,
   onNavigate,
   onStop,
 }: {
   workload: Workload;
   error: string;
   layout?: "row" | "stack";
-  compact?: boolean;
   onNavigate: (p: string) => void;
   onStop: () => void;
 }) {
@@ -140,7 +151,7 @@ function SessionActions({
           onClick={() => onNavigate(`/games/stream/${workload.workloadId}`)}
         >
           <Play size={15} aria-hidden="true" />
-          {compact ? "Resume" : "Resume stream"}
+          Resume stream
         </Button>
         <Button
           variant="secondary"
@@ -149,16 +160,20 @@ function SessionActions({
               ? "stop-session-btn [&:hover]:[background:color-mix(in_srgb,_var(--color-error)_22%,_var(--color-surface-raised))] [background:color-mix(in_srgb,_var(--color-error)_14%,_var(--color-surface-raised))] text-(--color-text) [border:1px_solid_color-mix(in_srgb,_var(--color-error)_32%,_transparent)]"
               : "hero-secondary-btn [&:hover]:[background:rgba(255,_255,_255,_0.22)] [&:hover]:[color:#fff] [background:rgba(255,_255,_255,_0.14)] [color:#f4f7f8] [border:1px_solid_rgba(255,_255,_255,_0.16)] [backdrop-filter:blur(8px)]"
           }
-          aria-label={compact ? "Stop game" : undefined}
           disabled={workload.desired === "stopped" || workload.state === "stopping"}
           onClick={onStop}
         >
           <Square size={14} aria-hidden="true" />
-          {!compact && "Stop game"}
+          Stop game
         </Button>
       </div>
-      {disabledReason && (
-        <p className="muted stream-unavailable-note m-[10px_0_0] text-[0.8rem]">{disabledReason}</p>
+      {(disabledReason || layout === "row") && (
+        <p
+          aria-hidden={!disabledReason || undefined}
+          className="muted stream-unavailable-note m-[10px_0_0] text-[0.8rem]"
+        >
+          {disabledReason}
+        </p>
       )}
     </>
   );
@@ -190,18 +205,12 @@ export function Library({
   games,
   workloads,
   query,
-  compact,
-  searchRef,
-  onQueryChange,
   error,
   updated,
   onRefresh,
   onNavigate,
 }: PlayerProps & {
   query: string;
-  compact: boolean;
-  searchRef: RefObject<HTMLInputElement | null>;
-  onQueryChange: (query: string) => void;
 }) {
   const [filter, setFilter] = useState("All");
   const [stopping, setStopping] = useState<Workload>();
@@ -253,13 +262,10 @@ export function Library({
   const gameCount = games?.length ?? 0;
 
   return (
-    <div
-      data-compact={compact || undefined}
-      className="shelf-view [&_>_.library-heading]:[animation:view-enter_var(--duration-normal)_var(--ease-out)] [&_>_.empty]:[animation:view-enter_var(--duration-normal)_var(--ease-out)] [&_>_.freshness]:[animation:view-enter_var(--duration-normal)_var(--ease-out)]"
-    >
+    <div className="shelf-view [&_>_.library-heading]:[animation:view-enter_var(--duration-normal)_var(--ease-out)] [&_>_.empty]:[animation:view-enter_var(--duration-normal)_var(--ease-out)] [&_>_.freshness]:[animation:view-enter_var(--duration-normal)_var(--ease-out)]">
       {(primary || featured) && (
         <section
-          className={`shelf-hero [&.idle]:[min-height:360px] [&.idle]:[padding-top:104px] [&.idle]:[padding-bottom:44px] max-[700px]:[&.idle]:[padding-top:144px] max-[700px]:[&.idle]:[min-height:320px] relative isolate m-[0_0_28px] p-[112px_0_48px] min-h-107.5 overflow-hidden [color:#fff] [background:#132830] [&_>_.cover]:absolute [&_>_.cover]:inset-0 [&_>_.cover]:z-[-2] [&_>_.cover]:[animation:detail-banner-fade_var(--duration-normal)_var(--ease-out)] [&_.hero-inner]:[animation:view-enter_var(--duration-normal)_var(--ease-out)] [&_>_.cover]:h-[var(--hero-art-height)] [&_h1]:[color:#fff] [&_h1]:text-[clamp(2.4rem,_4.6vw,_3.8rem)] [&_h1]:m-[12px_0_14px] [&_.stream-unavailable-note]:[color:rgba(214,_225,_230,_0.82)] max-[1100px]:m-[0_0_24px] max-[1100px]:p-[104px_0_36px] max-[700px]:m-[0_0_20px] max-[700px]:p-[148px_0_28px] max-[700px]:min-h-90 ${primary ? "live" : "idle"}`}
+          className={`shelf-hero relative isolate m-[0_0_28px] p-[112px_0_36px] min-h-104.5 overflow-hidden [color:#fff] [background:#132830] [&_>_.cover]:absolute [&_>_.cover]:inset-0 [&_>_.cover]:z-[-2] [&_>_.cover]:[animation:detail-banner-fade_var(--duration-normal)_var(--ease-out)] [&_.hero-inner]:[animation:view-enter_var(--duration-normal)_var(--ease-out)] [&_>_.cover]:h-[var(--hero-art-height)] [&_h1]:[color:#fff] [&_h1]:text-[clamp(2.4rem,_4.6vw,_3.8rem)] [&_h1]:m-[12px_0_14px] [&_.stream-unavailable-note]:[color:rgba(214,_225,_230,_0.82)] max-[1100px]:m-[0_0_24px] max-[1100px]:p-[104px_0_36px] max-[700px]:m-[0_0_20px] max-[700px]:p-[148px_0_28px] max-[700px]:min-h-90 ${primary ? "live" : "idle"}`}
         >
           <Cover
             className="cover--bleed [&]:w-full [&]:h-full [&]:[aspect-ratio:auto] [&]:rounded-none"
@@ -281,13 +287,35 @@ export function Library({
                 ) : (
                   <>
                     <Clock size={14} aria-hidden="true" />
-                    {featuredLast
-                      ? `Jump back in · Last played ${new Date(featuredLast.createdAt).toLocaleDateString()}`
-                      : "Jump back in"}
+                    Jump back in
                   </>
                 )}
               </div>
-              <h1>{featured?.softwareName ?? primary?.softwareId}</h1>
+              <h1>
+                {featured ? (
+                  <a
+                    className="hero-game-link"
+                    href={`/games/${featured.softwareId}`}
+                    onClick={(event) => {
+                      if (
+                        event.button !== 0 ||
+                        event.metaKey ||
+                        event.ctrlKey ||
+                        event.shiftKey ||
+                        event.altKey
+                      )
+                        return;
+                      event.preventDefault();
+                      onNavigate(`/games/${featured.softwareId}`);
+                    }}
+                  >
+                    {featured.softwareName}
+                    <ChevronRight aria-hidden="true" />
+                  </a>
+                ) : (
+                  primary?.softwareId
+                )}
+              </h1>
               {primary ? (
                 <>
                   <ul className="hero-meta [list-style:none] flex flex-wrap gap-[10px_22px] m-0 p-0 [color:#d6e1e6] text-[0.88rem] [&_li]:inline-flex [&_li]:items-center [&_li]:gap-[7px]">
@@ -306,7 +334,6 @@ export function Library({
                   </ul>
                   <SessionActions
                     workload={primary}
-                    compact={compact}
                     error={error}
                     onNavigate={onNavigate}
                     onStop={() => setStopping(primary)}
@@ -315,10 +342,22 @@ export function Library({
               ) : (
                 featured && (
                   <>
-                    <p className="hero-description [color:#d6e1e6] text-[0.95rem] max-w-[54ch] mb-0">
-                      {featured.description ||
-                        "Your next session is one click away. Your saves stay on the host."}
-                    </p>
+                    <ul className="hero-meta [list-style:none] flex flex-wrap gap-[10px_22px] m-0 p-0 [color:#d6e1e6] text-[0.88rem] [&_li]:inline-flex [&_li]:items-center [&_li]:gap-[7px]">
+                      <li>
+                        <Clock size={15} aria-hidden="true" />
+                        {featuredLast
+                          ? `Last played ${new Date(featuredLast.createdAt).toLocaleDateString()}`
+                          : "Never played"}
+                      </li>
+                      <li>
+                        <Monitor size={15} aria-hidden="true" />
+                        {spec({ display: featured.launchDefaults })}
+                      </li>
+                      <li>
+                        <HardDrive size={15} aria-hidden="true" />
+                        Saves kept on stop
+                      </li>
+                    </ul>
                     <div className="actions [&.start]:justify-start flex justify-end items-center gap-3 mt-6 flex-wrap start hero-idle-actions items-center">
                       <Button
                         disabled={!!error || task.busy || task.uncertain}
@@ -332,18 +371,11 @@ export function Library({
                         <Play size={15} aria-hidden="true" />
                         Quick launch
                       </Button>
-                      <Button
-                        variant="secondary"
-                        className="hero-secondary-btn [&:hover]:[background:rgba(255,_255,_255,_0.22)] [&:hover]:[color:#fff] [background:rgba(255,_255,_255,_0.14)] [color:#f4f7f8] [border:1px_solid_rgba(255,_255,_255,_0.16)] [backdrop-filter:blur(8px)]"
-                        onClick={() => onNavigate(`/games/${featured.softwareId}`)}
-                      >
-                        Details &amp; display
-                      </Button>
-                      <span className="hero-spec [color:rgba(214,_225,_230,_0.78)] text-[0.85rem] ml-1.5">
-                        {featured.launchDefaults.width} × {featured.launchDefaults.height} ·{" "}
-                        {featured.launchDefaults.fps} FPS
-                      </span>
                     </div>
+                    <p
+                      aria-hidden="true"
+                      className="stream-unavailable-note m-[10px_0_0] text-[0.8rem]"
+                    />
                   </>
                 )
               )}
@@ -378,37 +410,15 @@ export function Library({
       )}
       <ErrorNotice error={task.error} />
       {error && <Freshness error={error} updated={updated} onRefresh={onRefresh} />}
-      {compact && (
-        <div className="compact-library-title">
-          <h2>Library</h2>
-        </div>
-      )}
       <div className="library-heading flex items-center justify-between flex-wrap gap-4 m-[20px_0_22px]">
-        {compact && (
-          <label className="library-search">
-            <Search size={18} aria-hidden="true" />
-            <input
-              ref={searchRef}
-              type="search"
-              aria-label="Search games"
-              placeholder="Search games"
-              value={query}
-              onChange={(event) => onQueryChange(event.target.value)}
-            />
-          </label>
-        )}
-        {!compact && (
-          <div className="library-title flex items-baseline gap-3 [&_h2]:m-0">
-            <h2>Library</h2>
-            <small>
-              {gameCount} {gameCount === 1 ? "game" : "games"}
-            </small>
-          </div>
-        )}
+        <div className="library-title flex items-baseline gap-3 [&_h2]:m-0">
+          <h2>Library</h2>
+          <small>
+            {gameCount} {gameCount === 1 ? "game" : "games"}
+          </small>
+        </div>
         <div className="library-controls flex items-center flex-wrap gap-3.5">
-          {!compact && !error && (
-            <Freshness compact error="" updated={updated} onRefresh={onRefresh} />
-          )}
+          {!error && <Freshness compact error="" updated={updated} onRefresh={onRefresh} />}
           <div className="filters flex gap-1.5 [&_button]:rounded-[999px] max-[700px]:flex-wrap">
             {["All", ...(active.length ? ["Running"] : []), "Recently played"].map((f) => (
               <Button
@@ -471,7 +481,6 @@ export function Library({
           );
         })}
       </div>
-      {compact && !error && <Freshness compact error="" updated={updated} onRefresh={onRefresh} />}
       {stopping && (
         <StopDialog
           name={
@@ -540,10 +549,10 @@ export function GameDetail({
       otherActive.state === "stopping");
   const otherActiveMessage = otherActiveStopping
     ? `${otherGameName} is stopping. Wait for it to finish before starting another game.`
-    : `${otherGameName} is currently active. Stop it before starting another game.`;
+    : `Please stop ${otherGameName} first before starting another game.`;
   const otherActiveActionLabel = otherActiveStopping
-    ? `View ${otherGameName}`
-    : `View or stop ${otherGameName}`;
+    ? `Stopping ${otherGameName}…`
+    : `Stop ${otherGameName}`;
 
   const selectedDisplay =
     resolution < 3
@@ -569,6 +578,10 @@ export function GameDetail({
       </div>
       <div className="detail-columns grid grid-cols-[minmax(0,_1.55fr)_minmax(320px,_400px)] gap-14 items-start [&_>_div]:[animation:view-enter_var(--duration-normal)_var(--ease-out)_backwards] [&_>_.launch-card]:[animation:view-enter_var(--duration-normal)_var(--ease-out)_40ms_backwards] max-[1100px]:grid-cols-[1fr] max-[1100px]:gap-7">
         <div>
+          <Button variant="secondary" className="mb-4" onClick={() => onNavigate("/")}>
+            <ArrowLeft size={15} aria-hidden="true" />
+            Back to library
+          </Button>
           <h1>{game.softwareName}</h1>
           <div className="chips flex flex-wrap gap-2 m-[0_0_20px]">
             <Badge className={statusBadgeClass}>
@@ -754,12 +767,22 @@ export function GameDetail({
                 </div>
               </fieldset>
               {otherActive && (
-                <Notice variant="warning" role="status">
+                <Notice variant="warning" role="status" className="active-game-warning">
                   <p>{otherActiveMessage}</p>
                   <Button
                     type="button"
                     variant="secondary"
-                    onClick={() => onNavigate(`/games/${otherActive.softwareId}`)}
+                    disabled={otherActiveStopping || task.busy || task.uncertain}
+                    onClick={() =>
+                      void task.run(async () => {
+                        await mutate(
+                          `/api/v1/workloads/${encodeURIComponent(otherActive.workloadId)}/stop`,
+                          {},
+                          `Stop ${otherGameName}`,
+                        );
+                        onRefresh();
+                      })
+                    }
                   >
                     {otherActiveActionLabel}
                   </Button>
@@ -782,10 +805,6 @@ export function GameDetail({
                 <Play size={15} aria-hidden="true" />
                 {task.busy ? "Submitting…" : "Play game"}
               </Button>
-              <p className="muted card-footnote [&.card-footnote]:flex [&.card-footnote]:items-start [&.card-footnote]:gap-2 [&.card-footnote]:m-[16px_0_0] [&.card-footnote]:text-[0.8rem] [&_svg]:shrink-0 [&_svg]:mt-0.5">
-                <Monitor size={14} aria-hidden="true" />
-                <span>Opens the stream once the game is ready. Saves stay on the host.</span>
-              </p>
             </form>
           )}
         </aside>

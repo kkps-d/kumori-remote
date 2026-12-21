@@ -130,6 +130,7 @@ test(
             true,
           );
           await page.getByRole("button", { name: "Cancel", exact: true }).click();
+          await page.getByRole("dialog").waitFor({ state: "detached" });
           await page.unroute("**/api/v1/admin/authority/token");
           const fresh = page.waitForResponse(
             (response) =>

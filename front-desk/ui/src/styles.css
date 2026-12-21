@@ -17,8 +17,13 @@
     --page-gutter: 40px;
     --topbar-control-height: var(--control-height-topbar);
     --hero-art-height: 430px;
+    --library-art-scale: 1.03;
     font-synthesis: none;
     color-scheme: light;
+  }
+  html {
+    /* Reserve the same viewport width on short pages and while dialogs lock scrolling. */
+    scrollbar-gutter: stable;
   }
   html[data-theme="dark"] {
     color-scheme: dark;
@@ -238,7 +243,7 @@ html[data-theme="dark"] .tile-link:focus-visible .tile-media {
 @keyframes detail-banner-scale {
   from {
     opacity: 0;
-    transform: scale(1.03);
+    transform: scale(var(--library-art-scale));
   }
   to {
     opacity: 1;
@@ -451,123 +456,102 @@ html[data-theme="dark"] .metric progress::-webkit-progress-bar {
     24px 24px;
 }
 
-/* The library controls share a measured offset with the independently sticky top bar. */
-.site-header[data-compact-library] {
-  position: sticky;
-  top: 0;
-  z-index: 30;
+.hero-game-link {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.2em;
+  color: inherit;
+  text-decoration: none;
 }
-.shelf-view[data-compact] .shelf-hero {
-  min-height: 0;
-  padding: 16px 16px 16px 100px;
-  margin: 20px var(--page-gutter) 24px;
-  border-radius: 14px;
-  overflow: hidden;
+.hero-game-link svg {
+  width: 0.65em;
+  height: 0.65em;
+  flex-shrink: 0;
+  transition: transform var(--duration-fast) var(--ease-out);
 }
-.shelf-view[data-compact] .shelf-hero > .cover {
-  inset: 16px auto auto 16px;
-  width: 68px;
-  height: 88px;
-  z-index: 0;
-  border-radius: 8px;
+.hero-game-link:hover svg {
+  transform: translateX(4px);
 }
-.shelf-view[data-compact] .shelf-hero::after,
-.shelf-view[data-compact] .shelf-hero::before,
-.shelf-view[data-compact] .hero-meta,
-.shelf-view[data-compact] .hero-description,
-.shelf-view[data-compact] .hero-spec {
-  display: none;
+.active-game-warning {
+  flex-direction: column;
+  align-items: stretch;
 }
-.shelf-view[data-compact] .hero-inner {
-  padding: 0;
-  gap: 16px;
-}
-.shelf-view[data-compact] .hero-copy {
-  width: 100%;
-}
-.shelf-view[data-compact] .shelf-hero h1 {
-  font-size: 1.25rem;
-  margin: 6px 0 10px;
-}
-.shelf-view[data-compact] .eyebrow {
-  font-size: 0.75rem;
-  text-transform: none;
-  letter-spacing: normal;
-}
-.shelf-view[data-compact] .actions {
-  margin-top: 10px;
-  gap: 8px;
-  justify-content: flex-start;
-}
-.shelf-view[data-compact] .actions .k-button {
-  min-height: 44px;
-}
-.shelf-view[data-compact] .session-rail {
-  width: 100%;
-  max-height: none;
-}
-.shelf-view[data-compact] .session-rail button {
-  width: 100%;
-}
-.shelf-view[data-compact] > .compact-library-title {
-  margin-block: 24px 0;
-}
-.shelf-view[data-compact] .compact-library-title h2 {
-  font-size: 1.8rem;
+.active-game-warning p {
   margin: 0;
 }
-.shelf-view[data-compact] > .library-heading {
-  position: sticky;
-  top: var(--library-topbar-height, 68px);
-  z-index: 20;
-  background: var(--color-canvas);
-  margin-block: 0 20px;
-  padding-block: 18px 14px;
-  display: flex;
-  flex-direction: column;
-  align-items: stretch;
-  gap: 12px;
-  animation: none;
-  border-bottom: 1px solid var(--color-border);
+
+/* Conditionally mounted dialogs also need an initial style to transition from. */
+@starting-style {
+  .k-dialog {
+    opacity: 0;
+    translate: 0 6px;
+  }
+  .k-dialog-backdrop {
+    opacity: 0;
+  }
 }
-.library-search {
-  display: flex;
-  align-items: center;
-  gap: 10px;
-  border: 1px solid var(--color-input-border);
-  background: var(--color-surface-raised);
-  border-radius: var(--radius-control);
-  padding-inline: 12px;
+
+/* Keep the status-note row reserved when switching between recent and active sessions. */
+.shelf-hero .stream-unavailable-note {
+  min-height: 3em;
+  line-height: 1.5;
 }
-.library-search input {
-  min-width: 0;
-  width: 100%;
-  height: 46px;
-  font: inherit;
-  font-size: 16px;
+.shelf-hero .eyebrow {
+  display: flex;
+  min-height: 20px;
+  line-height: 20px;
+}
+
+/* The details zoom starts at the same crop used by the library hero. */
+.shelf-hero > .cover img,
+.shelf-hero > .cover > span {
+  transform: scale(var(--library-art-scale));
+}
+.freshness-refresh {
+  display: inline-grid;
+  place-items: center;
+  width: 28px;
+  height: 28px;
+  padding: 0;
   border: 0;
-  color: var(--color-text);
+  border-radius: var(--radius-control);
   background: transparent;
+  color: inherit;
+  cursor: pointer;
+  transition:
+    background-color var(--duration-fast),
+    color var(--duration-fast);
 }
-.shelf-view[data-compact] .library-controls {
-  flex-direction: column;
-  align-items: stretch;
-  gap: 8px;
+.freshness-refresh:hover {
+  background: var(--color-secondary);
+  color: var(--color-text);
 }
-.shelf-view[data-compact] .library-controls > .freshness {
-  align-self: flex-end;
+.freshness-refresh svg {
+  transition: transform var(--duration-fast) var(--ease-out);
 }
-.shelf-view[data-compact] .filters {
-  flex-wrap: nowrap;
-  overflow-x: auto;
+.freshness-refresh:hover svg {
+  transform: rotate(30deg);
 }
-.shelf-view[data-compact] .filters .k-button {
-  min-height: 44px;
-  flex-shrink: 0;
-  border-radius: 8px;
+.refresh-icon--active {
+  animation: freshness-refresh 300ms var(--ease-out);
 }
-@media (min-width: 701px) and (max-width: 1100px) {
-  .shelf-view[data-compact] .game-grid {
-    grid-template-columns: repeat(3, minmax(0, 1fr));
+@keyframes freshness-refresh {
+  from {
+    rotate: 0deg;
+  }
+  to {
+    rotate: 360deg;
+  }
+}
+
+@media (max-width: 700px) {
+  .shelf-hero {
+    padding-top: 208px;
+  }
+  .hero-copy {
+    width: 100%;
+  }
+  .hero-game-link {
+    max-width: 100%;
   }
 }

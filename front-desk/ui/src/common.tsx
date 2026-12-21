@@ -51,20 +51,25 @@ export function Modal({
 }: {
   title: string;
   description: string;
-  children: ReactNode;
+  children: ReactNode | ((close: () => void) => ReactNode);
   onClose: () => void;
 }) {
+  const [open, setOpen] = useState(true);
+  const close = () => setOpen(false);
   return (
     <Dialog
-      open
+      open={open}
       onOpenChange={(open) => {
+        if (!open) close();
+      }}
+      onOpenChangeComplete={(open) => {
         if (!open) onClose();
       }}
     >
       <DialogContent>
         <DialogTitle>{title}</DialogTitle>
         <DialogDescription>{description}</DialogDescription>
-        {children}
+        {typeof children === "function" ? children(close) : children}
       </DialogContent>
     </Dialog>
   );
@@ -89,10 +94,11 @@ export function Freshness({
   onRefresh: () => void;
   compact?: boolean;
 }) {
+  const [refreshAnimation, setRefreshAnimation] = useState(0);
   const stale = updated && Date.now() - updated.getTime() > 45000;
   return (
     <div
-      className={`freshness min-h-9 flex items-center justify-between gap-3 m-[12px_0_18px] text-(--color-text-secondary) text-[0.78rem] [&_.k-notice]:[flex:1] [&_button]:text-[0.78rem]${compact ? " freshness--compact [&.freshness--compact]:min-h-0 [&.freshness--compact]:m-0 [&.freshness--compact]:justify-end [&.freshness--compact]:gap-1.5" : ""}`}
+      className={`freshness min-h-9 flex items-center justify-start gap-1.5 m-[12px_0_18px] text-(--color-text-secondary) text-[0.78rem] [&_.k-notice]:[flex:1] [&_button]:text-[0.78rem]${compact ? " freshness--compact [&.freshness--compact]:min-h-0 [&.freshness--compact]:m-0 [&.freshness--compact]:justify-end [&.freshness--compact]:gap-1.5" : ""}`}
     >
       {error || stale ? (
         <Notice variant="warning" role="status">
@@ -100,13 +106,26 @@ export function Freshness({
         </Notice>
       ) : (
         <span className="freshness-label inline-flex items-center gap-1.5">
-          <RefreshCw size={13} aria-hidden="true" />
           {updated ? `Updated ${updated.toLocaleTimeString()}` : "Loading…"}
         </span>
       )}
-      <Button variant="quiet" size="compact" onClick={onRefresh}>
-        Refresh
-      </Button>
+      <button
+        type="button"
+        className="freshness-refresh"
+        aria-label="Refresh"
+        title="Refresh"
+        onClick={() => {
+          setRefreshAnimation((value) => value + 1);
+          onRefresh();
+        }}
+      >
+        <RefreshCw
+          key={refreshAnimation}
+          size={13}
+          aria-hidden="true"
+          className={refreshAnimation ? "refresh-icon--active" : undefined}
+        />
+      </button>
     </div>
   );
 }

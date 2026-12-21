@@ -68,7 +68,7 @@
           "title": "Player/admin UI and embedded viewer",
           "status": "done",
           "area": "implementation",
-          "note": "Authenticated covers, player/admin operations and explicit relay-only embedded playback implemented; temporary local viewer path removed. Mobile/tablet library uses a compact session card and stacked sticky top bar/search/filter controls.",
+          "note": "Authenticated covers, player/admin operations and explicit relay-only embedded playback implemented; temporary local viewer path removed. Mobile/tablet library retains the full artwork hero and overlaid navbar with responsive wrapping and search. Player routes retain matching brand/navigation geometry and stable scrollbar space; native themes opt out of Dark Reader. Active-game launch warnings offer direct Stop; hero titles link to details and modal dismissal waits for exit transitions. Recent and playing heroes share spacing and metadata positions, with title navigation replacing the redundant details button. Details artwork zooms out from the library crop; freshness timestamps end with an animated refresh icon.",
           "next_step": "Retain the accepted behavior.",
           "depends_on": [],
           "refs": []
