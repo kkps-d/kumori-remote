@@ -28,23 +28,4 @@ Names vary per machine. GStreamer registers one element per GPU, and extra adapt
 
 The Microsoft software encoder is the `mfh264*enc` whose description says "H264 Encoder MFT" without a vendor name.
 
-### Testing
-
-Run these PowerShell examples from `streamer-agent/`.
-
-[`scripts/test-encoder.ps1`](../scripts/test-encoder.ps1) captures the screen like the agent does and reports per-frame encode time. Pass the encoder with its properties; add `-Cpu` for CPU encoders and `-D3D12` for `d3d12*enc` encoders, which can't take D3D11 frames.
-
-```powershell
-.\scripts\test-encoder.ps1 "nvd3d11h264enc tune=ultra-low-latency bframes=0 rc-lookahead=0"
-.\scripts\test-encoder.ps1 "x264enc tune=zerolatency speed-preset=ultrafast" -Cpu
-.\scripts\test-encoder.ps1 "mfh264device2enc low-latency=true" -Cpu
-.\scripts\test-encoder.ps1 "d3d12h264enc" -D3D12
-```
-
-- Play a video or scroll a page during the run; a static screen is trivially cheap to encode.
-- Defaults are 1080p60 and 600 frames. Change with `-Width`, `-Height`, `-Fps`, `-Frames`.
-- A pick passes if p95 stays well under the frame time (16.7 ms at 60 fps) and overall fps stays near the target.
-- A warning that only some frames were timed means the encoder dropped or reordered frames (B-frames). Its numbers are unreliable, so turn off B-frames and lookahead.
-- If execution policy blocks the script: `powershell -ExecutionPolicy Bypass -File .\scripts\test-encoder.ps1 ...`
-
 To check viewer-side decoding (smart TVs), pick the encoder in the client's stream settings popover; it switches live.
