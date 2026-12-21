@@ -61,11 +61,11 @@ through this registered Front Desk deployment.
   store reached Running. This workaround does not accept disk-backed cold-create
   reliability or late-helper cleanup. The failure is not attributed to NFS without
   further evidence.
-- A diagnostic runtime containing the current source-built streamer registered
-  but its startup probe reported no frames/encoders and embedded offers failed.
-  It was normally stopped. The published runtime subsequently registered and
-  streamed successfully. Current-source container startup/capture acceptance
-  remains open; no production artifact was replaced.
+- A diagnostic runtime containing the `b761a40` source-built streamer registered,
+  but embedded offers failed with HTTP 400 (and a transient startup no-frame probe
+  was never retried). Fixed in `96f9b10` (`turn_url::validate` now accepts `+` and
+  `=` in Go `url.UserPassword` Base64 credentials) and verified via an OpenArena
+  embedded TURN relay smoke; no published game image was replaced during this run.
 - The initial New Game trial stayed black without producing a save while the
   viewer continued decoding. It was stopped and retained as an unresolved
   observation. Later fixture-based gameplay and the new-save reload passed;

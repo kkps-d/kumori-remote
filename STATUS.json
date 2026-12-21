@@ -7,7 +7,7 @@
       "id": "config-b",
       "title": "Configuration B",
       "status": "active",
-      "summary": "Control plane, registration, embedded playback, code-review remediation and AMD/NVIDIA published-runtime acceptance are complete. Remaining Configuration B gates are the two NVIDIA follow-up code fixes and a single external-browser public deployment/TURN smoke.",
+      "summary": "Control plane, registration, embedded playback, code-review remediation, current-source streamer TURN validation and AMD/NVIDIA published-runtime acceptance are complete. Remaining Configuration B gates are the node-agent create-timeout fix and a single external-browser public deployment/TURN smoke.",
       "constraints": [
         "Keep workload identity/state independent of viewer sessions and connectivity. Closing playback leaves the workload running; opening it requires explicit Open stream.",
         "One operator-provisioned execution authority per front desk: standalone node in B, future plexus in C; managed workers connect only to plexus.",
@@ -139,7 +139,7 @@
           "status": "done",
           "area": "acceptance",
           "note": "Closed out on 2026-12-21 for published runtimes on RTX 5080/NVENC: all six games passed gameplay, received audio, save/settings reload and isolation (with HoloCure's documented functional exception). Isolated native cold pulls, publisher/reader policy, failure/cancellation/restart/timeout/disk recovery, changed-digest save reload, standalone previous-release rollback, same-host OpenArena and same-host Witcher Front Desk embedded relay gameplay/new-save/cache/outage/isolation all passed. Remaining non-blocking test gaps (repeating the full failure matrix through Front Desk, Witcher initial New Game black screen, physical speaker audibility) are intentionally cut; global/infra gates remain in b-external, repo-nfs and release-*.",
-          "next_step": "Retain accepted published-runtime behavior; the two code findings from this run are tracked separately in b-streamer-container-capture and b-node-create-timeout.",
+          "next_step": "Retain accepted published-runtime behavior; the remaining disk-backed create finding is tracked in b-node-create-timeout (b-streamer-container-capture is fixed and verified).",
           "depends_on": [],
           "refs": [
             {
@@ -163,10 +163,10 @@
         {
           "id": "b-streamer-container-capture",
           "title": "Fix current-source container capture and offer failure",
-          "status": "partial",
+          "status": "done",
           "area": "implementation",
-          "note": "Root cause fixed in streamer-agent: turn_url::validate() (added in 539158a) rejected unencoded '+' and '=' in RFC 3986 Base64 userinfo produced by front-desk's Go url.UserPassword, causing silent 400 offer rejections before session setup could re-probe capture/encoders after transient startup NoData. Added '+'/'=' support with a Go-format regression test and warn logging on rejected offers; cargo fmt/clippy/test pass.",
-          "next_step": "Verify with a single fast OpenArena container smoke before rebuilding published game images.",
+          "note": "Fixed in 96f9b10: turn_url::validate() (added in 539158a) rejected unencoded '+' and '=' in RFC 3986 Base64 userinfo from front-desk's Go url.UserPassword, causing silent 400 offer rejections. Allowed '+'/'=' with a regression test and warn logging on rejected offers; verified with Rust tests/Clippy and an OpenArena container smoke over embedded TURN relay (NVENC 1280x720, 131 decoded frames in 2.0s, 96,000 audio samples, input channel open).",
+          "next_step": "Retain the accepted behavior; safe to rebuild published game images with current streamer-agent.",
           "depends_on": [],
           "refs": [
             {
@@ -690,7 +690,7 @@
             },
             {
               "state": "pass",
-              "note": "NVIDIA gameplay passed on shared and same-host installations. Same-host published runtime used actual authenticated Front Desk relay media, Kaer Morhen movement/camera, new-save/MasterVolume 83 reload and player isolation. See docs/nvidia-witcher-samehost.md for disk-backed/current-source startup findings; complete registry/deployment acceptance remains partial."
+              "note": "NVIDIA gameplay passed on shared and same-host installations. Same-host published runtime used actual authenticated Front Desk relay media, Kaer Morhen movement/camera, new-save/MasterVolume 83 reload and player isolation. See docs/nvidia-witcher-samehost.md for the remaining disk-backed create finding; current-source streamer offer validation is fixed in b-streamer-container-capture."
             },
             {
               "state": "pass",
