@@ -6,8 +6,8 @@
     {
       "id": "config-b",
       "title": "Configuration B",
-      "status": "active",
-      "summary": "Control plane, registration, embedded playback, code-review remediation, streamer/node-agent fixes, and AMD/NVIDIA published-runtime acceptance are complete. The remaining Configuration B gate is a single external-browser public deployment/TURN smoke.",
+      "status": "completed",
+      "summary": "Configuration B is complete: control plane, registration, embedded playback, code-review remediation, streamer/node-agent fixes, AMD/NVIDIA published-runtime acceptance, and external-browser public deployment/TURN acceptance all passed.",
       "constraints": [
         "Keep workload identity/state independent of viewer sessions and connectivity. Closing playback leaves the workload running; opening it requires explicit Open stream.",
         "One operator-provisioned execution authority per front desk: standalone node in B, future plexus in C; managed workers connect only to plexus.",
@@ -101,10 +101,10 @@
         {
           "id": "b-external",
           "title": "External-browser media acceptance",
-          "status": "partial",
+          "status": "done",
           "area": "acceptance",
-          "note": "Final public Configuration B acceptance gate. Public HTTPS proxy and TURN containers are currently stopped.",
-          "next_step": "Start the public HTTPS proxy (with trusted proxy config), TURN and updated front-desk/node-agent binaries, then run one ~15-minute external-browser smoke: sign in as Player A, launch one game, verify video/audible sound/input over relay TURN, close and reopen the viewer, confirm Player B cannot see or control Player A's workload, and verify setting/save persistence across Stop and relaunch.",
+          "note": "Passed from an external browser against a clean public HTTPS proxy + coturn + unprivileged front-desk deployment connected to the AMD node: smooth relay gameplay, viewer close/disconnect without stopping the game and clean reconnect, two-player concurrent gameplay and authorization isolation, and save/settings persistence for both players across Stop and relaunch. Observed AMD bitrate-cap hitching (prominent in Minecraft; smoother below cap in The Witcher 3) is tracked in invest-hitching.",
+          "next_step": "Retain accepted behavior; investigate AMD bitrate-cap hitching in invest-hitching.",
           "depends_on": ["b-ui", "b-streaming"],
           "refs": []
         },
@@ -503,8 +503,8 @@
     {
       "id": "accept-isolation",
       "title": "Two-user authorization & storage isolation",
-      "status": "partial",
-      "note": "Two-user volume isolation passed across all six games on AMD and NVIDIA, and front-desk authorization is covered by automated tests. Confirm Player B cannot view or control Player A's workload once during the b-external smoke.",
+      "status": "done",
+      "note": "Two-user volume isolation passed across all six games on AMD and NVIDIA, front-desk authorization is covered by automated tests, and external-browser public smoke confirmed two players can run different games concurrently without seeing or controlling each other's workloads.",
       "refs": [
         {
           "label": "Lifecycle contract",
@@ -575,8 +575,8 @@
     {
       "id": "accept-cutover",
       "title": "Cutover & explicit viewer lifecycle",
-      "status": "partial",
-      "note": "Explicit Open stream and close-without-stop are implemented. Verify normal Stop cutover and close/reopen viewer once during the public deployment and b-external smoke.",
+      "status": "done",
+      "note": "Clean public deployment cutover, explicit Open stream, close/disconnect without stopping the workload, clean viewer reconnect, and persistence across Stop and relaunch passed in b-external.",
       "refs": [
         {
           "label": "Lifecycle contract",
@@ -621,7 +621,7 @@
             { "state": "pass", "note": "Shared and same-host Front Desk embedded relay gameplay, new-save/settings reload and isolation passed." },
             { "state": "pass", "note": "VA-API gameplay and manual/quick save reload passed." },
             { "state": "pass", "note": "Local-browser TURN video/audio samples, input, readiness retries and replacements passed; physical audibility unaccepted." },
-            { "state": "untested", "note": "External-browser TURN acceptance remains open." },
+            { "state": "pass", "note": "External-browser public TURN gameplay, reconnect, isolation and persistence passed on AMD (smooth when below bitrate cap)." },
             { "state": "pass", "note": "Save/settings reload and second-player isolation passed on AMD and NVIDIA." },
             { "state": "untested", "note": "Two-node sequential NFS remains unaccepted." }
           ]
@@ -647,7 +647,7 @@
             { "state": "pass", "note": "NVENC gameplay, world/FOV reload and isolation passed." },
             { "state": "pass", "note": "VA-API gameplay, world/FOV reload and isolation passed." },
             { "state": "untested", "note": "Local-browser TURN not run separately." },
-            { "state": "untested", "note": "External-browser TURN acceptance remains open." },
+            { "state": "pass", "note": "External-browser public TURN gameplay, reconnect, isolation and persistence passed on AMD; stutter/hitching near bitrate cap tracked in invest-hitching." },
             { "state": "pass", "note": "World/settings reload and second-player isolation passed on AMD and NVIDIA." },
             { "state": "untested", "note": "Two-node sequential NFS remains unaccepted." }
           ]
@@ -801,15 +801,15 @@
   "investigations": [
     {
       "id": "invest-hitching",
-      "title": "Gameplay hitching / local NACK-RTX repair",
+      "title": "Gameplay hitching / AMD bitrate-cap spikes & NACK-RTX",
       "mode": "active",
       "severity": "high",
       "status": "reproduced",
-      "summary": "Public AMD playback froze on sparse RTP loss before NACK/RTX was enabled. NACK/RTX is now implemented and eliminated freezes under local 0.05% induced loss with no measurable loss-free latency regression, but the public route and source of its packet loss have not yet been verified.",
+      "summary": "NACK/RTX eliminated freezes under local 0.05% induced loss. During external-browser public AMD acceptance (b-external), gameplay stuttered/hitched whenever bitrate approached the configured cap, with large frametime spikes accompanied by bitrate surges—prominent in Minecraft (constantly near the cap) while The Witcher 3 stayed noticeably smoother below the cap. Whether NVIDIA exhibits the same cap-bound spike behavior is unverified.",
       "constraints": [
         "Keep Gamescope and production services unchanged. Preserve original profiles; do not add frame queues or increase jitter-buffer latency."
       ],
-      "next_step": "Verify NACK/RTX on the public route and locate the source of packet loss before production acceptance.",
+      "next_step": "Profile AMD VA-API rate control / bitrate-cap surges and compare against NVIDIA on the public route, and verify packet loss behavior under cap-bound scenes.",
       "refs": []
     },
     {

@@ -1,8 +1,8 @@
 # Configuration B lifecycle contract
 
-Status: node-agent outbound control and front-desk management UI are implemented;
-authenticated browser signaling, TURN configuration and embedded playback are implemented.
-External-browser public acceptance remains open.
+Status: Configuration B is complete—node-agent outbound control, front-desk management UI,
+authenticated browser signaling, TURN configuration, embedded playback, and external-browser
+public acceptance have all passed.
 See the [topology](../SUMMARY.md#b-front-desk--single-node) and
 [project status](../../../STATUS.json).
 The [execution authority protocol](node-protocol.md) defines the shared WSS messages,

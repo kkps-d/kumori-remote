@@ -2,6 +2,8 @@
 
 ## 2026-12-21
 
+- Closed Configuration B (`b-external`, `accept-isolation`, `accept-cutover`) after a clean public VPS deployment (unprivileged `front-desk`, Caddy HTTPS/WSS proxy with trusted-proxy config, and coturn relay) paired with the AMD launch node: external-browser smoke passed for relay gameplay, viewer close/reconnect without stopping the workload, concurrent two-player isolation, and save/settings persistence for both players across Stop and relaunch. Recorded AMD bitrate-cap hitching observations in `invest-hitching`.
+
 - Added responsive library pagination (20 desktop, 12 mobile/tablet) with chevron controls and search/filter resets, hid the total count, and made the phone account trigger avatar-only.
 
 - Placed the game launch card before session history in stacked details layouts and removed the shortcut indicator from mobile/tablet search.
