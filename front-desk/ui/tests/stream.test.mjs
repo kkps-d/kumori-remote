@@ -201,7 +201,7 @@ test(
     await stage.focus();
     await page.keyboard.press("Control+Alt+Home");
     await until(() => page.evaluate(() => !document.fullscreenElement));
-    assert.equal(await page.locator(".viewer-fullscreen-hint").count(), 0);
+    await page.locator(".viewer-fullscreen-hint").waitFor({ state: "detached" });
     // Capture hint must not show outside relative mode; Gaming is first and default in localStorage.
     assert.equal(await page.locator(".viewer-capture-hint").count(), 0);
     assert.equal(

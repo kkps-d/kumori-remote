@@ -1,6 +1,6 @@
 # NVIDIA handoff for The Witcher 3
 
-**Pending separate execution.** The AMD run covers no NVIDIA hardware. Earlier menu or profile checks do not establish gameplay with the registry release.
+**Partially executed on 2026-12-21.** [NVIDIA gameplay](nvidia-validation.md), [native isolated checks](nvidia-registry-followup.md) and [Witcher same-host embedded gameplay/save reload](nvidia-witcher-samehost.md) passed their documented scopes. Disk-backed create, current-source capture and remaining registered/deployed acceptance stay open. AMD evidence does not substitute for those gates.
 
 ## Inputs from the AMD verification run
 
@@ -25,7 +25,7 @@ evidence.
 | Automated checks                 | Four Go module suites/builds, race checks, UI builds, 14 browser tests, offline publication and copy-only migration checks passed |
 | AMD/shared repository acceptance | **Passed** (2026-12-19); isolated rehearsal resources cleaned up, live services untouched                                         |
 | AMD same-host acceptance         | Not executed; outside the selected run                                                                                            |
-| NVIDIA execution and acceptance  | Not executed; remains pending separately                                                                                          |
+| NVIDIA execution and acceptance  | Six games, isolated failure/recovery/standalone rollback, same-host OpenArena and Witcher embedded relay gameplay/new-save reload passed; disk-backed/current-source/registered completeness gates remain open |
 
 For NVIDIA execution, publish the exact candidate runtime (`D1` or a freshly
 built production digest) to the target test registry, reuse `witcher3@initial`,

@@ -99,7 +99,7 @@ remain untouched.
 | --- | --- |
 | Global front-desk lock spans blocking work | Partly fixed locally: [authority replies](../../../front-desk/internal/server/socket.go) and [streamer handshakes](../../../front-desk/internal/server/streamers.go) release App.mu before socket I/O, with post-handshake authorization and replacement checks. Whole-state transactions and artwork persistence remain coupled to the lock; the [storage proposal](storage-retention-proposal.md) defines the larger refactor. |
 | Serial Docker work makes inventory stale | Fixed locally: production [Run/Reconcile](../../../node-agent/internal/agent/manager.go#L269) schedules one runtime worker per workload, independently of inventory. A blocked-Stop acceptance verifies fresh inventory and another player’s admission. [GPU queries](../../../node-agent/internal/linuxhost/gpu.go#L65) now have independent 3s deadlines, including counter sampling. Shared asynchronous preparation is preserved. |
-| Streamer setup cancellation and lock stalls | Fixed for cooperative setup waits and identified lock scopes: [setup](../../../streamer-agent/src/viewer_sessions.rs#L94) checks cancellation while waiting for its gate; capture consent, encoder probes and SDP/ICE promises observe cancellation. [Replacement](../../../streamer-agent/src/stream_session.rs#L770) releases the video lock before its first-frame wait; [Stop](../../../streamer-agent/src/stream_session.rs#L260) flushes the bus before waiting for the media writer. HTTP info/stats use blocking workers, and viewer info releases the registry lock before reading media. Native driver calls and real portal cancellation still need platform acceptance; cancellation cannot preempt an arbitrary blocked native call. |
+| Streamer setup cancellation and lock stalls | Fixed for cooperative setup waits and identified lock scopes: [setup](../../../streamer-agent/src/viewer_sessions.rs#L94) checks cancellation while waiting for its gate; capture consent, encoder probes and SDP/ICE promises observe cancellation. [Replacement](../../../streamer-agent/src/stream_session.rs#L770) releases the video lock before its first-frame wait; [Stop](../../../streamer-agent/src/stream_session.rs#L260) flushes the bus before waiting for the media writer. HTTP info/stats use blocking workers, and viewer info releases the registry lock before reading media. Native GNOME consent timeout and agent-shutdown cancellation passed on NVIDIA; registered viewer revocation and Windows remain unaccepted. Cancellation cannot preempt an arbitrary blocked native call. |
 | Destructor poison/runtime assumptions | Fixed locally: [StreamSession teardown](../../../streamer-agent/src/stream_session.rs#L260) recovers poisoned locks; [GameConnection Drop](../../../streamer-agent/src/game_registration.rs#L247) tolerates poison and absence of a Tokio runtime. Exceptional native driver teardown remains platform-dependent. |
 | Cold-start software encoder fallback and probe latency | Fixed locally: [encoder selection](../../../streamer-agent/src/stream_session.rs#L360) returns NotReady instead of selecting software while hardware probes remain unresolved. [Probe](../../../streamer-agent/src/pipeline.rs) observes errors/cancellation every 10ms rather than waiting out the full no-frame timeout. Explicit permanent hardware failures still permit the existing software fallback. |
 | Missing explicit NACK/RTX configuration | Fixed locally: [answer setup](../../../streamer-agent/src/stream_session.rs#L916) enables do-nack on the video transceiver without adding queues or increasing jitter-buffer latency. Controlled-loss and loss-free release measurements are recorded in the local acceptance report. Historical public-route/gameplay freezes still require their own verification. |
@@ -162,8 +162,11 @@ remain untouched.
 2. Address the remaining front-desk blocking lock scopes, whole-state storage and
    history/reconnect scaling after profiling; retention needs an explicit contract.
 3. Artwork validation/retry/client handling, version-change warnings, operator fault-recovery guidance and stale implementation-status introductions have local fixes. Bounded retention and the broader repository refactor remain proposed, not implemented.
-4. Verify cooperative cancellation on a real GNOME portal and Windows/native
-   drivers, and repeat streaming acceptance on the public route and NVIDIA.
+4. Complete registered viewer-revocation and Windows/native driver cancellation,
+   and repeat streaming acceptance on the public route. [NVIDIA checks](../../nvidia-validation.md)
+   accept local gameplay, native portal consent timeout and agent-shutdown cancellation;
+   [Approved native isolation/failure/rollback and same-host OpenArena checks](../../nvidia-registry-followup.md)
+   passed; strict Witcher same-host acceptance remains blocked by installation storage.
    Keep two-node storage, endurance and resource-policy work in their own scopes.
    AMD runtime acceptance is complete, including the approved HoloCure exception.
 
@@ -175,7 +178,9 @@ are current verification, rather than the original review’s historical results
 The [local streaming acceptance report](../../local-streaming-acceptance.md)
 records controlled-loss and loss-free measurement scope and limitations.
 Six plugin/device-dependent Rust tests remain ignored in the default suite;
-Windows live behavior and real portal consent cancellation were not accepted.
+all six passed when enabled separately on NVIDIA. Native GNOME consent timeout
+and shutdown cancellation passed; Windows live behavior and registered viewer
+consent-revocation paths remain unaccepted.
 Source closure, local measurement and deployed/public acceptance remain distinct.
 
 Production access follow-up: both provided SSH endpoints are reachable. Repository

@@ -1,5 +1,5 @@
 {
-  "updated": "2026-12-20",
+  "updated": "2026-12-21",
   "authoritative_source": "STATUS.json",
   "focus": "config-b",
   "workstreams": [
@@ -7,7 +7,7 @@
       "id": "config-b",
       "title": "Configuration B",
       "status": "active",
-      "summary": "Control plane, registration and embedded playback are implemented. AMD runtime acceptance is complete with the approved HoloCure exception; code-review remediation, NVIDIA validation and full public acceptance remain separate.",
+      "summary": "Control plane, registration and embedded playback are implemented. All six games passed AMD and single-node NVIDIA gameplay/save/isolation, with HoloCure's functional persistence exception. Approved native NVIDIA failure/recovery, same-host OpenArena and standalone rollback checks passed. Strict Witcher same-host, code-review remediation and full public acceptance remain open.",
       "constraints": [
         "Keep workload identity/state independent of viewer sessions and connectivity. Closing playback leaves the workload running; opening it requires explicit Open stream.",
         "One operator-provisioned execution authority per front desk: standalone node in B, future plexus in C; managed workers connect only to plexus.",
@@ -114,7 +114,7 @@
           "status": "done",
           "area": "acceptance",
           "note": "Passed on 2026-12-19 with isolated candidate registry/catalog on the shared server and isolated AMD Docker+containerd engines: access isolation (401 denied push), cold Preparing→Starting→Running pull of sha256:91465c5f913f..., RX 6650 XT RADV/VA-API 60fps gameplay/audio/input, NFSv4.2 read-only mount, cached relaunch (live HEAD 200, 0 blob pulls) with reloaded save/MasterVolume=87, second-player isolation, scoped outage, failure/concurrency/restart/changed-digest checks, and previous-release rollback. Same-host AMD was excluded by scope; NVIDIA remains separate.",
-          "next_step": "Execute the separate NVIDIA verification handoff; retain the accepted AMD registry evidence and completed centralized registry implementation at 32fb291.",
+          "next_step": "Finish the strict NVIDIA registry/layout handoff after its accepted single-node gameplay checks; retain the accepted AMD registry evidence and completed centralized registry implementation at 32fb291.",
           "depends_on": [],
           "refs": []
         },
@@ -124,7 +124,7 @@
           "status": "done",
           "area": "acceptance",
           "note": "2026-12-20 AMD validation complete: all five remaining production games accepted for gameplay, save/settings reload, isolation and cached relaunch. User accepted HoloCure’s raw-save-hash exception: settings and upgrade persist while two game-managed currency fields change. Cyberpunk reached Dogtown and passed quicksave/reload; no crash reproduced. Temporary resources removed. The Witcher 3 was already accepted; NVIDIA remains separate.",
-          "next_step": "Perform NVIDIA validation separately; no AMD acceptance blockers remain.",
+          "next_step": "Retain AMD acceptance; separate NVIDIA results and outstanding gates are recorded in b-nvidia.",
           "depends_on": [],
           "refs": [
             {
@@ -134,11 +134,38 @@
           ]
         },
         {
+          "id": "b-nvidia",
+          "title": "NVIDIA runtime and registry acceptance",
+          "status": "partial",
+          "area": "acceptance",
+          "note": "2026-12-21 RTX 5080/NVENC: all six games passed local gameplay/audio/save/settings/isolation, retaining HoloCure's documented functional exception. Current-streamer loss/input/native portal and runtime-only startup checks passed. The approved native follow-up passed shared-source cold pull, actual publisher/reader policy, scoped failures/cancellation/restart/deadlines/disk recovery, D2 save gameplay, same-host OpenArena cold/cache/save/isolation, and coherent standalone previous-release rollback with actual D2-created save reload. Eight follow-up profiles were preserved; all three temporary engine/containerd pairs, stores, bridges and exports were removed, and nfsd returned to unloaded. Public playback and complete two-layout Witcher acceptance remain unaccepted.",
+          "next_step": "Installation-capacity blocker resolved: 1,808 local/NFS checksums, published-runtime Front Desk cold launch and embedded relay gameplay/new-save/MasterVolume 83 reload, cache/outage/isolation checks passed. Resolve the first disk-backed 15-second create timeout/late helper and current-source no-frame capture/failed offers; reproduce the initial New Game transition and finish the remaining registered failure/rollback sequence. Second-node, public/external, physical audio/touch and clean native install remain separate.",
+          "depends_on": [],
+          "refs": [
+            {
+              "label": "Witcher same-host registered playback and open findings",
+              "href": "docs/nvidia-witcher-samehost.md"
+            },
+            {
+              "label": "Approved native isolation and rollback follow-up",
+              "href": "docs/nvidia-registry-followup.md"
+            },
+            {
+              "label": "NVIDIA evidence and remaining gates",
+              "href": "docs/nvidia-validation.md"
+            },
+            {
+              "label": "Registry handoff",
+              "href": "docs/registry-nvidia-handoff.md"
+            }
+          ]
+        },
+        {
           "id": "b-code-review",
           "title": "Close current Configuration B code-review findings",
           "status": "open",
           "area": "implementation",
-          "note": "The first twelve remaining local remediation groups are implemented: enrollment/config paths, observer and viewer reasons, uncertain retries, TURN/SDP/handshake validation, credential files and terminal cleanup, HTTP hardening, node recovery, independent runtime workers, cooperative streamer cancellation and NACK/RTX. Local race/vet, Rust test/Clippy, builds and browser acceptance pass. Production was untouched. Native-driver/portal and deployment/public/NVIDIA acceptance remain distinct; AMD acceptance stays complete.",
+          "note": "The first twelve remaining local remediation groups are implemented: enrollment/config paths, observer and viewer reasons, uncertain retries, TURN/SDP/handshake validation, credential files and terminal cleanup, HTTP hardening, node recovery, independent runtime workers, cooperative streamer cancellation and NACK/RTX. Local race/vet, Rust test/Clippy, builds and browser acceptance pass. All six opt-in Linux plugin/device tests passed on NVIDIA; native portal timeout and shutdown cancellation passed. Registered consent revocation, hung native calls, Windows and deployment/public gates remain distinct. Production was untouched.",
           "next_step": "Targeted follow-up fixes socket lock stalls, idle observation copying, indexed SQLite updates and replacement-connection pragmas, artwork validation/retries/client handling, version warnings and operator recovery guidance. Broader whole-state repository/artwork transaction locks and bounded history require the storage-retention proposal. Public acceptance is blocked by stopped public HTTPS/TURN containers; production remains unchanged.",
           "depends_on": [],
           "refs": [
@@ -245,10 +272,15 @@
           "title": "Linux 0.1.0-alpha.1 loopback",
           "status": "partial",
           "area": "native acceptance",
-          "note": "Packaged agent/viewer streamed on Ubuntu 26.04.1 GNOME Wayland, RTX 5080/NVENC, Chrome 158. Initial capture timeout and repeated RTCP diagnostics remain.",
-          "next_step": "Verify runtime-only Linux install and diagnose startup/RTCP issues.",
+          "note": "Packaged alpha.1 loopback previously streamed on Ubuntu GNOME/RTX 5080. Alpha.1 and a fresh validation archive now pass checksums and runtime-only container loader/listener startup without a compiler. Current-source native NVENC, live dimensions, replacement and bounded portal timeout/shutdown cancellation passed. Full clean native GNOME install and historical RTCP diagnostics remain open.",
+          "next_step": "Complete clean native GNOME runtime-only installation, physical audio/touch and remaining RTCP diagnosis; keep container listener evidence separate from desktop capture acceptance.",
           "depends_on": [],
-          "refs": []
+          "refs": [
+            {
+              "label": "NVIDIA native and archive evidence",
+              "href": "docs/nvidia-validation.md#current-streamer-and-packaging"
+            }
+          ]
         },
         {
           "id": "release-windows",
@@ -590,8 +622,8 @@
               "note": "Read-only NFS assets verified; does not establish cross-node writable save behavior."
             },
             {
-              "state": "partial",
-              "note": "NVIDIA video/audio, saved-demo playback, menu/settings input and GPU demo checks passed; active-match gameplay remains unaccepted."
+              "state": "pass",
+              "note": "NVIDIA accepted 2026-12-21: active oa_dm1 movement/aim/fire/bot, NVENC video/audio, demo/settings reload and isolation. Separate empty-engine same-host cold/cache/NFS/gameplay/reload/isolation also passed with sensitivity 7.42. See docs/nvidia-validation.md and docs/nvidia-registry-followup.md; public acceptance remains separate."
             },
             {
               "state": "pass",
@@ -607,7 +639,7 @@
             },
             {
               "state": "pass",
-              "note": "Demo/config hashes matched; demo playback and sensitivity 7.31 reloaded. Second-player isolation passed. Single-node AMD scope; two-node sequential NFS acceptance remains open. See docs/amd-five-validation.md."
+              "note": "Demo/config hashes, actual playback and second-player isolation passed on AMD and NVIDIA; sensitivity 7.31/7.41 respectively. Two-node sequential NFS remains open. See docs/amd-five-validation.md and docs/nvidia-validation.md."
             },
             {
               "state": "untested",
@@ -627,8 +659,8 @@
               "note": "Read-only NFS assets verified; does not establish cross-node writable save behavior."
             },
             {
-              "state": "untested",
-              "note": "No NVIDIA gameplay acceptance recorded."
+              "state": "pass",
+              "note": "NVIDIA gameplay passed on shared and same-host installations. Same-host published runtime used actual authenticated Front Desk relay media, Kaer Morhen movement/camera, new-save/MasterVolume 83 reload and player isolation. See docs/nvidia-witcher-samehost.md for disk-backed/current-source startup findings; complete registry/deployment acceptance remains partial."
             },
             {
               "state": "pass",
@@ -644,7 +676,7 @@
             },
             {
               "state": "pass",
-              "note": "Separate manual/quick saves loaded after recreation; Master Volume 92 and settings hashes retained."
+              "note": "AMD manual/quick saves and Master Volume 92 reloaded previously. NVIDIA checkpoint/quicksave hashes matched and Continue/Master Volume 86 reloaded, with second-player isolation. See docs/nvidia-validation.md; two-node NFS remains open."
             },
             {
               "state": "untested",
@@ -665,7 +697,7 @@
             },
             {
               "state": "pass",
-              "note": "NVIDIA gameplay and in-game save/load across recreation passed on the tested runtime."
+              "note": "NVIDIA accepted again 2026-12-21 on the published digest: Booty Bay unit movement, NVENC video/received audio, named-match reload, Num7 → K persistence and second-player isolation. See docs/nvidia-validation.md."
             },
             {
               "state": "pass",
@@ -681,7 +713,7 @@
             },
             {
               "state": "pass",
-              "note": "Named match save and Num7 → K binding hashes matched and reloaded in-game. Second-player isolation passed. Single-node AMD scope; two-node sequential NFS acceptance remains open. See docs/amd-five-validation.md."
+              "note": "Named-match and Num7 → K config hashes matched and reloaded on AMD and NVIDIA; remapping starts disabled and second-player isolation passed. Two-node sequential NFS remains open. See docs/amd-five-validation.md and docs/nvidia-validation.md."
             },
             {
               "state": "untested",
@@ -701,8 +733,8 @@
               "note": "Read-only NFS assets verified; does not establish cross-node writable save behavior."
             },
             {
-              "state": "untested",
-              "note": "No NVIDIA gameplay acceptance recorded."
+              "state": "pass",
+              "note": "NVIDIA accepted 2026-12-21: nv proof a movement/jump/dig, NVENC video and received audio; world/FOV 90 reload and isolation passed. See docs/nvidia-validation.md; public and strict registry/layout gates remain separate."
             },
             {
               "state": "pass",
@@ -718,7 +750,7 @@
             },
             {
               "state": "pass",
-              "note": "World/settings hashes matched; world reopened and FOV 89 reloaded. Second-player isolation passed. Single-node AMD scope; two-node sequential NFS acceptance remains open. See docs/amd-five-validation.md."
+              "note": "World/settings hashes, reopened world and second-player isolation passed on AMD and NVIDIA; FOV 89/90 respectively. Two-node sequential NFS remains open. See docs/amd-five-validation.md and docs/nvidia-validation.md."
             },
             {
               "state": "untested",
@@ -738,8 +770,8 @@
               "note": "Read-only NFS assets verified; does not establish cross-node writable save behavior."
             },
             {
-              "state": "untested",
-              "note": "No NVIDIA gameplay acceptance recorded."
+              "state": "pass",
+              "note": "NVIDIA accepted 2026-12-21: playable Dogtown movement/camera, NVENC video and received audio; quicksave/volume 85 reload and isolation passed. No crash reproduced. See docs/nvidia-validation.md."
             },
             {
               "state": "pass",
@@ -755,7 +787,7 @@
             },
             {
               "state": "pass",
-              "note": "QuickSave-0 and settings hashes matched; Dogtown save and Master Volume 85 reloaded. Second-player isolation passed. Single-node AMD scope; two-node sequential NFS acceptance remains open. See docs/amd-five-validation.md."
+              "note": "Quicksave/settings hashes, Dogtown scene, Master Volume 85 and second-player isolation passed on AMD and NVIDIA. Two-node sequential NFS remains open. See docs/amd-five-validation.md and docs/nvidia-validation.md."
             },
             {
               "state": "untested",
@@ -775,8 +807,8 @@
               "note": "Read-only NFS assets verified; does not establish cross-node writable save behavior."
             },
             {
-              "state": "untested",
-              "note": "No NVIDIA gameplay acceptance recorded."
+              "state": "pass",
+              "note": "NVIDIA accepted 2026-12-21: Amelia Watson/Grassy Plains gameplay, NVENC video and received audio. Upgrade/settings reload and isolation passed with the functional raw-hash exception. See docs/nvidia-validation.md."
             },
             {
               "state": "pass",
@@ -792,7 +824,7 @@
             },
             {
               "state": "pass",
-              "note": "Accepted with user-approved raw-save-hash exception: Weapon Limit rank 1 and Music Volume 0.1 reloaded; settings hash matched. Raw save changed only randomMoneyKey/holoCoins; all other fields matched. Second-player isolation passed. Single-node AMD scope; two-node sequential NFS acceptance remains open. See docs/amd-five-validation.md."
+              "note": "AMD/NVIDIA functional persistence passed with the established raw-save-hash exception: rank 1/music 0.1 and identical settings reload, with second-player isolation. NVIDIA first normalized empty stage entries; a stable cycle changed only randomMoneyKey/holoCoins. Two-node NFS remains open. See docs/nvidia-validation.md and docs/amd-five-validation.md."
             },
             {
               "state": "untested",
@@ -841,7 +873,7 @@
             },
             {
               "state": "pass",
-              "note": "Delivered keyboard/pointer and held-key release on disconnect passed."
+              "note": "Delivered keyboard/pointer and held-key release passed. Current-source NVIDIA synthetic trials also confirmed held W/left-button release on channel close before HTTP teardown, four of four. See docs/nvidia-validation.md."
             },
             {
               "state": "pass",
@@ -853,7 +885,7 @@
             },
             {
               "state": "partial",
-              "note": "0.1.0-alpha.1 packaged loopback passed; fresh runtime-only install still open, initial timeout/RTCP diagnostics remain."
+              "note": "Alpha.1 loopback passed previously. Alpha.1/current archives pass runtime-only NVIDIA container loader/listener checks; full clean native GNOME install and RTCP diagnosis remain open. See docs/nvidia-validation.md."
             }
           ]
         },
@@ -1139,7 +1171,7 @@
       "constraints": [
         "Packaged loopback success does not complete runtime-only install acceptance."
       ],
-      "next_step": "Investigate capture startup and RTCP timing diagnostics.",
+      "next_step": "Retain NVIDIA evidence of a bounded 60-second unanswered portal consent timeout and fast agent-shutdown cancellation. Diagnose the historical packaged startup/RTCP observations separately; clean native install remains open.",
       "refs": [
         {
           "label": "Release guide",

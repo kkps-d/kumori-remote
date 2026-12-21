@@ -1,5 +1,14 @@
 # Completed work
 
+## 2026-12-21
+
+- Copied and verified all 1,808 Witcher files locally and through same-host read-only NFS. Actual Front Desk cold launch, authenticated embedded relay video/audio/input, new quicksave/Master Volume 83 reload, cache logs, outage Stop/recovery and player isolation passed on the published runtime. Recorded disk-backed create/late-helper, current-source capture and initial New Game limits; complete acceptance remains partial. Preserved profiles and retained the verified installation for follow-up. See [same-host evidence](docs/nvidia-witcher-samehost.md).
+
+- Completed the approved native NVIDIA follow-up: isolated cold pulls, actual registry roles, scoped outage/cancellation/restart/timeout/disk recovery, changed-digest launch, same-host OpenArena and coherent standalone previous-release rollback with actual saved-game reload. Preserved eight complete profiles and removed all three test engines, stores, bridges and exports; restored `nfsd` to unloaded. Strict Witcher same-host is blocked by installation storage. See [follow-up evidence](docs/nvidia-registry-followup.md).
+
+- Validated all six published games on RTX 5080/NVENC for gameplay, received audio, save/settings reload and second-player isolation. Current-streamer loss recovery, held-input release, native capture/portal shutdown and runtime-only archive startup passed. Preserved synthetic saves and removed acceptance resources. Isolated registry/layout, two-node and public gates remain open; see [NVIDIA evidence](docs/nvidia-validation.md).
+- Fixed the fullscreen browser test to await React hint removal; all 19 front-desk browser checks pass. Go/Rust/client suites and all six opt-in Linux plugin/device tests also pass.
+
 ## 2026-12-20
 
 - Released front-desk locks around authority replies and streamer handshakes, reduced observation/publication overhead, fixed indexed SQLite upserts and replacement-connection pragmas, validated raster artwork with configured TLS transport, and added save-compatibility warnings and recovery guidance. Public access checks were read-only; HTTPS/TURN were stopped. Broader storage/retention work is proposed separately.
