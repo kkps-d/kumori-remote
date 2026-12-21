@@ -15,7 +15,7 @@
   :root {
     --page-max-width: 1200px;
     --page-gutter: 40px;
-    --topbar-control-height: 36px;
+    --topbar-control-height: var(--control-height-topbar);
     --hero-art-height: 430px;
     font-synthesis: none;
     color-scheme: light;
@@ -140,7 +140,7 @@ html[data-theme="dark"] .tab-indicator--admin {
 .site-header--overlay .k-button--icon:hover,
 .site-header--overlay .k-button--compact-icon:hover,
 .site-header--overlay .k-button--quiet:hover {
-  background: rgba(18, 26, 30, 0.78);
+  background: var(--color-overlay-surface-hover);
 }
 .site-header--overlay .header-search input::placeholder {
   color: rgba(244, 247, 248, 0.65);
@@ -163,48 +163,35 @@ html[data-theme="dark"] .tab-indicator--admin {
   gap: 6px;
 }
 .status-dot--running {
-  background: #4ade80;
+  background: var(--color-status-running-dot);
 }
 .status-dot--starting {
-  background: #facc15;
+  background: var(--color-status-starting-dot);
 }
 .status-dot--stopping,
 .status-dot--error {
-  background: #f87171;
+  background: var(--color-status-stopping-dot);
 }
 .badge--running {
-  background: #145369;
-  color: #e6f7fc;
-}
-html[data-theme="dark"] .badge--running {
-  background: #a4d4e3;
-  color: #0d242c;
+  background: var(--color-status-running);
+  color: var(--color-on-status-running);
 }
 .badge--starting {
-  background: #78550d;
-  color: #fef9c3;
-}
-html[data-theme="dark"] .badge--starting {
-  background: #eab308;
-  color: #1f1604;
+  background: var(--color-status-starting);
+  color: var(--color-on-status-starting);
 }
 .badge--stopping,
 .badge--error {
-  background: #7f1d1d;
-  color: #fee2e2;
-}
-html[data-theme="dark"] .badge--stopping,
-html[data-theme="dark"] .badge--error {
-  background: #fca5a5;
-  color: #3b0a0a;
+  background: var(--color-status-stopping);
+  color: var(--color-on-status-stopping);
 }
 .badge--ready {
   background: var(--color-accent-soft);
   color: var(--color-on-accent-soft);
 }
 .badge--unavailable {
-  background: rgba(18, 26, 30, 0.82);
-  color: #e5ecef;
+  background: var(--color-status-unavailable);
+  color: var(--color-on-status-unavailable);
 }
 .shelf-hero::after {
   content: "";
@@ -221,13 +208,13 @@ html[data-theme="dark"] .badge--error {
     linear-gradient(180deg, rgba(10, 18, 22, 0.5) 0%, transparent 32%, rgba(10, 18, 22, 0.82) 100%);
 }
 .live-dot--starting {
-  background: #facc15;
-  box-shadow: 0 0 0 4px rgba(250, 204, 21, 0.22);
+  background: var(--color-status-starting-dot);
+  box-shadow: 0 0 0 4px color-mix(in srgb, var(--color-status-starting-dot) 22%, transparent);
 }
 .live-dot--stopping,
 .live-dot--error {
-  background: #f87171;
-  box-shadow: 0 0 0 4px rgba(248, 113, 113, 0.22);
+  background: var(--color-status-stopping-dot);
+  box-shadow: 0 0 0 4px color-mix(in srgb, var(--color-status-stopping-dot) 22%, transparent);
 }
 @keyframes breathe {
   50% {

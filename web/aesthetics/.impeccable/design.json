@@ -1,6 +1,6 @@
 {
   "schemaVersion": 2,
-  "generatedAt": "2026-12-03T07:41:49.916844Z",
+  "generatedAt": "2026-12-21T17:35:00.000000Z",
   "title": "Design System: Kumori Cirrus",
   "extensions": {
     "colorMeta": {
@@ -572,11 +572,19 @@
       },
       "display": {
         "displayName": "Display",
-        "purpose": "Large landing heading."
+        "purpose": "Hero and game-detail titles."
       },
       "headline": {
         "displayName": "Headline",
-        "purpose": "Workspace title."
+        "purpose": "Page and admin workspace titles."
+      },
+      "section": {
+        "displayName": "Section",
+        "purpose": "Library and card section headings (Fredoka 1.35rem)."
+      },
+      "title": {
+        "displayName": "Title",
+        "purpose": "Grid tile and compact item titles (Manrope 650)."
       },
       "body": {
         "displayName": "Body",
@@ -586,38 +594,52 @@
         "displayName": "Label",
         "purpose": "Buttons and visible field labels; ordinary labels inherit body leading."
       },
+      "eyebrow": {
+        "displayName": "Eyebrow",
+        "purpose": "Uppercase tracked status eyebrows and sidebar section labels."
+      },
       "caption": {
         "displayName": "Caption",
-        "purpose": "Compact status badges."
+        "purpose": "Compact status badges and helper text."
       }
     },
     "shadows": [
       {
         "name": "floating-light",
         "value": "0 8px 28px rgb(31 41 41 / 12%)",
-        "purpose": "Available for genuinely floating layers; unused by current primitives."
+        "purpose": "Floating menus, popovers, and dialogs in light theme."
       },
       {
         "name": "floating-dark",
         "value": "0 8px 28px rgb(0 0 0 / 32%)",
-        "purpose": "Dark companion of the available floating token."
+        "purpose": "Floating menus, popovers, and dialogs in dark theme."
+      },
+      {
+        "name": "card",
+        "value": "0 16px 40px rgb(0 0 0 / 14%)",
+        "purpose": "Raised launch and session cards."
+      },
+      {
+        "name": "panel",
+        "value": "0 24px 72px rgb(0 0 0 / 16%)",
+        "purpose": "Sign-in and prominent modal-like panels."
       }
     ],
     "motion": [
       {
         "name": "duration-fast",
         "value": "120ms",
-        "purpose": "Shared duration; zero under reduced motion."
+        "purpose": "Hover, active press scale, and indicator color transitions; zero under reduced motion."
       },
       {
         "name": "duration-normal",
         "value": "200ms",
-        "purpose": "Shared duration; zero under reduced motion."
+        "purpose": "View entrance and sliding active-tab indicator transitions; zero under reduced motion."
       },
       {
         "name": "duration-enter",
         "value": "280ms",
-        "purpose": "Shared duration; zero under reduced motion."
+        "purpose": "Hero/detail banner entrance and cover image zoom; zero under reduced motion."
       },
       {
         "name": "ease-out",
@@ -625,23 +647,19 @@
         "purpose": "Shared state easing."
       },
       {
-        "name": "route-flow",
-        "value": "700ms linear infinite",
-        "purpose": "Connecting dashed route only; static under reduced motion."
+        "name": "breathe",
+        "value": "2s infinite",
+        "purpose": "Subtle pulse on live running status dots; static under reduced motion."
       }
     ],
     "breakpoints": [
       {
-        "name": "compact",
-        "value": "1000px"
+        "name": "tablet",
+        "value": "1100px"
       },
       {
-        "name": "stacked",
-        "value": "760px"
-      },
-      {
-        "name": "narrow",
-        "value": "440px"
+        "name": "mobile",
+        "value": "700px"
       }
     ]
   },
@@ -725,40 +743,40 @@
     }
   ],
   "narrative": {
-    "northStar": "Open planes",
-    "overview": "Cirrus makes Kumori approachable through neutral gray planes, generous rounded headings, and precise controls. A continuous top bar shares the page ground, while blue identity, actions, and bold resource selection create a clear hierarchy. It serves the front desk, streaming client, and future landing page with one coherent visual language.\n\nFredoka gives major headings a soft presence; Manrope keeps operation readable. DynaPuff adds character only to the Kumori wordmark. Fjord blue directs action and selection; readiness remains neutral, while yellow and red explain warnings and errors.",
+    "northStar": "Calm surfaces, vivid media",
+    "overview": "Cirrus pairs neutral gray planes and raised cards with full-bleed game artwork, rounded Fredoka headings, and precise Manrope controls. The front desk is the living reference: artwork-backed hero and detail views use a translucent overlay header, standard pages use a clean canvas header, and administration uses a sticky left sidebar.\n\nDynaPuff is reserved strictly for the Kumori wordmark. Fjord blue directs primary action, navy highlights ready and active states, and paired status tokens communicate running, starting, stopping, error, and unavailable workloads with explicit text and dots.",
     "keyCharacteristics": [
-      "Neutral gray open planes, a continuous header, and generous heading space.",
-      "Fredoka headings, Manrope operation, and a DynaPuff-only wordmark.",
-      "Blue actions and bold resource selection, paired dark colors, and visible keyboard focus."
+      "Neutral canvas ground with raised, shadowed cards for focused workflows and full-bleed artwork banners.",
+      "Fredoka display/section headings, Manrope operation and tile titles, and a DynaPuff-only wordmark.",
+      "Fjord blue actions, paired light/dark status roles, sliding active indicators, and adaptive control density."
     ],
     "rules": [
       {
-        "name": "The Semantic Accent Rule",
-        "body": "Use Fjord blue for identity, action, and selection; keep readiness neutral, yellow for warnings, and red for errors. Preserve words and icons alongside color.",
+        "name": "The Semantic Status Rule",
+        "body": "Use Fjord blue for primary actions, navy accent-soft for ready/active selection, and the paired --color-status-* tokens for running, starting, stopping, error, and unavailable states. Always pair color with explicit text labels and dots or icons.",
         "section": "colors"
       },
       {
         "name": "The Wordmark Only Rule",
-        "body": "Use DynaPuff only for the Kumori wordmark. Keep Fredoka for major headings and Manrope for operation.",
+        "body": "Use DynaPuff only for the Kumori wordmark. Keep Fredoka for major display and section headings (h1, h2) and Manrope for card titles, controls, eyebrows, and data.",
         "section": "typography"
       },
       {
-        "name": "The Open Planes Rule",
-        "body": "Keep the header continuous with the page ground, and separate the selected-resource details from the library through space. Reserve the bold navy field for selected resource rows rather than enclosing every block in a card.",
+        "name": "The Surface Hierarchy Rule",
+        "body": "Keep the base page on --color-canvas, elevate focused cards and overlays onto --color-surface-raised with --shadow-card / --shadow-panel, and switch header chrome to --color-overlay-* over full-bleed artwork.",
         "section": "elevation"
       }
     ],
     "dos": [
-      "Do preserve paired semantic foregrounds and backgrounds in both themes.",
-      "Do keep controls at their default 3rem minimum height and retain visible focus.",
-      "Do keep explicit resource status, unavailable explanations, and recovery guidance.",
-      "Do keep the header continuous with the neutral page and reserve the navy field for selected resources."
+      "Do preserve paired semantic foregrounds and backgrounds in both light and dark themes.",
+      "Do use --control-height (3rem) for primary forms, --control-height-topbar (2.25rem) for header chrome, and --control-height-compact (2rem, 2.75rem on touch) for dense controls.",
+      "Do keep explicit workload status labels, unavailable explanations, and recovery guidance.",
+      "Do consume @kumori/ui primitives and map tokens.css into Tailwind via @theme inline."
     ],
     "donts": [
       "Don't use DynaPuff for headings, labels, data, or controls.",
-      "Don't use warning and error hues as unrelated action accents.",
-      "Don't promote reference chrome or simulated connections into product behavior."
+      "Don't hardcode theme colors outside tokens.css when a semantic or status role exists.",
+      "Don't let interface theme changes tint or alter streamed video."
     ]
   }
 }

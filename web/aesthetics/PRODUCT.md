@@ -12,8 +12,8 @@ People use Kumori to stream their own desktops, apps, and games to a browser. Ad
 
 ## Capabilities and Constraints
 
-The general and gaming landing pages use illustrative resources. The viewer connects to a separately running agent. The managed front desk is planned.
+The front desk (`front-desk/ui`) is the primary web application for players and administrators, with an embedded stream viewer. The general and gaming landing pages use illustrative resources, and the standalone viewer connects directly to a running streamer agent.
 
 ## Brand Commitments
 
-Use [Cirrus](DESIGN.md) across the landing pages, viewer, and future front desk.
+Use [Cirrus](DESIGN.md) across the front desk, landing pages, and standalone viewer, treating the front desk as the living reference.

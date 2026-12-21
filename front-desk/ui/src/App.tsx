@@ -67,7 +67,7 @@ function Login({ onSession, message }: { onSession: (s: Session) => void; messag
       <div className="login-theme-toggle fixed top-[max(20px,_env(safe-area-inset-top))] right-[max(24px,_env(safe-area-inset-right))] z-[5]">
         <ThemeToggle iconOnly />
       </div>
-      <section className="login-panel w-[min(410px,_100%)] rounded-[20px] p-[36px_32px_32px] [border:1px_solid_var(--color-border)] [box-shadow:0_24px_72px_rgba(0,_0,_0,_0.16)] [backdrop-filter:blur(20px)] [background:color-mix(in_srgb,_var(--color-surface-raised)_88%,_transparent)] [&_form]:m-[0_0_20px] [&_>_small]:block [&_>_small]:text-center [&_>_small]:text-[0.8rem] view-enter [animation:view-enter_var(--duration-normal)_var(--ease-out)]">
+      <section className="login-panel w-[min(410px,_100%)] rounded-[var(--radius-card)] p-[36px_32px_32px] [border:1px_solid_var(--color-border)] [box-shadow:var(--shadow-panel)] [backdrop-filter:blur(20px)] [background:color-mix(in_srgb,_var(--color-surface-raised)_88%,_transparent)] [&_form]:m-[0_0_20px] [&_>_small]:block [&_>_small]:text-center [&_>_small]:text-[0.8rem] view-enter [animation:view-enter_var(--duration-normal)_var(--ease-out)]">
         <div className="login-header text-center mb-7 [&_.k-brand]:justify-center [&_.k-brand]:text-[1.7rem] [&_h1]:[font-family:var(--font-body,_'Manrope',_sans-serif)] [&_h1]:text-[0.95rem] [&_h1]:font-bold [&_h1]:m-[14px_0_0] [&_h1]:tracking-normal">
           <Brand />
           <h1>

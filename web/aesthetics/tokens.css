@@ -95,9 +95,30 @@
   --color-on-error-fill: #ffffff;
   --color-error-soft: #f9e8e8;
   --color-on-error: #8d2530;
-  /* Readiness stays neutral; an icon and label carry its meaning. */
+  /* Neutral readiness token for static surfaces; live session states use --color-status-*. */
   --color-success-soft: #e2e2e2;
   --color-on-success: #394550;
+
+  /* Live session and workload status roles (front-desk reference). */
+  --color-status-running: #145369;
+  --color-on-status-running: #e6f7fc;
+  --color-status-running-dot: #4ade80;
+  --color-status-starting: #78550d;
+  --color-on-status-starting: #fef9c3;
+  --color-status-starting-dot: #facc15;
+  --color-status-stopping: #7f1d1d;
+  --color-on-status-stopping: #fee2e2;
+  --color-status-stopping-dot: #f87171;
+  --color-status-unavailable: rgb(18 26 30 / 82%);
+  --color-on-status-unavailable: #e5ecef;
+
+  /* Translucent chrome overlaid on full-bleed hero and detail artwork. */
+  --color-overlay-surface: rgb(18 26 30 / 56%);
+  --color-overlay-surface-hover: rgb(18 26 30 / 78%);
+  --color-overlay-border: rgb(255 255 255 / 16%);
+  --color-overlay-text: #f4f7f8;
+  --color-overlay-text-muted: rgb(244 247 248 / 72%);
+
   --color-focus: #1b6877;
   --color-selection: #cde5ed;
   --color-disabled: #e2e2e2;
@@ -147,8 +168,10 @@
   --radius-sm: 0.375rem;
   --radius-control: 0.75rem;
   --radius-panel: 1rem;
+  --radius-card: 1.25rem;
   --radius-pill: 999px;
   --control-height: 3rem;
+  --control-height-topbar: 2.25rem;
   --control-height-compact: 2rem;
   --control-target-touch: 2.75rem;
   --radius-control-compact: 0.5rem;
@@ -159,6 +182,8 @@
   --content-max: 75rem;
   --reading-width: 66ch;
   --shadow-floating: 0 8px 28px rgb(31 41 41 / 12%);
+  --shadow-card: 0 16px 40px rgb(0 0 0 / 14%);
+  --shadow-panel: 0 24px 72px rgb(0 0 0 / 16%);
   --duration-fast: 120ms;
   --duration-normal: 200ms;
   --duration-enter: 280ms;
@@ -199,6 +224,12 @@
   --color-on-error: #ffd0cc;
   --color-success-soft: #3b3b3b;
   --color-on-success: #e6edf2;
+  --color-status-running: #a4d4e3;
+  --color-on-status-running: #0d242c;
+  --color-status-starting: #eab308;
+  --color-on-status-starting: #1f1604;
+  --color-status-stopping: #fca5a5;
+  --color-on-status-stopping: #3b0a0a;
   --color-focus: #a3ceda;
   --color-disabled: #3b3b3b;
   --color-on-disabled: #bbc3c8;

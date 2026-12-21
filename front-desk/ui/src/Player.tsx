@@ -258,7 +258,7 @@ export function Library({
                 {primary ? (
                   <>
                     <span
-                      className={`live-dot inline-block w-2 h-2 rounded-[50%] [background:#4ade80] [box-shadow:0_0_0_4px_rgba(74,_222,_128,_0.22)] [animation:breathe_2s_infinite] live-dot--${workloadTone(primary)}`}
+                      className={`live-dot inline-block w-2 h-2 rounded-[50%] bg-(--color-status-running-dot) [box-shadow:0_0_0_4px_color-mix(in_srgb,_var(--color-status-running-dot)_22%,_transparent)] [animation:breathe_2s_infinite] live-dot--${workloadTone(primary)}`}
                     />
                     {primary.streamReady && primary.state === "running"
                       ? "Running now · Stream ready"
@@ -597,13 +597,13 @@ export function GameDetail({
           </div>
         </div>
         <aside
-          className={`launch-card bg-(--color-surface-raised) [border:1px_solid_var(--color-border)] rounded-[20px] p-6.5 [box-shadow:0_16px_40px_rgba(0,_0,_0,_0.14)] [&_fieldset]:[border:0] [&_fieldset]:p-0 [&_fieldset]:m-[0_0_22px] [&_legend]:text-[0.84rem] [&_legend]:font-semibold [&_legend]:text-(--color-text-secondary) [&_legend]:mb-2.5 ${current ? "active-session [&.active-session]:[border-color:color-mix(in_srgb,_var(--color-primary)_65%,_var(--color-border))]" : ""}`}
+          className={`launch-card bg-(--color-surface-raised) [border:1px_solid_var(--color-border)] rounded-[var(--radius-card)] p-6.5 [box-shadow:var(--shadow-card)] [&_fieldset]:[border:0] [&_fieldset]:p-0 [&_fieldset]:m-[0_0_22px] [&_legend]:text-[0.84rem] [&_legend]:font-semibold [&_legend]:text-(--color-text-secondary) [&_legend]:mb-2.5 ${current ? "active-session [&.active-session]:[border-color:color-mix(in_srgb,_var(--color-primary)_65%,_var(--color-border))]" : ""}`}
         >
           {current ? (
             <>
               <div className="eyebrow inline-flex items-center gap-[9px] uppercase tracking-[0.08em] text-[0.76rem] font-bold [color:#d6e1e6] active-session-eyebrow text-(--color-text-secondary) mb-4">
                 <span
-                  className={`live-dot inline-block w-2 h-2 rounded-[50%] [background:#4ade80] [box-shadow:0_0_0_4px_rgba(74,_222,_128,_0.22)] [animation:breathe_2s_infinite] live-dot--${workloadTone(current)}`}
+                  className={`live-dot inline-block w-2 h-2 rounded-[50%] bg-(--color-status-running-dot) [box-shadow:0_0_0_4px_color-mix(in_srgb,_var(--color-status-running-dot)_22%,_transparent)] [animation:breathe_2s_infinite] live-dot--${workloadTone(current)}`}
                 />
                 {current.streamReady && current.state === "running"
                   ? "Active session · Stream ready"
