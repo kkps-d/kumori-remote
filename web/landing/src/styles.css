@@ -18,6 +18,7 @@
   justify-content: space-between;
   gap: 1.5rem;
   min-height: 7rem;
+  background: var(--gradient-brand-wave) bottom / 100% 2px no-repeat;
 }
 .site-header nav {
   display: flex;
@@ -94,8 +95,10 @@
   padding: 1.75rem;
   border: 1px solid var(--color-selected-border);
   border-radius: var(--radius-control);
-  color: var(--color-on-accent-soft);
-  background: var(--color-accent-soft);
+  color: var(--color-on-brand-surface);
+  background:
+    var(--gradient-brand-wave) top / 100% 3px no-repeat,
+    var(--color-brand-surface);
 }
 .resource-identity {
   display: flex;

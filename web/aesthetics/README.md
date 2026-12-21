@@ -6,4 +6,4 @@ For static pages, load [tokens.css](tokens.css) before [components.css](componen
 
 Open the [interactive reference](index.html) to compare themes. The reference simulates resources and sessions.
 
-The [Fold brand assets](brand/README.md) include the approved symbol and favicon.
+The [Crest brand assets](brand/README.md) include the approved symbol and favicon.

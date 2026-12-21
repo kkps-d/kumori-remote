@@ -306,7 +306,7 @@ html[data-theme="dark"] .login-layout {
   height: 75%;
   opacity: 0.035;
   background: var(--color-primary);
-  mask: url("../../../web/aesthetics/brand/fold.svg") center/contain no-repeat;
+  mask: url("../../../web/aesthetics/brand/crest.svg") center/contain no-repeat;
   transform: translate(20%, -5%) rotate(-10deg);
 }
 .login-panel form > .k-button {

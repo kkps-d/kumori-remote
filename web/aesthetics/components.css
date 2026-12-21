@@ -1068,6 +1068,6 @@ code {
   width: 1.75rem;
   height: 1.75rem;
   background: currentColor;
-  -webkit-mask: url("./brand/fold.svg") center / contain no-repeat;
-  mask: url("./brand/fold.svg") center / contain no-repeat;
+  -webkit-mask: url("./brand/crest.svg") center / contain no-repeat;
+  mask: url("./brand/crest.svg") center / contain no-repeat;
 }

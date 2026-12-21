@@ -53,7 +53,7 @@ colors:
   selection: "#cde5ed"
   disabled: "#e2e2e2"
   on-disabled: "#596166"
-  brand: "#193e50"
+  brand: "#152644"
   heading: "#193e50"
   icon: "#1b6877"
   selected-border: "#193e50"
@@ -185,7 +185,9 @@ The front desk ([front-desk/ui](../../front-desk/ui/README.md)) is the reference
 
 ## Brand & Typography
 
-Use the Fold cloud symbol with the DynaPuff wordmark, and reserve DynaPuff for that wordmark. Use Fredoka for display, page, and section headings (`h1`, `h2`), and Manrope for card/tile titles (`h3`), reading copy, controls, and uppercase tracked eyebrows (`0.08em`).
+Use the [Crest cloud symbol](brand/README.md) with the DynaPuff wordmark, and reserve DynaPuff for that wordmark. Use Fredoka for display, page, and section headings (`h1`, `h2`), and Manrope for card/tile titles (`h3`), reading copy, controls, and uppercase tracked eyebrows (`0.08em`).
+
+Duplex brand artwork uses dedicated `--color-brand-*` roles and `--gradient-brand-wave`; see the [brand guide](brand/README.md) for palette and accessibility constraints. These roles do not replace semantic action or status colors.
 
 ## Surfaces & Navigation
 

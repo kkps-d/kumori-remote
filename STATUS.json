@@ -448,7 +448,8 @@
       "status": "active",
       "summary": "Both landing variants are retained locally; direction remains unresolved.",
       "constraints": [
-        "Retain / and /gaming/ until a direction is selected. Keep deployment local until requested."
+        "Retain / and /gaming/ until a direction is selected. Keep deployment local until requested.",
+        "Crest is the current symbol; keep the DynaPuff wordmark unchanged. Duplex colors are brand artwork roles, independent of semantic actions/status. Future installable apps derive platform icons from app-icon.svg."
       ],
       "items": [
         {

@@ -2,7 +2,7 @@
 
 ## 2026-12-21
 
-- Adopted Crest for the README’s Duplex banner, app icon, and theme-aware favicon.
+- Adopted Crest across shared product marks, login artwork, and browser favicons; added Duplex brand tokens and landing accents while retaining semantic UI colors and the unchanged wordmark. Documented future app icon use.
 
 - Trimmed game runtime images (dropped test binaries, stripped `streamer-agent` and docs/locales, added shared 64-bit `kumori/wine-devel` base), smoke-tested all six games on RTX 5080 over LAN NFS, pushed to the LAN registry, and pruned 11.37 GB of superseded images.
 - Fixed `b-node-create-timeout` in `node-agent` (60s Docker create/probe timeouts and late-helper reaping for terminal workloads) and `b-streamer-container-capture` in `streamer-agent` (allowed Base64 `+`/`=` in `turn_url::validate` and added `warn` logging for rejected offers).
