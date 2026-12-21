@@ -124,23 +124,7 @@
   --color-disabled: #e2e2e2;
   --color-on-disabled: #596166;
 
-  /* Duplex artwork roles stay independent of action and status colors. */
-  --color-brand-surface: #101c35;
-  --color-on-brand-surface: #f0f7fb;
-  --color-brand-wave-start: #5980ff;
-  --color-brand-wave-quarter: #9a88ff;
-  --color-brand-wave-middle: #c299ff;
-  --color-brand-wave-three-quarter: #599dff;
-  --color-brand-wave-end: #53f6f6;
-  --gradient-brand-wave: linear-gradient(
-    90deg,
-    var(--color-brand-wave-start) 0%,
-    var(--color-brand-wave-quarter) 25%,
-    var(--color-brand-wave-middle) 50%,
-    var(--color-brand-wave-three-quarter) 75%,
-    var(--color-brand-wave-end) 100%
-  );
-  --color-brand: #152644;
+  --color-brand: #193e50;
 
   --color-heading: #193e50;
 
@@ -253,7 +237,7 @@
   --color-on-accent: #e0f0f7;
   --color-accent: #a3ceda;
   --color-warning: #eed286;
-  --color-brand: #effaff;
+  --color-brand: #c8dce7;
   --color-heading: #c8dce7;
   --color-icon: #a3ceda;
   --color-selected-border: #9ab7c4;

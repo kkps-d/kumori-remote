@@ -6,11 +6,11 @@ Use [Crest](crest.svg) for product marks and as the source for cloud paths in th
 
 ## Duplex (B2)
 
-The banner uses navy `#101c35`, foreground `#f0f7fb`, and a left-to-right wave gradient: `#5980ff` (0%), `#9a88ff` (25%), `#c299ff` (50%), `#599dff` (75%), `#53f6f6` (100%). Shared CSS exposes these through `--color-brand-surface`, `--color-on-brand-surface`, `--color-brand-wave-*`, and `--gradient-brand-wave` in [tokens.css](../tokens.css). The app icon uses its own approved violet/blue/cyan gradient; preserve that asset.
+Use one violet → blue → aqua gradient for the app logo and README banner wave only: `#b398ff` (0%), `#6b9fff` (52%), `#62f4f1` (100%), against navy `#101c35`. The icon runs diagonally; the banner wave runs left to right. Keep these definitions inside the standalone SVGs, without shared CSS tokens.
 
-Use the wave gradient for decorative marketing accents on landing pages. Keep the Cirrus neutral surfaces and semantic action/status colors. Use `--color-brand` for monochrome product marks: dark ink in light mode and pale ink in dark mode. Keep translucent artwork headers legible over their underlying images.
+Keep the existing Cirrus UI colors, monochrome Crest marks, and unchanged wordmark. Do not use the gradient in page accents, controls, navigation, or other artwork. The app icon's lower cloud segment stays pale to preserve the wave cutout at small sizes.
 
-Wave stops contrast with white at only 1.32:1–3.53:1: do not use them as normal text on white, and do not rely on the gradient for essential boundaries or focus indicators. Solid wave stops contrast with navy at 4.81:1–12.81:1; foreground on navy is 15.65:1. Recheck actual rendered foreground/background pairs, both themes, keyboard focus, and Crest's wave gap at favicon and compact header sizes. Keep marks decorative beside the accessible Kumori name.
+The solid gradient stops contrast with navy at 6.47:1 or higher. They are decorative artwork colors, not text or focus colors. Check the wave gap at small icon sizes and preserve accessible Kumori names beside decorative marks.
 
 ## Future apps
 

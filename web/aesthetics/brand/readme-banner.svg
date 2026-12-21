@@ -7,11 +7,9 @@
     <rect width="1280" height="360" fill="#101c35" />
     <defs>
       <linearGradient gradientUnits="userSpaceOnUse" id="wave" x1="0" x2="1280">
-        <stop offset="0.000" stop-color="#5980ff" />
-        <stop offset="0.250" stop-color="#9a88ff" />
-        <stop offset="0.500" stop-color="#c299ff" />
-        <stop offset="0.750" stop-color="#599dff" />
-        <stop offset="1.000" stop-color="#53f6f6" />
+        <stop offset="0" stop-color="#b398ff" />
+        <stop offset=".52" stop-color="#6b9fff" />
+        <stop offset="1" stop-color="#62f4f1" />
       </linearGradient>
     </defs>
     <g fill="none" stroke="url(#wave)" stroke-width="2" opacity="0.95">
