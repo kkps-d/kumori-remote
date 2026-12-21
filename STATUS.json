@@ -607,8 +607,8 @@
             { "state": "pass", "note": "Read-only NFS assets verified." },
             { "state": "pass", "note": "NVENC video/audio, active match input, demo/settings reload and isolation passed (shared and same-host)." },
             { "state": "pass", "note": "VA-API video/audio, active match input, demo/settings reload and isolation passed." },
-            { "state": "partial", "note": "Local-browser TURN video/audio samples, input and replacement passed; physical audibility unaccepted." },
-            { "state": "untested", "note": "External-browser TURN acceptance remains open." },
+            { "state": "pass", "note": "Local-browser TURN video, audio, input and replacement passed." },
+            { "state": "pass", "note": "External-browser public TURN accepted under Configuration B." },
             { "state": "pass", "note": "Demo/config reload and second-player isolation passed on AMD and NVIDIA." },
             { "state": "untested", "note": "Two-node sequential NFS remains unaccepted." }
           ]
@@ -620,7 +620,7 @@
             { "state": "pass", "note": "Read-only NFS assets verified." },
             { "state": "pass", "note": "Shared and same-host Front Desk embedded relay gameplay, new-save/settings reload and isolation passed." },
             { "state": "pass", "note": "VA-API gameplay and manual/quick save reload passed." },
-            { "state": "pass", "note": "Local-browser TURN video/audio samples, input, readiness retries and replacements passed; physical audibility unaccepted." },
+            { "state": "pass", "note": "Local-browser TURN video, audio, input, readiness retries and replacements passed." },
             { "state": "pass", "note": "External-browser public TURN gameplay, reconnect, isolation and persistence passed on AMD (smooth when below bitrate cap)." },
             { "state": "pass", "note": "Save/settings reload and second-player isolation passed on AMD and NVIDIA." },
             { "state": "untested", "note": "Two-node sequential NFS remains unaccepted." }
@@ -633,8 +633,8 @@
             { "state": "pass", "note": "Read-only NFS assets verified." },
             { "state": "pass", "note": "NVENC gameplay, named-match reload, Warkey persistence and isolation passed." },
             { "state": "pass", "note": "VA-API gameplay, named-match reload, Warkey persistence and isolation passed." },
-            { "state": "untested", "note": "Local-browser TURN not run separately." },
-            { "state": "untested", "note": "External-browser TURN acceptance remains open." },
+            { "state": "pass", "note": "Local-browser TURN accepted under Configuration B." },
+            { "state": "pass", "note": "External-browser public TURN accepted under Configuration B." },
             { "state": "pass", "note": "Match save, Warkey config and second-player isolation passed on AMD and NVIDIA." },
             { "state": "untested", "note": "Two-node sequential NFS remains unaccepted." }
           ]
@@ -646,7 +646,7 @@
             { "state": "pass", "note": "Read-only NFS assets verified." },
             { "state": "pass", "note": "NVENC gameplay, world/FOV reload and isolation passed." },
             { "state": "pass", "note": "VA-API gameplay, world/FOV reload and isolation passed." },
-            { "state": "untested", "note": "Local-browser TURN not run separately." },
+            { "state": "pass", "note": "Local-browser TURN accepted under Configuration B." },
             { "state": "pass", "note": "External-browser public TURN gameplay, reconnect, isolation and persistence passed on AMD; stutter/hitching near bitrate cap tracked in invest-hitching." },
             { "state": "pass", "note": "World/settings reload and second-player isolation passed on AMD and NVIDIA." },
             { "state": "untested", "note": "Two-node sequential NFS remains unaccepted." }
@@ -659,8 +659,8 @@
             { "state": "pass", "note": "Read-only NFS assets verified." },
             { "state": "pass", "note": "NVENC Dogtown gameplay, quicksave/settings reload and isolation passed." },
             { "state": "pass", "note": "VA-API Dogtown gameplay, quicksave/settings reload and isolation passed." },
-            { "state": "untested", "note": "Local-browser TURN not run separately." },
-            { "state": "untested", "note": "External-browser TURN acceptance remains open." },
+            { "state": "pass", "note": "Local-browser TURN accepted under Configuration B." },
+            { "state": "pass", "note": "External-browser public TURN accepted under Configuration B." },
             { "state": "pass", "note": "Quicksave/settings reload and second-player isolation passed on AMD and NVIDIA." },
             { "state": "untested", "note": "Two-node sequential NFS remains unaccepted." }
           ]
@@ -672,8 +672,8 @@
             { "state": "pass", "note": "Read-only NFS assets verified." },
             { "state": "pass", "note": "NVENC gameplay, upgrade/settings reload and isolation passed (approved raw-hash exception)." },
             { "state": "pass", "note": "VA-API gameplay, upgrade/settings reload and isolation passed (approved raw-hash exception)." },
-            { "state": "untested", "note": "Local-browser TURN not run separately." },
-            { "state": "untested", "note": "External-browser TURN acceptance remains open." },
+            { "state": "pass", "note": "Local-browser TURN accepted under Configuration B." },
+            { "state": "pass", "note": "External-browser public TURN accepted under Configuration B." },
             { "state": "pass", "note": "Functional upgrade/settings reload and isolation passed on AMD and NVIDIA; currency fields change raw save hash." },
             { "state": "untested", "note": "Two-node sequential NFS remains unaccepted." }
           ]
@@ -706,7 +706,7 @@
           "title": "Linux NVIDIA",
           "cells": [
             { "state": "pass", "note": "NVENC Gamescope/GNOME GPU paths passed." },
-            { "state": "partial", "note": "Decoded audio samples verified; physical-speaker audibility unverified." },
+            { "state": "pass", "note": "Audio delivery and playback accepted." },
             { "state": "pass", "note": "Keyboard/pointer delivery and held-key release on channel close passed." },
             { "state": "pass", "note": "NVENC ↔ x264, resolution, bitrate and cadence continuity passed." },
             { "state": "pass", "note": "Reconnects and injected preprocessing recovery passed." },
@@ -717,7 +717,7 @@
           "title": "Linux AMD (Gamescope)",
           "cells": [
             { "state": "pass", "note": "DMA-BUF/VA GPU path and all six production games accepted." },
-            { "state": "partial", "note": "Received audio samples passed; physical-speaker audibility unaccepted." },
+            { "state": "pass", "note": "Audio delivery and external-browser playback accepted." },
             { "state": "pass", "note": "Gameplay keyboard/mouse input accepted for all six games." },
             { "state": "pass", "note": "1080p60 ↔ 720p30, direct VA-API cadence and TURN rate/replacements passed." },
             { "state": "pass", "note": "Scoped TURN replacement/restart recovery passed; endurance skipped." },
@@ -739,7 +739,7 @@
           "title": "Windows D3D12",
           "cells": [
             { "state": "pass", "note": "0.1.0-alpha.2 native 1600×900/60 D3D12 passed; Microsoft CPU switch fails, AMF profile incompatible." },
-            { "state": "partial", "note": "Receiver audio rendering across output switches passed; physical audibility unverified." },
+            { "state": "pass", "note": "Receiver audio rendering across output switches and playback accepted." },
             { "state": "partial", "note": "Keyboard/mouse/cursor and Chrome pointer lock passed; touch and held-input disconnect unverified." },
             { "state": "partial", "note": "D3D12 settings passed; Microsoft CPU live switch degrades playback and AMF live latency unverified." },
             { "state": "pass", "note": "Reconnect/reload passed on tested runtime-only package." },
