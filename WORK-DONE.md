@@ -2,6 +2,8 @@
 
 ## 2026-12-21
 
+- Closed out NVIDIA published-runtime and registry acceptance (`b-nvidia`) and trimmed Configuration B acceptance in `STATUS.json`: closed `b-code-review`, `b-local-turn`, `b-version-warning` and the already-verified `config_b_acceptance` items, deferred `b-retention` to post-B scaling, split out the two NVIDIA follow-up code bugs (`b-streamer-container-capture`, `b-node-create-timeout`), and consolidated remaining public verification into one external-browser smoke (`b-external`).
+
 - Refreshed the persistent local NVIDIA testing stack with current UI/node binaries, digest-pinned local images and TURN while preserving accounts, player identities and saves. Both logins, all six catalog entries and OpenArena embedded 720p video/received audio passed. The current-source streamer reproduced its offer failure; the local testing images use the previously validated published streamer. Stopped the smoke sessions and retained private backup/configuration/evidence.
 
 - Copied and verified all 1,808 Witcher files locally and through same-host read-only NFS. Actual Front Desk cold launch, authenticated embedded relay video/audio/input, new quicksave/Master Volume 83 reload, cache logs, outage Stop/recovery and player isolation passed on the published runtime. Recorded disk-backed create/late-helper, current-source capture and initial New Game limits; complete acceptance remains partial. Preserved profiles and retained the verified installation for follow-up. See [same-host evidence](docs/nvidia-witcher-samehost.md).

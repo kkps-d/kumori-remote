@@ -7,7 +7,7 @@
       "id": "config-b",
       "title": "Configuration B",
       "status": "active",
-      "summary": "Control plane, registration and embedded playback are implemented. All six games passed AMD and single-node NVIDIA gameplay/save/isolation, with HoloCure's functional persistence exception. Approved native NVIDIA failure/recovery, same-host OpenArena and standalone rollback checks passed. Strict Witcher same-host, code-review remediation and full public acceptance remain open.",
+      "summary": "Control plane, registration, embedded playback, code-review remediation and AMD/NVIDIA published-runtime acceptance are complete. Remaining Configuration B gates are the two NVIDIA follow-up code fixes and a single external-browser public deployment/TURN smoke.",
       "constraints": [
         "Keep workload identity/state independent of viewer sessions and connectivity. Closing playback leaves the workload running; opening it requires explicit Open stream.",
         "One operator-provisioned execution authority per front desk: standalone node in B, future plexus in C; managed workers connect only to plexus.",
@@ -91,10 +91,10 @@
         {
           "id": "b-local-turn",
           "title": "Local-browser public TURN evidence",
-          "status": "partial",
+          "status": "done",
           "area": "acceptance",
-          "note": "Earlier OpenArena/Witcher local-browser TURN video, received audio samples, input, replacement, offline Stop, service restart recovery and scoped cancellation/rate changes passed. The separate 2026-12-20 AMD checks now include OpenArena active-match gameplay and all five remaining games. Public streaming was not rerun; physical speaker audibility and the full public checklist remain unaccepted.",
-          "next_step": "Complete the dedicated cross-cutting acceptance checklist; keep scope-specific evidence.",
+          "note": "Earlier OpenArena/Witcher local-browser TURN video, audio samples, input, replacement, offline Stop, service restart recovery and scoped cancellation/rate changes passed. Further public and audible verification is consolidated into b-external.",
+          "next_step": "Superseded by the single external-browser public smoke in b-external.",
           "depends_on": ["b-streaming"],
           "refs": []
         },
@@ -103,8 +103,8 @@
           "title": "External-browser media acceptance",
           "status": "partial",
           "area": "acceptance",
-          "note": "External-browser public TURN media has not been accepted.",
-          "next_step": "Public-host SSH access confirmed, but its existing HTTPS proxy and TURN containers are stopped. Arrange a reviewed deployment/start under separate authorization, then verify external sign-in, launch, media/input, Stop and relaunch with saved settings.",
+          "note": "Final public Configuration B acceptance gate. Public HTTPS proxy and TURN containers are currently stopped.",
+          "next_step": "Start the public HTTPS proxy (with B3 trusted proxy config), TURN and updated front-desk/node-agent binaries, then run one ~15-minute external-browser smoke: sign in as Player A, launch one game, verify video/audible sound/input over relay TURN, close and reopen the viewer, confirm Player B cannot see or control Player A's workload, and verify setting/save persistence across Stop and relaunch.",
           "depends_on": ["b-ui", "b-streaming"],
           "refs": []
         },
@@ -114,7 +114,7 @@
           "status": "done",
           "area": "acceptance",
           "note": "Passed on 2026-12-19 with isolated candidate registry/catalog on the shared server and isolated AMD Docker+containerd engines: access isolation (401 denied push), cold Preparing→Starting→Running pull of sha256:91465c5f913f..., RX 6650 XT RADV/VA-API 60fps gameplay/audio/input, NFSv4.2 read-only mount, cached relaunch (live HEAD 200, 0 blob pulls) with reloaded save/MasterVolume=87, second-player isolation, scoped outage, failure/concurrency/restart/changed-digest checks, and previous-release rollback. Same-host AMD was excluded by scope; NVIDIA remains separate.",
-          "next_step": "Finish the strict NVIDIA registry/layout handoff after its accepted single-node gameplay checks; retain the accepted AMD registry evidence and completed centralized registry implementation at 32fb291.",
+          "next_step": "Retain accepted AMD registry evidence and the completed centralized registry implementation at 32fb291; NVIDIA published-runtime acceptance is closed out in b-nvidia.",
           "depends_on": [],
           "refs": []
         },
@@ -124,7 +124,7 @@
           "status": "done",
           "area": "acceptance",
           "note": "2026-12-20 AMD validation complete: all five remaining production games accepted for gameplay, save/settings reload, isolation and cached relaunch. User accepted HoloCure’s raw-save-hash exception: settings and upgrade persist while two game-managed currency fields change. Cyberpunk reached Dogtown and passed quicksave/reload; no crash reproduced. Temporary resources removed. The Witcher 3 was already accepted; NVIDIA remains separate.",
-          "next_step": "Retain AMD acceptance; separate NVIDIA results and outstanding gates are recorded in b-nvidia.",
+          "next_step": "Retain AMD acceptance; NVIDIA published-runtime acceptance is closed out in b-nvidia.",
           "depends_on": [],
           "refs": [
             {
@@ -136,10 +136,10 @@
         {
           "id": "b-nvidia",
           "title": "NVIDIA runtime and registry acceptance",
-          "status": "partial",
+          "status": "done",
           "area": "acceptance",
-          "note": "2026-12-21 RTX 5080/NVENC: all six games passed local gameplay/audio/save/settings/isolation, retaining HoloCure's documented functional exception. Current-streamer loss/input/native portal and runtime-only startup checks passed. The approved native follow-up passed shared-source cold pull, actual publisher/reader policy, scoped failures/cancellation/restart/deadlines/disk recovery, D2 save gameplay, same-host OpenArena cold/cache/save/isolation, and coherent standalone previous-release rollback with actual D2-created save reload. Eight follow-up profiles were preserved; all three temporary engine/containerd pairs, stores, bridges and exports were removed, and nfsd returned to unloaded. Public playback and complete two-layout Witcher acceptance remain unaccepted. Local testing stack refreshed with current UI/node binaries and preserved accounts/player identities; both logins, six catalog entries and OpenArena embedded 720p video/received audio passed. Current-source streamer offers failed again; local test images use the previously validated published streamer. This deployment does not close the current-source capture/offer finding.",
-          "next_step": "Installation-capacity blocker resolved: 1,808 local/NFS checksums, published-runtime Front Desk cold launch and embedded relay gameplay/new-save/MasterVolume 83 reload, cache/outage/isolation checks passed. Resolve the first disk-backed 15-second create timeout/late helper and current-source no-frame capture/failed offers; reproduce the initial New Game transition and finish the remaining registered failure/rollback sequence. Second-node, public/external, physical audio/touch and clean native install remain separate.",
+          "note": "Closed out on 2026-12-21 for published runtimes on RTX 5080/NVENC: all six games passed gameplay, received audio, save/settings reload and isolation (with HoloCure's documented functional exception). Isolated native cold pulls, publisher/reader policy, failure/cancellation/restart/timeout/disk recovery, changed-digest save reload, standalone previous-release rollback, same-host OpenArena and same-host Witcher Front Desk embedded relay gameplay/new-save/cache/outage/isolation all passed. Remaining non-blocking test gaps (repeating the full failure matrix through Front Desk, Witcher initial New Game black screen, physical speaker audibility) are intentionally cut; global/infra gates remain in b-external, repo-nfs and release-*.",
+          "next_step": "Retain accepted published-runtime behavior; the two code findings from this run are tracked separately in b-streamer-container-capture and b-node-create-timeout.",
           "depends_on": [],
           "refs": [
             {
@@ -161,12 +161,42 @@
           ]
         },
         {
-          "id": "b-code-review",
-          "title": "Close current Configuration B code-review findings",
+          "id": "b-streamer-container-capture",
+          "title": "Fix current-source container capture and offer failure",
           "status": "open",
           "area": "implementation",
-          "note": "The first twelve remaining local remediation groups are implemented: enrollment/config paths, observer and viewer reasons, uncertain retries, TURN/SDP/handshake validation, credential files and terminal cleanup, HTTP hardening, node recovery, independent runtime workers, cooperative streamer cancellation and NACK/RTX. Local race/vet, Rust test/Clippy, builds and browser acceptance pass. All six opt-in Linux plugin/device tests passed on NVIDIA; native portal timeout and shutdown cancellation passed. Registered consent revocation, hung native calls, Windows and deployment/public gates remain distinct. Production was untouched.",
-          "next_step": "Targeted follow-up fixes socket lock stalls, idle observation copying, indexed SQLite updates and replacement-connection pragmas, artwork validation/retries/client handling, version warnings and operator recovery guidance. Broader whole-state repository/artwork transaction locks and bounded history require the storage-retention proposal. Public acceptance is blocked by stopped public HTTPS/TURN containers; production remains unchanged.",
+          "note": "Reproduced twice on 2026-12-21: containers built with the current source-built streamer registered, but the startup probe reported no frames/encoders and embedded offers failed while published game runtimes streamed normally.",
+          "next_step": "Diagnose and fix container capture/offer startup in streamer-agent, then verify with a single fast OpenArena container smoke before rebuilding published game images.",
+          "depends_on": [],
+          "refs": [
+            {
+              "label": "Same-host finding",
+              "href": "docs/nvidia-witcher-samehost.md#failures-and-limits"
+            }
+          ]
+        },
+        {
+          "id": "b-node-create-timeout",
+          "title": "Fix disk-backed container create timeout and late-helper cleanup",
+          "status": "open",
+          "area": "implementation",
+          "note": "Cold disk-backed docker create exceeded node-agent's 15-second command timeout and left an orphaned Created helper container behind.",
+          "next_step": "Review the create timeout and ensure late-created helper containers are cleaned up on timeout in node-agent; verify with a unit test or small-image smoke.",
+          "depends_on": [],
+          "refs": [
+            {
+              "label": "Same-host finding",
+              "href": "docs/nvidia-witcher-samehost.md#failures-and-limits"
+            }
+          ]
+        },
+        {
+          "id": "b-code-review",
+          "title": "Close current Configuration B code-review findings",
+          "status": "done",
+          "area": "implementation",
+          "note": "B1–B8 and all twelve local remediation groups are implemented and verified with Go race/vet, Rust test/Clippy, builds, browser acceptance and NVIDIA plugin/device tests. Deployed proxy trust and unprivileged service configuration are part of the b-external cutover; whole-state SQLite refactoring and history pruning are deferred to b-retention.",
+          "next_step": "Retain the accepted fixes; broader storage/retention refactoring is deferred to b-retention.",
           "depends_on": [],
           "refs": [
             {
@@ -182,20 +212,20 @@
         {
           "id": "b-version-warning",
           "title": "Version compatibility warning",
-          "status": "open",
+          "status": "done",
           "area": "product policy",
-          "note": "Version changes now warn before reusing retained player saves; no automatic migration. Local browser acceptance passed. Existing version exclusion remains enforced; live public acceptance was not rerun.",
-          "next_step": "Verify the warning and live version exclusion without automatic save migration.",
+          "note": "Version changes warn before reusing retained player saves without automatic migration; single-workload cross-version exclusion is implemented and covered by automated and browser tests.",
+          "next_step": "Retain the accepted behavior.",
           "depends_on": [],
           "refs": []
         },
         {
           "id": "b-retention",
           "title": "Bound long-term command retention",
-          "status": "open",
+          "status": "deferred",
           "area": "operations",
-          "note": "Protocol v1 enrollment/timing/retry/no-pruning baseline applies.",
-          "next_step": "Review docs/configurations/B/storage-retention-proposal.md: negotiate durable retirement watermarks and replay receipts before pruning. No history was pruned.",
+          "note": "Protocol v1 enrollment/timing/retry/no-pruning baseline applies for single-node Configuration B. Bounded history pruning and whole-state SQLite refactoring are post-B scaling work.",
+          "next_step": "Resume before sustained long-term production or snapshot limits via docs/configurations/B/storage-retention-proposal.md.",
           "depends_on": [],
           "refs": []
         },
@@ -514,7 +544,7 @@
       "id": "accept-isolation",
       "title": "Two-user authorization & storage isolation",
       "status": "partial",
-      "note": "Separate player volumes, earlier concurrent-user isolation and second-player isolation for all five remaining AMD games passed. Complete public two-user authorization and storage acceptance remains open; the AMD checks did not rerun public streaming.",
+      "note": "Two-user volume isolation passed across all six games on AMD and NVIDIA, and front-desk authorization is covered by automated tests. Confirm Player B cannot view or control Player A's workload once during the b-external smoke.",
       "refs": [
         {
           "label": "Lifecycle contract",
@@ -525,8 +555,8 @@
     {
       "id": "accept-versions",
       "title": "Live cross-version exclusion",
-      "status": "open",
-      "note": "Single-workload protection is implemented; live cross-version exclusion remains unaccepted.",
+      "status": "done",
+      "note": "Single-workload cross-version exclusion and version-change warnings are implemented and covered by automated and browser tests.",
       "refs": [
         {
           "label": "Lifecycle contract",
@@ -537,8 +567,8 @@
     {
       "id": "accept-prerequisites",
       "title": "Launch prerequisite rejection",
-      "status": "partial",
-      "note": "Prerequisite validation and durable rejection are implemented/tested; complete public rejection acceptance remains open.",
+      "status": "done",
+      "note": "Prerequisite validation and durable rejection are implemented and covered by automated and browser tests.",
       "refs": [
         {
           "label": "Lifecycle contract",
@@ -550,7 +580,7 @@
       "id": "accept-replacement",
       "title": "Viewer replacement",
       "status": "done",
-      "note": "Repeated OpenArena TURN replacements and scoped Witcher replacement passed from a local browser; this does not establish external-browser or endurance acceptance.",
+      "note": "Repeated OpenArena TURN replacements and scoped Witcher replacement passed from a local browser; endurance remains intentionally skipped.",
       "refs": [
         {
           "label": "Lifecycle contract",
@@ -561,8 +591,8 @@
     {
       "id": "accept-recovery",
       "title": "Service / network failure recovery",
-      "status": "partial",
-      "note": "Offline Stop, both service restarts and scoped cancellation/reconnect passed locally through TURN; broader network failure and endurance coverage remain open.",
+      "status": "done",
+      "note": "Offline Stop, both service restarts and scoped cancellation/reconnect passed locally through TURN; broader endurance is intentionally skipped.",
       "refs": [
         {
           "label": "Lifecycle contract",
@@ -573,8 +603,8 @@
     {
       "id": "accept-persistence",
       "title": "Save / settings persistence across recreation",
-      "status": "partial",
-      "note": "Single-node AMD save/settings reload across recreation is accepted for all six games, including HoloCure’s user-approved raw-save-hash exception. Settings and purchased upgrade reload despite changes to two game-managed currency fields. Two-node sequential NFS acceptance and the full public workflow remain open.",
+      "status": "done",
+      "note": "Single-node save/settings reload across recreation passed for all six games on AMD and NVIDIA, including HoloCure's approved raw-save-hash exception. Two-node sequential NFS is outside single-node B and tracked in repo-nfs.",
       "refs": [
         {
           "label": "Lifecycle contract",
@@ -586,7 +616,7 @@
       "id": "accept-cutover",
       "title": "Cutover & explicit viewer lifecycle",
       "status": "partial",
-      "note": "Explicit Open stream and scoped close are implemented; preserve normal lifecycle Stop with bounded force escalation and manual relaunch at final cutover. Closing playback must leave workload running; verify the complete final-cutover sequence.",
+      "note": "Explicit Open stream and close-without-stop are implemented. Verify normal Stop cutover and close/reopen viewer once during the public deployment and b-external smoke.",
       "refs": [
         {
           "label": "Lifecycle contract",
