@@ -7,9 +7,9 @@
     <rect width="1280" height="360" fill="#f3f3f3" />
     <defs>
       <linearGradient gradientUnits="userSpaceOnUse" id="wave" x1="0" x2="1280">
-        <stop offset="0" stop-color="#7653bf" />
-        <stop offset=".52" stop-color="#326bb6" />
-        <stop offset="1" stop-color="#087f89" />
+        <stop offset="0" stop-color="#2795b1" />
+        <stop offset=".52" stop-color="#40b1bb" />
+        <stop offset="1" stop-color="#70ccc5" />
       </linearGradient>
     </defs>
     <g fill="none" stroke="url(#wave)" stroke-width="2" opacity="0.95">
@@ -58,11 +58,11 @@
       <path d="M-10 338.0 C250 339.0 521 421.0 774 292.0 C1014 262.0 1051 311.0 1300 84.0" />
     </g>
     <g transform="translate(-5 -24) scale(1.04)">
-      <g fill="#193e50" aria-label="kumori">
+      <g fill="#388c97" aria-label="kumori">
         <g transform="translate(76 109.5) scale(2.25)">
           <g transform="translate(0 2.5)">
-            <path fill-rule="evenodd" fill="#193e50" d="M6 42C5 40 5 39 5 37C5 30 10 25 17 25C18 15 25 9 34 10C42 10 48 15 49 23C56 23 61 28 61 35C42 15 27 44 6 42Z" />
-            <path fill-rule="evenodd" fill="#193e50" d="M12 48C31 45 43 24 60 41C58 46 53 49 47 49H19Q15 49 12 48Z" />
+            <path fill-rule="evenodd" fill="#388c97" d="M6 42C5 40 5 39 5 37C5 30 10 25 17 25C18 15 25 9 34 10C42 10 48 15 49 23C56 23 61 28 61 35C42 15 27 44 6 42Z" />
+            <path fill-rule="evenodd" fill="#388c97" d="M12 48C31 45 43 24 60 41C58 46 53 49 47 49H19Q15 49 12 48Z" />
           </g>
         </g>
         <path transform="translate(250.000 230.000) scale(0.144000 -0.144000)" d="M128.2 -10 Q103.2 -10 87.4 2.9 Q71.6 15.8 65 41 Q56.6 75.2 50.6 144.6 Q44.6 214 44.6 297 Q44.6 402 52.1 499 Q59.6 596 71.6 658 Q84.6 725.4 108.6 756.7 Q132.6 788 170 788 Q205.6 788 224.8 758.5 Q244 729 244 657 Q244 602.6 239.9 539.8 Q235.8 477 226.2 405.6 L230.2 405.6 Q290.4 490.8 342.7 540.2 Q395 589.6 438.9 610.8 Q482.8 632 517 632 Q555.6 632 574.6 608.4 Q593.6 584.8 593.6 550.4 Q593.6 494.2 520.1 437.6 Q446.6 381 300 323.8 L303.8 339.8 Q393.6 296.8 456.1 250.5 Q518.6 204.2 551.1 160.3 Q583.6 116.4 583.6 79.6 Q583.6 44.4 561.7 22.7 Q539.8 1 500 1 Q457 1 411.1 27.3 Q365.2 53.6 320.4 109.6 Q275.6 165.6 234.2 254.6 L230.2 254.6 Q229.2 199.6 222.9 146.5 Q216.6 93.4 207.4 59 Q199.2 27.4 180.3 8.7 Q161.4 -10 128.2 -10 Z" />
