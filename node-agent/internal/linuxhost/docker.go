@@ -18,7 +18,10 @@ import (
 	"github.com/kkps-d/kumori-remote/node-agent/internal/agent"
 )
 
-const labelPrefix = "io.kumori.node-agent."
+const (
+	labelPrefix            = "io.kumori.node-agent."
+	containerCreateTimeout = 60 * time.Second
+)
 
 type RunFunc func(context.Context, string, ...string) ([]byte, error)
 
@@ -235,7 +238,8 @@ func (d *Docker) CreateWithRegistration(ctx context.Context, w agent.Workload, r
 	args = append(args, d.labels(w)...)
 	args = append(args, "--label", labelPrefix+"helper=true")
 	args = append(args, "--mount", "type=volume,src="+software+",dst=/software,readonly,volume-nocopy", "--mount", "type=volume,src="+player+",dst=/player,volume-nocopy", w.ImageID, "-ec", "test -r /software; test -n \"$(ls -A /software)\"; chown 1000:1000 /player; chmod 0700 /player")
-	if _, err := d.command(ctx, args...); err != nil {
+	// Cold disk-backed overlay2 layer creation after a large pull can exceed the 15s default command limit.
+	if _, err := d.run(ctx, containerCreateTimeout, args...); err != nil {
 		return err
 	}
 	if _, err := d.run(ctx, 30*time.Second, "start", "--attach", helper); err != nil {
@@ -256,7 +260,7 @@ func (d *Docker) CreateWithRegistration(ctx context.Context, w agent.Workload, r
 	probe = append(probe, d.labels(w)...)
 	probe = append(probe, "--label", labelPrefix+"helper=true")
 	probe = append(probe, "--mount", "type=volume,src="+software+",dst=/software,readonly,volume-nocopy", "--mount", "type=volume,src="+player+",dst=/player,volume-nocopy", w.ImageID, "-ec", "test -r /software; test -x /software; test -w /player; probe=$(mktemp /player/.kumori-probe.XXXXXX); rm -- \"$probe\"")
-	if _, err := d.run(ctx, 30*time.Second, probe...); err != nil {
+	if _, err := d.run(ctx, containerCreateTimeout, probe...); err != nil {
 		return err
 	}
 	if _, err := d.command(ctx, "rm", helper); err != nil {
@@ -330,7 +334,7 @@ func (d *Docker) CreateWithRegistration(ctx context.Context, w agent.Workload, r
 		args = append(args, command...)
 		args = append(args, profile.Arguments...)
 	}
-	_, err = d.run(ctx, 30*time.Second, args...)
+	_, err = d.run(ctx, containerCreateTimeout, args...)
 	if err != nil && registration.Token != "" {
 		return fmt.Errorf("container creation failed with private streamer environment")
 	}

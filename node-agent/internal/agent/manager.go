@@ -321,13 +321,24 @@ func (m *Manager) Reconcile(ctx context.Context) {
 	snapshot := m.Snapshot()
 	owned := map[string]Container{}
 	conflicts := map[string]bool{}
+	lateCleanup := map[string]Workload{}
+	blockedCleanup := map[string]bool{}
 	for _, c := range containers {
 		w := m.current(c.WorkloadID)
 		if w.Terminal() && w.Updated.After(inventoryStarted) {
 			continue
 		}
-		if w.ID == "" || w.Terminal() || w.UserID != c.UserID || w.Entry.Definition.ID != c.SoftwareID || w.Entry.Definition.Version != c.Version {
+		ownershipMatches := w.ID != "" && w.UserID == c.UserID && w.Entry.Definition.ID == c.SoftwareID && w.Entry.Definition.Version == c.Version
+		if !ownershipMatches || w.Terminal() {
 			conflicts[c.WorkloadID] = true
+			// A timed-out or interrupted docker create can finish in dockerd after
+			// Remove already marked the workload terminal. Reap matching never-started
+			// containers or stopped helpers while keeping inventory blocked until clear.
+			if ownershipMatches && w.Terminal() && w.CreateAttempted && !c.Running && (c.Auxiliary || c.ExitCode == -1) {
+				lateCleanup[w.ID] = w
+			} else {
+				blockedCleanup[c.WorkloadID] = true
+			}
 		}
 		if c.Auxiliary {
 			continue
@@ -354,6 +365,16 @@ func (m *Manager) Reconcile(ctx context.Context) {
 			return
 		}
 		if prior.Terminal() {
+			if w, ok := lateCleanup[prior.ID]; ok && !blockedCleanup[prior.ID] {
+				m.runWorkloadJob(w.ID, func() {
+					if _, err := m.runtime.Remove(ctx, w); err == nil {
+						select {
+						case m.reconcileRequested <- struct{}{}:
+						default:
+						}
+					}
+				})
+			}
 			continue
 		}
 		w := m.current(prior.ID)
@@ -361,32 +382,37 @@ func (m *Manager) Reconcile(ctx context.Context) {
 			continue
 		}
 		c, exists := owned[w.ID]
-		m.mu.Lock()
-		async := m.asyncRuntime
-		if async && m.runtimeJobs[w.ID] {
-			m.mu.Unlock()
-			continue
-		}
-		if async {
-			m.runtimeJobs[w.ID] = true
-			m.runtimeWorkers.Add(1)
-		}
-		m.mu.Unlock()
-		if !async {
+		m.runWorkloadJob(w.ID, func() {
 			m.reconcileWorkload(ctx, w, c, exists)
-			continue
-		}
-		go func() {
-			defer m.runtimeWorkers.Done()
-			defer func() {
-				m.mu.Lock()
-				delete(m.runtimeJobs, w.ID)
-				m.mu.Unlock()
-			}()
-			m.reconcileWorkload(ctx, w, c, exists)
-		}()
-
+		})
 	}
+}
+
+func (m *Manager) runWorkloadJob(workloadID string, fn func()) {
+	m.mu.Lock()
+	async := m.asyncRuntime
+	if async && m.runtimeJobs[workloadID] {
+		m.mu.Unlock()
+		return
+	}
+	if async {
+		m.runtimeJobs[workloadID] = true
+		m.runtimeWorkers.Add(1)
+	}
+	m.mu.Unlock()
+	if !async {
+		fn()
+		return
+	}
+	go func() {
+		defer m.runtimeWorkers.Done()
+		defer func() {
+			m.mu.Lock()
+			delete(m.runtimeJobs, workloadID)
+			m.mu.Unlock()
+		}()
+		fn()
+	}()
 }
 
 // Runtime work is serialized per workload while production inventory polling stays independent.

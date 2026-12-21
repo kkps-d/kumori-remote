@@ -288,3 +288,95 @@ func TestOrphanDoesNotPreventKnownWorkloadCleanup(t *testing.T) {
 		t.Fatal("orphan was modified")
 	}
 }
+
+func TestLateCreatedContainerReapedAfterCreateFailure(t *testing.T) {
+	for _, tc := range []struct {
+		name      string
+		auxiliary bool
+	}{
+		{name: "late-helper", auxiliary: true},
+		{name: "late-main", auxiliary: false},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			m, r, _ := testManager(t)
+			r.createErr = errors.New("docker failed: signal: killed:")
+			if _, err := m.Play(context.Background(), command("play-first", "first")); err != nil {
+				t.Fatal(err)
+			}
+			// First reconcile attempts Create and fails to stopping; second runs Remove and marks failed.
+			m.Reconcile(context.Background())
+			m.Reconcile(context.Background())
+			w := m.current("first")
+			if w.State != "failed" || !w.CreateAttempted {
+				t.Fatalf("expected failed workload after create timeout, got %+v", w)
+			}
+			removesBefore := r.removes
+
+			// Dockerd finishes the timed-out container create after Remove already succeeded.
+			r.containers = []Container{{
+				Auxiliary:  tc.auxiliary,
+				WorkloadID: w.ID,
+				UserID:     w.UserID,
+				SoftwareID: w.Entry.Definition.ID,
+				Version:    w.Entry.Definition.Version,
+				Running:    false,
+				ExitCode:   -1,
+			}}
+
+			m.Reconcile(context.Background())
+			if r.removes != removesBefore+1 || len(r.containers) != 0 {
+				t.Fatalf("late container was not reaped: removes=%d containers=%+v", r.removes, r.containers)
+			}
+			if m.current("first").State != "failed" {
+				t.Fatalf("workload state changed during late cleanup: %+v", m.current("first"))
+			}
+
+			// Next reconcile confirms clean inventory and unblocks new launches.
+			m.Reconcile(context.Background())
+			if !m.Snapshot().Inventory.Ready {
+				t.Fatalf("inventory remained blocked after late cleanup: %+v", m.Snapshot().Inventory)
+			}
+			r.createErr = nil
+			if _, err := m.Play(context.Background(), command("play-second", "second")); err != nil {
+				t.Fatalf("new launch blocked after late cleanup: %v", err)
+			}
+		})
+	}
+}
+
+func TestTerminalUnexpectedContainerNotAutoRemoved(t *testing.T) {
+	for _, tc := range []struct {
+		name      string
+		container func(w Workload) Container
+	}{
+		{
+			name: "running-container",
+			container: func(w Workload) Container {
+				return Container{WorkloadID: w.ID, UserID: w.UserID, SoftwareID: w.Entry.Definition.ID, Version: w.Entry.Definition.Version, Running: true, ExitCode: 0}
+			},
+		},
+		{
+			name: "mismatched-user-helper",
+			container: func(w Workload) Container {
+				return Container{Auxiliary: true, WorkloadID: w.ID, UserID: "bob", SoftwareID: w.Entry.Definition.ID, Version: w.Entry.Definition.Version, Running: false, ExitCode: -1}
+			},
+		},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			m, r, _ := testManager(t)
+			r.createErr = errors.New("create failed")
+			if _, err := m.Play(context.Background(), command("play-first", "first")); err != nil {
+				t.Fatal(err)
+			}
+			m.Reconcile(context.Background())
+			m.Reconcile(context.Background())
+			removesBefore := r.removes
+
+			r.containers = []Container{tc.container(m.current("first"))}
+			m.Reconcile(context.Background())
+			if m.Snapshot().Inventory.Ready || r.removes != removesBefore {
+				t.Fatalf("unexpected container was auto-removed or ignored: ready=%v removes=%d->%d", m.Snapshot().Inventory.Ready, removesBefore, r.removes)
+			}
+		})
+	}
+}

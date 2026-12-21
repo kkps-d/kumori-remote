@@ -2,6 +2,8 @@
 
 ## 2026-12-21
 
+- Fixed and verified `b-node-create-timeout` in `node-agent`: raised container create / helper probe timeouts from 15s/30s to 60s in `linuxhost.Docker`, and updated `agent.Manager.Reconcile` to reap late-created matching stopped helpers or never-started containers owned by terminal workloads while keeping unrecognized or unexpected containers fail-closed. Verified with `go vet` and `go test -race ./...`.
+
 - Fixed and verified `b-streamer-container-capture` in `streamer-agent` (`96f9b10`): allowed RFC 3986 Base64 userinfo characters (`+` and `=`) produced by `front-desk`'s Go `url.UserPassword` in `turn_url::validate`, added a regression test, and added `warn` logging for `InvalidOffer` rejections. Passed Rust formatting, Clippy, unit tests and an OpenArena container embedded TURN relay smoke (NVENC 1280×720, 131 decoded frames in 2.0s, 96,000 audio samples, input channel open).
 
 - Closed out NVIDIA published-runtime and registry acceptance (`b-nvidia`) and trimmed Configuration B acceptance in `STATUS.json`: closed `b-code-review`, `b-local-turn`, `b-version-warning` and the already-verified `config_b_acceptance` items, deferred `b-retention` to post-B scaling, split out the two NVIDIA follow-up code bugs (`b-streamer-container-capture`, `b-node-create-timeout`), and consolidated remaining public verification into one external-browser smoke (`b-external`).

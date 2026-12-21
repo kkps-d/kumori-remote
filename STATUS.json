@@ -178,10 +178,10 @@
         {
           "id": "b-node-create-timeout",
           "title": "Fix disk-backed container create timeout and late-helper cleanup",
-          "status": "open",
+          "status": "done",
           "area": "implementation",
-          "note": "Cold disk-backed docker create exceeded node-agent's 15-second command timeout and left an orphaned Created helper container behind.",
-          "next_step": "Review the create timeout and ensure late-created helper containers are cleaned up on timeout in node-agent; verify with a unit test or small-image smoke.",
+          "note": "Increased Docker container create and helper probe timeouts from 15s/30s to 60s in node-agent/internal/linuxhost/docker.go, and updated Manager.Reconcile to reap matching never-started containers or stopped helpers owned by terminal workloads while keeping unrecognized/unexpected containers fail-closed. Verified with go vet and go test -race across node-agent.",
+          "next_step": "Retain the accepted behavior.",
           "depends_on": [],
           "refs": [
             {

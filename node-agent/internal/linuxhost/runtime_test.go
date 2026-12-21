@@ -310,3 +310,30 @@ func TestNVIDIAQueriesHaveIndependentDeadlines(t *testing.T) {
 		t.Fatal("failed counters accepted")
 	}
 }
+
+func TestContainerCreateUsesExtendedTimeout(t *testing.T) {
+	sys, dev := gpuFixture(t, "0x1002")
+	createChecks := 0
+	d := Docker{Config: agent.Config{NodeID: "node", GPUPCI: "0000:01:00.0", StopSeconds: 15}, SysRoot: sys, DevRoot: dev, Execute: func(ctx context.Context, _ string, args ...string) ([]byte, error) {
+		isCreate := len(args) >= 2 && args[0] == "container" && args[1] == "create"
+		isProbeRun := len(args) >= 1 && args[0] == "run"
+		if isCreate || isProbeRun {
+			createChecks++
+			deadline, ok := ctx.Deadline()
+			if !ok || time.Until(deadline) < 45*time.Second {
+				t.Errorf("command %v has too short deadline: ok=%v remaining=%v", args[:2], ok, time.Until(deadline))
+			}
+		}
+		if len(args) > 2 && args[0] == "inspect" && args[1] == "--format" {
+			return []byte("0"), nil
+		}
+		return nil, nil
+	}}
+	w := agent.Workload{ID: "first", UserID: "alice", Entry: runtimeEntry(), ImageID: "sha256:fixed"}
+	if err := d.Create(context.Background(), w); err != nil {
+		t.Fatal(err)
+	}
+	if createChecks != 3 {
+		t.Fatalf("expected 3 create/run commands, saw %d", createChecks)
+	}
+}
