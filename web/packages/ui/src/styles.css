@@ -144,6 +144,24 @@
   flex-shrink: 0;
   width: 1.75rem;
   height: 1.75rem;
+  background: url("../../../aesthetics/brand/crest-light.svg") center / contain no-repeat;
+}
+:root[data-theme="dark"]
+  .k-brand:not([data-appearance="light"]):not([data-appearance="overlay"])
+  .k-brand-mark,
+.k-brand[data-appearance="dark"] .k-brand-mark {
+  background-image: url("../../../aesthetics/brand/crest-dark.svg");
+}
+.k-brand[data-appearance="light"] {
+  color: #193e50;
+}
+.k-brand[data-appearance="dark"] {
+  color: #c8dce7;
+}
+.k-brand[data-appearance="overlay"] {
+  color: var(--color-overlay-text);
+}
+.k-brand[data-appearance="overlay"] .k-brand-mark {
   background: currentColor;
   -webkit-mask: url("../../../aesthetics/brand/crest.svg") center / contain no-repeat;
   mask: url("../../../aesthetics/brand/crest.svg") center / contain no-repeat;

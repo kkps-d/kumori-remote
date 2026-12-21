@@ -57,9 +57,21 @@ export function LinkButton({
   return <a {...props} className={classes("k-button", `k-button--${variant}`, className)} />;
 }
 
-export function Brand({ className, ...props }: AnchorHTMLAttributes<HTMLAnchorElement>) {
+type BrandAppearance = "auto" | "light" | "dark" | "overlay";
+
+export function Brand({
+  appearance = "auto",
+  className,
+  ...props
+}: AnchorHTMLAttributes<HTMLAnchorElement> & { appearance?: BrandAppearance }) {
   return (
-    <a aria-label="Kumori home" href="/" {...props} className={classes("k-brand", className)}>
+    <a
+      aria-label="Kumori home"
+      href="/"
+      {...props}
+      data-appearance={appearance}
+      className={classes("k-brand", className)}
+    >
       <span className="k-brand-mark" aria-hidden="true" />
       <span>kumori</span>
     </a>

@@ -93,3 +93,26 @@
     padding-inline: 12px;
   }
 }
+
+.foundation-brand-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(180px, 1fr));
+  gap: 1rem;
+  margin-bottom: 2rem;
+}
+.foundation-brand-grid > div {
+  padding: 1.5rem;
+  border-radius: var(--radius-panel);
+}
+.brand-sample-light {
+  background: #f3f3f3;
+  color: #293b45;
+}
+.brand-sample-dark {
+  background: #242424;
+  color: #e8ecef;
+}
+.brand-sample-overlay {
+  background: linear-gradient(135deg, #283f4c, #526269);
+  color: #f4f7f8;
+}

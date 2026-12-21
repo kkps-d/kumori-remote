@@ -449,7 +449,7 @@
       "summary": "Both landing variants are retained locally; direction remains unresolved.",
       "constraints": [
         "Retain / and /gaming/ until a direction is selected. Keep deployment local until requested. Keep generated landing screenshot and recording exports out of Git.",
-        "Crest is the current symbol; keep the DynaPuff wordmark and existing Cirrus UI palette unchanged. Use light banner/default app backgrounds with a separate dark app icon, and reserve the aqua gradient for the app logo, banner symbol, and README banner wave only; do not expose it as shared CSS tokens. Future installable apps derive platform icons from app-icon.svg."
+        "Crest is the current symbol; keep the DynaPuff wordmark and existing Cirrus UI palette unchanged. Use light banner/default app backgrounds with a separate dark app icon, and reserve the aqua gradient for logo symbols and the README banner wave only; do not expose it as shared CSS tokens. Headers use transparent gradient light/dark Crest symbols and monochrome artwork-overlay symbols. Future installable apps derive platform icons from app-icon.svg."
       ],
       "items": [
         {

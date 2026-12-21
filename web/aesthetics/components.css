@@ -1067,6 +1067,24 @@ code {
   flex-shrink: 0;
   width: 1.75rem;
   height: 1.75rem;
+  background: url("./brand/crest-light.svg") center / contain no-repeat;
+}
+:root[data-theme="dark"]
+  .app-brand:not([data-appearance="light"]):not([data-appearance="overlay"])
+  .app-brand-mark,
+.app-brand[data-appearance="dark"] .app-brand-mark {
+  background-image: url("./brand/crest-dark.svg");
+}
+.app-brand[data-appearance="light"] {
+  color: #193e50;
+}
+.app-brand[data-appearance="dark"] {
+  color: #c8dce7;
+}
+.app-brand[data-appearance="overlay"] {
+  color: var(--color-overlay-text);
+}
+.app-brand[data-appearance="overlay"] .app-brand-mark {
   background: currentColor;
   -webkit-mask: url("./brand/crest.svg") center / contain no-repeat;
   mask: url("./brand/crest.svg") center / contain no-repeat;

@@ -6,11 +6,15 @@ Use [Crest](crest.svg) for product marks and as the source for cloud paths in th
 
 ## Duplex (B2)
 
-Use an aqua gradient for the app logo, banner symbol, and README banner wave only: `#2795b1` (0%), `#40b1bb` (52%), `#70ccc5` (100%), against light gray `#f3f3f3`. The app and banner symbols share the diagonal gradient; the banner wave runs left to right. Near the logo and wordmark, the banner softens the aqua to `#4794a7` (0%) and `#59a5ae` (38%), returning to the base gradient at `#50babe` (68%). Keep these definitions inside the standalone SVGs, without shared CSS tokens.
+Use an aqua gradient for logo symbols and the README banner wave only: `#2795b1` (0%), `#40b1bb` (52%), `#70ccc5` (100%), against light gray `#f3f3f3`. The app and banner symbols share the diagonal gradient; the banner wave runs left to right. Near the logo and wordmark, the banner softens the aqua to `#4794a7` (0%) and `#59a5ae` (38%), returning to the base gradient at `#50babe` (68%). Keep these definitions inside the standalone SVGs, without shared CSS tokens.
 
-Keep the existing Cirrus UI colors, monochrome Crest marks, and unchanged wordmark. Do not use the gradient in page accents, controls, navigation, or other artwork. The banner wordmark and app icon's lower cloud segment use solid aqua `#388c97` to preserve the wave cutout at small sizes.
+Keep the existing Cirrus UI colors and unchanged wordmark. Do not use the gradient outside logo symbols and the README banner wave. The banner wordmark and app icon's lower cloud segment use solid aqua `#388c97` to preserve the wave cutout at small sizes.
 
 These lighter aqua colors are reserved for decorative brand artwork, not body text or focus indicators. Check the wave gap at small icon sizes and preserve accessible Kumori names beside decorative marks.
+
+## Header logos
+
+Use transparent [crest-light.svg](crest-light.svg) and [crest-dark.svg](crest-dark.svg) beside the wordmark. The dark symbol has the app icon's brighter lower segment. Use monochrome [crest.svg](crest.svg) over artwork. Preserve accessible names and keep decorative marks hidden from assistive technology. Header appearance follows the selected app theme, with explicit light/dark/overlay variants available.
 
 ## App icon variants
 

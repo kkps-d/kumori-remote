@@ -2,6 +2,8 @@
 
 ## 2026-12-21
 
+- Updated shared and static header logos with gradient light/dark symbols and monochrome artwork-overlay variants.
+
 - Removed generated landing screenshot and recording exports from Git; retained local capture tools and gallery templates.
 
 - Adapted the player library for mobile and tablet with a compact session card, a scrolling Library heading, and search/filters pinned beneath the measured sticky top bar.

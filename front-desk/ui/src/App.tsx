@@ -462,6 +462,7 @@ function SignedIn({
               </Button>
             ) : (
               <Brand
+                appearance={overlayHeader ? "overlay" : "auto"}
                 onClick={(e) => {
                   e.preventDefault();
                   navigate("/");
