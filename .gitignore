@@ -1,2 +1,7 @@
 /.infra/
 /.local/
+
+# Generated landing preview media.
+/web/landing/exports/**/*.png
+/web/landing/exports/**/*.gif
+/web/landing/exports/**/*.mp4
