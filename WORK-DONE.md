@@ -2,6 +2,8 @@
 
 ## 2026-12-21
 
+- Refreshed the persistent local NVIDIA testing stack with current UI/node binaries, digest-pinned local images and TURN while preserving accounts, player identities and saves. Both logins, all six catalog entries and OpenArena embedded 720p video/received audio passed. The current-source streamer reproduced its offer failure; the local testing images use the previously validated published streamer. Stopped the smoke sessions and retained private backup/configuration/evidence.
+
 - Copied and verified all 1,808 Witcher files locally and through same-host read-only NFS. Actual Front Desk cold launch, authenticated embedded relay video/audio/input, new quicksave/Master Volume 83 reload, cache logs, outage Stop/recovery and player isolation passed on the published runtime. Recorded disk-backed create/late-helper, current-source capture and initial New Game limits; complete acceptance remains partial. Preserved profiles and retained the verified installation for follow-up. See [same-host evidence](docs/nvidia-witcher-samehost.md).
 
 - Completed the approved native NVIDIA follow-up: isolated cold pulls, actual registry roles, scoped outage/cancellation/restart/timeout/disk recovery, changed-digest launch, same-host OpenArena and coherent standalone previous-release rollback with actual saved-game reload. Preserved eight complete profiles and removed all three test engines, stores, bridges and exports; restored `nfsd` to unloaded. Strict Witcher same-host is blocked by installation storage. See [follow-up evidence](docs/nvidia-registry-followup.md).
