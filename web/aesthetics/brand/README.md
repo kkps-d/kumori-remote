@@ -6,7 +6,7 @@ Use [Crest](crest.svg) for product marks and as the source for cloud paths in th
 
 ## Duplex (B2)
 
-Use one aqua gradient for the app logo and README banner wave only: `#2795b1` (0%), `#40b1bb` (52%), `#70ccc5` (100%), against light gray `#f3f3f3`. The icon runs diagonally; the banner wave runs left to right. Keep these definitions inside the standalone SVGs, without shared CSS tokens.
+Use an aqua gradient for the app logo and README banner wave only: `#2795b1` (0%), `#40b1bb` (52%), `#70ccc5` (100%), against light gray `#f3f3f3`. The icon runs diagonally; the banner wave runs left to right. Near the logo and wordmark, the banner softens the aqua to `#4794a7` (0%) and `#59a5ae` (38%), returning to the base gradient at `#50babe` (68%). Keep these definitions inside the standalone SVGs, without shared CSS tokens.
 
 Keep the existing Cirrus UI colors, monochrome Crest marks, and unchanged wordmark. Do not use the gradient in page accents, controls, navigation, or other artwork. The banner wordmark and app icon's lower cloud segment use solid aqua `#388c97` to preserve the wave cutout at small sizes.
 

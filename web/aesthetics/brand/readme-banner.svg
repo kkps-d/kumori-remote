@@ -7,8 +7,9 @@
     <rect width="1280" height="360" fill="#f3f3f3" />
     <defs>
       <linearGradient gradientUnits="userSpaceOnUse" id="wave" x1="0" x2="1280">
-        <stop offset="0" stop-color="#2795b1" />
-        <stop offset=".52" stop-color="#40b1bb" />
+        <stop offset="0" stop-color="#4794a7" />
+        <stop offset=".38" stop-color="#59a5ae" />
+        <stop offset=".68" stop-color="#50babe" />
         <stop offset="1" stop-color="#70ccc5" />
       </linearGradient>
     </defs>
