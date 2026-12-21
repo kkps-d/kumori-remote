@@ -163,10 +163,10 @@
         {
           "id": "b-streamer-container-capture",
           "title": "Fix current-source container capture and offer failure",
-          "status": "open",
+          "status": "partial",
           "area": "implementation",
-          "note": "Reproduced twice on 2026-12-21: containers built with the current source-built streamer registered, but the startup probe reported no frames/encoders and embedded offers failed while published game runtimes streamed normally.",
-          "next_step": "Diagnose and fix container capture/offer startup in streamer-agent, then verify with a single fast OpenArena container smoke before rebuilding published game images.",
+          "note": "Root cause fixed in streamer-agent: turn_url::validate() (added in 539158a) rejected unencoded '+' and '=' in RFC 3986 Base64 userinfo produced by front-desk's Go url.UserPassword, causing silent 400 offer rejections before session setup could re-probe capture/encoders after transient startup NoData. Added '+'/'=' support with a Go-format regression test and warn logging on rejected offers; cargo fmt/clippy/test pass.",
+          "next_step": "Verify with a single fast OpenArena container smoke before rebuilding published game images.",
           "depends_on": [],
           "refs": [
             {

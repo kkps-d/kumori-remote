@@ -18,7 +18,7 @@ pub fn validate(value: &str) -> Result<(), &'static str> {
                 {
                     return false;
                 }
-            } else if !byte.is_ascii_alphanumeric() && !b"-._~".contains(&byte) {
+            } else if !byte.is_ascii_alphanumeric() && !b"-._~+=".contains(&byte) {
                 return false;
             }
         }
@@ -41,6 +41,7 @@ mod tests {
         for url in [
             "turn://user:pass@127.0.0.1:3478",
             "turn://123%3Auser:a%2Bb%2F%3D@192.0.2.1:3478",
+            "turn://1797831817%3Aabc123:+H36h%2FD8Gvk91qAUTu30WCAxgg4=@192.0.2.1:3478",
         ] {
             assert!(super::validate(url).is_ok());
         }

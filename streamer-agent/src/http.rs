@@ -150,6 +150,7 @@ pub(crate) async fn start_stream_scoped(
         )
             .into_response(),
         Err(StartError::InvalidOffer(message)) => {
+            warn!("Rejected stream offer: {message}");
             (StatusCode::BAD_REQUEST, message).into_response()
         }
         Err(StartError::Failed(message)) => {
