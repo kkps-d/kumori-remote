@@ -4,6 +4,8 @@
 
 - Removed generated landing screenshot and recording exports from Git; retained local capture tools and gallery templates.
 
+- Adapted the player library for mobile and tablet with a compact session card, a scrolling Library heading, and search/filters pinned beneath the measured sticky top bar.
+
 - Adopted Crest across shared product marks, login artwork, and browser favicons; retained the original Cirrus colors and unchanged wordmark, with light app-logo/banner backgrounds, a separate dark app icon, and an aqua gradient restricted to the app logo, banner symbol, and README banner wave, softened near the banner lockup. Documented future app icon use.
 
 - Trimmed game runtime images (dropped test binaries, stripped `streamer-agent` and docs/locales, added shared 64-bit `kumori/wine-devel` base), smoke-tested all six games on RTX 5080 over LAN NFS, pushed to the LAN registry, and pruned 11.37 GB of superseded images.

@@ -68,7 +68,7 @@
           "title": "Player/admin UI and embedded viewer",
           "status": "done",
           "area": "implementation",
-          "note": "Authenticated covers, player/admin operations and explicit relay-only embedded playback implemented; temporary local viewer path removed.",
+          "note": "Authenticated covers, player/admin operations and explicit relay-only embedded playback implemented; temporary local viewer path removed. Mobile/tablet library uses a compact session card and stacked sticky top bar/search/filter controls.",
           "next_step": "Retain the accepted behavior.",
           "depends_on": [],
           "refs": []

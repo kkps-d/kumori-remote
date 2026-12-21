@@ -360,6 +360,49 @@ test("front-desk browser flows against real HTTP/WSS", { timeout: 180000 }, asyn
       [],
     );
     assert.ok(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth));
+    for (const width of [390, 820, 1100]) {
+      await page.setViewportSize({ width, height: 844 });
+      await page.waitForFunction(() => document.querySelector(".shelf-view[data-compact]"));
+      await page.keyboard.press("/");
+      assert.equal(
+        await page
+          .getByRole("searchbox", { name: "Search games" })
+          .evaluate((el) => el === document.activeElement),
+        true,
+      );
+      await page.getByRole("searchbox", { name: "Search games" }).blur();
+      // Extend only the fixture DOM so a small real catalog can exercise sticky scrolling.
+      await page.evaluate(() => {
+        const grid = document.querySelector(".game-grid");
+        for (let index = 0; index < 24; index++) {
+          const slot = grid.firstElementChild.cloneNode(true);
+          slot.dataset.scrollFixture = "true";
+          grid.append(slot);
+        }
+        window.scrollTo(0, 650);
+      });
+      await page.waitForFunction(() => {
+        const header = document.querySelector(".site-header").getBoundingClientRect();
+        const controls = document.querySelector(".library-heading").getBoundingClientRect();
+        return (
+          window.scrollY >= 649 &&
+          Math.abs(header.top) < 1 &&
+          Math.abs(controls.top - header.bottom) < 2
+        );
+      });
+      assert.ok(
+        await page
+          .locator(".compact-library-title")
+          .evaluate((el) => el.getBoundingClientRect().bottom < 0),
+      );
+      assert.ok(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth));
+      await page.screenshot({ path: path.join(output, `library-sticky-${width}.png`) });
+      await page.evaluate(() => {
+        document.querySelectorAll("[data-scroll-fixture]").forEach((el) => el.remove());
+        window.scrollTo(0, 0);
+      });
+    }
+    await page.setViewportSize({ width: 390, height: 844 });
     await page.getByRole("button", { name: "Open details for OpenArena", exact: true }).click();
     await page.getByRole("button", { name: "Play game", exact: true }).waitFor();
     assert.ok(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth));

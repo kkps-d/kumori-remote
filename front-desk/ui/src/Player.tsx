@@ -1,6 +1,6 @@
 import { Badge, Button, Notice } from "@kumori/ui";
-import { Check, Clock, HardDrive, Monitor, Play, Square } from "lucide-react";
-import { useEffect, useState } from "react";
+import { Check, Clock, HardDrive, Monitor, Play, Search, Square } from "lucide-react";
+import { useEffect, useState, type RefObject } from "react";
 import { mutate } from "./api";
 import {
   Cover,
@@ -111,12 +111,14 @@ function SessionActions({
   workload,
   error,
   layout = "row",
+  compact = false,
   onNavigate,
   onStop,
 }: {
   workload: Workload;
   error: string;
   layout?: "row" | "stack";
+  compact?: boolean;
   onNavigate: (p: string) => void;
   onStop: () => void;
 }) {
@@ -138,7 +140,7 @@ function SessionActions({
           onClick={() => onNavigate(`/games/stream/${workload.workloadId}`)}
         >
           <Play size={15} aria-hidden="true" />
-          Resume stream
+          {compact ? "Resume" : "Resume stream"}
         </Button>
         <Button
           variant="secondary"
@@ -147,11 +149,12 @@ function SessionActions({
               ? "stop-session-btn [&:hover]:[background:color-mix(in_srgb,_var(--color-error)_22%,_var(--color-surface-raised))] [background:color-mix(in_srgb,_var(--color-error)_14%,_var(--color-surface-raised))] text-(--color-text) [border:1px_solid_color-mix(in_srgb,_var(--color-error)_32%,_transparent)]"
               : "hero-secondary-btn [&:hover]:[background:rgba(255,_255,_255,_0.22)] [&:hover]:[color:#fff] [background:rgba(255,_255,_255,_0.14)] [color:#f4f7f8] [border:1px_solid_rgba(255,_255,_255,_0.16)] [backdrop-filter:blur(8px)]"
           }
+          aria-label={compact ? "Stop game" : undefined}
           disabled={workload.desired === "stopped" || workload.state === "stopping"}
           onClick={onStop}
         >
           <Square size={14} aria-hidden="true" />
-          Stop game
+          {!compact && "Stop game"}
         </Button>
       </div>
       {disabledReason && (
@@ -187,11 +190,19 @@ export function Library({
   games,
   workloads,
   query,
+  compact,
+  searchRef,
+  onQueryChange,
   error,
   updated,
   onRefresh,
   onNavigate,
-}: PlayerProps & { query: string }) {
+}: PlayerProps & {
+  query: string;
+  compact: boolean;
+  searchRef: RefObject<HTMLInputElement | null>;
+  onQueryChange: (query: string) => void;
+}) {
   const [filter, setFilter] = useState("All");
   const [stopping, setStopping] = useState<Workload>();
   const task = useTask();
@@ -242,7 +253,10 @@ export function Library({
   const gameCount = games?.length ?? 0;
 
   return (
-    <div className="shelf-view [&_>_.library-heading]:[animation:view-enter_var(--duration-normal)_var(--ease-out)] [&_>_.empty]:[animation:view-enter_var(--duration-normal)_var(--ease-out)] [&_>_.freshness]:[animation:view-enter_var(--duration-normal)_var(--ease-out)]">
+    <div
+      data-compact={compact || undefined}
+      className="shelf-view [&_>_.library-heading]:[animation:view-enter_var(--duration-normal)_var(--ease-out)] [&_>_.empty]:[animation:view-enter_var(--duration-normal)_var(--ease-out)] [&_>_.freshness]:[animation:view-enter_var(--duration-normal)_var(--ease-out)]"
+    >
       {(primary || featured) && (
         <section
           className={`shelf-hero [&.idle]:[min-height:360px] [&.idle]:[padding-top:104px] [&.idle]:[padding-bottom:44px] max-[700px]:[&.idle]:[padding-top:144px] max-[700px]:[&.idle]:[min-height:320px] relative isolate m-[0_0_28px] p-[112px_0_48px] min-h-107.5 overflow-hidden [color:#fff] [background:#132830] [&_>_.cover]:absolute [&_>_.cover]:inset-0 [&_>_.cover]:z-[-2] [&_>_.cover]:[animation:detail-banner-fade_var(--duration-normal)_var(--ease-out)] [&_.hero-inner]:[animation:view-enter_var(--duration-normal)_var(--ease-out)] [&_>_.cover]:h-[var(--hero-art-height)] [&_h1]:[color:#fff] [&_h1]:text-[clamp(2.4rem,_4.6vw,_3.8rem)] [&_h1]:m-[12px_0_14px] [&_.stream-unavailable-note]:[color:rgba(214,_225,_230,_0.82)] max-[1100px]:m-[0_0_24px] max-[1100px]:p-[104px_0_36px] max-[700px]:m-[0_0_20px] max-[700px]:p-[148px_0_28px] max-[700px]:min-h-90 ${primary ? "live" : "idle"}`}
@@ -292,6 +306,7 @@ export function Library({
                   </ul>
                   <SessionActions
                     workload={primary}
+                    compact={compact}
                     error={error}
                     onNavigate={onNavigate}
                     onStop={() => setStopping(primary)}
@@ -363,15 +378,37 @@ export function Library({
       )}
       <ErrorNotice error={task.error} />
       {error && <Freshness error={error} updated={updated} onRefresh={onRefresh} />}
-      <div className="library-heading flex items-center justify-between flex-wrap gap-4 m-[20px_0_22px]">
-        <div className="library-title flex items-baseline gap-3 [&_h2]:m-0">
+      {compact && (
+        <div className="compact-library-title">
           <h2>Library</h2>
-          <small>
-            {gameCount} {gameCount === 1 ? "game" : "games"}
-          </small>
         </div>
+      )}
+      <div className="library-heading flex items-center justify-between flex-wrap gap-4 m-[20px_0_22px]">
+        {compact && (
+          <label className="library-search">
+            <Search size={18} aria-hidden="true" />
+            <input
+              ref={searchRef}
+              type="search"
+              aria-label="Search games"
+              placeholder="Search games"
+              value={query}
+              onChange={(event) => onQueryChange(event.target.value)}
+            />
+          </label>
+        )}
+        {!compact && (
+          <div className="library-title flex items-baseline gap-3 [&_h2]:m-0">
+            <h2>Library</h2>
+            <small>
+              {gameCount} {gameCount === 1 ? "game" : "games"}
+            </small>
+          </div>
+        )}
         <div className="library-controls flex items-center flex-wrap gap-3.5">
-          {!error && <Freshness compact error="" updated={updated} onRefresh={onRefresh} />}
+          {!compact && !error && (
+            <Freshness compact error="" updated={updated} onRefresh={onRefresh} />
+          )}
           <div className="filters flex gap-1.5 [&_button]:rounded-[999px] max-[700px]:flex-wrap">
             {["All", ...(active.length ? ["Running"] : []), "Recently played"].map((f) => (
               <Button
@@ -434,6 +471,7 @@ export function Library({
           );
         })}
       </div>
+      {compact && !error && <Freshness compact error="" updated={updated} onRefresh={onRefresh} />}
       {stopping && (
         <StopDialog
           name={

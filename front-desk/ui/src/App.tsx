@@ -268,6 +268,16 @@ function SignedIn({
   const workloads = usePoll<{ workloads: Workload[] }>("/api/v1/workloads");
   const [query, setQuery] = useState("");
   const searchRef = useRef<HTMLInputElement>(null);
+  const [compactLibrary, setCompactLibrary] = useState(
+    () => matchMedia("(max-width: 1100px)").matches,
+  );
+  const headerRef = useRef<HTMLElement>(null);
+  useEffect(() => {
+    const media = matchMedia("(max-width: 1100px)");
+    const update = () => setCompactLibrary(media.matches);
+    media.addEventListener("change", update);
+    return () => media.removeEventListener("change", update);
+  }, []);
   const previousPath = useRef("/");
   const isShelf = path === "/" || path === "/games";
   const detailMatch = /^\/games?\/([^/]+)$/.exec(path);
@@ -293,7 +303,24 @@ function SignedIn({
   const hasShelfHero =
     isShelf &&
     (!!catalog.data?.games.some((g) => g.available) || !!workloads.data?.workloads.length);
-  const overlayHeader = hasShelfHero || !!detailGame;
+  const overlayHeader = (hasShelfHero && !compactLibrary) || !!detailGame;
+  useEffect(() => {
+    if (!compactLibrary || !isShelf || !headerRef.current) return;
+    // Measure the wrapped navigation as well as the controls; text zoom can change its height.
+    const header = headerRef.current;
+    const update = () =>
+      document.documentElement.style.setProperty(
+        "--library-topbar-height",
+        `${header.getBoundingClientRect().height}px`,
+      );
+    const observer = new ResizeObserver(update);
+    observer.observe(header);
+    update();
+    return () => {
+      observer.disconnect();
+      document.documentElement.style.removeProperty("--library-topbar-height");
+    };
+  }, [compactLibrary, isShelf]);
 
   useEffect(() => {
     if (!isShelf) return;
@@ -395,7 +422,16 @@ function SignedIn({
         </Empty>
       );
     } else if (isShelf) {
-      content = <Library games={catalog.data?.games} query={query} {...props} />;
+      content = (
+        <Library
+          games={catalog.data?.games}
+          query={query}
+          onQueryChange={setQuery}
+          searchRef={searchRef}
+          compact={compactLibrary}
+          {...props}
+        />
+      );
     } else {
       content = <Empty title="Page not found">Choose Play to continue.</Empty>;
     }
@@ -410,6 +446,8 @@ function SignedIn({
     <>
       {!isAdminAuthorized && !isStream && (
         <header
+          ref={headerRef}
+          data-compact-library={(isShelf && compactLibrary) || undefined}
           className={`site-header relative z-[10] bg-(--color-canvas) [border-bottom:1px_solid_var(--color-border)] [&_.k-button--icon]:w-[var(--topbar-control-height)] [&_.k-button--icon]:h-[var(--topbar-control-height)] [&_.k-button--icon]:min-h-[var(--topbar-control-height)] [&_.k-button--icon]:p-0 [&_.k-button--icon]:rounded-[var(--radius-control)] [&_.k-button--compact-icon]:w-[var(--topbar-control-height)] [&_.k-button--compact-icon]:h-[var(--topbar-control-height)] [&_.k-button--compact-icon]:min-h-[var(--topbar-control-height)] [&_.k-button--compact-icon]:p-0 [&_.k-button--compact-icon]:rounded-[var(--radius-control)]${overlayHeader ? " site-header--overlay [&.site-header--overlay_nav_a]:[color:rgba(244,_247,_248,_0.8)] [&.site-header--overlay_nav_a:hover]:[background:rgba(255,_255,_255,_0.12)] [&.site-header--overlay_nav_a:hover]:[color:#fff] [&.site-header--overlay_nav_a[aria-current='page']]:[background:rgba(255,_255,_255,_0.16)] [&.site-header--overlay_nav_a[aria-current='page']]:[color:#fff] [&.site-header--overlay_nav_a[aria-current='page']]:[backdrop-filter:blur(10px)] [&.site-header--overlay_nav[data-indicator-ready='true']_a[aria-current='page']]:bg-transparent [&.site-header--overlay_nav[data-indicator-ready='true']_a[aria-current='page']]:backdrop-blur-none [&.site-header--overlay_nav[data-indicator-ready='true']_a[aria-current='page']:hover]:bg-transparent [&.site-header--overlay_nav[data-indicator-ready='true']_a[aria-current='page']:hover]:backdrop-blur-none [&.site-header--overlay_.back-pill:hover]:[background:rgba(18,_26,_30,_0.8)] [&.site-header--overlay_.header-search-button:hover]:[color:#fff] [&.site-header--overlay_.header-search_input]:[background:rgba(18,_26,_30,_0.56)] [&.site-header--overlay_.header-search_input]:[border-color:rgba(255,_255,_255,_0.16)] [&.site-header--overlay_.header-search_input]:[color:#f4f7f8] [&.site-header--overlay_.header-search_input]:[backdrop-filter:blur(12px)] [&.site-header--overlay_.header-search_input:hover]:[background:rgba(18,_26,_30,_0.72)] [&.site-header--overlay_.header-search_input:hover]:[border-color:rgba(255,_255,_255,_0.3)] [&.site-header--overlay_.header-search_input:focus]:[background:rgba(18,_26,_30,_0.72)] [&.site-header--overlay_.header-search_input:focus]:[border-color:rgba(255,_255,_255,_0.3)] [&.site-header--overlay_.header-search_kbd]:[border-color:rgba(255,_255,_255,_0.22)] [&.site-header--overlay_.header-search_kbd]:[color:rgba(244,_247,_248,_0.72)] [&.site-header--overlay_.user-trigger:hover]:[background:rgba(18,_26,_30,_0.78)] [&.site-header--overlay_.user-trigger:hover]:[border-color:rgba(255,_255,_255,_0.28)] [&.site-header--overlay]:absolute [&.site-header--overlay]:top-0 [&.site-header--overlay]:left-0 [&.site-header--overlay]:right-0 [&.site-header--overlay]:bg-transparent [&.site-header--overlay]:border-b-0 [&.site-header--overlay]:[color:#f4f7f8] [&.site-header--overlay_.tab-indicator--nav]:[background:rgba(255,_255,_255,_0.16)] [&.site-header--overlay_.tab-indicator--nav]:[backdrop-filter:blur(10px)] [&.site-header--overlay_.tab-indicator--nav]:[-webkit-backdrop-filter:blur(10px)] [&.site-header--overlay_.k-brand]:[color:#fff] [&.site-header--overlay_.back-pill]:[background:rgba(18,_26,_30,_0.62)] [&.site-header--overlay_.back-pill]:[color:#f4f7f8] [&.site-header--overlay_.back-pill]:[border:1px_solid_rgba(255,_255,_255,_0.16)] [&.site-header--overlay_.back-pill]:[backdrop-filter:blur(12px)] [&.site-header--overlay_.back-pill]:rounded-[var(--radius-control)] [&.site-header--overlay_.k-button--icon]:[background:rgba(18,_26,_30,_0.56)] [&.site-header--overlay_.k-button--icon]:[color:#f4f7f8] [&.site-header--overlay_.k-button--icon]:[border:1px_solid_rgba(255,_255,_255,_0.14)] [&.site-header--overlay_.k-button--icon]:[backdrop-filter:blur(12px)] [&.site-header--overlay_.k-button--compact-icon]:[background:rgba(18,_26,_30,_0.56)] [&.site-header--overlay_.k-button--compact-icon]:[color:#f4f7f8] [&.site-header--overlay_.k-button--compact-icon]:[border:1px_solid_rgba(255,_255,_255,_0.14)] [&.site-header--overlay_.k-button--compact-icon]:[backdrop-filter:blur(12px)] [&.site-header--overlay_.k-button--quiet]:[background:rgba(18,_26,_30,_0.56)] [&.site-header--overlay_.k-button--quiet]:[color:#f4f7f8] [&.site-header--overlay_.k-button--quiet]:[border:1px_solid_rgba(255,_255,_255,_0.14)] [&.site-header--overlay_.k-button--quiet]:[backdrop-filter:blur(12px)] [&.site-header--overlay_.header-search-button]:[color:rgba(244,_247,_248,_0.72)] [&.site-header--overlay_.user-trigger]:[background:rgba(18,_26,_30,_0.56)] [&.site-header--overlay_.user-trigger]:[border-color:rgba(255,_255,_255,_0.16)] [&.site-header--overlay_.user-trigger]:[color:#f4f7f8] [&.site-header--overlay_.user-trigger]:[backdrop-filter:blur(12px)] max-[700px]:[&.site-header--overlay_.header-inner]:pb-2" : ""}${detailGame ? " site-header--detail" : ""}`}
         >
           <div className="header-inner [&_nav_a]:relative [&_nav_a]:z-1 [&_nav_a]:inline-flex [&_nav_a]:items-center [&_nav_a]:[gap:8px] [&_nav_a]:[height:var(--topbar-control-height)] [&_nav_a]:[padding:0_14px] [&_nav_a]:[border-radius:var(--radius-control)] [&_nav_a]:no-underline [&_nav_a]:text-(--color-text-secondary) [&_nav_a]:text-[0.88rem] [&_nav_a]:font-semibold [&_nav_a]:[transition:background-color_var(--duration-fast)_var(--ease-out),_border-color_var(--duration-fast)_var(--ease-out),_color_var(--duration-fast)_var(--ease-out),_box-shadow_var(--duration-fast)_var(--ease-out)] [&_nav_a:hover]:bg-(--color-secondary) [&_nav_a:hover]:text-(--color-text) [&_nav_a[aria-current='page']]:text-(--color-on-accent-soft) [&_nav_a[aria-current='page']]:bg-(--color-accent-soft) [&_nav[data-indicator-ready='true']_a[aria-current='page']]:bg-transparent [&_nav[data-indicator-ready='true']_a[aria-current='page']]:backdrop-blur-none [&_nav[data-indicator-ready='true']_a[aria-current='page']:hover]:bg-transparent [&_nav[data-indicator-ready='true']_a[aria-current='page']:hover]:backdrop-blur-none max-w-[var(--page-max-width)] mx-auto min-h-17 p-[14px_var(--page-gutter)] flex items-center gap-7 [&_nav]:relative [&_nav]:isolate [&_nav]:flex [&_nav]:items-center [&_nav]:gap-1.5 max-[1100px]:p-[14px_var(--page-gutter)] max-[1100px]:gap-4 max-[700px]:p-[12px_var(--page-gutter)] max-[700px]:flex-wrap max-[700px]:gap-2.5 max-[700px]:[&_>_.k-brand]:mr-auto max-[700px]:[&_>_.k-brand]:text-[1.25rem] max-[700px]:[&_nav]:[order:3] max-[700px]:[&_nav]:[flex-basis:100%] max-[700px]:[&_nav]:gap-1.5">
@@ -447,7 +485,7 @@ function SignedIn({
               </nav>
             )}
             <div className="header-tools flex gap-2.5 items-center ml-auto max-[700px]:contents">
-              {isShelf && (
+              {isShelf && !compactLibrary && (
                 <div className="header-search [&_input:hover]:border-(--color-input-border) relative flex items-center w-60 [&_input]:w-full [&_input]:h-[var(--topbar-control-height)] [&_input]:p-[0_34px_0_36px] [&_input]:rounded-[var(--radius-control)] [&_input]:[border:1px_solid_var(--color-border)] [&_input]:bg-(--color-surface-raised) [&_input]:text-(--color-text) [&_input]:text-[0.85rem] [&_input]:[transition:background-color_var(--duration-fast)_var(--ease-out),_border-color_var(--duration-fast)_var(--ease-out),_color_var(--duration-fast)_var(--ease-out),_box-shadow_var(--duration-fast)_var(--ease-out)] [&_kbd]:absolute [&_kbd]:right-2.5 [&_kbd]:inline-grid [&_kbd]:place-items-center [&_kbd]:min-w-5 [&_kbd]:h-5 [&_kbd]:p-[0_5px] [&_kbd]:rounded-[5px] [&_kbd]:[border:1px_solid_var(--color-border)] [&_kbd]:[font-family:inherit] [&_kbd]:text-[0.72rem] [&_kbd]:text-(--color-text-secondary) [&_kbd]:pointer-events-none max-[700px]:[order:4] max-[700px]:w-full">
                   <button
                     type="button"
