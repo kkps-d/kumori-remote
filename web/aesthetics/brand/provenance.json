@@ -4,6 +4,10 @@
   "selectedOn": "2026-12-21",
   "canonical": "web/aesthetics/brand/crest.svg",
   "favicon": "Crest with browser-theme ink variation.",
+  "appIcons": {
+    "light": "web/aesthetics/brand/app-icon.svg",
+    "dark": "web/aesthetics/brand/app-icon-dark.svg"
+  },
   "banner": "Duplex (B2) with Crest and the existing wordmark.",
   "wordmark": "Existing licensed DynaPuff font, weight 500; unchanged.",
   "previous": {
