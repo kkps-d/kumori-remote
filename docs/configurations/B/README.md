@@ -114,8 +114,7 @@ Check installation access, usable local player storage, image availability and
 the configured GPU/runtime before starting the game. Catalog resource estimates
 are advisory; zero means unmeasured. Require an authenticated live manifest check
 for every new launch, then reuse the exact cached image or prepare it on demand.
-The [registry contract](../../registry-migration.md) defines immutable image references
-and the [operator guide](../../../container-repository/docs/registry.md) defines provisioning. Reject launches when inventory or
+The [registry operator guide](../../../container-repository/docs/registry.md) defines immutable image references and provisioning. Reject launches when inventory or
 required prerequisites cannot be verified. Hold the user/software exclusion
 until cleanup is confirmed.
 

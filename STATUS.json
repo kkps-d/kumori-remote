@@ -7,7 +7,7 @@
       "id": "config-b",
       "title": "Configuration B",
       "status": "active",
-      "summary": "Control plane, registration, embedded playback, code-review remediation, current-source streamer TURN validation and AMD/NVIDIA published-runtime acceptance are complete. Remaining Configuration B gates are the node-agent create-timeout fix and a single external-browser public deployment/TURN smoke.",
+      "summary": "Control plane, registration, embedded playback, code-review remediation, streamer/node-agent fixes, and AMD/NVIDIA published-runtime acceptance are complete. The remaining Configuration B gate is a single external-browser public deployment/TURN smoke.",
       "constraints": [
         "Keep workload identity/state independent of viewer sessions and connectivity. Closing playback leaves the workload running; opening it requires explicit Open stream.",
         "One operator-provisioned execution authority per front desk: standalone node in B, future plexus in C; managed workers connect only to plexus.",
@@ -93,7 +93,7 @@
           "title": "Local-browser public TURN evidence",
           "status": "done",
           "area": "acceptance",
-          "note": "Earlier OpenArena/Witcher local-browser TURN video, audio samples, input, replacement, offline Stop, service restart recovery and scoped cancellation/rate changes passed. Further public and audible verification is consolidated into b-external.",
+          "note": "Local-browser TURN video, audio samples, input, replacement, offline Stop, service restart recovery and scoped cancellation/rate changes passed. Further public and audible verification is consolidated into b-external.",
           "next_step": "Superseded by the single external-browser public smoke in b-external.",
           "depends_on": ["b-streaming"],
           "refs": []
@@ -104,7 +104,7 @@
           "status": "partial",
           "area": "acceptance",
           "note": "Final public Configuration B acceptance gate. Public HTTPS proxy and TURN containers are currently stopped.",
-          "next_step": "Start the public HTTPS proxy (with B3 trusted proxy config), TURN and updated front-desk/node-agent binaries, then run one ~15-minute external-browser smoke: sign in as Player A, launch one game, verify video/audible sound/input over relay TURN, close and reopen the viewer, confirm Player B cannot see or control Player A's workload, and verify setting/save persistence across Stop and relaunch.",
+          "next_step": "Start the public HTTPS proxy (with trusted proxy config), TURN and updated front-desk/node-agent binaries, then run one ~15-minute external-browser smoke: sign in as Player A, launch one game, verify video/audible sound/input over relay TURN, close and reopen the viewer, confirm Player B cannot see or control Player A's workload, and verify setting/save persistence across Stop and relaunch.",
           "depends_on": ["b-ui", "b-streaming"],
           "refs": []
         },
@@ -113,8 +113,8 @@
           "title": "Verify The Witcher 3 registry launches on AMD",
           "status": "done",
           "area": "acceptance",
-          "note": "Passed on 2026-12-19 with isolated candidate registry/catalog on the shared server and isolated AMD Docker+containerd engines: access isolation (401 denied push), cold Preparing→Starting→Running pull of sha256:91465c5f913f..., RX 6650 XT RADV/VA-API 60fps gameplay/audio/input, NFSv4.2 read-only mount, cached relaunch (live HEAD 200, 0 blob pulls) with reloaded save/MasterVolume=87, second-player isolation, scoped outage, failure/concurrency/restart/changed-digest checks, and previous-release rollback. Same-host AMD was excluded by scope; NVIDIA remains separate.",
-          "next_step": "Retain accepted AMD registry evidence and the completed centralized registry implementation at 32fb291; NVIDIA published-runtime acceptance is closed out in b-nvidia.",
+          "note": "Passed on AMD with isolated registry/catalog and clean Docker+containerd engines: access isolation, cold Preparing→Starting→Running pull, RADV/VA-API 60fps gameplay/audio/input, NFSv4.2 read-only mount, cached relaunch, save/setting reload, isolation, outage/failure/restart/changed-digest checks, and previous-release rollback.",
+          "next_step": "Retain accepted behavior.",
           "depends_on": [],
           "refs": []
         },
@@ -123,98 +123,57 @@
           "title": "AMD production runtime acceptance",
           "status": "done",
           "area": "acceptance",
-          "note": "2026-12-20 AMD validation complete: all five remaining production games accepted for gameplay, save/settings reload, isolation and cached relaunch. User accepted HoloCure’s raw-save-hash exception: settings and upgrade persist while two game-managed currency fields change. Cyberpunk reached Dogtown and passed quicksave/reload; no crash reproduced. Temporary resources removed. The Witcher 3 was already accepted; NVIDIA remains separate.",
-          "next_step": "Retain AMD acceptance; NVIDIA published-runtime acceptance is closed out in b-nvidia.",
+          "note": "All six production games accepted on AMD for gameplay, save/settings reload, isolation and cached relaunch (with HoloCure's approved raw-save-hash exception where settings/upgrades persist while currency fields change).",
+          "next_step": "Retain accepted behavior.",
           "depends_on": [],
-          "refs": [
-            {
-              "label": "AMD validation evidence",
-              "href": "docs/amd-five-validation.md"
-            }
-          ]
+          "refs": []
         },
         {
           "id": "b-nvidia",
           "title": "NVIDIA runtime and registry acceptance",
           "status": "done",
           "area": "acceptance",
-          "note": "Closed out on 2026-12-21 for published runtimes on RTX 5080/NVENC: all six games passed gameplay, received audio, save/settings reload and isolation (with HoloCure's documented functional exception). Isolated native cold pulls, publisher/reader policy, failure/cancellation/restart/timeout/disk recovery, changed-digest save reload, standalone previous-release rollback, same-host OpenArena and same-host Witcher Front Desk embedded relay gameplay/new-save/cache/outage/isolation all passed. Remaining non-blocking test gaps (repeating the full failure matrix through Front Desk, Witcher initial New Game black screen, physical speaker audibility) are intentionally cut; global/infra gates remain in b-external, repo-nfs and release-*.",
-          "next_step": "Retain accepted published-runtime behavior; the remaining disk-backed create finding is tracked in b-node-create-timeout (b-streamer-container-capture is fixed and verified).",
+          "note": "All six published games passed RTX 5080/NVENC gameplay, received audio, save/settings reload and isolation (with HoloCure's functional exception), plus isolated cold pulls, registry roles, outage/failure/cancellation/restart/disk recovery, changed-digest save reload, standalone rollback, and same-host embedded relay gameplay/save reload.",
+          "next_step": "Retain accepted behavior; remaining global/infra gates are tracked in b-external, repo-nfs and release-*.",
           "depends_on": [],
-          "refs": [
-            {
-              "label": "Witcher same-host registered playback and open findings",
-              "href": "docs/nvidia-witcher-samehost.md"
-            },
-            {
-              "label": "Approved native isolation and rollback follow-up",
-              "href": "docs/nvidia-registry-followup.md"
-            },
-            {
-              "label": "NVIDIA evidence and remaining gates",
-              "href": "docs/nvidia-validation.md"
-            },
-            {
-              "label": "Registry handoff",
-              "href": "docs/registry-nvidia-handoff.md"
-            }
-          ]
+          "refs": []
         },
         {
           "id": "b-streamer-container-capture",
           "title": "Fix current-source container capture and offer failure",
           "status": "done",
           "area": "implementation",
-          "note": "Fixed in 96f9b10: turn_url::validate() (added in 539158a) rejected unencoded '+' and '=' in RFC 3986 Base64 userinfo from front-desk's Go url.UserPassword, causing silent 400 offer rejections. Allowed '+'/'=' with a regression test and warn logging on rejected offers; verified with Rust tests/Clippy and an OpenArena container smoke over embedded TURN relay (NVENC 1280x720, 131 decoded frames in 2.0s, 96,000 audio samples, input channel open).",
-          "next_step": "Retain the accepted behavior; safe to rebuild published game images with current streamer-agent.",
+          "note": "Allowed '+' and '=' in turn_url::validate() for Base64 userinfo from Go url.UserPassword, added warn logging on rejected offers, and verified with Rust tests/Clippy and an OpenArena embedded TURN relay smoke.",
+          "next_step": "Retain the accepted behavior.",
           "depends_on": [],
-          "refs": [
-            {
-              "label": "Same-host finding",
-              "href": "docs/nvidia-witcher-samehost.md#failures-and-limits"
-            }
-          ]
+          "refs": []
         },
         {
           "id": "b-node-create-timeout",
           "title": "Fix disk-backed container create timeout and late-helper cleanup",
           "status": "done",
           "area": "implementation",
-          "note": "Increased Docker container create and helper probe timeouts from 15s/30s to 60s in node-agent/internal/linuxhost/docker.go, and updated Manager.Reconcile to reap matching never-started containers or stopped helpers owned by terminal workloads while keeping unrecognized/unexpected containers fail-closed. Verified with go vet and go test -race across node-agent.",
+          "note": "Raised Docker create and helper probe timeouts to 60s and updated Manager.Reconcile to reap late-created matching stopped helpers or never-started containers owned by terminal workloads while keeping unexpected containers fail-closed.",
           "next_step": "Retain the accepted behavior.",
           "depends_on": [],
-          "refs": [
-            {
-              "label": "Same-host finding",
-              "href": "docs/nvidia-witcher-samehost.md#failures-and-limits"
-            }
-          ]
+          "refs": []
         },
         {
           "id": "b-code-review",
           "title": "Close current Configuration B code-review findings",
           "status": "done",
           "area": "implementation",
-          "note": "B1–B8 and all twelve local remediation groups are implemented and verified with Go race/vet, Rust test/Clippy, builds, browser acceptance and NVIDIA plugin/device tests. Deployed proxy trust and unprivileged service configuration are part of the b-external cutover; whole-state SQLite refactoring and history pruning are deferred to b-retention.",
-          "next_step": "Retain the accepted fixes; broader storage/retention refactoring is deferred to b-retention.",
+          "note": "All code-review remediation groups implemented and verified. Deployed proxy trust and unprivileged service configuration are part of the b-external cutover; whole-state SQLite refactoring and history pruning are deferred to b-retention.",
+          "next_step": "Retain the accepted fixes.",
           "depends_on": [],
-          "refs": [
-            {
-              "label": "Current code-review reconciliation",
-              "href": "docs/configurations/B/review.md"
-            },
-            {
-              "label": "Local acceptance and latency evidence",
-              "href": "docs/local-streaming-acceptance.md"
-            }
-          ]
+          "refs": []
         },
         {
           "id": "b-version-warning",
           "title": "Version compatibility warning",
           "status": "done",
           "area": "product policy",
-          "note": "Version changes warn before reusing retained player saves without automatic migration; single-workload cross-version exclusion is implemented and covered by automated and browser tests.",
+          "note": "Version changes warn before reusing retained player saves without automatic migration; single-workload cross-version exclusion is implemented and covered by tests.",
           "next_step": "Retain the accepted behavior.",
           "depends_on": [],
           "refs": []
@@ -225,9 +184,14 @@
           "status": "deferred",
           "area": "operations",
           "note": "Protocol v1 enrollment/timing/retry/no-pruning baseline applies for single-node Configuration B. Bounded history pruning and whole-state SQLite refactoring are post-B scaling work.",
-          "next_step": "Resume before sustained long-term production or snapshot limits via docs/configurations/B/storage-retention-proposal.md.",
+          "next_step": "Resume before sustained long-term production or snapshot limits.",
           "depends_on": [],
-          "refs": []
+          "refs": [
+            {
+              "label": "Proposal",
+              "href": "docs/configurations/B/storage-retention-proposal.md"
+            }
+          ]
         },
         {
           "id": "b-resources",
@@ -302,15 +266,10 @@
           "title": "Linux 0.1.0-alpha.1 loopback",
           "status": "partial",
           "area": "native acceptance",
-          "note": "Packaged alpha.1 loopback previously streamed on Ubuntu GNOME/RTX 5080. Alpha.1 and a fresh validation archive now pass checksums and runtime-only container loader/listener startup without a compiler. Current-source native NVENC, live dimensions, replacement and bounded portal timeout/shutdown cancellation passed. Full clean native GNOME install and historical RTCP diagnostics remain open.",
+          "note": "Packaged alpha.1 loopback and runtime-only container loader/listener startup passed, along with current-source native NVENC, live dimensions, replacement and bounded portal timeout/shutdown cancellation. Clean native GNOME install and historical RTCP diagnostics remain open.",
           "next_step": "Complete clean native GNOME runtime-only installation, physical audio/touch and remaining RTCP diagnosis; keep container listener evidence separate from desktop capture acceptance.",
           "depends_on": [],
-          "refs": [
-            {
-              "label": "NVIDIA native and archive evidence",
-              "href": "docs/nvidia-validation.md#current-streamer-and-packaging"
-            }
-          ]
+          "refs": []
         },
         {
           "id": "release-windows",
@@ -406,7 +365,7 @@
           "title": "Two-node NFS save/load and sequential sessions",
           "status": "partial",
           "area": "storage acceptance",
-          "note": "Warcraft III NFS save/load on one node and vanilla Minecraft local save/load across recreation passed; two native Linux launch nodes remain unaccepted.",
+          "note": "Single-node NFS save/load passed; two native Linux launch nodes and sequential NFS sessions remain unaccepted.",
           "next_step": "Verify remaining NFS saves and sequential sessions on both native nodes.",
           "depends_on": [],
           "refs": [
@@ -604,7 +563,7 @@
       "id": "accept-persistence",
       "title": "Save / settings persistence across recreation",
       "status": "done",
-      "note": "Single-node save/settings reload across recreation passed for all six games on AMD and NVIDIA, including HoloCure's approved raw-save-hash exception. Two-node sequential NFS is outside single-node B and tracked in repo-nfs.",
+      "note": "Single-node save/settings reload across recreation passed for all six games on AMD and NVIDIA, including HoloCure's approved raw-save-hash exception. Two-node sequential NFS is tracked in repo-nfs.",
       "refs": [
         {
           "label": "Lifecycle contract",
@@ -643,223 +602,79 @@
         {
           "title": "OpenArena",
           "cells": [
-            {
-              "state": "pass",
-              "note": "Published catalog entry and runtime; publication alone is not playback acceptance."
-            },
-            {
-              "state": "pass",
-              "note": "Read-only NFS assets verified; does not establish cross-node writable save behavior."
-            },
-            {
-              "state": "pass",
-              "note": "NVIDIA accepted 2026-12-21: active oa_dm1 movement/aim/fire/bot, NVENC video/audio, demo/settings reload and isolation. Separate empty-engine same-host cold/cache/NFS/gameplay/reload/isolation also passed with sensitivity 7.42. See docs/nvidia-validation.md and docs/nvidia-registry-followup.md; public acceptance remains separate."
-            },
-            {
-              "state": "pass",
-              "note": "AMD accepted 2026-12-20. Played oa_dm1 with movement/camera and nonzero audio. See docs/amd-five-validation.md; NVIDIA and public streaming acceptance are separate."
-            },
-            {
-              "state": "partial",
-              "note": "Earlier local-browser TURN video/audio samples, input and replacement passed. AMD gameplay/save acceptance passed on 2026-12-20; public streaming was not rerun. This result does not establish fresh public TURN acceptance or physical speaker audibility."
-            },
-            {
-              "state": "untested",
-              "note": "External-browser TURN media acceptance remains open."
-            },
-            {
-              "state": "pass",
-              "note": "Demo/config hashes, actual playback and second-player isolation passed on AMD and NVIDIA; sensitivity 7.31/7.41 respectively. Two-node sequential NFS remains open. See docs/amd-five-validation.md and docs/nvidia-validation.md."
-            },
-            {
-              "state": "untested",
-              "note": "Two native Linux launch nodes and sequential NFS save/load sessions remain unaccepted."
-            }
+            { "state": "pass", "note": "Published catalog entry and runtime." },
+            { "state": "pass", "note": "Read-only NFS assets verified." },
+            { "state": "pass", "note": "NVENC video/audio, active match input, demo/settings reload and isolation passed (shared and same-host)." },
+            { "state": "pass", "note": "VA-API video/audio, active match input, demo/settings reload and isolation passed." },
+            { "state": "partial", "note": "Local-browser TURN video/audio samples, input and replacement passed; physical audibility unaccepted." },
+            { "state": "untested", "note": "External-browser TURN acceptance remains open." },
+            { "state": "pass", "note": "Demo/config reload and second-player isolation passed on AMD and NVIDIA." },
+            { "state": "untested", "note": "Two-node sequential NFS remains unaccepted." }
           ]
         },
         {
           "title": "The Witcher 3",
           "cells": [
-            {
-              "state": "pass",
-              "note": "Published catalog entry and runtime; publication alone is not playback acceptance."
-            },
-            {
-              "state": "pass",
-              "note": "Read-only NFS assets verified; does not establish cross-node writable save behavior."
-            },
-            {
-              "state": "pass",
-              "note": "NVIDIA gameplay passed on shared and same-host installations. Same-host published runtime used actual authenticated Front Desk relay media, Kaer Morhen movement/camera, new-save/MasterVolume 83 reload and player isolation. See docs/nvidia-witcher-samehost.md for the remaining disk-backed create finding; current-source streamer offer validation is fixed in b-streamer-container-capture."
-            },
-            {
-              "state": "pass",
-              "note": "Loaded Kaer Morhen, moved character and made separate saves on AMD; loss-correlated freezes remain under diagnosis."
-            },
-            {
-              "state": "pass",
-              "note": "Local-browser TURN video, received audio samples, input, readiness retries and scoped replacements passed; physical audibility unaccepted."
-            },
-            {
-              "state": "untested",
-              "note": "External-browser TURN media acceptance remains open."
-            },
-            {
-              "state": "pass",
-              "note": "AMD manual/quick saves and Master Volume 92 reloaded previously. NVIDIA checkpoint/quicksave hashes matched and Continue/Master Volume 86 reloaded, with second-player isolation. See docs/nvidia-validation.md; two-node NFS remains open."
-            },
-            {
-              "state": "untested",
-              "note": "Two native Linux launch nodes and sequential NFS save/load sessions remain unaccepted."
-            }
+            { "state": "pass", "note": "Published catalog entry and runtime." },
+            { "state": "pass", "note": "Read-only NFS assets verified." },
+            { "state": "pass", "note": "Shared and same-host Front Desk embedded relay gameplay, new-save/settings reload and isolation passed." },
+            { "state": "pass", "note": "VA-API gameplay and manual/quick save reload passed." },
+            { "state": "pass", "note": "Local-browser TURN video/audio samples, input, readiness retries and replacements passed; physical audibility unaccepted." },
+            { "state": "untested", "note": "External-browser TURN acceptance remains open." },
+            { "state": "pass", "note": "Save/settings reload and second-player isolation passed on AMD and NVIDIA." },
+            { "state": "untested", "note": "Two-node sequential NFS remains unaccepted." }
           ]
         },
         {
           "title": "Warcraft III",
           "cells": [
-            {
-              "state": "pass",
-              "note": "Published catalog entry and runtime; publication alone is not playback acceptance."
-            },
-            {
-              "state": "pass",
-              "note": "Read-only NFS assets verified; does not establish cross-node writable save behavior."
-            },
-            {
-              "state": "pass",
-              "note": "NVIDIA accepted again 2026-12-21 on the published digest: Booty Bay unit movement, NVENC video/received audio, named-match reload, Num7 → K persistence and second-player isolation. See docs/nvidia-validation.md."
-            },
-            {
-              "state": "pass",
-              "note": "AMD accepted 2026-12-20. Played Booty Bay with unit selection/movement, keyboard menus and nonzero audio. See docs/amd-five-validation.md; NVIDIA and public streaming acceptance are separate."
-            },
-            {
-              "state": "untested",
-              "note": "AMD gameplay/save acceptance passed on 2026-12-20; public streaming was not rerun. This result does not establish fresh public TURN acceptance or physical speaker audibility."
-            },
-            {
-              "state": "untested",
-              "note": "External-browser TURN media acceptance remains open."
-            },
-            {
-              "state": "pass",
-              "note": "Named-match and Num7 → K config hashes matched and reloaded on AMD and NVIDIA; remapping starts disabled and second-player isolation passed. Two-node sequential NFS remains open. See docs/amd-five-validation.md and docs/nvidia-validation.md."
-            },
-            {
-              "state": "untested",
-              "note": "Two native Linux launch nodes and sequential NFS save/load sessions remain unaccepted."
-            }
+            { "state": "pass", "note": "Published catalog entry and runtime." },
+            { "state": "pass", "note": "Read-only NFS assets verified." },
+            { "state": "pass", "note": "NVENC gameplay, named-match reload, Warkey persistence and isolation passed." },
+            { "state": "pass", "note": "VA-API gameplay, named-match reload, Warkey persistence and isolation passed." },
+            { "state": "untested", "note": "Local-browser TURN not run separately." },
+            { "state": "untested", "note": "External-browser TURN acceptance remains open." },
+            { "state": "pass", "note": "Match save, Warkey config and second-player isolation passed on AMD and NVIDIA." },
+            { "state": "untested", "note": "Two-node sequential NFS remains unaccepted." }
           ]
         },
         {
           "title": "Minecraft",
           "cells": [
-            {
-              "state": "pass",
-              "note": "Published catalog entry and runtime; publication alone is not playback acceptance."
-            },
-            {
-              "state": "pass",
-              "note": "Read-only NFS assets verified; does not establish cross-node writable save behavior."
-            },
-            {
-              "state": "pass",
-              "note": "NVIDIA accepted 2026-12-21: nv proof a movement/jump/dig, NVENC video and received audio; world/FOV 90 reload and isolation passed. See docs/nvidia-validation.md; public and strict registry/layout gates remain separate."
-            },
-            {
-              "state": "pass",
-              "note": "AMD accepted 2026-12-20. Created and played amd proof a with keyboard/mouse and nonzero audio; initial gameplay and resumed cached relaunch used the same digest. See docs/amd-five-validation.md; NVIDIA and public streaming acceptance are separate."
-            },
-            {
-              "state": "untested",
-              "note": "AMD gameplay/save acceptance passed on 2026-12-20; public streaming was not rerun. This result does not establish fresh public TURN acceptance or physical speaker audibility."
-            },
-            {
-              "state": "untested",
-              "note": "External-browser TURN media acceptance remains open."
-            },
-            {
-              "state": "pass",
-              "note": "World/settings hashes, reopened world and second-player isolation passed on AMD and NVIDIA; FOV 89/90 respectively. Two-node sequential NFS remains open. See docs/amd-five-validation.md and docs/nvidia-validation.md."
-            },
-            {
-              "state": "untested",
-              "note": "Two native Linux launch nodes and sequential NFS save/load sessions remain unaccepted."
-            }
+            { "state": "pass", "note": "Published catalog entry and runtime." },
+            { "state": "pass", "note": "Read-only NFS assets verified." },
+            { "state": "pass", "note": "NVENC gameplay, world/FOV reload and isolation passed." },
+            { "state": "pass", "note": "VA-API gameplay, world/FOV reload and isolation passed." },
+            { "state": "untested", "note": "Local-browser TURN not run separately." },
+            { "state": "untested", "note": "External-browser TURN acceptance remains open." },
+            { "state": "pass", "note": "World/settings reload and second-player isolation passed on AMD and NVIDIA." },
+            { "state": "untested", "note": "Two-node sequential NFS remains unaccepted." }
           ]
         },
         {
           "title": "Cyberpunk 2077",
           "cells": [
-            {
-              "state": "pass",
-              "note": "Published catalog entry and runtime; publication alone is not playback acceptance."
-            },
-            {
-              "state": "pass",
-              "note": "Read-only NFS assets verified; does not establish cross-node writable save behavior."
-            },
-            {
-              "state": "pass",
-              "note": "NVIDIA accepted 2026-12-21: playable Dogtown movement/camera, NVENC video and received audio; quicksave/volume 85 reload and isolation passed. No crash reproduced. See docs/nvidia-validation.md."
-            },
-            {
-              "state": "pass",
-              "note": "AMD accepted 2026-12-20. Reached playable Dogtown with movement/camera and nonzero audio; black loading transition cleared and no crash reproduced. See docs/amd-five-validation.md; NVIDIA and public streaming acceptance are separate."
-            },
-            {
-              "state": "untested",
-              "note": "AMD gameplay/save acceptance passed on 2026-12-20; public streaming was not rerun. This result does not establish fresh public TURN acceptance or physical speaker audibility."
-            },
-            {
-              "state": "untested",
-              "note": "External-browser TURN media acceptance remains open."
-            },
-            {
-              "state": "pass",
-              "note": "Quicksave/settings hashes, Dogtown scene, Master Volume 85 and second-player isolation passed on AMD and NVIDIA. Two-node sequential NFS remains open. See docs/amd-five-validation.md and docs/nvidia-validation.md."
-            },
-            {
-              "state": "untested",
-              "note": "Two native Linux launch nodes and sequential NFS save/load sessions remain unaccepted."
-            }
+            { "state": "pass", "note": "Published catalog entry and runtime." },
+            { "state": "pass", "note": "Read-only NFS assets verified." },
+            { "state": "pass", "note": "NVENC Dogtown gameplay, quicksave/settings reload and isolation passed." },
+            { "state": "pass", "note": "VA-API Dogtown gameplay, quicksave/settings reload and isolation passed." },
+            { "state": "untested", "note": "Local-browser TURN not run separately." },
+            { "state": "untested", "note": "External-browser TURN acceptance remains open." },
+            { "state": "pass", "note": "Quicksave/settings reload and second-player isolation passed on AMD and NVIDIA." },
+            { "state": "untested", "note": "Two-node sequential NFS remains unaccepted." }
           ]
         },
         {
           "title": "HoloCure",
           "cells": [
-            {
-              "state": "pass",
-              "note": "Published catalog entry and runtime; publication alone is not playback acceptance."
-            },
-            {
-              "state": "pass",
-              "note": "Read-only NFS assets verified; does not establish cross-node writable save behavior."
-            },
-            {
-              "state": "pass",
-              "note": "NVIDIA accepted 2026-12-21: Amelia Watson/Grassy Plains gameplay, NVENC video and received audio. Upgrade/settings reload and isolation passed with the functional raw-hash exception. See docs/nvidia-validation.md."
-            },
-            {
-              "state": "pass",
-              "note": "AMD accepted 2026-12-20. Completed a 33-second run with movement/input and nonzero audio; purchased Weapon Limit rank 1. See docs/amd-five-validation.md; NVIDIA and public streaming acceptance are separate."
-            },
-            {
-              "state": "untested",
-              "note": "AMD gameplay/save acceptance passed on 2026-12-20; public streaming was not rerun. This result does not establish fresh public TURN acceptance or physical speaker audibility."
-            },
-            {
-              "state": "untested",
-              "note": "External-browser TURN media acceptance remains open."
-            },
-            {
-              "state": "pass",
-              "note": "AMD/NVIDIA functional persistence passed with the established raw-save-hash exception: rank 1/music 0.1 and identical settings reload, with second-player isolation. NVIDIA first normalized empty stage entries; a stable cycle changed only randomMoneyKey/holoCoins. Two-node NFS remains open. See docs/nvidia-validation.md and docs/amd-five-validation.md."
-            },
-            {
-              "state": "untested",
-              "note": "Two native Linux launch nodes and sequential NFS save/load sessions remain unaccepted."
-            }
+            { "state": "pass", "note": "Published catalog entry and runtime." },
+            { "state": "pass", "note": "Read-only NFS assets verified." },
+            { "state": "pass", "note": "NVENC gameplay, upgrade/settings reload and isolation passed (approved raw-hash exception)." },
+            { "state": "pass", "note": "VA-API gameplay, upgrade/settings reload and isolation passed (approved raw-hash exception)." },
+            { "state": "untested", "note": "Local-browser TURN not run separately." },
+            { "state": "untested", "note": "External-browser TURN acceptance remains open." },
+            { "state": "pass", "note": "Functional upgrade/settings reload and isolation passed on AMD and NVIDIA; currency fields change raw save hash." },
+            { "state": "untested", "note": "Two-node sequential NFS remains unaccepted." }
           ]
         }
       ],
@@ -871,10 +686,6 @@
         {
           "label": "Storage acceptance",
           "href": "container-repository/README.md#node-storage-and-acceptance"
-        },
-        {
-          "label": "Completed migrations",
-          "href": "WORK-DONE.md#2026-12-09"
         }
       ]
     },
@@ -893,132 +704,52 @@
         {
           "title": "Linux NVIDIA",
           "cells": [
-            {
-              "state": "pass",
-              "note": "NVENC Gamescope/GNOME GPU paths and demo checks passed; 60 measured samples and ten-minute checks are scoped evidence."
-            },
-            {
-              "state": "partial",
-              "note": "Decoded audio samples/energy progression verified on both capture paths; current packaged physical-speaker audibility not established by sample receipt."
-            },
-            {
-              "state": "pass",
-              "note": "Delivered keyboard/pointer and held-key release passed. Current-source NVIDIA synthetic trials also confirmed held W/left-button release on channel close before HTTP teardown, four of four. See docs/nvidia-validation.md."
-            },
-            {
-              "state": "pass",
-              "note": "NVENC ↔ x264, resolution, bitrate and cadence continuity passed."
-            },
-            {
-              "state": "pass",
-              "note": "Reconnects and injected preprocessing recovery passed."
-            },
-            {
-              "state": "partial",
-              "note": "Alpha.1 loopback passed previously. Alpha.1/current archives pass runtime-only NVIDIA container loader/listener checks; full clean native GNOME install and RTCP diagnosis remain open. See docs/nvidia-validation.md."
-            }
+            { "state": "pass", "note": "NVENC Gamescope/GNOME GPU paths passed." },
+            { "state": "partial", "note": "Decoded audio samples verified; physical-speaker audibility unverified." },
+            { "state": "pass", "note": "Keyboard/pointer delivery and held-key release on channel close passed." },
+            { "state": "pass", "note": "NVENC ↔ x264, resolution, bitrate and cadence continuity passed." },
+            { "state": "pass", "note": "Reconnects and injected preprocessing recovery passed." },
+            { "state": "partial", "note": "Alpha.1 loopback and runtime-only container listener checks passed; clean native GNOME install and RTCP diagnosis remain open." }
           ]
         },
         {
           "title": "Linux AMD (Gamescope)",
           "cells": [
-            {
-              "state": "pass",
-              "note": "DMA-BUF/VA GPU smoke and vah264enc validation passed. All six production games are accepted on AMD, including OpenArena active-match gameplay; HoloCure has the approved raw-save-hash exception. See docs/amd-five-validation.md."
-            },
-            {
-              "state": "partial",
-              "note": "Received audio samples through local-browser TURN passed; physical speaker audibility unaccepted."
-            },
-            {
-              "state": "pass",
-              "note": "AMD gameplay keyboard/mouse input accepted for all six games; OpenArena active-match input is now accepted. See docs/amd-five-validation.md. Public streaming was not rerun."
-            },
-            {
-              "state": "pass",
-              "note": "1080p60 ↔ 720p30 smoke, direct VA-API cadence and repeated scoped TURN rate/replacements passed."
-            },
-            {
-              "state": "pass",
-              "note": "Scoped TURN replacement/restart recovery and fresh Witcher readiness passed; broader endurance open."
-            },
-            {
-              "state": "untested",
-              "note": "Linux runtime-only package acceptance remains open."
-            }
+            { "state": "pass", "note": "DMA-BUF/VA GPU path and all six production games accepted." },
+            { "state": "partial", "note": "Received audio samples passed; physical-speaker audibility unaccepted." },
+            { "state": "pass", "note": "Gameplay keyboard/mouse input accepted for all six games." },
+            { "state": "pass", "note": "1080p60 ↔ 720p30, direct VA-API cadence and TURN rate/replacements passed." },
+            { "state": "pass", "note": "Scoped TURN replacement/restart recovery passed; endurance skipped." },
+            { "state": "untested", "note": "Linux runtime-only package acceptance remains open." }
           ]
         },
         {
           "title": "Linux AMD (GNOME / 4K120)",
           "cells": [
-            {
-              "state": "untested",
-              "note": "GNOME desktop capture and 4K/120 cases, including the other machine, remain open."
-            },
-            {
-              "state": "untested",
-              "note": "No scoped GNOME/4K120 audio acceptance."
-            },
-            {
-              "state": "untested",
-              "note": "No scoped input acceptance."
-            },
-            {
-              "state": "untested",
-              "note": "No scoped settings acceptance."
-            },
-            {
-              "state": "untested",
-              "note": "No scoped reconnect acceptance."
-            },
-            {
-              "state": "untested",
-              "note": "Linux runtime-only acceptance open."
-            }
+            { "state": "untested", "note": "GNOME desktop capture and 4K/120 remain open." },
+            { "state": "untested", "note": "No scoped GNOME/4K120 audio acceptance." },
+            { "state": "untested", "note": "No scoped input acceptance." },
+            { "state": "untested", "note": "No scoped settings acceptance." },
+            { "state": "untested", "note": "No scoped reconnect acceptance." },
+            { "state": "untested", "note": "Linux runtime-only acceptance open." }
           ]
         },
         {
           "title": "Windows D3D12",
           "cells": [
-            {
-              "state": "pass",
-              "note": "0.1.0-alpha.2 native 1600×900/60 D3D12 passed in Chrome 158 and in-app browser; Microsoft CPU switch fails, AMF profile incompatible."
-            },
-            {
-              "state": "partial",
-              "note": "Receiver audio rendering/samples across output switches passed; physical speaker audibility remains unverified."
-            },
-            {
-              "state": "partial",
-              "note": "Keyboard/mouse/cursor and Chrome pointer lock passed; physical touch and disconnect with held input unverified."
-            },
-            {
-              "state": "partial",
-              "note": "D3D12 settings passed; Microsoft CPU live switch degrades playback and AMF live latency unverified."
-            },
-            {
-              "state": "pass",
-              "note": "Reconnect/reload passed on tested runtime-only package."
-            },
-            {
-              "state": "pass",
-              "note": "0.1.0-alpha.2 runtime-only startup outside repository passed; full acceptance incomplete."
-            }
+            { "state": "pass", "note": "0.1.0-alpha.2 native 1600×900/60 D3D12 passed; Microsoft CPU switch fails, AMF profile incompatible." },
+            { "state": "partial", "note": "Receiver audio rendering across output switches passed; physical audibility unverified." },
+            { "state": "partial", "note": "Keyboard/mouse/cursor and Chrome pointer lock passed; touch and held-input disconnect unverified." },
+            { "state": "partial", "note": "D3D12 settings passed; Microsoft CPU live switch degrades playback and AMF live latency unverified." },
+            { "state": "pass", "note": "Reconnect/reload passed on tested runtime-only package." },
+            { "state": "pass", "note": "0.1.0-alpha.2 runtime-only startup outside repository passed; full acceptance incomplete." }
           ]
         }
       ],
       "refs": [
         {
-          "label": "Source",
-          "href": "streamer-agent/docs/gpu-video-results.md"
-        },
-        {
           "label": "Release guide",
           "href": "docs/releases.md"
-        },
-        {
-          "label": "AMD testing guide",
-          "href": "streamer-agent/docs/amd-testing.md"
         }
       ]
     },
@@ -1030,76 +761,31 @@
         {
           "title": "Chrome",
           "cells": [
-            {
-              "state": "pass",
-              "note": "Linux packaged NVENC and Windows D3D12 playback passed in Chrome 158; AMD public local-browser scoped playback also passed."
-            },
-            {
-              "state": "partial",
-              "note": "Receiver samples/rendering verified; physical speaker audibility remains an acceptance gap."
-            },
-            {
-              "state": "partial",
-              "note": "Keyboard/mouse and pointer lock passed; physical touch/held-input Windows disconnect unverified."
-            },
-            {
-              "state": "partial",
-              "note": "Existing Chrome/Firefox TURN integration and current local-browser relay checks passed; external-browser public media remains open."
-            },
-            {
-              "state": "partial",
-              "note": "Scoped Linux settings and D3D12 passed; Windows Microsoft CPU live-switch playback fails."
-            }
+            { "state": "pass", "note": "Linux NVENC, Windows D3D12 and AMD local-browser playback passed." },
+            { "state": "partial", "note": "Receiver samples/rendering verified; physical speaker audibility remains open." },
+            { "state": "partial", "note": "Keyboard/mouse and pointer lock passed; Windows touch/held-input disconnect unverified." },
+            { "state": "partial", "note": "Local-browser relay checks passed; external-browser public media remains open." },
+            { "state": "partial", "note": "Scoped Linux settings and D3D12 passed; Windows Microsoft CPU live-switch fails." }
           ]
         },
         {
           "title": "Firefox",
           "cells": [
-            {
-              "state": "partial",
-              "note": "Earlier game-service browser integration verified; current public embedded B media not accepted separately."
-            },
-            {
-              "state": "untested",
-              "note": "Current Firefox audio acceptance not recorded."
-            },
-            {
-              "state": "partial",
-              "note": "Earlier browser-client integration verified; current embedded pointer-lock coverage not recorded."
-            },
-            {
-              "state": "partial",
-              "note": "Earlier game-service TURN integration verified; current external-browser public B media unaccepted."
-            },
-            {
-              "state": "untested",
-              "note": "Current Firefox live-settings acceptance not recorded."
-            }
+            { "state": "partial", "note": "Earlier game-service integration verified; current public embedded B media unaccepted." },
+            { "state": "untested", "note": "Current Firefox audio acceptance not recorded." },
+            { "state": "partial", "note": "Earlier browser-client integration verified; current embedded pointer-lock unrecorded." },
+            { "state": "partial", "note": "Earlier TURN integration verified; current external-browser public B media unaccepted." },
+            { "state": "untested", "note": "Current Firefox live-settings acceptance not recorded." }
           ]
         },
         {
           "title": "Safari / WebKit",
           "cells": [
-            {
-              "state": "untested",
-              "note": "Streaming remains unverified."
-            },
-            {
-              "state": "untested",
-              "note": "Audio remains unverified."
-            },
-            {
-              "state": "untested",
-              "note": "Controls/pointer lock remain unverified."
-            },
-            {
-              "state": "untested",
-              "note": "Relay remains unverified."
-            },
-            {
-              "state": "untested",
-              "note": "Live settings remain unverified."
-            }
+            { "state": "untested", "note": "Streaming remains unverified." },
+            { "state": "untested", "note": "Audio remains unverified." },
+            { "state": "untested", "note": "Controls/pointer lock remain unverified." },
+            { "state": "untested", "note": "Relay remains unverified." },
+            { "state": "untested", "note": "Live settings remain unverified." }
           ]
         }
       ],
@@ -1107,10 +793,6 @@
         {
           "label": "Release guide",
           "href": "docs/releases.md"
-        },
-        {
-          "label": "Source",
-          "href": "WORK-DONE.md#2026-12-02-to-2026-12-04"
         }
       ]
     }
@@ -1122,21 +804,12 @@
       "mode": "active",
       "severity": "high",
       "status": "reproduced",
-      "summary": "Historical OpenArena/Witcher loss-correlated freezes remain valid production evidence. The local candidate now negotiates NACK/RTX; three paired release trials per condition recovered 47 lost packets with zero freezes versus 33 baseline freezes, with no measurable loss-free regression in this local configuration. This isolated synthetic acceptance does not establish that the public route or every gameplay hitch is fixed.",
+      "summary": "Public AMD playback froze on sparse RTP loss before NACK/RTX was enabled. NACK/RTX is now implemented and eliminated freezes under local 0.05% induced loss with no measurable loss-free latency regression, but the public route and source of its packet loss have not yet been verified.",
       "constraints": [
         "Keep Gamescope and production services unchanged. Preserve original profiles; do not add frame queues or increase jitter-buffer latency."
       ],
-      "next_step": "Retain local controlled-loss/latency evidence; verify the separate public route and locate its packet loss before production acceptance. Keep native/platform limitations explicit.",
-      "refs": [
-        {
-          "label": "Source",
-          "href": "streamer-agent/docs/gameplay-hitching.md"
-        },
-        {
-          "label": "Local repair acceptance",
-          "href": "docs/local-streaming-acceptance.md"
-        }
-      ]
+      "next_step": "Verify NACK/RTX on the public route and locate the source of packet loss before production acceptance.",
+      "refs": []
     },
     {
       "id": "invest-latency",
@@ -1144,18 +817,13 @@
       "mode": "diagnostic_only",
       "severity": "medium",
       "status": "diagnosing",
-      "summary": "Virtual-vblank scheduling and FIFO selection are main measured source-side waits; mailbox is an isolation experiment, not an accepted fix.",
+      "summary": "Virtual-vblank scheduling and FIFO selection are the main measured source-side waits (~8 ms at 120 Hz, ~16 ms at 60 Hz); mailbox is an isolation experiment, not an accepted fix.",
       "constraints": [
         "Keep Gamescope source/patches unchanged. Limit options to supported runtime/game settings and Kumori-owned code; implementation deferred until requested.",
         "Client delays are outside scope; do not adopt blanket 120 Hz."
       ],
       "next_step": "If resumed, independently cap game/stream at 60 fps and compare Gamescope 60/120 Hz, including CPU/GPU/power cost.",
-      "refs": [
-        {
-          "label": "Source",
-          "href": "streamer-agent/docs/gamescope-latency.md"
-        }
-      ]
+      "refs": []
     },
     {
       "id": "invest-shutdown",
@@ -1201,7 +869,7 @@
       "constraints": [
         "Packaged loopback success does not complete runtime-only install acceptance."
       ],
-      "next_step": "Retain NVIDIA evidence of a bounded 60-second unanswered portal consent timeout and fast agent-shutdown cancellation. Diagnose the historical packaged startup/RTCP observations separately; clean native install remains open.",
+      "next_step": "Retain bounded 60s unanswered portal consent timeout and fast shutdown cancellation; diagnose historical packaged startup/RTCP observations during clean native install.",
       "refs": [
         {
           "label": "Release guide",

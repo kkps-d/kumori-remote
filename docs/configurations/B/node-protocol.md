@@ -1,10 +1,8 @@
 # Execution authority protocol v1
 
-Status: shared types, durable node admission, front-desk WSS and node-agent
-outbound management are implemented.
-The [lifecycle contract](README.md) defines workload behavior. This document owns
-the shared execution-authority/front-desk wire contract; [STATUS.json](../../../STATUS.json)
-tracks delivery.
+Shared wire contract between `front-desk` and its single execution authority
+(`node-agent` in B, `node-plexus` in C). See [lifecycle contract](README.md) for
+workload behavior and [STATUS.json](../../../STATUS.json) for delivery status.
 
 ## Purpose and ownership
 
@@ -219,13 +217,6 @@ Do not serialize that entire response as the network contract.
 | `inventory`          | `ready` and optional `reason`, with the same fail-closed meaning as local inventory readiness.                                                                                                                                                                                                                                        |
 | `report`             | The authority resource summary, using the existing [node report](../../../node-agent/internal/agent/types.go) fields and units for B. Use null until available; per-worker C telemetry is separate future work.                                                                                                                       |
 | `catalogStatus`      | `available`, opaque `revision`, `observedAt` for the last successful fetch, and optional sanitized `reason`. Initial unavailable catalogs have no revision and an empty collection.                                                                                                                                                   |
-
-The optional `localAgentUrl` on running workloads may report a credential-free,
-literal-loopback HTTP listener with an explicit port. Front desk exposes a derived
-viewer link only to the workload owner when `local_viewer_origin` explicitly opts
-into same-host development, and only while observations are current and no Stop
-is pending. It is omitted by default from player responses and cannot be enabled
-for production origins. This temporary path does not implement public streaming.
 
 Exclude container IDs, full software definitions, runtime
 arguments/environment, installation/player mount paths and credentials. Sanitize
@@ -490,25 +481,3 @@ require recovery, rather than dropping records. Bound the outgoing queue too:
 merge state upserts, keep only the latest pending health sample, and close a slow
 connection when results cannot be written within the deadline. Durable records
 make recovery possible without holding game resources on a socket queue.
-
-## Implementation status
-
-The [shared module](../../../control-protocol/README.md) implements wire types,
-individual-frame codecs and fixtures. Node state v3 persists its state-instance
-identity and positive/negative command outcomes; its shared manager provides a
-bounded FIFO admission queue, lookup barriers, commit-time connection fencing and
-same-fetch catalog revision/version checks. Local CLI/TUI use that command history.
-
-The [front-desk backend](../../../front-desk/README.md) implements enrollment,
-authentication, snapshot assembly, observations and command recovery. The
-[node-agent adapter](../../../node-agent/README.md#connect-to-a-front-desk) provides
-outbound WSS, bounded snapshot/update delivery, catalog refresh and ordered remote
-admission/lookups. It authenticates hello/welcome before activating admission and
-fences it on disconnect or overflow. Integration tests use the actual front desk
-and controlled runtime adapters; NVIDIA OpenArena acceptance verifies the remote
-control path with preserved saves and games surviving both service restarts.
-
-Browser signaling/TURN and embedded playback are implemented; external-browser
-public acceptance remains separate. The node-plexus worker/storage implementation
-remains a separate milestone. The proposed optional plexus administration extension is
-still documentation only.

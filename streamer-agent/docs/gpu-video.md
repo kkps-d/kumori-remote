@@ -38,9 +38,7 @@ Use `scripts/measure-video.py` against the running agent, supplying its PID or
 container name and a fresh output directory. The receiver collects WebRTC stats,
 checks decoded image variation and saves a screenshot; `--require-picture` is
 appropriate for moving benchmark scenes. Agent/compositor CPU and RSS, GPU
-samples, raw frame timings and a percentile summary remain local. See
-[AMD testing](amd-testing.md) for a complete invocation and the
-[NVIDIA results](gpu-video-results.md) for measured comparisons and reproduction commands.
+samples, raw frame timings and a percentile summary remain local.
 
 Preprocessing is measured from source-pad buffer arrival to encoder-path input.
 Encoding includes transfers within the encoder path, preserving the public

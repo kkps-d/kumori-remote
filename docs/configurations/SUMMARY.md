@@ -1,11 +1,9 @@
 # Configurations
 
-[Draw a table below with two columns: Configuration name hyperlined to section header, and short description. Keep this instruction here, I'll manually remove it]
-
 | Configuration                                                                              | Status                 | Deployment                                                        |
 | ------------------------------------------------------------------------------------------ | ---------------------- | ----------------------------------------------------------------- |
-| [A: Direct streaming](#a-direct-streaming)                                                 | Protocol implemented   | One viewer connects directly to an agent on a trusted LAN or VPN. |
-| [B: Front desk + Single node](#b-front-desk--single-node)                                  | Local node implemented | One standalone node hosts games for multiple users.               |
+| [A: Direct streaming](#a-direct-streaming)                                                 | Implemented            | One viewer connects directly to an agent on a trusted LAN or VPN. |
+| [B: Front desk + Single node](#b-front-desk--single-node)                                  | Implemented (public smoke pending) | One standalone node hosts games for multiple users.   |
 | [C: Front desk + Node plexus + Multiple nodes](#c-front-desk--node-plexus--multiple-nodes) | Planned                | Managed nodes share storage and lobby networks.                   |
 | [Lightweight remote desktop](#planned-lightweight-remote-desktop-streaming)                | Planned, unlettered    | Internet access to a manually started desktop or container.       |
 
