@@ -1,5 +1,9 @@
 # Completed work
 
+## 2026-12-24
+
+- Recorded [RX 6650 XT VA-API results](streamer-agent/docs/amd-vaapi-benchmark.md) for the synthetic test, OpenArena over LAN, and one and two concurrent Minecraft streams. With one reference frame, two 1080p120 Minecraft streams averaged about 87 decoded fps each.
+
 ## 2026-12-21
 
 - Closed Configuration B (`b-external`, `accept-isolation`, `accept-cutover`) after a clean public VPS deployment (unprivileged `front-desk`, Caddy HTTPS/WSS proxy with trusted-proxy config, and coturn relay) paired with the AMD launch node: external-browser smoke passed for relay gameplay, viewer close/reconnect without stopping the workload, concurrent two-player isolation, and save/settings persistence for both players across Stop and relaunch. Recorded AMD bitrate-cap hitching observations in `invest-hitching`.
