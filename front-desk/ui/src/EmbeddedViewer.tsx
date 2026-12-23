@@ -44,11 +44,13 @@ export function EmbeddedViewer({
   workloads,
   games,
   onClose,
+  simpleMode = true,
 }: {
   workloadId: string;
   workloads?: Workload[];
   games?: Game[];
   onClose: () => void;
+  simpleMode?: boolean;
 }) {
   const open = useMemo<OpenConnection>(() => {
     const base = new URL(
@@ -144,7 +146,7 @@ export function EmbeddedViewer({
   const stage = useRef<HTMLDivElement>(null);
   const video = useRef<HTMLVideoElement>(null);
   const controls = useRef<HTMLButtonElement>(null);
-  const settings = useStreamSettings(connection);
+  const settings = useStreamSettings(connection, simpleMode);
   const audio = useStreamPlayback(video, connection);
   const [input, setInput] = useInputSettings();
   const [statsMode, setStatsMode] = useStatsMode();
@@ -166,7 +168,7 @@ export function EmbeddedViewer({
     return () => clearTimeout(timer);
   }, [showDock, cursorNearHandle]);
 
-  const gaming = useGamingMouse(connection, input.mouse, (mouse) =>
+  const gaming = useGamingMouse(connection, simpleMode ? "gaming" : input.mouse, (mouse) =>
     setInput((s) => ({ ...s, mouse })),
   );
 
@@ -185,7 +187,9 @@ export function EmbeddedViewer({
   }, []);
 
   const touchSupported = settings.info?.touchSupported ?? null;
-  const touch = input.touch === "touchscreen" && touchSupported !== true ? "direct" : input.touch;
+  let touch = input.touch;
+  if (touch === "touchscreen" && touchSupported !== true) touch = "direct";
+  if (simpleMode) touch = "trackpad";
   const inputAvailable = settings.info?.inputAvailable === true;
 
   useRemoteInput({
@@ -194,6 +198,7 @@ export function EmbeddedViewer({
     videoRef: video,
     ...input,
     mouse: gaming.mouse,
+    rateHz: simpleMode ? 125 : input.rateHz,
     touch,
     onLeaveKeyboard: leave,
     onPointerLockChange: handlePointerLockChange,
@@ -294,19 +299,22 @@ export function EmbeddedViewer({
                   className="viewer-dock-sep w-[1px] h-5 [background:rgb(255_255_255_/_14%)] m-[0_3px] shrink-0"
                   aria-hidden="true"
                 />
-                <InputMenu
-                  mouse={gaming.mouse}
-                  gamingAvailable={gaming.available}
-                  touch={touch}
-                  rateHz={input.rateHz}
-                  disabled={!connected || !inputAvailable}
-                  touchSupported={touchSupported}
-                  onMouseChange={gaming.select}
-                  onTouchChange={(nextTouch) => setInput((s) => ({ ...s, touch: nextTouch }))}
-                  onRateChange={(rateHz) => setInput((s) => ({ ...s, rateHz }))}
-                  onOpenChange={trackMenu}
-                />
+                {!simpleMode && (
+                  <InputMenu
+                    mouse={gaming.mouse}
+                    gamingAvailable={gaming.available}
+                    touch={touch}
+                    rateHz={input.rateHz}
+                    disabled={!connected || !inputAvailable}
+                    touchSupported={touchSupported}
+                    onMouseChange={gaming.select}
+                    onTouchChange={(nextTouch) => setInput((s) => ({ ...s, touch: nextTouch }))}
+                    onRateChange={(rateHz) => setInput((s) => ({ ...s, rateHz }))}
+                    onOpenChange={trackMenu}
+                  />
+                )}
                 <StreamSettingsMenu
+                  simpleMode={simpleMode}
                   info={settings.info}
                   error={settings.error}
                   disabled={!connected}

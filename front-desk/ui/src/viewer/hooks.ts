@@ -18,6 +18,7 @@ import {
   useSyncExternalStore,
   type RefObject,
 } from "react";
+import { resolveSimpleStreamSettings } from "./simple-settings";
 import {
   readAudioSettings,
   readInputSettings,
@@ -124,7 +125,10 @@ interface StreamSettingsState {
   error?: string;
 }
 
-export function useStreamSettings(connection: StreamerAgentConnection | undefined) {
+export function useStreamSettings(
+  connection: StreamerAgentConnection | undefined,
+  simpleMode = false,
+) {
   const [state, setState] = useState<StreamSettingsState>();
   const current = state?.connection === connection ? state : undefined;
 
@@ -152,8 +156,10 @@ export function useStreamSettings(connection: StreamerAgentConnection | undefine
       }
 
       const saved = readStreamSettings();
-      if (!saved) return { info };
-      const resolved = resolveSavedStreamSettings(saved, info);
+      if (!saved && !simpleMode) return { info };
+      const resolved = simpleMode
+        ? resolveSimpleStreamSettings(info, saved?.height)
+        : resolveSavedStreamSettings(saved!, info);
       const changed =
         (resolved.width !== undefined && resolved.width !== info.settings.width) ||
         (resolved.height !== undefined && resolved.height !== info.settings.height) ||
@@ -178,7 +184,7 @@ export function useStreamSettings(connection: StreamerAgentConnection | undefine
       cancelled = true;
       connection.input.removeEventListener("close", refresh);
     };
-  }, [connection]);
+  }, [connection, simpleMode]);
 
   const update = useCallback(
     async (change: Partial<StreamSettings>) => {
@@ -186,12 +192,12 @@ export function useStreamSettings(connection: StreamerAgentConnection | undefine
       try {
         const info = await connection.updateStreamSettings(change);
         setState({ connection, info });
-        saveStreamSettings(info);
+        saveStreamSettings(info, simpleMode);
       } catch (error) {
         setState((previous) => ({ ...previous, connection, error: errorMessage(error) }));
       }
     },
-    [connection],
+    [connection, simpleMode],
   );
 
   return { info: current?.info, error: current?.error, update };
@@ -279,7 +285,7 @@ export function useGamingMouse(
   );
   const available = state === "relative" || state === "absolute";
   let mouse: MouseMode = preferredMouse;
-  if (preferredMouse === "gaming" && !available) mouse = "absolute";
+  if (preferredMouse === "gaming" && !available) mouse = "relative";
 
   return {
     mouse,

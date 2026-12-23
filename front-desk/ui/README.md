@@ -13,5 +13,13 @@ Observation polling never retries mutations. Artwork and failed actions retain
 explicit fallback/recovery behavior without assuming that games stopped.
 
 Shared controls remain in `@kumori/ui`; front-desk workflow logic belongs here.
-Browser playback will depend on the headless streaming client in a later milestone,
-rather than importing the standalone viewer’s private hooks.
+Browser playback uses the headless streaming client, with local viewer hooks and controls.
+
+Embedded playback uses simple mode for users and the full controls for administrators. Mouse input uses gaming mode when available
+and falls back to relative mode; touch uses relative trackpad gestures, with input sent
+at 125 Hz. Stream quality offers Low (480p), Medium (720p), and High (1080p), preserving
+the source aspect ratio and disabling presets above the stream’s limits. In simple mode, the viewer
+starts at the highest supported preset, remembers quality changes, and selects the
+agent’s highest-priority available encoder. If no preset fits, it retains the native
+stream resolution. Set `EmbeddedViewer`’s `simpleMode` prop to `false` to expose the
+full input and stream settings controls.

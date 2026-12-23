@@ -91,9 +91,13 @@ export function readStreamSettings(): SavedStreamSettings | undefined {
   return undefined;
 }
 
-export function saveStreamSettings({ settings, limits }: StreamInfo): void {
+export function saveStreamSettings(
+  { settings, limits }: StreamInfo,
+  fixedResolution = false,
+): void {
   const saved: SavedStreamSettings = {
-    height: settings.height === limits.resolution.height ? null : settings.height,
+    height:
+      !fixedResolution && settings.height === limits.resolution.height ? null : settings.height,
     framerate: settings.framerate,
     bitrateKbps: settings.bitrateKbps,
     encoder: settings.encoder,

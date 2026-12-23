@@ -109,6 +109,12 @@ test(
     t.after(() => browser.close());
     const context = await browser.newContext();
     await context.addInitScript(simulatedRTC);
+    await context.addInitScript(() => {
+      localStorage.setItem(
+        "inputSettings",
+        JSON.stringify({ mouse: "absolute", touch: "touchscreen", rateHz: 1000 }),
+      );
+    });
     const page = await context.newPage();
     const errors = [];
     page.on("pageerror", (error) => errors.push(error.message));
@@ -202,54 +208,141 @@ test(
     await page.keyboard.press("Control+Alt+Home");
     await until(() => page.evaluate(() => !document.fullscreenElement));
     await page.locator(".viewer-fullscreen-hint").waitFor({ state: "detached" });
-    // Capture hint must not show outside relative mode; Gaming is first and default in localStorage.
-    assert.equal(await page.locator(".viewer-capture-hint").count(), 0);
-    assert.equal(
-      await page.evaluate(() => JSON.parse(localStorage.getItem("inputSettings")).mouse),
-      "gaming",
-    );
-    await page.getByRole("button", { name: "Input", exact: true }).click();
-    await page.getByRole("menuitemradio", { name: "Relative", exact: true }).waitFor();
-    const mouseItems = await page
-      .getByRole("menuitemradio")
-      .evaluateAll((els) => els.slice(0, 3).map((el) => el.textContent.trim()));
-    assert.ok(mouseItems[0].startsWith("Gaming"), `expected Gaming first, got ${mouseItems[0]}`);
-    assert.equal(mouseItems[1], "Absolute");
-    assert.equal(mouseItems[2], "Relative");
-    await page.getByRole("menuitemradio", { name: "Relative", exact: true }).click();
-    await page.getByRole("menuitemradio", { name: "250 Hz", exact: true }).click();
-    await page.keyboard.press("Escape");
+    // Simple mode ignores advanced input preferences and falls back to relative input.
     await page.locator(".viewer-capture-hint").waitFor();
-
-    await page.getByRole("button", { name: "Stream settings", exact: true }).click();
-    await page.getByRole("combobox", { name: "Frame rate" }).click();
-    await page.getByRole("option", { name: "60 fps", exact: true }).click();
-    await until(() => requests.some((r) => r.method() === "PATCH"));
+    assert.equal(await page.getByRole("button", { name: "Input", exact: true }).count(), 0);
+    // Agent gaming-state changes switch modes automatically, including capability loss.
+    await page.evaluate(() =>
+      window.__peers[0].channel.dispatchEvent(
+        new MessageEvent("message", {
+          data: JSON.stringify({ type: "gamingMouseState", mode: "absolute" }),
+        }),
+      ),
+    );
+    await page.locator(".viewer-capture-hint").waitFor({ state: "detached" });
+    await page.evaluate(() =>
+      window.__peers[0].channel.dispatchEvent(
+        new MessageEvent("message", {
+          data: JSON.stringify({ type: "gamingMouseState", mode: "unavailable" }),
+        }),
+      ),
+    );
+    await page.locator(".viewer-capture-hint").waitFor();
+    await page.evaluate(() => {
+      window.__input.length = 0;
+      const video = document.querySelector("video");
+      for (const [type, clientX] of [
+        ["pointerdown", 200],
+        ["pointermove", 240],
+        ["pointerup", 240],
+      ]) {
+        video.dispatchEvent(
+          new PointerEvent(type, {
+            bubbles: true,
+            pointerId: 5,
+            pointerType: "touch",
+            clientX,
+            clientY: 300,
+          }),
+        );
+      }
+    });
+    await until(() =>
+      page.evaluate(() =>
+        window.__input.some((message) => message.type === "moveBy" && message.dx === 40),
+      ),
+    );
+    assert.equal(
+      await page.evaluate(() =>
+        window.__input.some((message) => message.type === "move" || message.type === "touch"),
+      ),
+      false,
+    );
+    await page.getByRole("button", { name: "Stream quality", exact: true }).click();
+    const quality = page.getByRole("slider", { name: "Stream quality", exact: true });
+    await quality.waitFor();
+    await until(() => quality.getAttribute("aria-valuetext").then((value) => value === "High"));
+    assert.equal(await page.getByRole("combobox").count(), 0);
+    await quality.focus();
+    await page.keyboard.press("Home");
+    await until(() => quality.getAttribute("aria-valuetext").then((value) => value === "Low"));
+    await quality.focus();
+    await page.keyboard.press("ArrowRight");
+    await until(() => quality.getAttribute("aria-valuetext").then((value) => value === "Medium"));
+    const qualityUpdates = requests
+      .filter((request) => request.method() === "PATCH")
+      .map((request) => request.postDataJSON());
+    assert.ok(qualityUpdates.some((update) => update.height === 480 && update.width === 854));
+    assert.ok(qualityUpdates.some((update) => update.height === 720 && update.width === 1280));
+    assert.ok(qualityUpdates.every((update) => update.encoder === "x264"));
+    for (const width of [390, 1280]) {
+      await page.setViewportSize({ width, height: 850 });
+      const scan = await new AxeBuilder({ page }).analyze();
+      assert.deepEqual(
+        scan.violations.map((violation) => ({
+          id: violation.id,
+          nodes: violation.nodes.map((node) => node.failureSummary),
+        })),
+        [],
+      );
+      await page.screenshot({ path: `/tmp/kumori-simple-quality-${width}.png` });
+    }
     await page.keyboard.press("Escape");
     const second = await context.newPage();
+    await second.route("**/stream/sessions/*", async (route) => {
+      if (!["GET", "PATCH"].includes(route.request().method())) return route.continue();
+      const response = await route.fetch();
+      const info = await response.json();
+      if (info.state !== "active") return route.fulfill({ response });
+      info.limits.resolution = { width: 1280, height: 720 };
+      info.encoders.unshift({
+        id: "nvenc",
+        label: "NVENC",
+        available: true,
+        unavailableReason: null,
+      });
+      await route.fulfill({ response, json: info });
+    });
     await second.goto(url + "/games");
     await second.getByRole("button", { name: "Resume stream", exact: true }).click();
     await second
       .getByRole("status")
       .filter({ hasText: /^connected$/ })
       .waitFor();
-    // Saved audio, input, and stream settings persist into a new viewer tab.
+    // Audio and fixed quality persist across tabs; advanced input preferences stay untouched.
     assert.equal(await second.locator("video").evaluate((v) => Math.round(v.volume * 100)), 40);
     assert.equal(
       await second.evaluate(
-        () => JSON.parse(localStorage.getItem("kumori.viewerStreamSettings")).framerate,
+        () => JSON.parse(localStorage.getItem("kumori.viewerStreamSettings")).height,
       ),
-      60,
+      720,
     );
     assert.equal(
       await second.evaluate(() => JSON.parse(localStorage.getItem("inputSettings")).rateHz),
-      250,
+      1000,
     );
     await second.locator(".viewer-capture-hint").waitFor();
-    await second.getByRole("button", { name: "Input", exact: true }).click();
-    await second.getByRole("menuitemradio", { name: "Absolute", exact: true }).click();
+    assert.equal(await second.getByRole("button", { name: "Input", exact: true }).count(), 0);
+    await second.getByRole("button", { name: "Stream quality", exact: true }).click();
+    const cappedQuality = second.getByRole("slider", { name: "Stream quality", exact: true });
+    await cappedQuality.waitFor();
+    await until(() =>
+      cappedQuality.getAttribute("aria-valuetext").then((value) => value === "Medium"),
+    );
+    assert.equal(await cappedQuality.getAttribute("max"), "1");
+    assert.equal(
+      await second.getByRole("button", { name: "High", exact: true }).isDisabled(),
+      true,
+    );
+    await cappedQuality.focus();
+    await second.keyboard.press("End");
+    assert.equal(await cappedQuality.inputValue(), "1");
+    await until(() =>
+      requests.some(
+        (request) => request.method() === "PATCH" && request.postDataJSON().encoder === "nvenc",
+      ),
+    );
     await second.keyboard.press("Escape");
-    assert.equal(await second.locator(".viewer-capture-hint").count(), 0);
     await page.getByText("This stream was opened in another viewer.", { exact: true }).waitFor();
     const offers = requests.filter((r) => r.url().endsWith("/offer")).length;
     await pause(300);
@@ -409,6 +502,27 @@ test(
         assert.ok(headers["x-csrf-token"], request.url());
       if (request.url().endsWith("/events")) assert.equal(new URL(request.url()).search, "");
     }
+    // Exercise the administrator presentation with the same owned stream fixture.
+    await second.route("**/api/v1/auth/login", async (route) => {
+      const response = await route.fetch();
+      const session = await response.json();
+      session.account.role = "admin";
+      await route.fulfill({ response, json: session });
+    });
+    await second.getByLabel("Username", { exact: true }).fill("alice");
+    await second.getByLabel("Password", { exact: true }).fill("test-password-long-enough");
+    await second.getByRole("button", { name: "Sign in", exact: true }).click();
+    await second.getByRole("link", { name: "Play", exact: true }).click();
+    await second.getByRole("button", { name: "Resume stream", exact: true }).click();
+    await second.getByRole("button", { name: "Input", exact: true }).waitFor();
+    await second.getByRole("button", { name: "Stream settings", exact: true }).click();
+    await second.getByRole("combobox", { name: "Resolution", exact: true }).waitFor();
+    assert.equal(
+      await second.getByRole("slider", { name: "Stream quality", exact: true }).count(),
+      0,
+    );
+    await second.keyboard.press("Escape");
+    await second.getByRole("button", { name: "Close stream", exact: true }).click();
     assert.deepEqual(errors, []);
   },
 );

@@ -336,6 +336,7 @@ function SignedIn({
       <EmbeddedViewer
         key={streamId}
         workloadId={streamId}
+        simpleMode={session.account.role === "user"}
         workloads={workloads.data?.workloads}
         games={catalog.data?.games}
         onClose={closeViewer}
