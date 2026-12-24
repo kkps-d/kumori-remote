@@ -693,8 +693,25 @@ html[data-theme="dark"] .site-header[data-scroll-library] {
   padding-top: var(--front-desk-topbar-height, 68px);
 }
 
-@media (max-width: 1100px) {
-  .app-main:not(:has(> .pending)) > .shelf-view:not(:has(> .shelf-hero)) {
-    padding-top: var(--front-desk-topbar-height, 68px);
-  }
+.app-main:not(:has(> .pending)) > .shelf-view:not(:has(> .shelf-hero)) {
+  padding-top: var(--front-desk-topbar-height, 68px);
+}
+
+.site-header[data-scroll-library].site-header--overlay .header-search input {
+  color: var(--header-ink);
+  background: color-mix(
+    in srgb,
+    rgb(18 26 30 / 0.56),
+    var(--color-surface-raised) var(--header-blend)
+  );
+  border-color: color-mix(
+    in srgb,
+    rgb(255 255 255 / 0.16),
+    var(--color-border) var(--header-blend)
+  );
+}
+.site-header[data-scroll-library].site-header--overlay .header-search input::placeholder,
+.site-header[data-scroll-library].site-header--overlay .header-search kbd,
+.site-header[data-scroll-library].site-header--overlay .header-search-button {
+  color: var(--header-ink);
 }

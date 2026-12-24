@@ -119,11 +119,17 @@ test("front-desk browser flows against real HTTP/WSS", { timeout: 180000 }, asyn
         ),
     );
     assert.equal(await page.getByRole("link", { name: "Administration", exact: true }).count(), 0);
+    await page.setViewportSize({ width: 1440, height: 600 });
+    await page.evaluate(() => window.scrollTo({ top: 120, behavior: "instant" }));
+    await page.locator(".site-header[data-docked]").waitFor();
     const scan = await scanAccessibility(page);
     assert.deepEqual(
       scan.violations.map((v) => ({ id: v.id, nodes: v.nodes.map((n) => n.target) })),
       [],
     );
+    await page.setViewportSize({ width: 1440, height: 1000 });
+    await page.evaluate(() => window.scrollTo({ top: 0, behavior: "instant" }));
+    await page.locator(".site-header--overlay").waitFor();
     await page.screenshot({ path: path.join(output, "library-light.png"), fullPage: true });
     await page.getByRole("button", { name: "Open details for OpenArena", exact: true }).click();
     const detailArt = await page.locator(".detail-banner > .cover").boundingBox();
@@ -284,8 +290,60 @@ test("front-desk browser flows against real HTTP/WSS", { timeout: 180000 }, asyn
           !document.documentElement.dataset.themeTransition,
       );
 
+      for (const width of [1440, 1920]) {
+        await libraryPage.setViewportSize({ width, height: 1000 });
+        const desktopProgress = [];
+        for (const offset of [0, 60, 120]) {
+          await libraryPage.evaluate(
+            (top) => window.scrollTo({ top, behavior: "instant" }),
+            offset,
+          );
+          await libraryPage.waitForFunction(
+            (expected) =>
+              Number(
+                document
+                  .querySelector(".site-header")
+                  .style.getPropertyValue("--library-header-progress"),
+              ) === expected,
+            offset / 120,
+          );
+          desktopProgress.push(
+            await libraryPage.locator(".site-header").evaluate((header) => ({
+              top: header.getBoundingClientRect().top,
+              height: header.getBoundingClientRect().height,
+              background: getComputedStyle(header).backgroundColor,
+            })),
+          );
+        }
+        assert.ok(
+          desktopProgress.every(
+            (item) => item.top === 0 && item.height === desktopProgress[0].height,
+          ),
+        );
+        assert.equal(new Set(desktopProgress.map((item) => item.background)).size, 3);
+        assert.equal(await libraryPage.locator(".header-search input").isVisible(), true);
+        assert.equal(await libraryPage.locator(".library-search").count(), 0);
+        await libraryPage.keyboard.press("/");
+        assert.equal(
+          await libraryPage
+            .locator(".header-search input")
+            .evaluate((input) => input === document.activeElement),
+          true,
+        );
+        await libraryPage.locator(".header-search input").blur();
+        const desktopScan = await scanAccessibility(libraryPage);
+        assert.deepEqual(
+          desktopScan.violations.map((violation) => violation.id),
+          [],
+        );
+        await libraryPage.screenshot({
+          path: path.join(output, `library-sticky-desktop-${width}.png`),
+        });
+      }
+      await libraryPage.setViewportSize({ width: 390, height: 844 });
       const count = () => libraryPage.locator(".game-grid .game").count();
       const pagination = libraryPage.getByRole("navigation", { name: "Library pagination" });
+      await until(async () => (await count()) === 12);
       assert.equal(await count(), 12);
       assert.equal(
         await pagination.getByRole("button", { name: "Previous page" }).isDisabled(),

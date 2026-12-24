@@ -2,6 +2,8 @@
 
 ## 2026-12-25
 
+- Extended the fixed, scroll-blended library header to desktop while retaining desktop search and keyboard access in the top bar, with the theme toggle before search.
+
 - Kept the mobile/tablet header theme toggle ghost-styled through the transparent-to-opaque scroll transition.
 
 - Kept the mobile/tablet library header fixed throughout scrolling and made its artwork treatment gradually resolve to the normal light/dark header without changing layout.
