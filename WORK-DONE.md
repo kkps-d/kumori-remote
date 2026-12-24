@@ -2,6 +2,10 @@
 
 ## 2026-12-25
 
+- Kept the mobile/tablet header theme toggle ghost-styled through the transparent-to-opaque scroll transition.
+
+- Kept the mobile/tablet library header fixed throughout scrolling and made its artwork treatment gradually resolve to the normal light/dark header without changing layout.
+
 - Combined the full library hero with scroll-triggered sticky navigation and search/filter controls on mobile/tablet; reserved header space above pending-request notices.
 
 - Made the landscape settings selection highlight slide between tabs using the same timing and measured positioning as front-desk administration navigation.

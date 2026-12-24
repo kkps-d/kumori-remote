@@ -604,20 +604,66 @@ html[data-theme="dark"] .metric progress::-webkit-progress-bar {
   }
 }
 
-/* Overlay the artwork at the top, then stack opaque navigation and library controls. */
+/* Keep a single fixed geometry while the artwork treatment becomes the normal themed header. */
 .site-header[data-scroll-library] {
-  transition:
-    background-color var(--duration-normal) var(--ease-out),
-    color var(--duration-normal) var(--ease-out),
-    border-color var(--duration-normal) var(--ease-out);
-}
-.site-header[data-scroll-library][data-docked] {
   position: fixed;
   top: 0;
   inset-inline: 0;
   z-index: 30;
-  background: var(--color-canvas);
 }
+.site-header[data-scroll-library] {
+  --header-blend: calc(var(--library-header-progress, 0) * 100%);
+  --header-ink: var(--library-header-light-ink, #f4f7f8);
+}
+html[data-theme="dark"] .site-header[data-scroll-library] {
+  --header-ink: color-mix(in srgb, #f4f7f8, var(--color-text-secondary) var(--header-blend));
+}
+.site-header[data-scroll-library].site-header--overlay {
+  background-color: color-mix(in srgb, transparent, var(--color-canvas) var(--header-blend));
+  border-bottom-color: color-mix(in srgb, transparent, var(--color-border) var(--header-blend));
+  color: var(--header-ink);
+}
+.site-header[data-scroll-library].site-header--overlay .k-brand,
+.site-header[data-scroll-library].site-header--overlay nav a {
+  color: var(--header-ink);
+}
+.site-header[data-scroll-library].site-header--overlay nav a[aria-current="page"] {
+  color: var(--color-on-accent-soft);
+}
+.site-header[data-scroll-library].site-header--overlay .tab-indicator--nav {
+  background: color-mix(
+    in srgb,
+    rgb(255 255 255 / 0.16),
+    var(--color-accent-soft) var(--header-blend)
+  );
+}
+.site-header[data-scroll-library].site-header--overlay .user-trigger,
+.site-header[data-scroll-library].site-header--overlay .k-button--icon {
+  color: var(--header-ink);
+}
+.site-header[data-scroll-library].site-header--overlay .k-button--icon {
+  background: transparent;
+  border-color: transparent;
+  box-shadow: none;
+}
+.site-header[data-scroll-library].site-header--overlay .user-trigger {
+  background: color-mix(
+    in srgb,
+    rgb(18 26 30 / 0.56),
+    var(--color-surface-raised) var(--header-blend)
+  );
+  border-color: color-mix(
+    in srgb,
+    rgb(255 255 255 / 0.16),
+    var(--color-border) var(--header-blend)
+  );
+}
+.site-header[data-scroll-library].site-header--overlay nav a:hover,
+.site-header[data-scroll-library].site-header--overlay .user-trigger:hover,
+.site-header[data-scroll-library].site-header--overlay .k-button--icon:hover {
+  background: color-mix(in srgb, rgb(18 26 30 / 0.78), var(--color-secondary) var(--header-blend));
+}
+
 .shelf-view > .library-sticky-controls {
   position: sticky;
   top: var(--front-desk-topbar-height, 68px);
@@ -645,4 +691,10 @@ html[data-theme="dark"] .metric progress::-webkit-progress-bar {
 }
 .app-main:has(> .pending) {
   padding-top: var(--front-desk-topbar-height, 68px);
+}
+
+@media (max-width: 1100px) {
+  .app-main:not(:has(> .pending)) > .shelf-view:not(:has(> .shelf-hero)) {
+    padding-top: var(--front-desk-topbar-height, 68px);
+  }
 }

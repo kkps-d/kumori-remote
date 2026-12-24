@@ -325,10 +325,29 @@ function SignedIn({
       setLibraryDocked(false);
       return;
     }
-    const update = () => setLibraryDocked(window.scrollY > 24);
+    let frame = 0;
+    const update = () => {
+      const progress = Math.min(Math.max(window.scrollY / 120, 0), 1);
+      headerRef.current?.style.setProperty("--library-header-progress", String(progress));
+      // Keep labels readable while a light surface fades over the dark artwork.
+      let lightInk = "#f4f7f8";
+      if (progress >= 0.45) lightInk = "#000";
+      if (progress >= 0.85) lightInk = "var(--color-text-secondary)";
+      headerRef.current?.style.setProperty("--library-header-light-ink", lightInk);
+      setLibraryDocked(progress === 1);
+    };
+    const schedule = () => {
+      cancelAnimationFrame(frame);
+      frame = requestAnimationFrame(update);
+    };
     update();
-    window.addEventListener("scroll", update, { passive: true });
-    return () => window.removeEventListener("scroll", update);
+    window.addEventListener("scroll", schedule, { passive: true });
+    return () => {
+      cancelAnimationFrame(frame);
+      window.removeEventListener("scroll", schedule);
+      headerRef.current?.style.removeProperty("--library-header-progress");
+      headerRef.current?.style.removeProperty("--library-header-light-ink");
+    };
   }, [path, isShelf, librarySearch]);
   useEffect(() => {
     if (!isShelf) return;

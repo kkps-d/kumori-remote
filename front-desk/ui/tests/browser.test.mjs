@@ -218,6 +218,72 @@ test("front-desk browser flows against real HTTP/WSS", { timeout: 180000 }, asyn
         await libraryPage.locator(".site-header--overlay").waitFor();
       }
       await libraryPage.setViewportSize({ width: 390, height: 844 });
+      const progress = [];
+      for (const offset of [0, 60, 120]) {
+        await libraryPage.evaluate((top) => window.scrollTo({ top, behavior: "instant" }), offset);
+        await libraryPage.waitForFunction(
+          (expected) =>
+            Number(
+              document
+                .querySelector(".site-header")
+                .style.getPropertyValue("--library-header-progress"),
+            ) === expected,
+          offset / 120,
+        );
+        await libraryPage.mouse.move(0, 843);
+        const themeButton = libraryPage.getByRole("button", {
+          name: /Switch to (dark|light) mode/,
+        });
+        assert.equal(
+          await themeButton.evaluate((button) => getComputedStyle(button).backgroundColor),
+          "rgba(0, 0, 0, 0)",
+        );
+        assert.equal(
+          await themeButton.evaluate((button) => getComputedStyle(button).borderTopColor),
+          "rgba(0, 0, 0, 0)",
+        );
+        progress.push(
+          await libraryPage.locator(".site-header").evaluate((header) => ({
+            top: header.getBoundingClientRect().top,
+            height: header.getBoundingClientRect().height,
+            background: getComputedStyle(header).backgroundColor,
+          })),
+        );
+      }
+      assert.ok(progress.every((item) => item.top === 0 && item.height === progress[0].height));
+      assert.equal(new Set(progress.map((item) => item.background)).size, 3);
+      await libraryPage.waitForFunction(() => {
+        const header = document.querySelector(".site-header");
+        return (
+          !header.classList.contains("site-header--overlay") &&
+          getComputedStyle(header).backgroundColor === "rgb(243, 243, 243)"
+        );
+      });
+      await libraryPage.screenshot({ path: path.join(output, "library-themed-header-light.png") });
+      await libraryPage
+        .getByRole("button", { name: /dark theme|dark mode|Switch to dark/i })
+        .click();
+      await libraryPage.waitForFunction(
+        () =>
+          document.documentElement.dataset.theme === "dark" &&
+          !document.documentElement.dataset.themeTransition,
+      );
+      assert.equal(
+        await libraryPage
+          .locator(".site-header")
+          .evaluate((header) => getComputedStyle(header).backgroundColor),
+        "rgb(36, 36, 36)",
+      );
+      await libraryPage.screenshot({ path: path.join(output, "library-themed-header-dark.png") });
+      await libraryPage
+        .getByRole("button", { name: /light theme|light mode|Switch to light/i })
+        .click();
+      await libraryPage.waitForFunction(
+        () =>
+          document.documentElement.dataset.theme !== "dark" &&
+          !document.documentElement.dataset.themeTransition,
+      );
+
       const count = () => libraryPage.locator(".game-grid .game").count();
       const pagination = libraryPage.getByRole("navigation", { name: "Library pagination" });
       assert.equal(await count(), 12);
@@ -257,6 +323,8 @@ test("front-desk browser flows against real HTTP/WSS", { timeout: 180000 }, asyn
         true,
       );
       await libraryPage.keyboard.press("Escape");
+      await libraryPage.evaluate(() => window.scrollTo({ top: 200, behavior: "instant" }));
+      await libraryPage.locator(".site-header[data-docked]").waitFor();
       const scan = await scanAccessibility(libraryPage);
       assert.deepEqual(
         scan.violations.map((violation) => ({
