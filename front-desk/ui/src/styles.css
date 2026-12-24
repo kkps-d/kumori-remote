@@ -603,3 +603,46 @@ html[data-theme="dark"] .metric progress::-webkit-progress-bar {
     gap: 12px;
   }
 }
+
+/* Overlay the artwork at the top, then stack opaque navigation and library controls. */
+.site-header[data-scroll-library] {
+  transition:
+    background-color var(--duration-normal) var(--ease-out),
+    color var(--duration-normal) var(--ease-out),
+    border-color var(--duration-normal) var(--ease-out);
+}
+.site-header[data-scroll-library][data-docked] {
+  position: fixed;
+  top: 0;
+  inset-inline: 0;
+  z-index: 30;
+  background: var(--color-canvas);
+}
+.shelf-view > .library-sticky-controls {
+  position: sticky;
+  top: var(--front-desk-topbar-height, 68px);
+  z-index: 20;
+  padding-block: 12px;
+  margin-bottom: 20px;
+  background: var(--color-canvas);
+  border-bottom: 1px solid var(--color-border);
+}
+.library-sticky-controls .filters {
+  display: flex;
+  gap: 6px;
+  overflow-x: auto;
+}
+.library-sticky-controls .filters .k-button {
+  min-height: 44px;
+  border-radius: 8px;
+  flex-shrink: 0;
+}
+.library-sticky-controls .library-search-row {
+  margin-block: 12px 0;
+}
+.library-title h2 {
+  scroll-margin-top: calc(var(--front-desk-topbar-height, 68px) + 16px);
+}
+.app-main:has(> .pending) {
+  padding-top: var(--front-desk-topbar-height, 68px);
+}

@@ -2,6 +2,8 @@
 
 ## 2026-12-25
 
+- Combined the full library hero with scroll-triggered sticky navigation and search/filter controls on mobile/tablet; reserved header space above pending-request notices.
+
 - Made the landscape settings selection highlight slide between tabs using the same timing and measured positioning as front-desk administration navigation.
 
 ## 2026-12-24

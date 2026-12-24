@@ -318,6 +318,22 @@ export function Library({
     emptyBody = "Games you launch will appear here.";
   }
 
+  const libraryFilters = (
+    <div className="filters flex gap-1.5 [&_button]:rounded-[999px] max-[700px]:flex-wrap">
+      {["All", ...(active.length ? ["Running"] : []), "Recently played"].map((f) => (
+        <Button
+          key={f}
+          variant={effectiveFilter === f ? "primary" : "secondary"}
+          size="compact"
+          aria-pressed={effectiveFilter === f}
+          onClick={() => setFilter(f)}
+        >
+          {f}
+        </Button>
+      ))}
+    </div>
+  );
+
   return (
     <div className="shelf-view [&_>_.library-heading]:[animation:view-enter_var(--duration-normal)_var(--ease-out)] [&_>_.empty]:[animation:view-enter_var(--duration-normal)_var(--ease-out)] [&_>_.freshness]:[animation:view-enter_var(--duration-normal)_var(--ease-out)]">
       {(primary || featured) && (
@@ -467,34 +483,26 @@ export function Library({
         </div>
         <div className="library-controls flex items-center flex-wrap gap-3.5">
           {!error && <Freshness compact error="" updated={updated} onRefresh={onRefresh} />}
-          <div className="filters flex gap-1.5 [&_button]:rounded-[999px] max-[700px]:flex-wrap">
-            {["All", ...(active.length ? ["Running"] : []), "Recently played"].map((f) => (
-              <Button
-                key={f}
-                variant={effectiveFilter === f ? "primary" : "secondary"}
-                size="compact"
-                aria-pressed={effectiveFilter === f}
-                onClick={() => setFilter(f)}
-              >
-                {f}
-              </Button>
-            ))}
-          </div>
+          {!librarySearch && libraryFilters}
         </div>
       </div>
+
       {librarySearch && (
-        <div className="library-search-row">
-          <label className="library-search">
-            <Search size={18} aria-hidden="true" />
-            <input
-              ref={searchRef}
-              type="search"
-              aria-label="Search games"
-              placeholder="Search games"
-              value={query}
-              onChange={(event) => onQueryChange(event.target.value)}
-            />
-          </label>
+        <div className="library-sticky-controls">
+          {libraryFilters}
+          <div className="library-search-row">
+            <label className="library-search">
+              <Search size={18} aria-hidden="true" />
+              <input
+                ref={searchRef}
+                type="search"
+                aria-label="Search games"
+                placeholder="Search games"
+                value={query}
+                onChange={(event) => onQueryChange(event.target.value)}
+              />
+            </label>
+          </div>
         </div>
       )}
       {!games && <Empty title="Loading your games">Fetching the published game library.</Empty>}

@@ -186,6 +186,38 @@ test("front-desk browser flows against real HTTP/WSS", { timeout: 180000 }, asyn
     );
     try {
       await login(libraryPage, url);
+      for (const width of [390, 820, 1100]) {
+        await libraryPage.setViewportSize({ width, height: 844 });
+        await libraryPage.evaluate(() => window.scrollTo({ top: 0, behavior: "instant" }));
+        await libraryPage.locator(".site-header--overlay").waitFor();
+        await libraryPage.evaluate(() => {
+          const marker = document.querySelector(".library-heading");
+          const header = document.querySelector(".site-header");
+          window.scrollTo({
+            top:
+              marker.getBoundingClientRect().top +
+              window.scrollY -
+              header.getBoundingClientRect().height +
+              80,
+            behavior: "instant",
+          });
+        });
+        await libraryPage.locator(".site-header[data-docked]").waitFor();
+        const position = await libraryPage
+          .locator(".library-sticky-controls")
+          .evaluate((controls) => {
+            const header = document.querySelector(".site-header").getBoundingClientRect();
+            return {
+              top: header.top,
+              gap: Math.abs(controls.getBoundingClientRect().top - header.bottom),
+            };
+          });
+        assert.ok(Math.abs(position.top) < 1 && position.gap < 2);
+        await libraryPage.screenshot({ path: path.join(output, `library-docked-${width}.png`) });
+        await libraryPage.evaluate(() => window.scrollTo({ top: 0, behavior: "instant" }));
+        await libraryPage.locator(".site-header--overlay").waitFor();
+      }
+      await libraryPage.setViewportSize({ width: 390, height: 844 });
       const count = () => libraryPage.locator(".game-grid .game").count();
       const pagination = libraryPage.getByRole("navigation", { name: "Library pagination" });
       assert.equal(await count(), 12);
@@ -227,7 +259,13 @@ test("front-desk browser flows against real HTTP/WSS", { timeout: 180000 }, asyn
       await libraryPage.keyboard.press("Escape");
       const scan = await scanAccessibility(libraryPage);
       assert.deepEqual(
-        scan.violations.map((violation) => violation.id),
+        scan.violations.map((violation) => ({
+          id: violation.id,
+          nodes: violation.nodes.map((node) => ({
+            target: node.target,
+            summary: node.failureSummary,
+          })),
+        })),
         [],
       );
       await libraryPage.screenshot({
@@ -503,6 +541,7 @@ test("front-desk browser flows against real HTTP/WSS", { timeout: 180000 }, asyn
     assert.ok(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth));
     for (const width of [390, 820, 1100]) {
       await page.setViewportSize({ width, height: 844 });
+      await page.evaluate(() => window.scrollTo({ top: 0, behavior: "instant" }));
       await page.locator(".site-header--overlay").waitFor();
       const heroLayout = await page.locator(".shelf-hero").evaluate((hero) => {
         const art = hero.querySelector(":scope > .cover").getBoundingClientRect();
