@@ -471,6 +471,49 @@
       ]
     },
     {
+      "id": "container-gamepad",
+      "title": "Container gamepad testing",
+      "status": "active",
+      "summary": "The Xbox 360 and DualSense container fixture and browser touch controls are verified. Manual Bluetooth verification remains open.",
+      "constraints": [
+        "Use the Kumori game container runtime for verification.",
+        "Cover the D-pad, face buttons, sticks and stick clicks, bumpers, and independent analog triggers."
+      ],
+      "refs": [
+        {
+          "label": "Container fixture",
+          "href": "container-repository/images/gamepad-tools/README.md"
+        }
+      ],
+      "items": [
+        {
+          "id": "container-gamepad-fixture",
+          "title": "Exercise both OS-visible controller profiles",
+          "status": "done",
+          "area": "verification",
+          "note": "Xbox 360 and DualSense passed fullscreen detection, all basic analog and digital controls, invalid input rejection and both neutral resets in the Kumori Gamescope runtime. Concurrent DualSense fixtures reported distinct device nodes. The wired Xbox 360 layout also passed independent and simultaneous L3/R3 input and release in Hardware Tester on Chromium.",
+          "next_step": "Use the fixture for controller integration checks.",
+          "depends_on": [],
+          "refs": []
+        },
+        {
+          "id": "container-gamepad-browser",
+          "title": "Drive the virtual gamepad from a browser",
+          "status": "partial",
+          "area": "verification",
+          "note": "The same-origin page exposes touch and standard browser gamepad input. Chromium touch verification passed with simultaneous inputs, analog triggers, hold renewal, quick taps and cancellation against the running API.",
+          "next_step": "Verify Bluetooth manually with a paired controller.",
+          "depends_on": ["container-gamepad-fixture"],
+          "refs": [
+            {
+              "label": "Browser controls",
+              "href": "virtual-gamepad/README.md#browser-controls"
+            }
+          ]
+        }
+      ]
+    },
+    {
       "id": "live-service-games",
       "title": "Live service games",
       "status": "deferred",

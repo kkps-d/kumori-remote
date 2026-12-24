@@ -2,9 +2,15 @@
 
 ## 2026-12-24
 
+- Corrected the virtual Xbox 360 device's Linux button layout. L3 and R3 passed in the fullscreen SDL tester and appeared as B10 and B11 in Hardware Tester on Chromium.
+
 - Selected embedded-viewer simple mode for user accounts and full controls for administrator accounts.
 
 ## 2026-12-23
+
+- Added a same-origin virtual gamepad page with touch and Bluetooth input modes. Verified multitouch, analog triggers, holds, quick taps and cancellation in touch-enabled Chromium against the live container API.
+
+- Added standalone `virtual-gamepad` and `gamepad-tester` packages. Xbox 360 and DualSense passed the loopback HTTP to fullscreen SDL input test in Kumori Gamescope containers, including independent analog triggers and neutral resets.
 
 - Added embedded-viewer simple mode with hidden input settings, gaming/relative mouse fallback, relative touch at 125 Hz, and an accessible Low/Medium/High quality slider that respects resolution limits and selects the best available encoder.
 

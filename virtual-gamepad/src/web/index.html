@@ -1,0 +1,153 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Virtual gamepad</title>
+    <link rel="stylesheet" href="/gamepad.css" />
+    <script type="module" src="/gamepad.js"></script>
+  </head>
+  <body>
+    <main>
+      <header>
+        <div>
+          <h1>Virtual gamepad</h1>
+          <p id="connection" role="status">Connecting to the API…</p>
+        </div>
+        <button id="connect" type="button" hidden>Reconnect</button>
+        <button id="reset" type="button" disabled>Reset</button>
+      </header>
+      <section class="controller" aria-label="Gamepad controls">
+        <div class="mode-bar">
+          <fieldset>
+            <legend>Input</legend>
+            <label><input type="radio" name="mode" value="touch" checked />Touch</label>
+            <label><input type="radio" name="mode" value="bluetooth" />Bluetooth</label>
+          </fieldset>
+          <p id="mode-status">Drag the sticks and triggers. Hold buttons to press them.</p>
+        </div>
+        <div class="controls">
+          <section class="side" aria-label="Left controls">
+            <div class="shoulder">
+              <button class="pad" type="button" data-button="left_bumper" aria-label="Left bumper">
+                LB
+              </button>
+              <button
+                class="pad trigger"
+                type="button"
+                data-trigger="left_trigger"
+                aria-label="Left trigger"
+                aria-describedby="mode-status"
+              >
+                <span data-label>LT</span> <span data-value>0%</span>
+              </button>
+            </div>
+            <div class="cross" role="group" aria-label="Directional pad">
+              <button
+                class="pad direction up"
+                type="button"
+                data-button="dpad_up"
+                aria-label="D-pad up"
+              ></button>
+              <button
+                class="pad direction left"
+                type="button"
+                data-button="dpad_left"
+                aria-label="D-pad left"
+              ></button>
+              <button
+                class="pad direction right"
+                type="button"
+                data-button="dpad_right"
+                aria-label="D-pad right"
+              ></button>
+              <button
+                class="pad direction down"
+                type="button"
+                data-button="dpad_down"
+                aria-label="D-pad down"
+              ></button>
+            </div>
+            <button class="stick" type="button" data-stick="left_stick" aria-label="Left stick">
+              <span></span>
+            </button>
+            <button
+              class="pad stick-click"
+              type="button"
+              data-button="left_stick"
+              aria-label="Left stick click"
+            >
+              L3
+            </button>
+          </section>
+          <section class="side" aria-label="Right controls">
+            <div class="shoulder">
+              <button
+                class="pad"
+                type="button"
+                data-button="right_bumper"
+                aria-label="Right bumper"
+              >
+                RB
+              </button>
+              <button
+                class="pad trigger"
+                type="button"
+                data-trigger="right_trigger"
+                aria-label="Right trigger"
+                aria-describedby="mode-status"
+              >
+                <span data-label>RT</span> <span data-value>0%</span>
+              </button>
+            </div>
+            <div class="cross" role="group" aria-label="Face buttons">
+              <button
+                class="pad face up"
+                type="button"
+                data-button="north"
+                aria-label="North face button"
+              >
+                Y
+              </button>
+              <button
+                class="pad face left"
+                type="button"
+                data-button="west"
+                aria-label="West face button"
+              >
+                X
+              </button>
+              <button
+                class="pad face right"
+                type="button"
+                data-button="east"
+                aria-label="East face button"
+              >
+                B
+              </button>
+              <button
+                class="pad face down"
+                type="button"
+                data-button="south"
+                aria-label="South face button"
+              >
+                A
+              </button>
+            </div>
+            <button class="stick" type="button" data-stick="right_stick" aria-label="Right stick">
+              <span></span>
+            </button>
+            <button
+              class="pad stick-click"
+              type="button"
+              data-button="right_stick"
+              aria-label="Right stick click"
+            >
+              R3
+            </button>
+          </section>
+        </div>
+      </section>
+    </main>
+  </body>
+</html>

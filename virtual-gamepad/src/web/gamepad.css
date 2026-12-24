@@ -1,0 +1,250 @@
+:root {
+  color-scheme: light;
+  font:
+    100%/1.45 system-ui,
+    sans-serif;
+  --ink: #293b45;
+  --secondary: #596166;
+  --brand: #193e50;
+  --accent: #1b6877;
+  --active: #124f5d;
+  --muted: #e7e7e7;
+  --line: #c7c7c7;
+  color: var(--ink);
+  background: #f3f3f3;
+}
+
+body {
+  margin: 0;
+}
+main {
+  max-width: 42rem;
+  margin: auto;
+  padding: 2rem 1rem;
+}
+header,
+.mode-bar {
+  display: flex;
+  align-items: center;
+  gap: 0.75rem;
+}
+header {
+  margin-bottom: 1rem;
+}
+header div {
+  flex: 1;
+}
+h1 {
+  margin: 0;
+  color: var(--brand);
+  font-size: 1.6rem;
+  letter-spacing: -0.025em;
+}
+p {
+  margin: 0.25rem 0 0;
+  color: var(--secondary);
+  font-size: 0.875rem;
+}
+#connection[data-error] {
+  color: #8d2530;
+}
+button {
+  border: 1px solid #808080;
+  background: #fff;
+  color: inherit;
+  font: inherit;
+  cursor: pointer;
+}
+header button {
+  border-radius: 0.5rem;
+  padding: 0.55rem 0.8rem;
+  min-height: 2.75rem;
+}
+header button:disabled {
+  color: var(--secondary);
+  background: var(--muted);
+  cursor: default;
+}
+button:focus-visible,
+label:has(:focus-visible) {
+  outline: 2px solid var(--accent);
+  outline-offset: 3px;
+}
+.controller {
+  background: #fff;
+  border: 1px solid var(--line);
+  border-radius: 1rem;
+}
+.mode-bar {
+  flex-wrap: wrap;
+  justify-content: space-between;
+  padding: 0.85rem 1rem;
+  border-bottom: 1px solid var(--line);
+}
+.mode-bar p {
+  margin: 0;
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+fieldset {
+  margin: 0;
+  padding: 0;
+  border: 0;
+  display: flex;
+  gap: 0.25rem;
+}
+legend,
+input[name="mode"] {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  clip-path: inset(50%);
+  overflow: hidden;
+}
+label {
+  padding: 0.55rem 0.7rem;
+  border-radius: 0.4rem;
+  cursor: pointer;
+  font-size: 0.875rem;
+  font-weight: 650;
+}
+label:has(:checked) {
+  background: var(--brand);
+  color: #fff;
+}
+.controls {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 0.75rem;
+  padding: 1rem;
+}
+.side {
+  display: grid;
+  justify-items: center;
+  gap: 0.8rem;
+  min-width: 0;
+}
+.shoulder {
+  display: grid;
+  grid-template-columns: 1fr 2fr;
+  gap: 0.35rem;
+  width: 100%;
+}
+.cross {
+  display: grid;
+  grid-template: repeat(3, 2.75rem) / repeat(3, 2.75rem);
+  gap: 0.22rem;
+}
+.up {
+  grid-area: 1 / 2;
+}
+.left {
+  grid-area: 2 / 1;
+}
+.right {
+  grid-area: 2 / 3;
+}
+.down {
+  grid-area: 3 / 2;
+}
+.pad {
+  border-radius: 0.55rem;
+  min-height: 2.75rem;
+  padding: 0 0.25rem;
+  font-weight: 650;
+}
+.pad,
+.stick {
+  touch-action: none;
+  user-select: none;
+  -webkit-touch-callout: none;
+}
+.pad:disabled,
+.stick:disabled {
+  cursor: default;
+}
+.pad[data-active] {
+  background: var(--accent);
+  border-color: var(--active);
+  color: #fff;
+}
+.direction::after {
+  content: "";
+  display: inline-block;
+  width: 0.52rem;
+  height: 0.52rem;
+  border-top: 2px solid;
+  border-left: 2px solid;
+}
+.direction.up::after {
+  transform: translateY(0.13rem) rotate(45deg);
+}
+.direction.down::after {
+  transform: translateY(-0.13rem) rotate(225deg);
+}
+.direction.left::after {
+  transform: translateX(0.13rem) rotate(-45deg);
+}
+.direction.right::after {
+  transform: translateX(-0.13rem) rotate(135deg);
+}
+.face {
+  border-radius: 50%;
+}
+.trigger {
+  --pressure: 0%;
+  background: linear-gradient(to right, #cde5ed var(--pressure), #fff var(--pressure));
+  font-size: 0.8rem;
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+.stick {
+  position: relative;
+  width: min(100%, 8rem);
+  aspect-ratio: 1;
+  border-radius: 50%;
+  background:
+    linear-gradient(var(--line), var(--line)) center / 1px 100% no-repeat,
+    linear-gradient(var(--line), var(--line)) center / 100% 1px no-repeat,
+    #f3f3f3;
+}
+.stick span {
+  position: absolute;
+  top: var(--y, 50%);
+  left: var(--x, 50%);
+  width: 29%;
+  aspect-ratio: 1;
+  border-radius: 50%;
+  background: var(--brand);
+  transform: translate(-50%, -50%);
+  pointer-events: none;
+}
+.stick[data-active] span {
+  background: var(--accent);
+}
+.stick-click {
+  width: 3.25rem;
+  font-size: 0.82rem;
+}
+@media (hover: hover) {
+  header button:enabled:hover,
+  .pad:enabled:hover:not([data-active]):not(.trigger),
+  label:not(:has(:checked)):hover {
+    background: var(--muted);
+  }
+}
+@media (max-width: 375px) {
+  main {
+    padding: 1rem 0.5rem;
+  }
+  .controls {
+    padding: 0.65rem 0.35rem;
+    gap: 0.3rem;
+  }
+  .cross {
+    column-gap: 0.1rem;
+  }
+  .mode-bar {
+    padding-inline: 0.65rem;
+  }
+}
