@@ -23,7 +23,7 @@
           "title": "Shared React stream viewer",
           "status": "done",
           "area": "implementation",
-          "note": "Front desk and standalone viewer share the embedded viewer UI with explicit simple/full modes, embedded preference keys and defaults, and full-mode shortcut sending. Connection ownership and standalone device history remain in each host application.",
+          "note": "Viewer controls start hidden, and mobile overlay spacing follows statistics visibility. Responsive landscape touch settings now share inline menu options, with simple/full pages and a tappable mobile statistics strip. Front desk and standalone viewer share the embedded viewer UI with explicit simple/full modes, embedded preference keys and defaults, and full-mode shortcut sending. Connection ownership and standalone device history remain in each host application.",
           "next_step": "Retain shared UI ownership.",
           "depends_on": [],
           "refs": [
@@ -546,10 +546,27 @@
           "title": "Customizable touch controller in shared stream viewer",
           "status": "done",
           "area": "implementation",
-          "note": "Added framework-agnostic controller bindings and sender to the existing headless package, a responsive shared overlay/editor with Auto/Show/Hide, standalone local preferences, and authenticated account-backed Front Desk layouts. Linux bridges the ordered WebRTC input channel to the workload-local controller service with expiry and reset on session cleanup. Standalone SDL observed simultaneous button/stick/analog-trigger input and cancellation. Browser coverage includes rotation, persistence and save retry; physical handset acceptance remains open.",
+          "note": "Added framework-agnostic controller bindings and sender to the existing headless package, a responsive shared overlay/editor with Auto/Show/Hide, standalone local preferences, and authenticated account-backed Front Desk layouts. Linux bridges the ordered WebRTC input channel to the workload-local controller service with expiry and reset on session cleanup. Standalone SDL observed simultaneous button/stick/analog-trigger input and cancellation. Controls share the reusable viewer-glass primitive with the toolbar, statistics and other blurred viewer surfaces; production CSS preserves standard backdrop filtering. Browser coverage includes rotation, persistence and save retry; physical handset acceptance remains open.",
           "next_step": "Verify ergonomics and touch behavior on a physical phone/tablet. Windows gamepad injection, gyro, physical gamepad polling and custom action bindings are deferred.",
           "depends_on": [
             "container-gamepad-fixture"
+          ],
+          "refs": [
+            {
+              "label": "Controller integration contract",
+              "href": "web-stream-client/headless/docs/controller.md"
+            }
+          ]
+        },
+        {
+          "id": "container-gamepad-viewer-profiles",
+          "title": "Switch Xbox and PlayStation profiles from the stream viewer",
+          "status": "done",
+          "area": "implementation",
+          "note": "Added acknowledged, session-scoped controller profile commands over the ordered input channel and PlayStation face/shoulder/menu labels. The workload owns the actual profile; switching pauses senders, clears held input and stale generations, and preserves user layouts. Live LAN SDL verification passed Xbox 360 to DualSense and back with increasing generations, fresh button input, and the same media stream. Standalone and embedded viewer browser tests cover profile changes and layout preservation; client tests cover timeout and rejection recovery.",
+          "next_step": "Verify controller hot-plug behavior in individual games and retain physical handset acceptance separately.",
+          "depends_on": [
+            "container-gamepad-stream-controller"
           ],
           "refs": [
             {

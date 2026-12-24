@@ -2,7 +2,7 @@ import assert from "node:assert/strict"
 import { after, before, test } from "node:test"
 import { spawn } from "node:child_process"
 import { existsSync } from "node:fs"
-import { mkdir } from "node:fs/promises"
+import { mkdir, readFile } from "node:fs/promises"
 import { setTimeout } from "node:timers/promises"
 import { fileURLToPath } from "node:url"
 import { chromium } from "playwright"
@@ -392,6 +392,8 @@ test("shared full viewer exposes desktop input, shortcuts, preferences and close
   const page = await browser.newPage()
   try {
     await page.goto(fixture)
+    assert.equal(await page.getByRole("toolbar", { name: "Stream controls" }).count(), 0)
+    await page.getByRole("button", { name: "Show stream controls" }).click()
     await page.getByRole("button", { name: "Input", exact: true }).click()
     await page.getByRole("menuitemradio", { name: "Absolute", exact: true }).click()
     await page.keyboard.press("Escape")
@@ -402,7 +404,7 @@ test("shared full viewer exposes desktop input, shortcuts, preferences and close
       await page.evaluate(() => JSON.parse(localStorage.getItem("inputSettings")).mouse),
       "absolute",
     )
-    await page.getByRole("button", { name: "Close stream" }).click()
+    await page.getByRole("button", { name: "Disconnect" }).click()
     await page.locator(".connect-page").waitFor()
     assert.equal(await page.evaluate(() => window.viewerFixture.disconnected), true)
   } finally {
@@ -464,6 +466,8 @@ test("touch controller defaults to mobile, preserves multitouch edges and releas
       false,
     )
     await page.setViewportSize({ width: 844, height: 390 })
+    if (await page.getByRole("button", { name: "Close overlay" }).isVisible())
+      await page.getByRole("button", { name: "Close overlay" }).click()
     await page.locator('.touch-controller[data-orientation="landscape"]').waitFor()
     const bounds = await overlay.boundingBox()
     for (const rect of await overlay.getByRole("button").evaluateAll((controls) =>
@@ -484,6 +488,8 @@ test("touch controller defaults to mobile, preserves multitouch edges and releas
     ]) {
       await page.setViewportSize({ width, height })
       await assertNoOverflow(page)
+      const reveal = page.getByRole("button", { name: "Show stream controls" })
+      if (await reveal.isVisible()) await reveal.click()
       assert.equal(
         await page.getByRole("button", { name: "Touch controller", exact: true }).isVisible(),
         true,
@@ -502,10 +508,14 @@ test("desktop override, layout editing, save retry, and reload preserve user cho
     const overlay = page.getByRole("group", { name: "Touch controller controls" })
     assert.equal(await overlay.count(), 0)
     const menu = page.getByRole("button", { name: "Touch controller", exact: true })
+    if (await page.getByRole("button", { name: "Show stream controls" }).isVisible())
+      await page.getByRole("button", { name: "Show stream controls" }).click()
     await menu.click()
     await page.getByRole("menuitemradio", { name: "Show", exact: true }).click()
     await page.keyboard.press("Escape")
     await overlay.waitFor()
+    if (await page.getByRole("button", { name: "Show stream controls" }).isVisible())
+      await page.getByRole("button", { name: "Show stream controls" }).click()
     await menu.click()
     await page.getByRole("menuitem", { name: "Customize layout" }).click()
     const editor = page.getByRole("region", { name: "Customize controller layout" })
@@ -555,6 +565,8 @@ test("desktop override, layout editing, save retry, and reload preserve user cho
     assert.equal(layout.landscape.south.size, 72)
     assert.equal(layout.landscape.south.hidden, true)
     assert.equal(layout.portrait.south.hidden, false)
+    if (await page.getByRole("button", { name: "Show stream controls" }).isVisible())
+      await page.getByRole("button", { name: "Show stream controls" }).click()
     await menu.click()
     await page.getByRole("menuitemradio", { name: "Hide", exact: true }).click()
     await page.keyboard.press("Escape")
@@ -566,5 +578,237 @@ test("desktop override, layout editing, save retry, and reload preserve user cho
     await assertAccessible(page)
   } finally {
     await context.close()
+  }
+})
+
+test("controller profiles follow the workload, switch labels without changing layout, and resume fresh input", async () => {
+  const context = await browser.newContext({
+    viewport: { width: 390, height: 844 },
+    hasTouch: true,
+    isMobile: true,
+  })
+  const page = await context.newPage()
+  try {
+    await page.goto(`${fixture}?controller&profiles&playstation`)
+    const overlay = page.getByRole("group", { name: "Touch controller controls" })
+    await overlay.getByRole("button", { name: "Cross", exact: true }).waitFor()
+    assert.equal(await overlay.getByRole("button", { name: "Options", exact: true }).count(), 1)
+    const video = await page.locator("video").evaluate((element) => element.srcObject.id)
+    const menu = page.getByRole("button", { name: "Touch controller", exact: true })
+    if (await page.getByRole("button", { name: "Show stream controls" }).isVisible())
+      await page.getByRole("button", { name: "Show stream controls" }).click()
+    await menu.click()
+    await page.getByRole("menuitem", { name: "Customize layout" }).click()
+    await page.getByLabel("Controller opacity").focus()
+    await page.keyboard.press("ArrowLeft")
+    await page.getByRole("button", { name: "Done", exact: true }).click()
+    await overlay.waitFor()
+    const saved = await page.evaluate(() => localStorage.getItem("kumori.controller.layout.v1"))
+    assert.ok(saved)
+    const rect = await overlay.getByRole("button", { name: "Cross", exact: true }).boundingBox()
+    const session = await context.newCDPSession(page)
+    await session.send("Input.dispatchTouchEvent", {
+      type: "touchStart",
+      touchPoints: [{ id: 1, x: rect.x + rect.width / 2, y: rect.y + rect.height / 2 }],
+    })
+    if (await page.getByRole("button", { name: "Show stream controls" }).isVisible())
+      await page.getByRole("button", { name: "Show stream controls" }).click()
+    await menu.click()
+    await page.getByRole("menuitemradio", { name: "Xbox", exact: true }).click()
+    await page.keyboard.press("Escape")
+    await overlay.getByRole("button", { name: "A", exact: true }).waitFor()
+    await session.send("Input.dispatchTouchEvent", { type: "touchEnd", touchPoints: [] })
+    assert.equal(
+      await page.evaluate(
+        () =>
+          window.viewerFixture.inputs
+            .map(JSON.parse)
+            .filter((m) => m.type === "gamepad")
+            .at(-1).state.buttons.length,
+      ),
+      0,
+    )
+    await overlay.getByRole("button", { name: "A", exact: true }).tap()
+    await page.waitForFunction(() =>
+      window.viewerFixture.inputs
+        .map(JSON.parse)
+        .some((m) => m.type === "gamepad" && m.state.buttons.includes("south")),
+    )
+    if (await page.getByRole("button", { name: "Show stream controls" }).isVisible())
+      await page.getByRole("button", { name: "Show stream controls" }).click()
+    await menu.click()
+    await page.getByRole("menuitemradio", { name: "PlayStation", exact: true }).click()
+    await page.keyboard.press("Escape")
+    await overlay.getByRole("button", { name: "Cross", exact: true }).waitFor()
+    assert.equal(await page.locator("video").evaluate((element) => element.srcObject.id), video)
+    await page.screenshot({
+      path: fileURLToPath(new URL("controller-playstation-landscape.png", screenshots)),
+    })
+    await page.setViewportSize({ width: 390, height: 844 })
+    await page.locator('.touch-controller[data-orientation="portrait"]').waitFor()
+    await page.screenshot({
+      path: fileURLToPath(new URL("controller-playstation-portrait.png", screenshots)),
+    })
+    await assertNoOverflow(page)
+    assert.equal(
+      await page.evaluate(() => localStorage.getItem("kumori.controller.layout.v1")),
+      saved,
+    )
+  } finally {
+    await context.close()
+  }
+})
+
+test("a failed controller switch reports the error and retains the actual Xbox labels", async () => {
+  const context = await browser.newContext({
+    viewport: { width: 390, height: 844 },
+    hasTouch: true,
+    isMobile: true,
+  })
+  const page = await context.newPage()
+  try {
+    await page.goto(`${fixture}?controller&profiles&profile-error`)
+    await page.getByRole("group", { name: "Touch controller controls" }).waitFor()
+    await page.getByRole("button", { name: "Show stream controls" }).click()
+    await page.getByRole("button", { name: "Touch controller", exact: true }).click()
+    await page.getByRole("menuitemradio", { name: "PlayStation", exact: true }).click()
+    await page.getByRole("alert").filter({ hasText: "Could not switch controller" }).waitFor()
+    assert.equal(
+      await page
+        .getByRole("menuitemradio", { name: "Xbox", exact: true })
+        .getAttribute("aria-checked"),
+      "true",
+    )
+    await page.keyboard.press("Escape")
+    await page
+      .getByRole("group", { name: "Touch controller controls" })
+      .getByRole("button", { name: "A", exact: true })
+      .waitFor()
+    assert.equal(await page.getByRole("button", { name: "Cross", exact: true }).count(), 0)
+  } finally {
+    await context.close()
+  }
+})
+
+test("production controller CSS preserves blur at reduced control opacity", async () => {
+  const context = await browser.newContext({
+    viewport: { width: 390, height: 844 },
+    hasTouch: true,
+    isMobile: true,
+  })
+  const page = await context.newPage()
+  try {
+    await page.goto(`${fixture}?controller`)
+    await page.getByRole("group", { name: "Touch controller controls" }).waitFor()
+    const output = new URL("../../dist/", import.meta.url)
+    const html = await readFile(new URL("index.html", output), "utf8")
+    const asset = /href="([^"]+\.css)"/.exec(html)?.[1]
+    assert.ok(asset, "Production stylesheet must be built before browser tests")
+    const css = await readFile(new URL(asset.replace(/^\//, ""), output), "utf8")
+    // Replace development CSS so this checks the production optimizer's actual output.
+    await page.evaluate(() =>
+      document
+        .querySelectorAll('style, link[rel="stylesheet"]')
+        .forEach((element) => element.remove()),
+    )
+    await page.addStyleTag({ content: css })
+    const readEffects = () =>
+      page.locator(".controller-control, .controller-stick-cap").evaluateAll((elements) =>
+        elements.map((element) => {
+          const style = getComputedStyle(element)
+          return {
+            blur: style.backdropFilter,
+            opacity: style.opacity,
+            background: style.backgroundColor,
+          }
+        }),
+      )
+    const before = await readEffects()
+    assert.ok(before.length > 0)
+    assert.ok(before.every((style) => style.blur === "blur(18px)" && style.opacity === "1"))
+    await page
+      .locator(".touch-controller")
+      .evaluate((element) => element.style.setProperty("--controller-opacity", "0.35"))
+    const after = await readEffects()
+    assert.ok(after.every((style) => style.blur === "blur(18px)" && style.opacity === "1"))
+    assert.notEqual(after[0].background, before[0].background)
+    const reusable = await page.evaluate(() => {
+      const surface = document.createElement("div")
+      surface.className = "viewer-glass"
+      surface.style.setProperty("--viewer-glass-tint", "96 32 16")
+      surface.style.setProperty("--viewer-glass-alpha", "0.4")
+      surface.style.setProperty("--viewer-glass-blur", "9px")
+      const nested = document.createElement("div")
+      nested.className = "viewer-glass"
+      surface.append(nested)
+      document.body.append(surface)
+      const result = {
+        blur: getComputedStyle(surface).backdropFilter,
+        tint: getComputedStyle(surface).backgroundColor,
+        nestedBlur: getComputedStyle(nested).backdropFilter,
+        nestedTint: getComputedStyle(nested).backgroundColor,
+      }
+      surface.remove()
+      return result
+    })
+    assert.deepEqual(reusable, {
+      blur: "blur(9px)",
+      tint: "rgba(96, 32, 16, 0.4)",
+      nestedBlur: "blur(18px)",
+      nestedTint: "rgba(18, 20, 22, 0.54)",
+    })
+  } finally {
+    await context.close()
+  }
+})
+
+test("landscape overlay respects simple/full controls and isolates touch input", async () => {
+  for (const simple of [false, true]) {
+    const context = await browser.newContext({
+      viewport: { width: 844, height: 390 },
+      isMobile: true,
+      hasTouch: true,
+    })
+    const page = await context.newPage()
+    try {
+      await page.goto(`${fixture}${simple ? "?simple" : ""}`)
+      const overlay = page.getByRole("dialog", { name: "Stream controls" })
+      assert.equal(await overlay.count(), 0)
+      await page.getByRole("button", { name: "Show stream controls" }).click()
+      await overlay.waitFor()
+      assert.equal((await overlay.boundingBox()).height, 390)
+      const nav = overlay.getByRole("navigation")
+      assert.equal(
+        await nav.getByRole("button", { name: "Input", exact: true }).count(),
+        simple ? 0 : 1,
+      )
+      assert.equal(
+        await nav.getByRole("button", { name: "Shortcuts", exact: true }).count(),
+        simple ? 0 : 1,
+      )
+      await nav.getByRole("button", { name: "Video", exact: true }).click()
+      if (simple) await overlay.getByRole("slider").waitFor()
+      else await overlay.getByText("Resolution", { exact: true }).waitFor()
+      await nav.getByRole("button", { name: "Audio", exact: true }).click()
+      await overlay.getByRole("slider", { name: "Volume level" }).fill("40")
+      assert.equal(
+        await page.evaluate(() => JSON.parse(localStorage.getItem("kumori.viewerAudio")).volume),
+        0.4,
+      )
+      await nav.getByRole("button", { name: "Statistics", exact: true }).click()
+      await overlay.getByRole("button", { name: "basic", exact: true }).click()
+      await page.locator(".viewer-mobile-stats").waitFor()
+      assert.ok((await overlay.boundingBox()).height < 390)
+      await overlay.getByRole("button", { name: "Off", exact: true }).click()
+      assert.equal((await overlay.boundingBox()).height, 390)
+      await overlay.getByRole("button", { name: "Close overlay" }).click()
+      await page.getByRole("button", { name: "Show stream controls" }).click()
+      await overlay.waitFor()
+      await page.screenshot({
+        path: fileURLToPath(new URL(`overlay-${simple ? "simple" : "full"}.png`, screenshots)),
+      })
+    } finally {
+      await context.close()
+    }
   }
 })

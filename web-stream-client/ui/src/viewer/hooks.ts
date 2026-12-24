@@ -209,11 +209,13 @@ interface RemoteInputOptions extends Omit<InputSettings, "mouse"> {
   stageRef: RefObject<HTMLElement | null>
   videoRef: RefObject<HTMLVideoElement | null>
   onLeaveKeyboard: () => void
+  enabled?: boolean
   sendEscapeOnPointerRelease?: boolean
   onPointerLockChange?: (locked: boolean, automatic?: boolean) => void
 }
 
 export function useRemoteInput({
+  enabled = true,
   connection,
   stageRef,
   videoRef,
@@ -233,7 +235,7 @@ export function useRemoteInput({
   useEffect(() => {
     const stage = stageRef.current
     const video = videoRef.current
-    if (!connection || !sender || !stage || !video) return
+    if (!enabled || !connection || !sender || !stage || !video) return
     const binding = attachRemoteInput({
       connection,
       sender,
@@ -247,6 +249,7 @@ export function useRemoteInput({
     })
     return binding.dispose
   }, [
+    enabled,
     connection,
     sender,
     stageRef,

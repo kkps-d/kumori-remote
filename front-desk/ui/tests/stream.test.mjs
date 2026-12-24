@@ -28,7 +28,17 @@ function simulatedRTC() {
     createDataChannel() {
       this.channel = Object.assign(new EventTarget(), {
         readyState: "open",
-        send: (data) => window.__input.push(JSON.parse(data)),
+        send: (data) => {
+          const message = JSON.parse(data);
+          window.__input.push(message);
+          if (message.type === "gamepadProfile") {
+            if (message.profile && message.profile !== window.__controllerProfile) {
+              window.__controllerProfile = message.profile;
+              window.__controllerGeneration++;
+            }
+            queueMicrotask(() => this.profileReply(message.requestId));
+          }
+        },
       });
       return this.channel;
     }
@@ -38,7 +48,23 @@ function simulatedRTC() {
     async setLocalDescription(value) {
       this.localDescription = value;
     }
+    profileReply(requestId = "") {
+      this.channel.dispatchEvent(
+        new MessageEvent("message", {
+          data: JSON.stringify({
+            type: "gamepadProfile",
+            requestId,
+            profile: window.__controllerProfile,
+            generation: window.__controllerGeneration,
+            error: null,
+          }),
+        }),
+      );
+    }
     async setRemoteDescription() {
+      window.__controllerProfile ??= "xbox360";
+      window.__controllerGeneration ??= 1;
+      this.profileReply();
       const canvas = document.createElement("canvas");
       canvas.width = 1280;
       canvas.height = 720;
@@ -130,6 +156,7 @@ test(
     await page.getByRole("button", { name: "Resume stream", exact: true }).waitFor();
     assert.equal(requests.length, 0, "workload discovery must not open playback");
     await page.getByRole("button", { name: "Resume stream", exact: true }).click();
+    await page.getByRole("button", { name: "Show stream controls" }).click();
     await page
       .getByRole("status")
       .filter({ hasText: /^connected$/ })
@@ -180,7 +207,7 @@ test(
     await page.keyboard.press("Control+Alt+Home");
     assert.equal(
       await page
-        .getByRole("button", { name: "Close stream" })
+        .getByRole("button", { name: "Disconnect" })
         .evaluate((el) => el === document.activeElement),
       true,
     );
@@ -305,6 +332,7 @@ test(
     });
     await second.goto(url + "/games");
     await second.getByRole("button", { name: "Resume stream", exact: true }).click();
+    await second.getByRole("button", { name: "Show stream controls" }).click();
     await second
       .getByRole("status")
       .filter({ hasText: /^connected$/ })
@@ -380,7 +408,7 @@ test(
     );
     await page.unroute("**/api/v1/workloads");
     await second.bringToFront();
-    await page.getByRole("button", { name: "Close stream" }).click();
+    await page.getByRole("button", { name: "Disconnect" }).click();
     await second
       .getByRole("status")
       .filter({ hasText: /^connected$/ })
@@ -406,7 +434,7 @@ test(
     // Collapsing the pill shows the top handle and clicking it restores the pill.
     await second.getByRole("button", { name: "Hide controls", exact: true }).click();
     await second.getByRole("button", { name: "Show stream controls", exact: true }).click();
-    await second.getByRole("button", { name: "Close stream" }).waitFor();
+    await second.getByRole("button", { name: "Disconnect" }).waitFor();
 
     for (const width of [390, 1280]) {
       await second.setViewportSize({ width, height: 850 });
@@ -423,10 +451,11 @@ test(
         [],
       );
     }
-    await second.getByRole("button", { name: "Close stream" }).click();
+    await second.getByRole("button", { name: "Disconnect" }).click();
     assert.equal(new URL(second.url()).pathname, "/games", "Close must return to previous page");
     await until(() => requests.some((r) => r.method() === "DELETE"));
     await second.getByRole("button", { name: "Resume stream", exact: true }).click();
+    await second.getByRole("button", { name: "Show stream controls" }).click();
     await second
       .getByRole("status")
       .filter({ hasText: /^connected$/ })
@@ -451,9 +480,11 @@ test(
       await route.fulfill({ response });
     });
     await second.getByRole("button", { name: "Resume stream", exact: true }).click();
+    await second.getByRole("button", { name: "Show stream controls" }).click();
     await until(() => heldAnswer);
-    await second.getByRole("button", { name: "Close stream" }).click();
+    await second.getByRole("button", { name: "Disconnect" }).click();
     await second.getByRole("button", { name: "Resume stream", exact: true }).click();
+    await second.getByRole("button", { name: "Show stream controls" }).click();
     await second
       .getByRole("status")
       .filter({ hasText: /^connected$/ })
@@ -472,7 +503,7 @@ test(
       .getByRole("status")
       .filter({ hasText: /^connected$/ })
       .waitFor();
-    await second.getByRole("button", { name: "Close stream" }).click();
+    await second.getByRole("button", { name: "Disconnect" }).click();
     await second.locator(".user-trigger").click();
     await second.getByRole("menuitem", { name: "Sign out" }).click();
     await second.getByRole("button", { name: "Sign in", exact: true }).waitFor();
@@ -484,6 +515,7 @@ test(
     await second.getByRole("button", { name: "Sign in", exact: true }).click();
     await second.getByRole("link", { name: "Play", exact: true }).click();
     await second.getByRole("button", { name: "Resume stream", exact: true }).click();
+    await second.getByRole("button", { name: "Show stream controls" }).click();
     await second
       .getByRole("status")
       .filter({ hasText: /^connected$/ })
@@ -514,6 +546,7 @@ test(
     await second.getByRole("button", { name: "Sign in", exact: true }).click();
     await second.getByRole("link", { name: "Play", exact: true }).click();
     await second.getByRole("button", { name: "Resume stream", exact: true }).click();
+    await second.getByRole("button", { name: "Show stream controls" }).click();
     await second.getByRole("button", { name: "Input", exact: true }).waitFor();
     await second.getByRole("button", { name: "Stream settings", exact: true }).click();
     await second.getByRole("combobox", { name: "Resolution", exact: true }).waitFor();
@@ -539,14 +572,36 @@ test(
       await second.evaluate(() => localStorage.getItem("kumori.controller.layout.v1")),
       null,
     );
-    await second.getByRole("button", { name: "Close stream", exact: true }).click();
+    await second.getByRole("button", { name: "Disconnect", exact: true }).click();
     await second.getByRole("button", { name: "Resume stream", exact: true }).click();
+    await second.getByRole("button", { name: "Show stream controls" }).click();
     await second.getByRole("button", { name: "Touch controller", exact: true }).click();
     await second.getByRole("menuitem", { name: "Customize layout" }).click();
     await second.getByLabel("Control", { exact: true }).selectOption("south");
     assert.equal(await second.getByLabel("Visible", { exact: true }).isChecked(), false);
     await second.getByRole("button", { name: "Cancel", exact: true }).click();
-    await second.getByRole("button", { name: "Close stream", exact: true }).click();
+    const peers = await second.evaluate(() => window.__peers.length);
+    await second.getByRole("button", { name: "Touch controller", exact: true }).click();
+    await second.getByRole("menuitemradio", { name: "Show", exact: true }).click();
+    await second.getByRole("menuitemradio", { name: "PlayStation", exact: true }).click();
+    await second.keyboard.press("Escape");
+    await second
+      .getByRole("group", { name: "Touch controller controls" })
+      .getByRole("button", { name: "Circle", exact: true })
+      .waitFor();
+    await second.getByRole("button", { name: "Touch controller", exact: true }).click();
+    await second.getByRole("menuitemradio", { name: "Xbox", exact: true }).click();
+    await second.keyboard.press("Escape");
+    await second
+      .getByRole("group", { name: "Touch controller controls" })
+      .getByRole("button", { name: "B", exact: true })
+      .waitFor();
+    assert.equal(await second.evaluate(() => window.__peers.length), peers);
+    const afterSwitch = await (
+      await context.request.get(url + "/api/v1/preferences/controller")
+    ).json();
+    assert.deepEqual(afterSwitch.layout, preferences.layout);
+    await second.getByRole("button", { name: "Disconnect", exact: true }).click();
     assert.deepEqual(errors, []);
   },
 );

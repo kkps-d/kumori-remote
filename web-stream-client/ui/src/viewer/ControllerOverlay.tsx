@@ -1,4 +1,15 @@
-import { ArrowUp, ArrowDown, ArrowLeft, ArrowRight, ChevronDown, ChevronUp } from "lucide-react"
+import {
+  ArrowUp,
+  ArrowDown,
+  ArrowLeft,
+  ArrowRight,
+  ChevronDown,
+  ChevronUp,
+  X,
+  Circle,
+  Square,
+  Triangle,
+} from "lucide-react"
 import {
   useEffect,
   useLayoutEffect,
@@ -15,6 +26,7 @@ import {
   GAMEPAD_CONTROLS,
   type ControllerLayout,
   type ControllerOrientation,
+  type ControllerProfile,
   type GamepadControl,
   type InputChannel,
 } from "@kumori/web-stream-client"
@@ -40,11 +52,32 @@ const CONTROL_LABELS: Record<GamepadControl, string> = {
   left_trigger: "LT",
   right_trigger: "RT",
 }
+const PLAYSTATION_LABELS = {
+  ...CONTROL_LABELS,
+  south: "Cross",
+  east: "Circle",
+  west: "Square",
+  north: "Triangle",
+  left_bumper: "L1",
+  right_bumper: "R1",
+  left_trigger: "L2",
+  right_trigger: "R2",
+  back: "Create",
+  start: "Options",
+  guide: "PS",
+}
 const CONTROL_ICONS = {
   dpad_up: ArrowUp,
   dpad_down: ArrowDown,
   dpad_left: ArrowLeft,
   dpad_right: ArrowRight,
+}
+const PLAYSTATION_ICONS = {
+  ...CONTROL_ICONS,
+  south: X,
+  east: Circle,
+  west: Square,
+  north: Triangle,
 }
 const ACCESSIBLE_LABELS: Partial<Record<GamepadControl, string>> = {
   left_axis: "Left stick",
@@ -59,17 +92,21 @@ const ACCESSIBLE_LABELS: Partial<Record<GamepadControl, string>> = {
 
 export function ControllerOverlay({
   channel,
+  profile = "xbox360",
   layout,
   editing,
   onSave,
   onCancel,
 }: {
   channel: InputChannel
+  profile?: ControllerProfile
   layout: ControllerLayout
   editing: boolean
   onSave: (layout: ControllerLayout) => void | Promise<void>
   onCancel: () => void
 }) {
+  const labels = profile === "dualsense" ? PLAYSTATION_LABELS : CONTROL_LABELS
+  const icons = profile === "dualsense" ? PLAYSTATION_ICONS : CONTROL_ICONS
   const surface = useRef<HTMLDivElement>(null)
   const [area, setArea] = useState({ width: 0, height: 0 })
   const [draft, setDraft] = useState(() => structuredClone(layout))
@@ -114,7 +151,7 @@ export function ControllerOverlay({
       binding.dispose()
       sender.dispose()
     }
-  }, [channel, editing, layout, area.width, area.height])
+  }, [channel, profile, editing, layout, area.width, area.height])
 
   function changePlacement(change: Partial<typeof placement>) {
     setDraft((value) => ({
@@ -187,21 +224,23 @@ export function ControllerOverlay({
             if (p.hidden && !editing) return null
             const rect = controllerControlRect(p, area.width, area.height)
             const axis = id === "left_axis" || id === "right_axis"
-            const Icon = CONTROL_ICONS[id as keyof typeof CONTROL_ICONS]
-            let content = <span>{CONTROL_LABELS[id]}</span>
+            const Icon = icons[id as keyof typeof icons]
+            let content = <span>{labels[id]}</span>
             if (Icon) content = <Icon size={20} aria-hidden="true" />
-            if (axis) content = <span className="controller-stick-cap">{CONTROL_LABELS[id]}</span>
+            if (axis)
+              content = <span className="viewer-glass controller-stick-cap">{labels[id]}</span>
             return (
               <button
                 key={id}
                 type="button"
-                className="controller-control"
+                className="viewer-glass controller-control"
                 data-controller-control={id}
                 data-axis={axis || undefined}
+                data-wide-label={labels[id].length > 5 || undefined}
                 data-trigger={id.endsWith("_trigger") || undefined}
                 data-selected={(editing && selected === id) || undefined}
                 data-hidden={p.hidden || undefined}
-                aria-label={ACCESSIBLE_LABELS[id] ?? CONTROL_LABELS[id]}
+                aria-label={ACCESSIBLE_LABELS[id] ?? labels[id]}
                 disabled={saving}
                 style={{ left: rect.left, top: rect.top, width: rect.size, height: rect.size }}
                 onPointerDown={(event) => beginDrag(event, id)}
@@ -260,7 +299,7 @@ export function ControllerOverlay({
                   >
                     {GAMEPAD_CONTROLS.map((id) => (
                       <option key={id} value={id}>
-                        {ACCESSIBLE_LABELS[id] ?? CONTROL_LABELS[id]}
+                        {ACCESSIBLE_LABELS[id] ?? labels[id]}
                       </option>
                     ))}
                   </select>

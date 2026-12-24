@@ -1,0 +1,52 @@
+/* Reset each surface so nested glass does not inherit another surface's tint or gradient. */
+.viewer-glass {
+  --viewer-glass-tint: 18 20 22;
+  --viewer-glass-alpha: 0.54;
+  --viewer-glass-blur: 18px;
+  --viewer-glass-background: initial;
+  background: var(
+    --viewer-glass-background,
+    rgb(var(--viewer-glass-tint) / var(--viewer-glass-alpha))
+  );
+  /* Standard last: production optimization otherwise keeps only the Safari-prefixed property. */
+  -webkit-backdrop-filter: blur(var(--viewer-glass-blur));
+  backdrop-filter: blur(var(--viewer-glass-blur));
+}
+
+.viewer-stats-basic {
+  --viewer-glass-tint: 12 14 16;
+  --viewer-glass-alpha: 0.42;
+  --viewer-glass-blur: 12px;
+}
+.viewer-stats-advanced {
+  --viewer-glass-tint: 12 14 16;
+  --viewer-glass-alpha: 0.48;
+  --viewer-glass-blur: 14px;
+}
+.viewer-popover {
+  --viewer-glass-alpha: 0.72;
+  --viewer-glass-blur: 20px;
+}
+.viewer-fullscreen-hint {
+  --viewer-glass-tint: 12 14 16;
+  --viewer-glass-alpha: 0.22;
+  --viewer-glass-blur: 8px;
+}
+.viewer-notch {
+  --viewer-glass-tint: 16 18 20;
+  --viewer-glass-alpha: 0.22;
+  --viewer-glass-blur: 10px;
+}
+.viewer-state-backdrop {
+  --viewer-glass-tint: 0 0 0;
+  --viewer-glass-alpha: 0.56;
+  --viewer-glass-blur: 8px;
+}
+.viewer-state-card {
+  --viewer-glass-alpha: 0.72;
+}
+.viewer-capture-hint {
+  --viewer-glass-tint: 16 18 20;
+  --viewer-glass-alpha: 0.48;
+  --viewer-glass-blur: 14px;
+}

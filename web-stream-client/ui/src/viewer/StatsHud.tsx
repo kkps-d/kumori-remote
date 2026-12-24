@@ -1,3 +1,4 @@
+import { Popover, PopoverTrigger, PopoverContent } from "@kumori/ui"
 import {
   FRAME_PACING_WINDOW_MS,
   observeEncodingStats,
@@ -38,8 +39,55 @@ export function StatsHud({ connection, videoRef, targetFps, source, mode }: Stat
     }
   }, [connection, mode])
 
+  const [mobile, setMobile] = useState(false)
+  useEffect(() => {
+    const query = matchMedia("(any-pointer: coarse) and (max-width: 1100px)")
+    const update = () => setMobile(query.matches)
+    update()
+    query.addEventListener("change", update)
+    return () => query.removeEventListener("change", update)
+  }, [])
   if (mode === "none") return null
 
+  const values: Record<StatName, string> = {
+    Stream: formatResolution(stats?.width, stats?.height),
+    Bitrate: formatBitrate(stats?.bitrateKbps),
+    Framerate: formatValue(stats?.fps, "fps", 0),
+    "Net. RTT": formatValue(stats?.rttMs, "ms"),
+    Source: formatResolution(source?.width, source?.height),
+    "Encode time": formatValue(encodeMs, "ms/frame"),
+    "Decode time": formatValue(stats?.decodeMs, "ms/frame"),
+    "Packet loss": formatValue(stats?.lossPercent, "%"),
+    Jitter: formatValue(stats?.jitterMs, "ms"),
+    "Jitter buffer delay": formatValue(stats?.bufferMs, "ms"),
+    "Dropped frames": formatValue(stats?.droppedFrames, "frames", 0),
+    Freezes:
+      stats?.freezeCount === undefined
+        ? "—"
+        : `${formatValue(stats.freezeCount, "freezes", 0)} / ${formatValue(stats.freezeSeconds, "s")}`,
+    Codec: stats?.codec ?? "—",
+  }
+
+  if (mobile)
+    return (
+      <aside className="viewer-mobile-stats" aria-label="Stream statistics">
+        {(mode === "advanced" ? [...basicStats, ...advancedStats] : basicStats).map(
+          ({ name, help }) => (
+            <Popover key={name}>
+              <PopoverTrigger
+                render={<button type="button" aria-label={`${name}: ${values[name]}`} />}
+              >
+                {values[name]}
+              </PopoverTrigger>
+              <PopoverContent className="viewer-glass viewer-stat-help">
+                <strong>{name}</strong>
+                <p>{help}</p>
+              </PopoverContent>
+            </Popover>
+          ),
+        )}
+      </aside>
+    )
   if (mode === "basic") {
     const stream = formatCompactResolution(stats?.width, stats?.height)
     const bitrate = formatBitrate(stats?.bitrateKbps)
@@ -49,7 +97,7 @@ export function StatsHud({ connection, videoRef, targetFps, source, mode }: Stat
     return (
       <aside
         key="basic"
-        className="viewer-stats-basic absolute top-2.5 left-2.5 z-[15] inline-flex items-center gap-[7px] h-5.5 p-[0_8px] rounded-[7px] [background:rgb(12_14_16_/_42%)] [backdrop-filter:blur(12px)] [-webkit-backdrop-filter:blur(12px)] [box-shadow:0_0_0_1px_rgb(255_255_255_/_9%)] [color:rgb(245_248_250_/_92%)] [font-family:ui-monospace,_'JetBrains_Mono',_Menlo,_monospace] text-[0.64rem] font-semibold tabular-nums pointer-events-none [animation:viewer-hud-enter_var(--duration-normal)_var(--ease-out)]"
+        className="viewer-glass viewer-stats-basic absolute top-2.5 left-2.5 z-[15] inline-flex items-center gap-[7px] h-5.5 p-[0_8px] rounded-[7px] [box-shadow:0_0_0_1px_rgb(255_255_255_/_9%)] [color:rgb(245_248_250_/_92%)] [font-family:ui-monospace,_'JetBrains_Mono',_Menlo,_monospace] text-[0.64rem] font-semibold tabular-nums pointer-events-none [animation:viewer-hud-enter_var(--duration-normal)_var(--ease-out)]"
         aria-label="Basic stream statistics"
       >
         <span>{stream}</span>
@@ -72,29 +120,10 @@ export function StatsHud({ connection, videoRef, targetFps, source, mode }: Stat
     )
   }
 
-  const values: Record<StatName, string> = {
-    Stream: formatResolution(stats?.width, stats?.height),
-    Bitrate: formatBitrate(stats?.bitrateKbps),
-    Framerate: formatValue(stats?.fps, "fps", 0),
-    "Net. RTT": formatValue(stats?.rttMs, "ms"),
-    Source: formatResolution(source?.width, source?.height),
-    "Encode time": formatValue(encodeMs, "ms/frame"),
-    "Decode time": formatValue(stats?.decodeMs, "ms/frame"),
-    "Packet loss": formatValue(stats?.lossPercent, "%"),
-    Jitter: formatValue(stats?.jitterMs, "ms"),
-    "Jitter buffer delay": formatValue(stats?.bufferMs, "ms"),
-    "Dropped frames": formatValue(stats?.droppedFrames, "frames", 0),
-    Freezes:
-      stats?.freezeCount === undefined
-        ? "—"
-        : `${formatValue(stats.freezeCount, "freezes", 0)} / ${formatValue(stats.freezeSeconds, "s")}`,
-    Codec: stats?.codec ?? "—",
-  }
-
   return (
     <aside
       key="advanced"
-      className="viewer-stats-advanced absolute top-3 left-3 z-[15] w-67 max-w-[calc(100%_-_24px)] max-h-[calc(100%_-_24px)] overflow-hidden p-[9px_11px_10px] rounded-[12px] [background:rgb(12_14_16_/_48%)] [backdrop-filter:blur(14px)] [-webkit-backdrop-filter:blur(14px)] [box-shadow:0_0_0_1px_rgb(255_255_255_/_10%)] [color:#eef3f6] tabular-nums pointer-events-none [animation:viewer-hud-enter_var(--duration-normal)_var(--ease-out)]"
+      className="viewer-glass viewer-stats-advanced absolute top-3 left-3 z-[15] w-67 max-w-[calc(100%_-_24px)] max-h-[calc(100%_-_24px)] overflow-hidden p-[9px_11px_10px] rounded-[12px] [box-shadow:0_0_0_1px_rgb(255_255_255_/_10%)] [color:#eef3f6] tabular-nums pointer-events-none [animation:viewer-hud-enter_var(--duration-normal)_var(--ease-out)]"
       aria-label="Advanced stream statistics"
     >
       <dl

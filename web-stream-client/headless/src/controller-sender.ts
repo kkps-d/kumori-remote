@@ -1,6 +1,15 @@
 import type { InputChannel } from "./input-sender.ts"
 import { neutralControllerState, type ControllerState } from "./gamepad.ts"
 
+const pausedChannels = new WeakSet<InputChannel>()
+
+export function setControllerSendersPaused(channel: InputChannel, paused: boolean) {
+  if (paused) {
+    resetControllerSenders(channel)
+    pausedChannels.add(channel)
+  } else pausedChannels.delete(channel)
+}
+
 const activeSenders = new WeakMap<InputChannel, Set<() => void>>()
 
 /** Used by the channel's keyboard/mouse sender when releasing all input sources. */
@@ -19,7 +28,7 @@ export function createControllerSender(channel: InputChannel, rateHz = 125) {
   function send() {
     clearTimeout(pending)
     pending = undefined
-    if (channel.readyState !== "open") {
+    if (channel.readyState !== "open" || pausedChannels.has(channel)) {
       current = neutralControllerState()
       return
     }

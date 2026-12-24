@@ -1,6 +1,6 @@
 # Touch controller
 
-Controller input belongs to `@kumori/web-stream-client`; the React overlay and editor belong to `@kumori/web-stream-ui`. Hosts own persistence and session authorization. The controller supports one gamepad with Xbox button labels, two sticks, analog triggers, and simultaneous pointers. Gyro, physical gamepad polling, custom action bindings, and multiple controllers are outside this version.
+Controller input belongs to `@kumori/web-stream-client`; the React overlay and editor belong to `@kumori/web-stream-ui`. Hosts own persistence and session authorization. The controller supports one gamepad with Xbox or PlayStation labels, two sticks, analog triggers, and simultaneous pointers. Gyro, physical gamepad polling, custom action bindings, and multiple controllers are outside this version.
 
 ## Headless bindings
 
@@ -17,6 +17,8 @@ sender.dispose()
 ```
 
 `attachControllerInput` can instead send state to any transport callback. It uses pointer capture, immediate press/release edges, and one animation frame for continuous motion. It resets on blur, pagehide, hidden documents, cancellation, or disposal. Opposing D-pad directions cancel each other. Optional visual feedback uses `data-pressed`, `--stick-x`, `--stick-y`, and `--pressure` on controls. Space/Enter operate focused buttons and triggers.
+
+`receiveControllerProfile(channel)` observes the workload's actual controller and provides `getSnapshot`, `subscribe`, `select("xbox360" | "dualsense")`, `refresh`, and `dispose`. `StreamerAgentConnection.controller` supplies this client on normal connections. Selection returns a promise and pauses all `createControllerSender` instances on that channel until the agent acknowledges the actual profile and generation. Failed requests retain a confirmed device or disable input; a timeout keeps input paused until `refresh()` confirms it. The profile is workload state, not a saved layout or browser preference. Older agents do not advertise profile state, so their profile selector remains disabled.
 
 The sender limits continuous motion to 125 Hz by default, preserves button and trigger edges, renews held state every 250 ms, and resets on disposal. `createInputSender(channel).releaseAll()` also clears controller senders on that channel. Dispose bindings before closing or replacing a connection; never reuse held state after reconnect. Excessive channel buffering closes the channel instead of accumulating stale motion.
 
@@ -43,7 +45,7 @@ Supply `controllerLayout`, `onControllerLayoutChange`, `controllerVisibility`, a
 
 `controllerLayoutLoading` gates the overlay during account preference loading. `controllerLayoutError` displays a load failure in the controller menu. A host may use defaults for the current session when loading fails; it must not automatically overwrite the saved document. Without host callbacks the viewer retains only temporary in-memory settings.
 
-Visibility is `auto`, `show`, or `hide`. Auto shows the overlay when the primary pointer is coarse and cannot hover; window width and user-agent strings are not device detection. The overlay also requires an active connection and `gamepadSupported: true`. A physical controller does not change visibility. The menu remains available in both simple and full viewer modes. Opening menus, editing, hiding, rotation, and disconnect release held controller input.
+Visibility is `auto`, `show`, or `hide`. Auto shows the overlay when the primary pointer is coarse and cannot hover; window width and user-agent strings are not device detection. The overlay also requires an active connection and `gamepadSupported: true`. The Controller section switches the actual virtual device between Xbox 360 and DualSense; PlayStation updates face symbols and shoulder/menu labels while keeping canonical control IDs and the layout document unchanged. Some games need a restart to recognize a replacement device. A physical controller does not change visibility. The menu remains available in both simple and full viewer modes. Opening menus, editing, hiding, rotation, and disconnect release held controller input.
 
 The standalone host saves layouts under `kumori.controller.layout.v1`. Both hosts keep the per-browser visibility override under `kumori.controller.visibility.v1`, defaulting to Auto. The exported `useLocalControllerVisibility` is an optional host adapter.
 

@@ -1,5 +1,5 @@
 import { resetControllerSenders } from "./controller-sender.ts"
-import type { ControllerState } from "./gamepad.ts"
+import type { ControllerProfile, ControllerState } from "./gamepad.ts"
 
 // Sends mouse, touch and keyboard input to the streamer agent as JSON strings over the "input" data channel.
 
@@ -29,6 +29,7 @@ export type InputMessage =
    */
   | { type: "touch"; contacts: TouchContact[]; canceled?: true }
   | { type: "gamepad"; state: ControllerState | null }
+  | { type: "gamepadProfile"; requestId: string; profile?: ControllerProfile }
   | { type: "releaseAll" }
   /** Shows or hides the cursor drawn into the stream. */
   | { type: "cursor"; visible: boolean }

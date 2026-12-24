@@ -2,6 +2,18 @@
 
 ## 2026-12-24
 
+- Hide the keyboard-only fullscreen exit hint on touch devices in both orientations.
+
+- Start streaming viewers with controls hidden and reserve landscape settings space for statistics only while the strip is enabled.
+
+- Matched the shortcut toolbar button and dropdown to the other viewer controls, including icon size, colors, hover styling, rounded shape, and glass menu surface.
+
+- Added landscape touch settings pages with simple/full controls, compact mobile statistics, consistent video/shortcut icons, and animated icon-only desktop toolbar actions.
+
+- Extracted a reusable viewer-glass surface primitive for the toolbar, statistics, menus, hints and controller controls, with configurable tint, opacity and blur. Production CSS retains standard backdrop filtering and reduced control opacity preserves blur strength.
+
+- Added workload-owned Xbox/PlayStation switching to the shared viewer, with acknowledged device generation changes, matching button labels, and preserved layouts and media connections.
+
 - Added a customizable touch gamepad to the shared stream viewer, with portrait/landscape layouts, Auto/Show/Hide, standalone local preferences and account-backed Front Desk layouts. Linux forwards WebRTC controller input to the existing workload-local virtual gamepad; simultaneous button, stick and trigger input reached the standalone SDL tester.
 
 - Unified front-desk and standalone streaming controls in `@kumori/web-stream-ui`, with explicit simple/full modes, embedded preferences and styling, and full-mode keyboard shortcuts. Hosts retain connection lifecycle, navigation, and device history.

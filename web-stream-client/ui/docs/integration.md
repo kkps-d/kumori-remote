@@ -25,3 +25,32 @@ Front desk supplies its authenticated workload connector and observes workload/a
 ## Touch controller
 
 Both viewer modes include Auto/Show/Hide and layout customization when the agent supports gamepad input. Supply host-owned layout and visibility preferences through the [controller integration contract](../../headless/docs/controller.md#host-integration). The standalone application uses local storage; Front Desk uses its authenticated account-preferences API for layouts and browser-local visibility.
+
+## Blurred surfaces
+
+The exported viewer stylesheet provides the `viewer-glass` CSS primitive. Apply it to a surface and set local variables to customize its background; the surface owns its border, radius, shadow, layout, and content.
+
+```html
+<section class="viewer-glass custom-viewer-panel">...</section>
+```
+
+```css
+.custom-viewer-panel {
+  --viewer-glass-alpha: 0.72;
+  --viewer-glass-blur: 20px;
+  border-radius: 12px;
+}
+```
+
+| Variable                    | Default    | Purpose                                                                                   |
+| --------------------------- | ---------- | ----------------------------------------------------------------------------------------- |
+| `--viewer-glass-tint`       | `18 20 22` | Space-separated RGB channels                                                              |
+| `--viewer-glass-alpha`      | `0.54`     | Background opacity, from 0 to 1                                                           |
+| `--viewer-glass-blur`       | `18px`     | Backdrop blur radius                                                                      |
+| `--viewer-glass-background` | Unset      | Optional complete background, such as a trigger's pressure gradient; overrides tint/alpha |
+
+Each `viewer-glass` surface resets these variables so nested surfaces do not inherit a parent's tint or gradient. Define custom classes after importing the viewer stylesheet, or set variables on the element. Adjust background alpha rather than element opacity to preserve blur strength. Existing toolbar, statistics, popovers, hints, state overlays, and controller surfaces share this primitive while retaining their own visual variants.
+
+On touch devices in landscape (up to 600px high), stream controls use a two-column overlay with a fixed header. Simple mode exposes Controller, Video quality, Audio, and Statistics; full mode also exposes Input and Shortcuts. Opening settings releases captured input and hides the controller without stopping the game. Portrait retains the toolbar. Mobile statistics appear as a horizontally scrollable bottom strip; tap a value for its explanation.
+
+Controls start hidden in both toolbar and landscape overlay layouts; use Show stream controls to reveal them. Landscape settings reserve bottom space only while mobile statistics are enabled.

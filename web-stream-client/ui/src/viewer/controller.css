@@ -26,62 +26,61 @@
   user-select: none;
   -webkit-user-select: none;
 }
-.controller-control {
+.viewer-glass.controller-control {
+  /* Color alpha preserves backdrop blur; element opacity mixes sharp video back into it. */
+  --control-opacity: var(--controller-opacity, 0.75);
   position: absolute;
   display: grid;
   place-items: center;
   padding: 0;
-  border: 1px solid rgb(255 255 255 / 65%);
+  border: 1px solid rgb(255 255 255 / calc(0.65 * var(--control-opacity)));
   border-radius: 50%;
-  background: rgb(18 26 30 / 88%);
-  box-shadow: 0 3px 10px rgb(0 0 0 / 24%);
-  color: #fff;
+  --viewer-glass-alpha: calc(0.54 * var(--control-opacity, var(--controller-opacity, 0.75)));
+  box-shadow: 0 3px 10px rgb(0 0 0 / calc(0.24 * var(--control-opacity)));
+  color: rgb(255 255 255 / var(--control-opacity));
   font: 700 0.8rem/1 var(--font-body, system-ui, sans-serif);
-  opacity: var(--controller-opacity, 0.75);
   touch-action: none;
   pointer-events: auto;
   -webkit-touch-callout: none;
 }
 .controller-control[data-pressed],
 .controller-control[data-selected] {
-  background: #124f5d;
+  --viewer-glass-tint: 18 79 93;
+  --viewer-glass-alpha: 0.72;
   border-color: #cde5ed;
-  opacity: 1;
+  --control-opacity: 1;
 }
 .controller-control:focus-visible {
   outline: 3px solid #cde5ed;
   outline-offset: 3px;
-  opacity: 1;
+  --control-opacity: 1;
 }
-.controller-control[data-axis] {
-  background: rgb(18 26 30 / 66%);
-}
-.controller-stick-cap {
+.viewer-glass.controller-stick-cap {
   display: grid;
   place-items: center;
   width: 58%;
   height: 58%;
-  border: 1px solid rgb(255 255 255 / 70%);
+  border: 1px solid rgb(255 255 255 / calc(0.7 * var(--control-opacity)));
   border-radius: 50%;
-  background: rgb(18 26 30 / 90%);
+  --viewer-glass-alpha: calc(0.54 * var(--control-opacity, var(--controller-opacity, 0.75)));
   transform: translate(var(--stick-x, 0%), var(--stick-y, 0%));
   pointer-events: none;
 }
 .controller-control[data-trigger] {
   border-radius: 12px;
-  background: linear-gradient(
+  --viewer-glass-background: linear-gradient(
     to top,
-    #124f5d calc(var(--pressure, 0) * 100%),
-    rgb(18 26 30 / 88%) 0
+    rgb(18 79 93 / calc(0.72 * var(--control-opacity))) calc(var(--pressure, 0) * 100%),
+    rgb(18 20 22 / calc(0.54 * var(--control-opacity))) 0
   );
 }
-.touch-controller[data-editing] .controller-control {
+.touch-controller[data-editing] .viewer-glass.controller-control {
   cursor: move;
   outline: 1px dashed rgb(255 255 255 / 60%);
   outline-offset: 3px;
 }
 .controller-control[data-hidden] {
-  opacity: 0.35;
+  --control-opacity: 0.35;
 }
 .controller-editor {
   position: absolute;
@@ -205,4 +204,8 @@
   max-width: 100%;
   overflow-x: auto;
   scrollbar-width: none;
+}
+
+.controller-control[data-wide-label] {
+  font-size: 0.65rem;
 }

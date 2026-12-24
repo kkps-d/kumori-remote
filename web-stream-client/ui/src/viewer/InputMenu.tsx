@@ -1,3 +1,4 @@
+import { InlineGroup, InlineOption } from "./InlineOptions"
 import {
   Button,
   DropdownMenu,
@@ -17,6 +18,7 @@ import { MousePointer2 } from "lucide-react"
 import { INPUT_RATES_HZ, type InputSettings } from "./saved-settings"
 
 interface InputMenuProps extends Omit<InputSettings, "mouse"> {
+  inline?: boolean
   mouse: MouseMode
   gamingAvailable: boolean
   disabled: boolean
@@ -28,6 +30,7 @@ interface InputMenuProps extends Omit<InputSettings, "mouse"> {
 }
 
 export function InputMenu({
+  inline = false,
   mouse,
   gamingAvailable,
   touch,
@@ -39,6 +42,43 @@ export function InputMenu({
   onRateChange,
   onOpenChange,
 }: InputMenuProps) {
+  if (inline)
+    return (
+      <fieldset disabled={disabled} className="viewer-inline-page">
+        <section>
+          <h3>Mouse</h3>
+          <InlineGroup value={mouse} onValueChange={onMouseChange}>
+            <InlineOption value="gaming" disabled={!gamingAvailable} closeOnClick>
+              {gamingAvailable ? "Gaming" : "Gaming unavailable"}
+            </InlineOption>
+            <InlineOption value="absolute">Absolute</InlineOption>
+            <InlineOption value="relative">Relative</InlineOption>
+          </InlineGroup>
+        </section>
+        <hr />
+        <section>
+          <h3>Touch</h3>
+          <InlineGroup value={touch} onValueChange={onTouchChange}>
+            <InlineOption value="touchscreen" disabled={touchSupported !== true}>
+              {touchLabel(touchSupported)}
+            </InlineOption>
+            <InlineOption value="direct">Direct</InlineOption>
+            <InlineOption value="trackpad">Trackpad</InlineOption>
+          </InlineGroup>
+        </section>
+        <hr />
+        <section>
+          <h3>Rate</h3>
+          <InlineGroup value={rateHz} onValueChange={onRateChange}>
+            {INPUT_RATES_HZ.map((rate) => (
+              <InlineOption key={rate} value={rate}>
+                {rate} Hz
+              </InlineOption>
+            ))}
+          </InlineGroup>
+        </section>
+      </fieldset>
+    )
   return (
     <DropdownMenu onOpenChange={onOpenChange}>
       <Tooltip>
@@ -63,7 +103,7 @@ export function InputMenu({
       </Tooltip>
       <DropdownMenuContent
         density="compact"
-        className="viewer-popover [background:rgb(18_20_22_/_72%)]! [backdrop-filter:blur(20px)] [-webkit-backdrop-filter:blur(20px)] [border-color:rgb(255_255_255_/_12%)]! [color:#eef3f6]! [&_.k-menu-label]:[color:#c8dce7] [&_.k-menu-label]:[font-family:var(--font-body,_'Manrope',_sans-serif)] [&_.k-menu-label]:text-[var(--text-caption)] [&_.k-menu-label]:font-[750] [&_.k-menu-label]:leading-[var(--leading-body)] [&_.k-menu-label]:tracking-[0.05em] [&_.k-menu-label]:uppercase [&_.viewer-popover-heading]:[color:#c8dce7] [&_.viewer-popover-heading]:[font-family:var(--font-body,_'Manrope',_sans-serif)] [&_.viewer-popover-heading]:text-[var(--text-caption)] [&_.viewer-popover-heading]:font-[750] [&_.viewer-popover-heading]:leading-[var(--leading-body)] [&_.viewer-popover-heading]:tracking-[0.05em] [&_.viewer-popover-heading]:uppercase [&_.viewer-popover-heading]:m-0 [&_.k-label]:[color:#eef3f6] viewer-popover--menu [&.viewer-popover--menu]:min-w-[11rem]"
+        className="viewer-glass viewer-popover [border-color:rgb(255_255_255_/_12%)]! [color:#eef3f6]! [&_.k-menu-label]:[color:#c8dce7] [&_.k-menu-label]:[font-family:var(--font-body,_'Manrope',_sans-serif)] [&_.k-menu-label]:text-[var(--text-caption)] [&_.k-menu-label]:font-[750] [&_.k-menu-label]:leading-[var(--leading-body)] [&_.k-menu-label]:tracking-[0.05em] [&_.k-menu-label]:uppercase [&_.viewer-popover-heading]:[color:#c8dce7] [&_.viewer-popover-heading]:[font-family:var(--font-body,_'Manrope',_sans-serif)] [&_.viewer-popover-heading]:text-[var(--text-caption)] [&_.viewer-popover-heading]:font-[750] [&_.viewer-popover-heading]:leading-[var(--leading-body)] [&_.viewer-popover-heading]:tracking-[0.05em] [&_.viewer-popover-heading]:uppercase [&_.viewer-popover-heading]:m-0 [&_.k-label]:[color:#eef3f6] viewer-popover--menu [&.viewer-popover--menu]:min-w-[11rem]"
       >
         <DropdownMenuGroup>
           <DropdownMenuLabel>Mouse</DropdownMenuLabel>

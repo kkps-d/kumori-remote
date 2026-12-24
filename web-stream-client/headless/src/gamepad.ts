@@ -33,6 +33,7 @@ export interface ControllerState {
 export function neutralControllerState(): ControllerState {
   return { buttons: [], left_stick: [0, 0], right_stick: [0, 0], left_trigger: 0, right_trigger: 0 }
 }
+export type ControllerProfile = "xbox360" | "dualsense"
 export type ControllerVisibility = "auto" | "show" | "hide"
 export type ControllerOrientation = "portrait" | "landscape"
 export interface ControllerPlacement {

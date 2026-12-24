@@ -1,6 +1,8 @@
+import { StreamViewer } from "../../src/index"
 import { useState } from "react"
 import { createRoot } from "react-dom/client"
 import { ThemeProvider, TooltipProvider } from "@kumori/ui"
+import { receiveControllerProfile } from "@kumori/web-stream-client"
 import type { StreamerAgentConnection, StreamInfo, StreamSettings } from "@kumori/web-stream-client"
 import { ConnectScreen } from "../../src/components/connect-screen"
 import { ViewerScreen } from "../../src/components/viewer-screen"
@@ -67,12 +69,40 @@ const timer = window.setInterval(drawTestFrame, 1000)
 const peerConnection = new RTCPeerConnection()
 const input = peerConnection.createDataChannel("input")
 Object.defineProperty(input, "readyState", { value: "open" })
-input.send = (data) => window.viewerFixture.inputs.push(String(data))
+let profile: "xbox360" | "dualsense" = options.has("playstation") ? "dualsense" : "xbox360"
+let generation = 1
+function profileReply(requestId = "", error: string | null = null) {
+  input.dispatchEvent(
+    new MessageEvent("message", {
+      data: JSON.stringify({ type: "gamepadProfile", requestId, profile, generation, error }),
+    }),
+  )
+}
+input.send = (data) => {
+  window.viewerFixture.inputs.push(String(data))
+  const message = JSON.parse(String(data))
+  if (message.type === "gamepadProfile") {
+    window.setTimeout(() => {
+      if (options.has("profile-error") && message.profile) {
+        profileReply(message.requestId, "Could not switch controller. Try again.")
+        return
+      }
+      if (message.profile && message.profile !== profile) {
+        profile = message.profile
+        generation++
+      }
+      profileReply(message.requestId)
+    }, 40)
+  }
+}
+const controller = options.has("profiles") ? receiveControllerProfile(input) : undefined
+if (controller) profileReply()
 
 const connection: StreamerAgentConnection = {
   peerConnection,
   stream,
   input,
+  controller,
   gamingMouse: { dispose() {}, getSnapshot: () => null, subscribe: () => () => false },
   getStreamInfo: async () => info,
   updateStreamSettings: async (change) => {
@@ -91,23 +121,38 @@ window.addEventListener("beforeunload", () => {
 
 export function Fixture() {
   const [disconnected, setDisconnected] = useState(false)
+  let content
+  if (disconnected) {
+    content = <ConnectScreen onConnect={() => setDisconnected(false)} />
+  } else if (options.has("simple")) {
+    content = (
+      <div className="h-svh">
+        <StreamViewer
+          mode="simple"
+          title="Test game"
+          state={{ status: "connected", address: "test", connection }}
+          onReconnect={() => {}}
+          onClose={() => {}}
+          onDisconnect={() => setDisconnected(true)}
+        />
+      </div>
+    )
+  } else {
+    content = (
+      <ViewerScreen
+        address="192.168.1.20:8080"
+        connection={connection}
+        status={options.has("reconnecting") ? "reconnecting" : "connected"}
+        onDisconnect={() => {
+          window.viewerFixture.disconnected = true
+          setDisconnected(true)
+        }}
+      />
+    )
+  }
   return (
     <ThemeProvider>
-      <TooltipProvider>
-        {disconnected ? (
-          <ConnectScreen onConnect={() => setDisconnected(false)} />
-        ) : (
-          <ViewerScreen
-            address="192.168.1.20:8080"
-            connection={connection}
-            status={options.has("reconnecting") ? "reconnecting" : "connected"}
-            onDisconnect={() => {
-              window.viewerFixture.disconnected = true
-              setDisconnected(true)
-            }}
-          />
-        )}
-      </TooltipProvider>
+      <TooltipProvider>{content}</TooltipProvider>
     </ThemeProvider>
   )
 }
