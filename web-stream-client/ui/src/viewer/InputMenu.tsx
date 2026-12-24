@@ -11,20 +11,20 @@ import {
   Tooltip,
   TooltipContent,
   TooltipTrigger,
-} from "@kumori/ui";
-import type { MouseMode, TouchMode } from "@kumori/web-stream-client";
-import { MousePointer2 } from "lucide-react";
-import { INPUT_RATES_HZ, type InputSettings } from "./saved-settings";
+} from "@kumori/ui"
+import type { MouseMode, TouchMode } from "@kumori/web-stream-client"
+import { MousePointer2 } from "lucide-react"
+import { INPUT_RATES_HZ, type InputSettings } from "./saved-settings"
 
 interface InputMenuProps extends Omit<InputSettings, "mouse"> {
-  mouse: MouseMode;
-  gamingAvailable: boolean;
-  disabled: boolean;
-  touchSupported: boolean | null;
-  onMouseChange: (mouse: MouseMode) => void;
-  onTouchChange: (touch: TouchMode) => void;
-  onRateChange: (rateHz: number) => void;
-  onOpenChange?: (open: boolean) => void;
+  mouse: MouseMode
+  gamingAvailable: boolean
+  disabled: boolean
+  touchSupported: boolean | null
+  onMouseChange: (mouse: MouseMode) => void
+  onTouchChange: (touch: TouchMode) => void
+  onRateChange: (rateHz: number) => void
+  onOpenChange?: (open: boolean) => void
 }
 
 export function InputMenu({
@@ -99,10 +99,10 @@ export function InputMenu({
         </DropdownMenuGroup>
       </DropdownMenuContent>
     </DropdownMenu>
-  );
+  )
 }
 
 function touchLabel(supported: boolean | null) {
-  if (supported === null) return "Touchscreen availability unknown";
-  return supported ? "Touchscreen" : "Touchscreen unavailable";
+  if (supported === null) return "Touchscreen availability unknown"
+  return supported ? "Touchscreen" : "Touchscreen unavailable"
 }

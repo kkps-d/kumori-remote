@@ -1,7 +1,8 @@
-// The statistics the overlay shows, in display order, with the help text that explains each one.
-
 export const basicStats = [
-  { name: "Stream", help: "Received video width × height in pixels, reported by the browser." },
+  {
+    name: "Stream",
+    help: "Received video width × height in pixels, reported by the browser.",
+  },
   {
     name: "Bitrate",
     help: "Video data received per second: new bytes × 8 ÷ elapsed time, shown in kbps or Mbps.",
@@ -53,15 +54,11 @@ export const advancedStats = [
     name: "Codec",
     help: "Video compression format, such as H264, read from the received stream’s negotiated codec.",
   },
-  {
-    name: "Decoder",
-    help: "Name of the video decoder implementation reported by the browser. Chromium-based browsers hide it unless the page is using a camera or microphone.",
-  },
 ] as const
 
 export const framePacing = {
   name: "Frame pacing",
-  help: "Time between consecutive video frames submitted to the browser compositor over the last five seconds. Spikes show uneven playback. Missed callbacks leave gaps in the trace. Target is 1000 ÷ configured FPS. The browser can present frames at a different cadence.",
+  help: "Time between consecutive video frames submitted to the browser compositor over the last five seconds. Spikes show uneven playback. Missed callbacks leave gaps in the trace. Target is 1000 ÷ configured FPS.",
 } as const
 
 export type StatDefinition = (typeof basicStats)[number] | (typeof advancedStats)[number]

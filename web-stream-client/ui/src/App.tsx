@@ -12,7 +12,6 @@ function StreamerAgentApp() {
   const [launch] = useState(() =>
     launchStreamerAgentFromSearch(window.location.search, window.location.hostname),
   )
-  const [useStreamerAgentDefaults, setUseStreamerAgentDefaults] = useState(Boolean(launch))
 
   useEffect(() => {
     if (!launch) return
@@ -22,7 +21,6 @@ function StreamerAgentApp() {
   }, [connect, launch])
 
   function connectManually(address: string) {
-    setUseStreamerAgentDefaults(false)
     return connect(address)
   }
 
@@ -43,7 +41,6 @@ function StreamerAgentApp() {
       connection={state.connection}
       status={state.status}
       onDisconnect={disconnect}
-      useStreamerAgentDefaults={useStreamerAgentDefaults}
     />
   )
 }

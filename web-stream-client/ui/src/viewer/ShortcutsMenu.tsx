@@ -23,11 +23,12 @@ const SHORTCUTS = [
 
 interface ShortcutsMenuProps {
   sender?: InputSender
+  onOpenChange?: (open: boolean) => void
   disabled: boolean
 }
 
 /** Toolbar menu that sends key combinations the browser wouldn't pass through. */
-export function ShortcutsMenu({ sender, disabled }: ShortcutsMenuProps) {
+export function ShortcutsMenu({ sender, disabled, onOpenChange }: ShortcutsMenuProps) {
   function press(codes: string[]) {
     if (!sender) return
     for (const code of codes) sender.key(code, true)
@@ -35,13 +36,20 @@ export function ShortcutsMenu({ sender, disabled }: ShortcutsMenuProps) {
   }
 
   return (
-    <DropdownMenu>
+    <DropdownMenu onOpenChange={onOpenChange}>
       <Tooltip>
         <TooltipTrigger
           render={
             <DropdownMenuTrigger
               disabled={disabled}
-              render={<Button variant="quiet" size="compact-icon" aria-label="Send shortcut" />}
+              render={
+                <Button
+                  variant="quiet"
+                  size="compact-icon"
+                  className="rounded-full bg-transparent text-white"
+                  aria-label="Send shortcut"
+                />
+              }
             />
           }
         >

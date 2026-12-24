@@ -2,7 +2,7 @@
 
 ## Direct agent
 
-Serve the viewer over HTTP for existing HTTP agents. A manually entered address defaults to port 8080. `localAgent` accepts only loopback launch addresses; `agentPort` targets the viewer's hostname. Existing browser preferences and recent-device records retain their storage keys.
+Serve the viewer over HTTP for existing HTTP agents. A manually entered address defaults to port 8080. `localAgent` accepts only loopback launch addresses; `agentPort` targets the viewer's hostname. Viewer preferences use the embedded viewer keys; older standalone preference keys are ignored. Recent-device records retain their storage key.
 
 Keyboard input is captured only while the stage has focus. `Ctrl+Alt+Home` returns focus to the toolbar. Native input dispatch, coordinate conversion, and pointer throttling are provided by the headless package.
 
@@ -12,6 +12,12 @@ Build with `npm run build -- --base /viewer/` from the workspace root. Configure
 
 The UI's game adapter requests temporary TURN credentials and offers under the current account's same-origin `/api/games/instances/<id>/stream/` path. It retains relay-only ICE, the existing fresh-credential retry, ended-session detection, and telemetry opt-in. Credentials are not persisted in browser storage. No backend or deployment changes are made by this migration.
 
-## Future consumers
+## Shared React viewer
 
-Front-desk should depend directly on the headless package and supply its own connector, controls, preferences, and navigation. Its UI and WSS signaling protocol are deferred. The full UI package does not export internal hooks as a second streaming API.
+Import `StreamViewer` and `useStreamerAgentViewer` from `@kumori/web-stream-ui`, and import `@kumori/web-stream-ui/styles.css` into the host Tailwind stylesheet. The source export is compiled by the consuming Vite application; React and the shared Kumori UI must resolve to single instances.
+
+`StreamViewer` fills its container. Supply `state` from the headless client, a `title`, and explicit `mode="simple"` or `mode="full"`. Simple mode uses quality presets, gaming mouse with relative fallback, trackpad touch, and 125 Hz input. Full mode exposes desktop input settings and Send shortcut controls. Both modes use the embedded viewer's settings defaults and preference keys, with no migration from older standalone keys.
+
+The host owns authentication, connection creation, launch readiness, reconnect policy, and navigation. Supply `onReconnect`, `onDisconnect`, and `onClose`; Close stream disconnects the viewer before notifying the host to close it. `canReconnectSession` gates retry, while `closeLabel` and `connectionNotice` customize host navigation and explanatory text. Disconnecting a viewer does not stop a workload.
+
+Front desk supplies its authenticated workload connector and observes workload/account lifecycle. The standalone application supplies direct or legacy game connections and owns recent devices and thumbnail capture through the optional `videoRef`. Device history is never maintained by the shared viewer.

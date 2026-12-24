@@ -6,8 +6,8 @@ import {
   PopoverTitle,
   PopoverTrigger,
   Select,
-  SelectGroup,
   SelectContent,
+  SelectGroup,
   SelectItem,
   SelectTrigger,
   SelectValue,
@@ -15,70 +15,87 @@ import {
   TooltipContent,
   TooltipTrigger,
 } from "@kumori/ui"
-import { useId } from "react"
-import { LoaderCircle, Settings2 } from "lucide-react"
-
 import {
   scaleToHeight,
   type Resolution,
   type StreamInfo,
   type StreamSettings,
 } from "@kumori/web-stream-client"
+import { LoaderCircle, SlidersHorizontal } from "lucide-react"
+import { useId } from "react"
+import { QualitySlider } from "./QualitySlider"
 
 const FRAMERATES = [15, 30, 60, 120]
 const BITRATES_KBPS = [2000, 4000, 8000, 15000, 25000]
-// Common heights offered below the source's own resolution.
 const SCALED_HEIGHTS = [2160, 1440, 1080, 720, 480]
 
-interface StreamSettingsPickerProps {
+interface StreamSettingsMenuProps {
+  simpleMode?: boolean
   info?: StreamInfo
   error?: string
   disabled: boolean
-  onChange: (change: Partial<StreamSettings>) => void
+  onChange: (change: Partial<StreamSettings>) => void | Promise<void>
+  onOpenChange?: (open: boolean) => void
 }
 
-/** Toolbar popover for picking the stream's resolution, frame rate, bitrate and encoder. */
-export function StreamSettingsPicker({
+export function StreamSettingsMenu({
+  simpleMode = false,
   info,
   error,
   disabled,
   onChange,
-}: StreamSettingsPickerProps) {
-  const label = "Stream settings"
+  onOpenChange,
+}: StreamSettingsMenuProps) {
+  const label = simpleMode ? "Stream quality" : "Stream settings"
 
   return (
-    <Popover>
+    <Popover onOpenChange={onOpenChange}>
       <Tooltip>
         <TooltipTrigger
           render={
             <PopoverTrigger
               disabled={disabled}
-              render={<Button variant="quiet" size="compact-icon" aria-label={label} />}
+              render={
+                <Button
+                  variant="quiet"
+                  size="compact-icon"
+                  className="viewer-pill-btn [&:hover:not(:disabled)]:[background:rgb(255_255_255_/_12%)]! [&:hover:not(:disabled)]:[color:#fff]! rounded-[999px]! [color:#dde6eb]! bg-transparent!"
+                  aria-label={label}
+                />
+              }
             />
           }
         >
-          <Settings2 />
+          <SlidersHorizontal size={17} aria-hidden="true" />
         </TooltipTrigger>
         <TooltipContent>{label}</TooltipContent>
       </Tooltip>
 
-      <PopoverContent density="compact">
-        <PopoverTitle>{label}</PopoverTitle>
-        {info ? (
-          <SettingsFields info={info} onChange={onChange} />
-        ) : (
-          !error && (
-            <p role="status" className="flex items-center gap-2 text-muted-foreground">
-              <LoaderCircle
-                className="size-4 animate-spin motion-reduce:animate-none"
-                aria-hidden
-              />
-              Loading…
-            </p>
-          )
+      <PopoverContent
+        density="compact"
+        className="viewer-popover [background:rgb(18_20_22_/_72%)]! [backdrop-filter:blur(20px)] [-webkit-backdrop-filter:blur(20px)] [border-color:rgb(255_255_255_/_12%)]! [color:#eef3f6]! [&_.k-menu-label]:[color:#c8dce7] [&_.k-menu-label]:[font-family:var(--font-body,_'Manrope',_sans-serif)] [&_.k-menu-label]:text-[var(--text-caption)] [&_.k-menu-label]:font-[750] [&_.k-menu-label]:leading-[var(--leading-body)] [&_.k-menu-label]:tracking-[0.05em] [&_.k-menu-label]:uppercase [&_.viewer-popover-heading]:[color:#c8dce7] [&_.viewer-popover-heading]:[font-family:var(--font-body,_'Manrope',_sans-serif)] [&_.viewer-popover-heading]:text-[var(--text-caption)] [&_.viewer-popover-heading]:font-[750] [&_.viewer-popover-heading]:leading-[var(--leading-body)] [&_.viewer-popover-heading]:tracking-[0.05em] [&_.viewer-popover-heading]:uppercase [&_.viewer-popover-heading]:m-0 [&_.k-label]:[color:#eef3f6] viewer-popover--settings [&.viewer-popover--settings]:w-[16.5rem]"
+      >
+        <PopoverTitle className="viewer-popover-heading">{label}</PopoverTitle>
+        {info && simpleMode && <QualitySlider info={info} onChange={onChange} />}
+        {info && !simpleMode && <SettingsFields info={info} onChange={onChange} />}
+        {!info && !error && (
+          <p
+            role="status"
+            className="viewer-settings-loading flex items-center gap-2 m-[8px_0_0] text-[0.82rem] [color:#b7c4ca]"
+          >
+            <LoaderCircle
+              size={15}
+              className="viewer-spin [animation:viewer-spin_900ms_linear_infinite]"
+              aria-hidden="true"
+            />
+            Loading…
+          </p>
         )}
         {error && (
-          <p role="alert" className="text-destructive">
+          <p
+            role="alert"
+            className="viewer-settings-error m-[8px_0_0] text-[0.8rem] [color:#f28b82]"
+          >
             {error}
           </p>
         )}
@@ -92,7 +109,7 @@ function SettingsFields({
   onChange,
 }: {
   info: StreamInfo
-  onChange: StreamSettingsPickerProps["onChange"]
+  onChange: StreamSettingsMenuProps["onChange"]
 }) {
   const { settings, source, limits } = info
   const resolutions = resolutionOptions(source, limits.resolution).map((size) => ({
@@ -118,7 +135,7 @@ function SettingsFields({
   }))
 
   return (
-    <>
+    <div className="viewer-settings-fields grid gap-2.5 mt-2.5">
       <SettingField
         label="Resolution"
         items={resolutions}
@@ -146,7 +163,7 @@ function SettingsFields({
         value={settings.encoder}
         onChange={(encoder) => onChange({ encoder })}
       />
-    </>
+    </div>
   )
 }
 
@@ -154,7 +171,6 @@ interface SettingItem {
   value: string
   label: string
   disabled?: boolean
-  /** Shown under the label, e.g. why the item is disabled. */
   description?: string
 }
 
@@ -172,10 +188,10 @@ function SettingField({
   const id = useId()
 
   return (
-    <div className="grid gap-1.5">
+    <div className="viewer-setting-field grid gap-1">
       <Label htmlFor={id}>{label}</Label>
       <Select items={items} value={value} onValueChange={(next) => next !== null && onChange(next)}>
-        <SelectTrigger density="compact" id={id} className="w-full">
+        <SelectTrigger density="compact" id={id} className="viewer-setting-select w-full">
           <SelectValue />
         </SelectTrigger>
         <SelectContent density="compact">
@@ -183,9 +199,9 @@ function SettingField({
             {items.map((item) => (
               <SelectItem key={item.value} value={item.value} disabled={item.disabled}>
                 {item.description ? (
-                  <span className="flex flex-col">
-                    {item.label}
-                    <span className="text-xs whitespace-normal text-muted-foreground">
+                  <span className="viewer-setting-option flex flex-col">
+                    <span>{item.label}</span>
+                    <span className="viewer-setting-option-note text-[0.72rem] text-(--color-text-secondary)">
                       {item.description}
                     </span>
                   </span>
@@ -201,7 +217,6 @@ function SettingField({
   )
 }
 
-/** The largest size the streamer agent allows (usually the source) plus common smaller sizes with the same aspect ratio. */
 function resolutionOptions(source: Resolution, largest: Resolution): Resolution[] {
   const scaled = SCALED_HEIGHTS.filter((height) => height < largest.height).map((height) =>
     scaleToHeight(source, height),
@@ -209,7 +224,6 @@ function resolutionOptions(source: Resolution, largest: Resolution): Resolution[
   return [largest, ...scaled]
 }
 
-/** The presets below the streamer agent's limit, the limit itself and the current value, ascending. */
 function choices(presets: number[], max: number, current: number): number[] {
   const values = new Set([...presets.filter((value) => value < max), max, current])
   return [...values].sort((a, b) => a - b)

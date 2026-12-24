@@ -1,32 +1,32 @@
-import type { StreamInfo, StreamSettings } from "@kumori/web-stream-client";
-import { useState } from "react";
-import { qualityOptions, resolveSimpleStreamSettings } from "./simple-settings";
-import "./quality-slider.css";
+import type { StreamInfo, StreamSettings } from "@kumori/web-stream-client"
+import { useState } from "react"
+import { qualityOptions, resolveSimpleStreamSettings } from "./simple-settings"
+import "./quality-slider.css"
 
 export function QualitySlider({
   info,
   onChange,
 }: {
-  info: StreamInfo;
-  onChange: (change: Partial<StreamSettings>) => void | Promise<void>;
+  info: StreamInfo
+  onChange: (change: Partial<StreamSettings>) => void | Promise<void>
 }) {
-  const [pending, setPending] = useState(false);
-  const options = qualityOptions(info);
-  const maximum = options.findLastIndex((option) => option.available);
+  const [pending, setPending] = useState(false)
+  const options = qualityOptions(info)
+  const maximum = options.findLastIndex((option) => option.available)
   const selected = options.findIndex(
     (option) =>
       option.resolution.width === info.settings.width && option.height === info.settings.height,
-  );
-  const disabled = pending || maximum < 0;
+  )
+  const disabled = pending || maximum < 0
 
   async function select(index: number) {
-    const option = options[index];
-    if (disabled || !option?.available || index === selected) return;
-    setPending(true);
+    const option = options[index]
+    if (disabled || !option?.available || index === selected) return
+    setPending(true)
     try {
-      await onChange(resolveSimpleStreamSettings(info, option.height));
+      await onChange(resolveSimpleStreamSettings(info, option.height))
     } finally {
-      setPending(false);
+      setPending(false)
     }
   }
 
@@ -78,5 +78,5 @@ export function QualitySlider({
         </p>
       )}
     </div>
-  );
+  )
 }

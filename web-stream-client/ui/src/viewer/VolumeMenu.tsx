@@ -7,16 +7,16 @@ import {
   Tooltip,
   TooltipContent,
   TooltipTrigger,
-} from "@kumori/ui";
-import { Volume1, Volume2, VolumeX } from "lucide-react";
+} from "@kumori/ui"
+import { Volume1, Volume2, VolumeX } from "lucide-react"
 
 interface VolumeMenuProps {
-  volume: number;
-  muted: boolean;
-  disabled: boolean;
-  onVolumeChange: (volume: number) => void;
-  onToggleMuted: () => void;
-  onOpenChange?: (open: boolean) => void;
+  volume: number
+  muted: boolean
+  disabled: boolean
+  onVolumeChange: (volume: number) => void
+  onToggleMuted: () => void
+  onOpenChange?: (open: boolean) => void
 }
 
 export function VolumeMenu({
@@ -27,8 +27,8 @@ export function VolumeMenu({
   onToggleMuted,
   onOpenChange,
 }: VolumeMenuProps) {
-  const percent = muted ? 0 : Math.round(volume * 100);
-  const VolumeIcon = getVolumeIcon(percent);
+  const percent = muted ? 0 : Math.round(volume * 100)
+  const VolumeIcon = getVolumeIcon(percent)
 
   return (
     <Popover onOpenChange={onOpenChange}>
@@ -87,11 +87,11 @@ export function VolumeMenu({
         </div>
       </PopoverContent>
     </Popover>
-  );
+  )
 }
 
 function getVolumeIcon(percent: number) {
-  if (percent === 0) return VolumeX;
-  if (percent < 50) return Volume1;
-  return Volume2;
+  if (percent === 0) return VolumeX
+  if (percent < 50) return Volume1
+  return Volume2
 }

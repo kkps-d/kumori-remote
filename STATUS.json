@@ -19,6 +19,21 @@
       ],
       "items": [
         {
+          "id": "b-shared-viewer",
+          "title": "Shared React stream viewer",
+          "status": "done",
+          "area": "implementation",
+          "note": "Front desk and standalone viewer share the embedded viewer UI with explicit simple/full modes, embedded preference keys and defaults, and full-mode shortcut sending. Connection ownership and standalone device history remain in each host application.",
+          "next_step": "Retain shared UI ownership.",
+          "depends_on": [],
+          "refs": [
+            {
+              "label": "Integration contract",
+              "href": "web-stream-client/ui/docs/integration.md#shared-react-viewer"
+            }
+          ]
+        },
+        {
           "id": "b-node",
           "title": "Standalone node lifecycle",
           "status": "done",

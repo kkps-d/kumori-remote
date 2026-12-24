@@ -17,22 +17,22 @@ import {
   Tooltip,
   TooltipContent,
   TooltipTrigger,
-} from "@kumori/ui";
-import { Activity, CircleHelp } from "lucide-react";
-import { useRef, useState } from "react";
-import type { StatsMode } from "./saved-settings";
-import { advancedStats, basicStats, framePacing } from "./stat-definitions";
+} from "@kumori/ui"
+import { Activity, CircleHelp } from "lucide-react"
+import { useRef, useState } from "react"
+import type { StatsMode } from "./saved-settings"
+import { advancedStats, basicStats, framePacing } from "./stat-definitions"
 
 interface StatsMenuProps {
-  mode: StatsMode;
-  onModeChange: (mode: StatsMode) => void;
-  onOpenChange?: (open: boolean) => void;
+  mode: StatsMode
+  onModeChange: (mode: StatsMode) => void
+  onOpenChange?: (open: boolean) => void
 }
 
 export function StatsMenu({ mode, onModeChange, onOpenChange }: StatsMenuProps) {
-  const [helpOpen, setHelpOpen] = useState(false);
-  const triggerRef = useRef<HTMLButtonElement>(null);
-  const titleRef = useRef<HTMLHeadingElement>(null);
+  const [helpOpen, setHelpOpen] = useState(false)
+  const triggerRef = useRef<HTMLButtonElement>(null)
+  const titleRef = useRef<HTMLHeadingElement>(null)
 
   return (
     <>
@@ -71,7 +71,7 @@ export function StatsMenu({ mode, onModeChange, onOpenChange }: StatsMenuProps) 
               value={mode}
               onValueChange={(value) => {
                 if (value === "none" || value === "basic" || value === "advanced") {
-                  onModeChange(value);
+                  onModeChange(value)
                 }
               }}
             >
@@ -126,15 +126,15 @@ export function StatsMenu({ mode, onModeChange, onOpenChange }: StatsMenuProps) 
         </DialogContent>
       </Dialog>
     </>
-  );
+  )
 }
 
 function StatsHelpSection({
   title,
   stats,
 }: {
-  title: string;
-  stats: readonly { name: string; help: string }[];
+  title: string
+  stats: readonly { name: string; help: string }[]
 }) {
   return (
     <section
@@ -154,5 +154,5 @@ function StatsHelpSection({
         ))}
       </dl>
     </section>
-  );
+  )
 }

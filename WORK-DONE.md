@@ -2,6 +2,8 @@
 
 ## 2026-12-24
 
+- Unified front-desk and standalone streaming controls in `@kumori/web-stream-ui`, with explicit simple/full modes, embedded preferences and styling, and full-mode keyboard shortcuts. Hosts retain connection lifecycle, navigation, and device history.
+
 - Moved browser input and reset to an ordered WebSocket while retaining the HTTP API for scripts. SDL observed every edge in the rapid alternating and repeated tap checks without accumulating delay.
 
 - Paced touch drag updates to the browser frame rate and cached control bounds for each gesture. Rapid two-finger drag profiling in Chromium reduced layout work while preserving immediate press and release.

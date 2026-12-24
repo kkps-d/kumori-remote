@@ -6,7 +6,7 @@ import {
   readStreamSettings,
   saveInputSettings,
   saveStreamSettings,
-} from "../src/lib/saved-settings.ts"
+} from "../src/viewer/saved-settings.ts"
 import { readStorage, writeStorage } from "../src/lib/storage.ts"
 
 function useStorage(t, storage) {
@@ -59,7 +59,7 @@ test("saved settings and recent devices work without storage", (t) => {
   blockStorage(t)
 
   assert.equal(readStreamSettings(), undefined)
-  assert.deepEqual(readInputSettings(), { mouse: "absolute", touch: "touchscreen", rateHz: 125 })
+  assert.deepEqual(readInputSettings(), { mouse: "gaming", touch: "touchscreen", rateHz: 125 })
   assert.deepEqual(readRecentDevices(), [])
   assert.doesNotThrow(() => {
     saveStreamSettings({

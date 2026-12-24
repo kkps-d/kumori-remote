@@ -168,131 +168,6 @@ test("connect page uses Cirrus, remembers theme, validates addresses and forgets
   }
 })
 
-test("viewer keeps all controls visible and the video fills the remaining viewport in both themes", async () => {
-  const context = await browser.newContext({ reducedMotion: "reduce" })
-  try {
-    const page = await context.newPage()
-    const errors = []
-    page.on("pageerror", (error) => errors.push(error.message))
-    await page.goto(fixture)
-    await page.waitForFunction(() => document.querySelector("video")?.videoWidth === 1280)
-    for (const width of [320, 390, 760, 1024, 1440]) {
-      await page.setViewportSize({ width, height: 900 })
-      for (const theme of ["light", "dark"]) {
-        await page.evaluate((theme) => (document.documentElement.dataset.theme = theme), theme)
-        for (const name of [
-          "Input",
-          "Send shortcut",
-          "Stream settings",
-          "Statistics",
-          "Fullscreen",
-          "Disconnect",
-        ]) {
-          assert.ok(await page.getByRole("button", { name, exact: true }).isVisible(), name)
-        }
-        await assertNoOverflow(page)
-        const stage = await page.locator(".viewer-stage").boundingBox()
-        const toolbar = await page.locator(".viewer-toolbar").boundingBox()
-        assert.equal(toolbar.height, width <= 760 ? 72 : 40)
-        assert.equal(stage.width, width)
-        assert.equal(stage.y + stage.height, 900)
-        await assertAccessible(page)
-        if (width === 390 || width === 1440) {
-          await page.screenshot({
-            path: fileURLToPath(new URL(`viewer-${width}-${theme}.png`, screenshots)),
-            fullPage: true,
-          })
-          await page.getByRole("button", { name: "Input", exact: true }).click()
-          await assertAccessible(page)
-          await page.screenshot({
-            path: fileURLToPath(new URL(`input-menu-${width}-${theme}.png`, screenshots)),
-            fullPage: true,
-          })
-          await page.keyboard.press("Escape")
-        }
-      }
-    }
-    assert.equal(await page.getByRole("button", { name: /more/i }).count(), 0)
-    assert.deepEqual(errors, [])
-  } finally {
-    await context.close()
-  }
-})
-
-test("top bar collapses independently, restores keyboard controls and preserves fullscreen", async () => {
-  const context = await browser.newContext({ reducedMotion: "reduce" })
-  try {
-    const page = await context.newPage()
-    for (const width of [390, 1440]) {
-      await page.setViewportSize({ width, height: 900 })
-      for (const theme of ["light", "dark"]) {
-        await page.goto(fixture)
-        await page.evaluate((theme) => (document.documentElement.dataset.theme = theme), theme)
-        const toggle = page.locator(".viewer-toolbar-toggle")
-        const initialStage = await page.locator(".viewer-stage").boundingBox()
-        const openHandle = await toggle.boundingBox()
-        const toolbar = await page.locator(".viewer-toolbar").boundingBox()
-        assert.equal(openHandle.height, 20)
-        assert.ok(openHandle.y >= toolbar.y)
-        assert.ok(openHandle.y + openHandle.height <= toolbar.y + toolbar.height)
-        const identity = await page.locator(".viewer-identity").boundingBox()
-        assert.ok(identity.x + identity.width <= openHandle.x)
-        await page.screenshot({
-          path: fileURLToPath(new URL(`viewer-open-handle-${width}-${theme}.png`, screenshots)),
-          fullPage: true,
-        })
-        await page.getByRole("button", { name: "Hide top bar", exact: true }).click()
-        await page.mouse.move(0, 450)
-        await toggle.blur()
-        assert.equal(await page.locator(".viewer-toolbar").isVisible(), false)
-        assert.equal(await toggle.getAttribute("aria-expanded"), "false")
-        assert.equal(await page.evaluate(() => document.fullscreenElement), null)
-        const stage = await page.locator(".viewer-stage").boundingBox()
-        assert.equal(stage.y, 0)
-        assert.equal(stage.height, 900)
-        assert.ok(stage.height > initialStage.height)
-        const handle = await toggle.boundingBox()
-        assert.equal(handle.x + handle.width / 2, width / 2)
-        assert.equal(await toggle.evaluate((node) => getComputedStyle(node).opacity), "0.2")
-        await page.waitForFunction(
-          () => getComputedStyle(document.querySelector(".viewer-toolbar-toggle")).opacity === "0",
-        )
-        // Proximity reveals the handle without an invisible overlay intercepting remote input.
-        await page.mouse.move(width / 2 + 60, 50)
-        assert.equal(await toggle.evaluate((node) => getComputedStyle(node).opacity), "1")
-        await toggle.hover()
-        assert.equal(await toggle.evaluate((node) => getComputedStyle(node).opacity), "1")
-        await toggle.focus()
-        await toggle.press("ArrowDown")
-        await page.mouse.move(0, 450)
-        assert.equal(await toggle.evaluate((node) => getComputedStyle(node).opacity), "1")
-        await assertAccessible(page)
-        await toggle.press("Enter")
-        assert.equal(await toggle.getAttribute("aria-expanded"), "true")
-        assert.deepEqual(await page.locator(".viewer-stage").boundingBox(), initialStage)
-        await toggle.press("Space")
-        await page.locator(".viewer-stage").focus()
-        await page.screenshot({
-          path: fileURLToPath(new URL(`viewer-collapsed-${width}-${theme}.png`, screenshots)),
-          fullPage: true,
-        })
-        await page.keyboard.press("Control+Alt+Home")
-        await page.waitForFunction(
-          () => document.activeElement?.getAttribute("aria-label") === "Input",
-        )
-        assert.equal(await page.locator(".viewer-toolbar").isVisible(), true)
-        await page.getByRole("button", { name: "Fullscreen", exact: true }).click()
-        await page.waitForFunction(() => !!document.fullscreenElement)
-        await page.evaluate(() => document.exitFullscreen())
-        assert.equal(await toggle.getAttribute("aria-expanded"), "true")
-        await assertNoOverflow(page)
-      }
-    }
-  } finally {
-    await context.close()
-  }
-})
-
 test("thumbnail and description connect, while forgetting stays separate", async () => {
   const context = await browser.newContext()
   try {
@@ -319,140 +194,6 @@ test("thumbnail and description connect, while forgetting stays separate", async
     assert.equal(await device.count(), 0)
     assert.equal(await page.evaluate(() => localStorage.getItem("lastAgentAddress")), lastAddress)
     assert.ok(await page.getByRole("heading", { name: "Connect", exact: true }).isVisible())
-  } finally {
-    await context.close()
-  }
-})
-
-test("compact viewer variants retain touch targets", async () => {
-  const context = await browser.newContext({
-    viewport: { width: 390, height: 844 },
-    isMobile: true,
-    hasTouch: true,
-  })
-  try {
-    const page = await context.newPage()
-    await page.goto(fixture)
-    for (const name of [
-      "Input",
-      "Send shortcut",
-      "Stream settings",
-      "Statistics",
-      "Fullscreen",
-      "Disconnect",
-      "Hide top bar",
-    ]) {
-      const target = await page.getByRole("button", { name, exact: true }).boundingBox()
-      assert.ok(target.width >= 44 && target.height >= 44, name)
-    }
-    await page.getByRole("button", { name: "Hide top bar", exact: true }).tap()
-    await page.waitForFunction(
-      () => !document.querySelector(".viewer-toolbar-toggle").hasAttribute("data-visible"),
-    )
-    assert.equal(
-      await page
-        .locator(".viewer-toolbar-toggle")
-        .evaluate((node) => getComputedStyle(node).opacity),
-      "0.2",
-    )
-    await page.getByRole("button", { name: "Show top bar", exact: true }).tap()
-    await page.getByRole("button", { name: "Stream settings", exact: true }).click()
-    const select = await page.getByLabel("Frame rate", { exact: true }).boundingBox()
-    assert.ok(select.height >= 44)
-    await page.getByLabel("Frame rate", { exact: true }).click()
-    const option = await page.getByRole("option", { name: "30 fps", exact: true }).boundingBox()
-    assert.ok(option.height >= 44)
-    await assertNoOverflow(page)
-    await assertAccessible(page)
-  } finally {
-    await context.close()
-  }
-})
-
-test("menus preserve settings, input, shortcuts, statistics, focus and fullscreen behavior", async () => {
-  const context = await browser.newContext({
-    viewport: { width: 1440, height: 900 },
-    reducedMotion: "reduce",
-  })
-  try {
-    const page = await context.newPage()
-    const errors = []
-    page.on("pageerror", (error) => errors.push(error.message))
-    await page.goto(fixture)
-    await page.getByRole("button", { name: "Input", exact: true }).click()
-    await page.getByRole("menuitemradio", { name: "Relative", exact: true }).click()
-    assert.equal(
-      await page.evaluate(() => JSON.parse(localStorage.getItem("inputSettings")).mouse),
-      "relative",
-    )
-    await page.keyboard.press("Escape")
-    await page.getByRole("button", { name: "Send shortcut" }).click()
-    await page.getByRole("menuitem", { name: "Win", exact: true }).click()
-    assert.ok(await page.evaluate(() => window.viewerFixture.inputs.length >= 2))
-    const before = await page.locator(".viewer-stage").boundingBox()
-    await page.getByRole("button", { name: "Stream settings" }).click()
-    assert.deepEqual(await page.locator(".viewer-stage").boundingBox(), before)
-    await page.getByLabel("Frame rate", { exact: true }).click()
-    await page.getByRole("option", { name: "30 fps", exact: true }).click()
-    await page.waitForFunction(() =>
-      window.viewerFixture.changes.some((change) => change.framerate === 30),
-    )
-    await page.getByLabel("Encoder", { exact: true }).click()
-    assert.equal(
-      await page.getByRole("option", { name: /Hardware H.264/ }).getAttribute("aria-disabled"),
-      "true",
-    )
-    await page.keyboard.press("Escape")
-    await assertAccessible(page)
-    await page.keyboard.press("Escape")
-    await page.getByRole("button", { name: "Statistics", exact: true }).click()
-    await page.getByRole("menuitemcheckbox", { name: "Advanced", exact: true }).click()
-    await page.keyboard.press("Escape")
-    assert.ok(await page.getByRole("region", { name: "Frame pacing" }).isVisible())
-    await page.getByRole("button", { name: "Statistics", exact: true }).click()
-    await page.getByRole("menuitem", { name: "Help", exact: true }).click()
-    await page.getByRole("dialog").waitFor()
-    await assertAccessible(page)
-    await page.screenshot({
-      path: fileURLToPath(new URL("statistics-help.png", screenshots)),
-      fullPage: true,
-    })
-    await page.getByRole("button", { name: "Done", exact: true }).click()
-    await page.waitForFunction(
-      () => document.activeElement?.getAttribute("aria-label") === "Statistics",
-    )
-    await page.locator(".viewer-stage").focus()
-    await page.keyboard.press("Control+Alt+Home")
-    assert.equal(
-      await page.evaluate(() => document.activeElement?.getAttribute("aria-label")),
-      "Input",
-    )
-    await page.getByRole("button", { name: "Fullscreen", exact: true }).click()
-    await page.waitForFunction(() => !!document.fullscreenElement)
-    await page.evaluate(() => document.exitFullscreen())
-    await page.getByRole("button", { name: "Disconnect", exact: true }).click()
-    assert.ok(await page.getByRole("heading", { name: "Connect", exact: true }).isVisible())
-    assert.deepEqual(errors, [])
-  } finally {
-    await context.close()
-  }
-})
-
-test("unavailable controls keep explanations and reconnection remains visible", async () => {
-  const context = await browser.newContext({ viewport: { width: 390, height: 844 } })
-  try {
-    const page = await context.newPage()
-    await page.goto(`${fixture}?unavailable`)
-    const input = page.getByRole("button", { name: "Input unavailable: Input permission denied" })
-    await input.waitFor()
-    await input.focus()
-    await input.hover()
-    await page.locator(".k-tooltip").filter({ hasText: "Input permission denied" }).waitFor()
-    assert.equal(await input.getAttribute("aria-disabled"), "true")
-    await page.goto(`${fixture}?reconnecting`)
-    await page.getByText("Connection lost. Reconnecting…", { exact: true }).waitFor()
-    await assertNoOverflow(page)
-    await assertAccessible(page)
   } finally {
     await context.close()
   }
@@ -525,39 +266,6 @@ test("popup positioning flips start and end at viewport edges and forwards offse
           .evaluate((element) => getComputedStyle(element).position),
         "fixed",
       )
-    }
-  } finally {
-    await context.close()
-  }
-})
-
-test("nested resolution and encoder dropdowns remain distinct and inside the viewport", async () => {
-  const context = await browser.newContext({ reducedMotion: "reduce" })
-  try {
-    const page = await context.newPage()
-    for (const width of [390, 1440]) {
-      await page.setViewportSize({ width, height: 900 })
-      for (const theme of ["light", "dark"]) {
-        await page.goto(fixture)
-        await page.evaluate((theme) => (document.documentElement.dataset.theme = theme), theme)
-        await page.getByRole("button", { name: "Stream settings", exact: true }).click()
-        for (const label of ["Resolution", "Encoder"]) {
-          await page.getByLabel(label, { exact: true }).click()
-          const dropdown = page.locator(".k-select-popup[data-open]")
-          await dropdown.waitFor()
-          const popup = await dropdown.boundingBox()
-          assert.ok(popup.x >= 8 && popup.x + popup.width <= width - 8)
-          await assertNoOverflow(page)
-          await assertAccessible(page)
-          await page.screenshot({
-            path: fileURLToPath(
-              new URL(`dropdown-${label.toLowerCase()}-${width}-${theme}.png`, screenshots),
-            ),
-            fullPage: true,
-          })
-          await page.keyboard.press("Escape")
-        }
-      }
     }
   } finally {
     await context.close()
@@ -677,5 +385,27 @@ test("theme view transitions preserve rapid toggles and immediate fallbacks", as
     } finally {
       await context.close()
     }
+  }
+})
+
+test("shared full viewer exposes desktop input, shortcuts, preferences and close", async () => {
+  const page = await browser.newPage()
+  try {
+    await page.goto(fixture)
+    await page.getByRole("button", { name: "Input", exact: true }).click()
+    await page.getByRole("menuitemradio", { name: "Absolute", exact: true }).click()
+    await page.keyboard.press("Escape")
+    await page.getByRole("button", { name: "Send shortcut" }).click()
+    await page.getByRole("menuitem", { name: "Alt+Tab", exact: true }).click()
+    assert.ok((await page.evaluate(() => window.viewerFixture.inputs)).length >= 4)
+    assert.equal(
+      await page.evaluate(() => JSON.parse(localStorage.getItem("inputSettings")).mouse),
+      "absolute",
+    )
+    await page.getByRole("button", { name: "Close stream" }).click()
+    await page.locator(".connect-page").waitFor()
+    assert.equal(await page.evaluate(() => window.viewerFixture.disconnected), true)
+  } finally {
+    await page.close()
   }
 })

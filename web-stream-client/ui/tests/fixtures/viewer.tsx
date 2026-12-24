@@ -100,7 +100,6 @@ export function Fixture() {
             address="192.168.1.20:8080"
             connection={connection}
             status={options.has("reconnecting") ? "reconnecting" : "connected"}
-            useStreamerAgentDefaults
             onDisconnect={() => {
               window.viewerFixture.disconnected = true
               setDisconnected(true)

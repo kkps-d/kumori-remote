@@ -10,7 +10,7 @@ Launch manually at `/`, automatically with `?agentPort=<port>` or `?localAgent=1
 
 ## Known limits
 
-The compact `/play/` UI is excluded. Front desk composes the playback/input/settings hooks and controls directly from this source tree, with its own authenticated connector and stage; the standalone viewer remains independent. Browser security policies can restrict HTTP signaling from HTTPS pages, audio autoplay, keyboard capture, fullscreen, and Pointer Lock.
+The compact `/play/` UI is excluded. Front desk and this standalone app render the same exported `StreamViewer`; each application owns its connector and navigation. See [integration](docs/integration.md#shared-react-viewer) for the embedding contract. Browser security policies can restrict HTTP signaling from HTTPS pages, audio autoplay, keyboard capture, fullscreen, and Pointer Lock.
 
 ## Recover hidden controls
 
