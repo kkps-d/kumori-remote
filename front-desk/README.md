@@ -55,6 +55,7 @@ Set `ui_directory` in the front-desk config to `front-desk/ui/dist` (or a copy) 
 
 - Credentials returned by authority enrollment or rotation are shown once: save to a mode-0600 file on the node and restart the authority (re-enabling a disabled authority also requires restarting it).
 - Closing playback, navigating away, or signing out ends only the viewer session — never the game. Press **Ctrl+Alt+Home** to release input and focus viewer controls.
+- To expose the player Lobby directory, enable [lobby networking on the Configuration B node](../node-agent/README.md#enable-configuration-b-lobbies).
 - For Vite dev, set `public_origin` to `http://127.0.0.1:5174`, `listen` to `127.0.0.1:8080`, `"development": true`, and run `npm --prefix front-desk run dev`.
 
 ## HTTP API
@@ -67,6 +68,7 @@ JSON request/response bodies (except HTTP 204); errors return `{"error":"..."}`,
 - **Routes:**
   - Admin: `/api/v1/admin/accounts`, `/api/v1/admin/accounts/{id}`, `/api/v1/admin/accounts/{id}/password`, `/api/v1/admin/authority`, `/api/v1/admin/authority/token`, `/api/v1/admin/workloads`, `/api/v1/admin/play`, `/api/v1/admin/workloads/{id}/stop`
   - Player: `/api/v1/catalog`, `/api/v1/workloads`, `/api/v1/play`, `/api/v1/workloads/{id}/stop`
+  - Lobbies: `GET /api/v1/lobbies`, `POST /api/v1/lobbies/{create|join|leave}` ([authority contract](../docs/configurations/B/node-protocol.md#lobby-authority))
   - Authority WSS: `/api/v1/authority/connect` (subprotocol `kumori.authority.v1`)
 
 ## TURN and viewer operation

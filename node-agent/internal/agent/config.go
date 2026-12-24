@@ -5,6 +5,7 @@ import (
 	"fmt"
 	"io"
 	"net"
+	"net/netip"
 	"net/url"
 	"os"
 	"path/filepath"
@@ -16,19 +17,28 @@ import (
 )
 
 type Config struct {
-	RegistryHost            string          `json:"registry_host"`
-	RegistryCredentialsFile string          `json:"registry_credentials_file"`
-	PreparationSeconds      int             `json:"preparation_timeout_seconds"`
-	Upstream                *UpstreamConfig `json:"upstream,omitempty"`
-	NodeID                  string          `json:"node_id"`
-	StateDir                string          `json:"state_directory"`
-	RepositoryURL           string          `json:"repository_url"`
-	TokenFile               string          `json:"catalog_token_file"`
-	GPUPCI                  string          `json:"gpu_pci"`
-	StartupSeconds          int             `json:"startup_timeout_seconds"`
-	StopSeconds             int             `json:"stop_timeout_seconds"`
-	ReconcileSeconds        int             `json:"reconcile_interval_seconds"`
-	MonitorSeconds          int             `json:"monitor_interval_seconds"`
+	LobbyNetwork            *LobbyNetworkConfig `json:"lobby_network,omitempty"`
+	RegistryHost            string              `json:"registry_host"`
+	RegistryCredentialsFile string              `json:"registry_credentials_file"`
+	PreparationSeconds      int                 `json:"preparation_timeout_seconds"`
+	Upstream                *UpstreamConfig     `json:"upstream,omitempty"`
+	NodeID                  string              `json:"node_id"`
+	StateDir                string              `json:"state_directory"`
+	RepositoryURL           string              `json:"repository_url"`
+	TokenFile               string              `json:"catalog_token_file"`
+	GPUPCI                  string              `json:"gpu_pci"`
+	StartupSeconds          int                 `json:"startup_timeout_seconds"`
+	StopSeconds             int                 `json:"stop_timeout_seconds"`
+	ReconcileSeconds        int                 `json:"reconcile_interval_seconds"`
+	MonitorSeconds          int                 `json:"monitor_interval_seconds"`
+}
+
+type LobbyNetworkConfig struct {
+	HelperImage    string `json:"helper_image"`
+	SignalingIP    string `json:"signaling_ip"`
+	TURNAddress    string `json:"turn_address"`
+	TURNRelayFirst uint16 `json:"turn_relay_first"`
+	TURNRelayLast  uint16 `json:"turn_relay_last"`
 }
 
 type UpstreamConfig struct {
@@ -88,6 +98,16 @@ func LoadConfig(path string) (Config, error) {
 		}
 		if !filepath.IsAbs(c.Upstream.CredentialFile) {
 			c.Upstream.CredentialFile = filepath.Join(base, c.Upstream.CredentialFile)
+		}
+	}
+	if lobby := c.LobbyNetwork; lobby != nil {
+		ip, ipErr := netip.ParseAddr(lobby.SignalingIP)
+		turn, turnErr := netip.ParseAddrPort(lobby.TURNAddress)
+		if c.Upstream == nil || lobby.HelperImage == "" || strings.HasPrefix(lobby.HelperImage, "-") ||
+			ipErr != nil || !ip.Is4() || ip.IsLoopback() || ip.IsUnspecified() || ip.IsMulticast() ||
+			turnErr != nil || !turn.Addr().Is4() || turn.Addr().IsLoopback() || turn.Addr().IsUnspecified() ||
+			turn.Addr().IsMulticast() || turn.Port() == 0 || lobby.TURNRelayFirst == 0 || lobby.TURNRelayFirst > lobby.TURNRelayLast {
+			return c, fmt.Errorf("lobby_network requires upstream, a local helper image, IPv4 signaling and TURN endpoints, and a TURN relay port range")
 		}
 	}
 	if len(c.Socket()) > 100 {

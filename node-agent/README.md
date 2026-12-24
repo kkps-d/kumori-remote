@@ -59,6 +59,47 @@ Plain `ws://` is allowed only to literal loopback for development; redirects are
 
 Transient failures reconnect with bounded backoff; rejected credentials, identity/protocol errors, or a superseding instance pause retries until fixed and restarted. Games keep running across disconnects or restarts of either service; local CLI/TUI remains available.
 
+## Enable Configuration B lobbies
+
+Upgrade both front-desk and node-agent. Lobby networking requires Docker Engine
+28 or later, kernel nftables support, and the IPv4 TURN deployment used for
+Configuration B. Build the helper on the node from the repository root:
+
+```sh
+docker build -t kumori/lobby-network:local node-agent/lobby-network
+```
+
+Add this optional block to the node's existing configuration and restart the
+agent. Use the address that serves the configured front-desk hostname and your
+coturn listener and relay port range.
+
+```json
+{
+  "lobby_network": {
+    "helper_image": "kumori/lobby-network:local",
+    "signaling_ip": "203.0.113.10",
+    "turn_address": "203.0.113.10:3478",
+    "turn_relay_first": 49160,
+    "turn_relay_last": 49200
+  }
+}
+```
+
+In **Lobbies**, create a room, share its code, and have the other players join.
+When the room is ready, return to **Play** and launch a game. Relaunch a game
+that was already running before you joined. Test LAN discovery and joining
+inside the game. Leaving removes the lobby interface while the game and stream
+can continue.
+
+The lobby workload allowlist limits its internet access to signaling and TURN.
+Games that require other internet services can use their usual solo launch
+outside a lobby. If a room stays in preparation, check that the helper image is
+available on the same Docker Engine and that it can create bridges. If a lobby
+launch fails, check the workload diagnostic and the configured signaling and
+TURN endpoints. Have players leave their rooms before disabling the feature.
+The first lobby creation upgrades node state to v5, which requires a
+lobby-capable node-agent.
+
 ## Run and control games
 
 Put `--config` before the subcommand. Run the daemon and TUI in separate terminals:
@@ -115,7 +156,7 @@ In the TUI Users view (`4`): `n` add, `e` rename, `a` archive/restore, `Enter` s
 - Game mounts are verified as UID/GID 1000 (read-only software, writable player volume).
 - If Docker is unavailable or unexpected owned containers appear, Play is blocked fail-closed while Stop remains recordable.
 - Accepted commands and rejections are durable (see [command contract](../docs/configurations/B/node-protocol.md#results-and-command-history)); a persistence failure is uncertain and blocks further mutations until storage is repaired and the daemon restarted.
-- `state_directory` (mode 0700) holds `state.json` (v4, mode 0600, including private per-workload streamer registration records), lock, and Unix socket. Back up state and player volumes separately; never delete state as a recovery step. Existing containers need relaunch to receive new streamer credentials.
+- `state_directory` (mode 0700) holds `state.json` (mode 0600, including private per-workload streamer registration records and any lobby state), lock, and Unix socket. Back up state and player volumes separately; never delete state as a recovery step. Existing containers need relaunch to receive new streamer credentials.
 
 See [game-signaling.md](../streamer-agent/docs/game-signaling.md#configuration-b-registration-contract) for streamer registration and [registry.md](../container-repository/docs/registry.md) for runtime distribution.
 

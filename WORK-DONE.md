@@ -2,6 +2,24 @@
 
 ## 2026-12-24
 
+- Matched the Lobby search field width to the directory rows when the browser reserves scrollbar space.
+
+- Deployed the Lobby refinements to Configuration B, including stable list widths, aligned copy code, a search icon, and an explanation for member-only rosters.
+
+- Deployed the Lobby UI refinements to Configuration B, including consistent join and leave states, a No players empty state, larger avatars, and a tooltip for the disabled Create lobby button.
+
+- Made the Lobby fill the viewport, with independent scrolling for the directory and selected-room details.
+
+- Deployed the flat two-column Lobby directory and selected-room details to Configuration B. Counts use a person icon, room members appear in an avatar list, and Copy code is the primary room action.
+
+- Added Lobby entrance transitions, loading and action spinners, and autofill hints for the Create Lobby form.
+
+- Deployed Configuration B lobbies and completed the two-account Minecraft LAN and TURN smoke using distinct offline names. Verified the password flow, cross-room isolation over both interfaces, and continued browser playback after leaving.
+
+- Implemented opt-in, game-agnostic Configuration B lobbies with node-owned room state, an authenticated Front Desk directory, and a filtered streaming interface alongside each room bridge. Leaving detaches the room network while the game continues.
+
+- Verified Minecraft 1.21.11 LAN discovery and joining on the Configuration B node with temporary lobby bridges. Both TURN viewers continued decoding after detachment. Temporary filtering blocked cross-room gameplay traffic on the shared streaming bridge.
+
 - Set `target-usage=1` for RadeonSI VA-API based on the throughput and visual-quality comparisons.
 
 - Compared VA-API target usage 1 and 3 at 1080p60 and a 15 Mbps target. The matched stills looked similar, and both live Minecraft runs averaged about 59 decoded fps at about 15.6 Mbps.

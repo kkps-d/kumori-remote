@@ -164,6 +164,219 @@ test("front-desk browser flows against real HTTP/WSS", { timeout: 180000 }, asyn
     await page.getByRole("button", { name: "Keep running" }).click();
     await page.getByRole("dialog").waitFor({ state: "detached" });
   });
+  await t.test("compact lobby directory and member details", async () => {
+    const lobbyBrowser = await chromium.launch({
+      ...(process.env.KUMORI_BROWSER_PATH
+        ? { executablePath: process.env.KUMORI_BROWSER_PATH }
+        : {}),
+      args: ["--no-sandbox"],
+      ignoreDefaultArgs: ["--hide-scrollbars"],
+    });
+    const lobbyContext = await lobbyBrowser.newContext({
+      viewport: { width: 1100, height: 800 },
+      permissions: ["clipboard-read", "clipboard-write"],
+    });
+    try {
+      const lobbyPage = await lobbyContext.newPage();
+      const birchwood = {
+        name: "Birchwood",
+        code: "A1C-2BD",
+        memberCount: 16,
+        passwordRequired: true,
+      };
+      const afterHours = {
+        name: "After Hours",
+        code: "Q7M-4K2",
+        memberCount: 1,
+        passwordRequired: false,
+      };
+      const extraRooms = Array.from({ length: 18 }, (_, index) => ({
+        ...afterHours,
+        name: `Room ${index}`,
+        code: `TST-${String(index).padStart(3, "0")}`,
+      }));
+      const players = [
+        "alice",
+        "bobby",
+        ...Array.from({ length: 14 }, (_, index) => `player-${index}`),
+      ];
+      await lobbyPage.route("**/api/v1/lobbies", (route) =>
+        route.fulfill({
+          json: {
+            enabled: true,
+            lobbies: [afterHours, birchwood, ...extraRooms],
+            membership: { ...birchwood, members: players, ready: true, leaving: false },
+          },
+        }),
+      );
+      await login(lobbyPage, url);
+      await lobbyPage.getByRole("link", { name: "Lobbies", exact: true }).click();
+      const directory = lobbyPage.getByRole("list", { name: "Lobby directory" });
+      const ownRoom = directory.getByRole("button", { name: /Birchwood 16 players/ });
+      const otherRoom = directory.getByRole("button", { name: /After Hours 1 player/ });
+      const details = lobbyPage.getByRole("region", { name: "Birchwood" });
+      const members = details.getByRole("list", { name: "Lobby members" });
+      await members.getByText("bobby", { exact: true }).waitFor();
+      assert.equal(await ownRoom.getAttribute("aria-current"), "true");
+      assert.equal(await members.getByText("You", { exact: true }).count(), 1);
+      assert.equal(await details.getByRole("button", { name: "Go to Play" }).count(), 0);
+      await details.getByRole("button", { name: "Copy code" }).click();
+      await details.getByText("Lobby code copied.", { exact: true }).waitFor();
+      assert.equal(await lobbyPage.evaluate(() => navigator.clipboard.readText()), "A1C-2BD");
+      const directoryBox = await directory.boundingBox();
+      assert((await details.boundingBox()).x > directoryBox.x + directoryBox.width);
+
+      await otherRoom.click();
+      await lobbyPage.getByRole("heading", { name: "After Hours", exact: true }).waitFor();
+      assert.equal(await lobbyPage.getByRole("list", { name: "Lobby members" }).count(), 0);
+      await lobbyPage.getByText("Join this lobby to see who’s in it.", { exact: true }).waitFor();
+      const search = lobbyPage.getByRole("searchbox", { name: "Find a lobby by name or code" });
+      assert.equal(await search.locator("..").locator("svg[aria-hidden=true]").count(), 1);
+      const directoryWidth = await directory.evaluate((list) => {
+        if (list.offsetWidth === list.clientWidth) {
+          throw new Error("The directory should reserve space for a classic scrollbar.");
+        }
+        return list.clientWidth;
+      });
+      async function checkDirectoryAlignment() {
+        const searchBox = await search.boundingBox();
+        const roomBox = await ownRoom.boundingBox();
+        assert.equal(searchBox.x, roomBox.x);
+        assert.equal(searchBox.width, roomBox.width);
+      }
+      await checkDirectoryAlignment();
+      await search.fill("a1c-2bd");
+      await members.getByText("bobby", { exact: true }).waitFor();
+      assert.equal(await otherRoom.count(), 0);
+      assert.deepEqual(
+        await directory.evaluate((list) => ({
+          width: list.clientWidth,
+          overflowing: list.scrollHeight > list.clientHeight,
+        })),
+        { width: directoryWidth, overflowing: false },
+      );
+
+      await checkDirectoryAlignment();
+      await search.clear();
+      await ownRoom.click();
+      for (const viewport of [
+        { width: 1100, height: 600 },
+        { width: 390, height: 700 },
+      ]) {
+        await lobbyPage.setViewportSize(viewport);
+        await checkDirectoryAlignment();
+        await directory.evaluate((pane) => {
+          pane.scrollTop = 0;
+        });
+        await details.evaluate((pane) => {
+          pane.scrollTop = 0;
+        });
+        const currentDirectory = await directory.boundingBox();
+        const currentDetails = await details.boundingBox();
+        if (viewport.width === 390) assert(currentDetails.y > currentDirectory.y);
+
+        await directory.hover();
+        await lobbyPage.mouse.wheel(0, 1000);
+        await until(async () => await directory.evaluate((pane) => pane.scrollTop > 0));
+        assert.equal(await details.evaluate((pane) => pane.scrollTop), 0);
+
+        await details.hover();
+        await lobbyPage.mouse.wheel(0, 1000);
+        await until(async () => await details.evaluate((pane) => pane.scrollTop > 0));
+        const documentHeight = await lobbyPage.evaluate(
+          () => document.scrollingElement.scrollHeight,
+        );
+        assert.equal(documentHeight, viewport.height);
+        assert.equal(await lobbyPage.evaluate(() => window.scrollY), 0);
+      }
+    } finally {
+      await lobbyBrowser.close();
+    }
+  });
+  await t.test("lobby join and leave stay consistent through a stale poll", async () => {
+    const lobbyContext = await browser.newContext();
+    try {
+      const lobbyPage = await lobbyContext.newPage();
+      lobbyPage.setDefaultTimeout(10000);
+      const room = { name: "Birchwood", code: "A1C-2BD", memberCount: 0, passwordRequired: false };
+      const empty = { enabled: true, lobbies: [room], membership: null };
+      const occupied = { ...room, memberCount: 1 };
+      const joining = {
+        enabled: true,
+        lobbies: [occupied],
+        membership: { ...occupied, members: ["alice"], ready: false, leaving: false },
+      };
+      const departing = {
+        ...empty,
+        membership: { ...room, members: [], ready: false, leaving: true },
+      };
+      const staleStarted = Promise.withResolvers();
+      const releaseStale = Promise.withResolvers();
+      const releaseLeave = Promise.withResolvers();
+      let response = empty;
+      let reads = 0;
+      await lobbyPage.route("**/api/v1/lobbies", async (route) => {
+        if (++reads === 2) {
+          staleStarted.resolve();
+          await releaseStale.promise;
+          await route.fulfill({ json: empty });
+          return;
+        }
+        await route.fulfill({ json: response });
+      });
+      await lobbyPage.route("**/api/v1/lobbies/join", async (route) => {
+        response = joining;
+        await route.fulfill({ json: response });
+      });
+      await lobbyPage.route("**/api/v1/lobbies/leave", async (route) => {
+        await releaseLeave.promise;
+        response = departing;
+        await route.fulfill({ json: response });
+      });
+
+      await login(lobbyPage, url);
+      await lobbyPage.getByRole("link", { name: "Lobbies", exact: true }).click();
+      const create = lobbyPage.getByRole("button", { name: "Create lobby", exact: true });
+      const join = lobbyPage.getByRole("button", { name: "Join lobby", exact: true });
+      const roomDetails = lobbyPage.getByRole("region", { name: "Birchwood" });
+      await roomDetails.getByRole("heading", { name: "No players", exact: true }).waitFor();
+      assert.equal(await roomDetails.getByRole("button", { name: "Copy code A1C-2BD" }).count(), 1);
+      await until(() => create.isEnabled());
+      await staleStarted.promise;
+      await join.click();
+      await roomDetails.getByText("Preparing lobby network…", { exact: true }).waitFor();
+      assert.equal(await create.isDisabled(), true);
+      await create.locator("..").hover();
+      await lobbyPage
+        .getByRole("tooltip")
+        .filter({ hasText: "Leave your current lobby before creating another." })
+        .waitFor();
+      const avatar = roomDetails
+        .getByRole("list", { name: "Lobby members" })
+        .locator('li > span[aria-hidden="true"]');
+      assert.equal((await avatar.boundingBox()).width, 40);
+
+      const staleReply = lobbyPage.waitForResponse(
+        async (reply) =>
+          reply.url().endsWith("/api/v1/lobbies") && (await reply.json()).membership === null,
+      );
+      releaseStale.resolve();
+      await staleReply;
+      await until(async () => reads >= 3);
+      assert.equal(await join.count(), 0);
+      await roomDetails.getByRole("button", { name: "Leave lobby", exact: true }).click();
+      await roomDetails.getByText("Leaving lobby…", { exact: true }).waitFor();
+      assert.equal(await join.count(), 0);
+      releaseLeave.resolve();
+      await roomDetails.getByRole("heading", { name: "No players", exact: true }).waitFor();
+      assert.equal(await join.count(), 0);
+      response = empty;
+      await join.waitFor();
+      assert.equal(await create.isEnabled(), true);
+    } finally {
+      await lobbyContext.close();
+    }
+  });
   await t.test("library pagination and mobile avatar menu", async () => {
     const libraryContext = await browser.newContext({ viewport: { width: 390, height: 844 } });
     const libraryPage = await libraryContext.newPage();

@@ -25,6 +25,25 @@ Resource management and remote user-profile editing are outside v1. The plexus u
 placement, shared storage and lobby networking still require implementation.
 Managed nodes must not bypass their node-plexus.
 
+## Lobby authority
+
+Configuration B optionally opens a second outbound WebSocket at
+`/api/v1/authority/lobbies`. Front desk authenticates it with the existing
+authority credential and binds it to the current acknowledged management
+connection through `X-Kumori-Connection-Id`. Front desk forwards list, create,
+join and leave requests with the deployment player ID from the authenticated
+account. The standalone agent owns durable room data and returns the directory
+and the requesting player's membership. Front desk resolves member IDs to
+account names before returning them to the browser.
+
+The authority resolves lobby membership when it accepts a new remote Play.
+Existing workloads retain their original attachment. The node manages room
+bridges and detaches workloads on leave without stopping them. Empty rooms
+expire after five minutes. Lobby traffic uses a room interface; signaling and
+TURN use a filtered streaming interface. In Configuration C, plexus will own the
+room state and network assignment and workers will apply the per-workload
+network policy.
+
 ## Reuse and policy boundaries
 
 Different front-desk products use the same management contract. Free-play and

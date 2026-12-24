@@ -139,7 +139,7 @@ export function Empty({
   title: string;
   icon?: ReactNode;
   action?: ReactNode;
-  children: ReactNode;
+  children?: ReactNode;
 }) {
   return (
     <div className="empty p-[56px_20px] text-center text-(--color-text-secondary) max-w-130 m-[24px_auto] [&_p]:ml-auto [&_p]:mr-auto [&_p]:mb-0">
@@ -152,7 +152,7 @@ export function Empty({
         </div>
       )}
       <h2>{title}</h2>
-      <p>{children}</p>
+      {children && <p>{children}</p>}
       {action && <div className="empty-action mt-6 flex justify-center">{action}</div>}
     </div>
   );

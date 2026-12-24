@@ -9,7 +9,6 @@ import {
   ThemeToggle,
 } from "@kumori/ui";
 import {
-  ArrowLeft,
   ChevronDown,
   ChevronRight,
   Library as LibraryIcon,
@@ -26,6 +25,7 @@ import { Empty, ErrorNotice, Field, SlidingIndicator } from "./common";
 import { GameDetail, Library } from "./Player";
 import { EmbeddedViewer } from "./EmbeddedViewer";
 import { Administration } from "./admin";
+import { Lobbies } from "./Lobbies";
 
 function navigate(path: string) {
   history.pushState(null, "", path);
@@ -279,6 +279,7 @@ function SignedIn({
   }, []);
   const previousPath = useRef("/");
   const isShelf = path === "/" || path === "/games";
+  const isLobby = path === "/lobbies";
   const detailMatch = /^\/games?\/([^/]+)$/.exec(path);
   const detailId = detailMatch?.[1];
   const isAdmin = path.startsWith("/admin");
@@ -359,24 +360,8 @@ function SignedIn({
         </Empty>
       );
     }
-  } else if (path === "/lobbies") {
-    content = (
-      <div className="lobbies-empty min-h-[calc(100svh_-_140px)] grid place-items-center view-enter [animation:view-enter_var(--duration-normal)_var(--ease-out)]">
-        <Empty
-          icon={<Users size={26} aria-hidden="true" />}
-          title="No lobbies yet"
-          action={
-            <Button variant="secondary" onClick={() => navigate("/")}>
-              <ArrowLeft size={16} aria-hidden="true" />
-              Back to Play
-            </Button>
-          }
-        >
-          Lobbies aren’t set up on this front desk yet. Once enabled, you’ll be able to gather
-          friends on this server and play together over a private virtual LAN.
-        </Empty>
-      </div>
-    );
+  } else if (isLobby) {
+    content = <Lobbies username={session.account.username} />;
   } else {
     const props = {
       workloads: workloads.data?.workloads,
@@ -423,9 +408,10 @@ function SignedIn({
     "app-main max-w-[none] p-[0_0_64px] max-[1100px]:p-[0_0_56px] max-[700px]:p-[0_0_40px]";
   if (isAdminAuthorized) mainClass = "app-main app-main--admin";
   else if (isStream) mainClass = "app-main app-main--stream";
+  else if (isLobby) mainClass = "app-main app-main--lobbies";
 
   return (
-    <>
+    <div className={isLobby ? "lobby-shell" : "contents"}>
       {!isAdminAuthorized && !isStream && (
         <header
           className={`site-header relative z-[10] bg-(--color-canvas) [border-bottom:1px_solid_var(--color-border)] [&_.k-button--icon]:w-[var(--topbar-control-height)] [&_.k-button--icon]:h-[var(--topbar-control-height)] [&_.k-button--icon]:min-h-[var(--topbar-control-height)] [&_.k-button--icon]:p-0 [&_.k-button--icon]:rounded-[var(--radius-control)] [&_.k-button--compact-icon]:w-[var(--topbar-control-height)] [&_.k-button--compact-icon]:h-[var(--topbar-control-height)] [&_.k-button--compact-icon]:min-h-[var(--topbar-control-height)] [&_.k-button--compact-icon]:p-0 [&_.k-button--compact-icon]:rounded-[var(--radius-control)]${overlayHeader ? " site-header--overlay [&.site-header--overlay_nav_a]:[color:rgba(244,_247,_248,_0.8)] [&.site-header--overlay_nav_a:hover]:[background:rgba(255,_255,_255,_0.12)] [&.site-header--overlay_nav_a:hover]:[color:#fff] [&.site-header--overlay_nav_a[aria-current='page']]:[background:rgba(255,_255,_255,_0.16)] [&.site-header--overlay_nav_a[aria-current='page']]:[color:#fff] [&.site-header--overlay_nav_a[aria-current='page']]:[backdrop-filter:blur(10px)] [&.site-header--overlay_nav[data-indicator-ready='true']_a[aria-current='page']]:bg-transparent [&.site-header--overlay_nav[data-indicator-ready='true']_a[aria-current='page']]:backdrop-blur-none [&.site-header--overlay_nav[data-indicator-ready='true']_a[aria-current='page']:hover]:bg-transparent [&.site-header--overlay_nav[data-indicator-ready='true']_a[aria-current='page']:hover]:backdrop-blur-none [&.site-header--overlay_.back-pill:hover]:[background:rgba(18,_26,_30,_0.8)] [&.site-header--overlay_.header-search-button:hover]:[color:#fff] [&.site-header--overlay_.header-search_input]:[background:rgba(18,_26,_30,_0.56)] [&.site-header--overlay_.header-search_input]:[border-color:rgba(255,_255,_255,_0.16)] [&.site-header--overlay_.header-search_input]:[color:#f4f7f8] [&.site-header--overlay_.header-search_input]:[backdrop-filter:blur(12px)] [&.site-header--overlay_.header-search_input:hover]:[background:rgba(18,_26,_30,_0.72)] [&.site-header--overlay_.header-search_input:hover]:[border-color:rgba(255,_255,_255,_0.3)] [&.site-header--overlay_.header-search_input:focus]:[background:rgba(18,_26,_30,_0.72)] [&.site-header--overlay_.header-search_input:focus]:[border-color:rgba(255,_255,_255,_0.3)] [&.site-header--overlay_.header-search_kbd]:[border-color:rgba(255,_255,_255,_0.22)] [&.site-header--overlay_.header-search_kbd]:[color:rgba(244,_247,_248,_0.72)] [&.site-header--overlay_.user-trigger:hover]:[background:rgba(18,_26,_30,_0.78)] [&.site-header--overlay_.user-trigger:hover]:[border-color:rgba(255,_255,_255,_0.28)] [&.site-header--overlay]:absolute [&.site-header--overlay]:top-0 [&.site-header--overlay]:left-0 [&.site-header--overlay]:right-0 [&.site-header--overlay]:bg-transparent [&.site-header--overlay]:border-b-transparent [&.site-header--overlay]:[color:#f4f7f8] [&.site-header--overlay_.tab-indicator--nav]:[background:rgba(255,_255,_255,_0.16)] [&.site-header--overlay_.tab-indicator--nav]:[backdrop-filter:blur(10px)] [&.site-header--overlay_.tab-indicator--nav]:[-webkit-backdrop-filter:blur(10px)] [&.site-header--overlay_.k-brand]:[color:#fff] [&.site-header--overlay_.back-pill]:[background:rgba(18,_26,_30,_0.62)] [&.site-header--overlay_.back-pill]:[color:#f4f7f8] [&.site-header--overlay_.back-pill]:[border:1px_solid_rgba(255,_255,_255,_0.16)] [&.site-header--overlay_.back-pill]:[backdrop-filter:blur(12px)] [&.site-header--overlay_.back-pill]:rounded-[var(--radius-control)] [&.site-header--overlay_.k-button--icon]:[background:rgba(18,_26,_30,_0.56)] [&.site-header--overlay_.k-button--icon]:[color:#f4f7f8] [&.site-header--overlay_.k-button--icon]:[border:1px_solid_rgba(255,_255,_255,_0.14)] [&.site-header--overlay_.k-button--icon]:[backdrop-filter:blur(12px)] [&.site-header--overlay_.k-button--compact-icon]:[background:rgba(18,_26,_30,_0.56)] [&.site-header--overlay_.k-button--compact-icon]:[color:#f4f7f8] [&.site-header--overlay_.k-button--compact-icon]:[border:1px_solid_rgba(255,_255,_255,_0.14)] [&.site-header--overlay_.k-button--compact-icon]:[backdrop-filter:blur(12px)] [&.site-header--overlay_.k-button--quiet]:[background:rgba(18,_26,_30,_0.56)] [&.site-header--overlay_.k-button--quiet]:[color:#f4f7f8] [&.site-header--overlay_.k-button--quiet]:[border:1px_solid_rgba(255,_255,_255,_0.14)] [&.site-header--overlay_.k-button--quiet]:[backdrop-filter:blur(12px)] [&.site-header--overlay_.header-search-button]:[color:rgba(244,_247,_248,_0.72)] [&.site-header--overlay_.user-trigger]:[background:rgba(18,_26,_30,_0.56)] [&.site-header--overlay_.user-trigger]:[border-color:rgba(255,_255,_255,_0.16)] [&.site-header--overlay_.user-trigger]:[color:#f4f7f8] [&.site-header--overlay_.user-trigger]:[backdrop-filter:blur(12px)]" : ""}${detailGame ? " site-header--detail" : ""}`}
@@ -536,6 +522,6 @@ function SignedIn({
         {!isStream && <PendingRequests />}
         {content}
       </main>
-    </>
+    </div>
   );
 }

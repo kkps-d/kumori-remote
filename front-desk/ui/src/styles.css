@@ -124,6 +124,15 @@
     accent-color: var(--color-primary);
   }
 }
+@keyframes lobby-fade-in {
+  from {
+    opacity: 0;
+  }
+  to {
+    opacity: 1;
+  }
+}
+
 @keyframes view-enter {
   0% {
     opacity: 0;
@@ -162,6 +171,32 @@ html[data-theme="dark"] .tab-indicator--admin {
 }
 .site-header--overlay .header-search input::placeholder {
   color: rgba(244, 247, 248, 0.65);
+}
+
+.lobby-shell {
+  position: fixed;
+  inset: 0;
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+}
+
+.lobby-shell > .site-header {
+  flex-shrink: 0;
+}
+
+.app-main--lobbies {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  min-height: 0;
+  overflow: hidden;
+}
+
+.app-main--lobbies > .pending {
+  max-height: 25%;
+  overflow-y: auto;
+  overscroll-behavior-y: contain;
 }
 
 .app-main:not(.app-main--admin):not(.app-main--stream)

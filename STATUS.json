@@ -1,5 +1,5 @@
 {
-  "updated": "2026-12-21",
+  "updated": "2026-12-24",
   "authoritative_source": "STATUS.json",
   "focus": "config-b",
   "workstreams": [
@@ -412,6 +412,69 @@
           "href": "docs/configurations/SUMMARY.md"
         }
       ]
+    },
+    {
+      "id": "lobbies",
+      "title": "LAN lobbies",
+      "status": "active",
+      "summary": "Game-agnostic lobbies are deployed on the Configuration B node. Minecraft LAN play passed with distinct offline identities.",
+      "constraints": [
+        "Use six uppercase alphanumeric characters for lobby codes, displayed as two groups of three with a hyphen, for example A1C-2BD.",
+        "Isolate gameplay between rooms on both the lobby and streaming networks while preserving TURN playback."
+      ],
+      "items": [
+        {
+          "id": "lobby-implementation",
+          "title": "Implement game-agnostic lobby rooms",
+          "status": "done",
+          "area": "implementation",
+          "note": "The front desk authorizes requests. The execution authority owns lobby data and networking: node-agent in B and node-plexus in C.",
+          "next_step": "Verify the deployed Configuration B flow.",
+          "depends_on": [],
+          "refs": []
+        },
+        {
+          "id": "lobby-acceptance",
+          "title": "Verify the deployed Configuration B lobby flow",
+          "status": "done",
+          "area": "acceptance",
+          "note": "Two accounts created and joined a password-protected room through Front Desk, discovered and joined a Minecraft 1.21.11 LAN world, and streamed over UDP TURN. Leaving blocked gameplay access on both interfaces while both viewers continued decoding. A separate-room probe could not reach either address. Both empty rooms expired and their Docker bridges were removed.",
+          "next_step": "Track the Minecraft offline-name default separately from lobby networking.",
+          "depends_on": ["lobby-implementation"],
+          "refs": [
+            {
+              "label": "Node setup",
+              "href": "node-agent/README.md#enable-configuration-b-lobbies"
+            }
+          ]
+        },
+        {
+          "id": "lobby-directory-layout",
+          "title": "Implement the compact lobby directory layout",
+          "status": "done",
+          "area": "implementation",
+          "note": "Deployed the full-height Lobby with independently scrolling panes, player counts and larger avatars, the code inside the Copy code action, a No players empty state, and a disabled Create lobby button with an explanation. Join and leave use the action response immediately and ignore older polls.",
+          "next_step": "Deploy the search field and list row width alignment fix to Configuration B.",
+          "depends_on": [],
+          "refs": []
+        },
+        {
+          "id": "minecraft-lobby-identity",
+          "title": "Give new managed Minecraft profiles distinct offline names",
+          "status": "open",
+          "area": "compatibility",
+          "note": "Two fresh Minecraft profiles defaulted to Player and the LAN server rejected the duplicate. The live networking smoke passed after giving the disposable guest a distinct offline name.",
+          "next_step": "Choose stable, distinct defaults for new profiles while preserving existing offline names and UUIDs.",
+          "depends_on": [],
+          "refs": [
+            {
+              "label": "Minecraft offline identity",
+              "href": "container-repository/images/minecraft/README.md"
+            }
+          ]
+        }
+      ],
+      "refs": []
     },
     {
       "id": "config-c",

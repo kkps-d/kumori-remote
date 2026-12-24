@@ -17,9 +17,9 @@ authentication and TURN-only behavior below describe the full B target.
 This contract covers one native Linux Docker node serving multiple authenticated
 users through a public front desk. Node management and container signaling use
 separate outbound WSS connections. WebRTC video, audio and input use TURN only.
-Managed placement, cross-node storage, lobby networking and optional telemetry
-collection are outside the first implementation. Current node health and resource
-reporting are required as described below.
+Managed placement, cross-node storage, and optional telemetry collection are
+outside the first implementation. Current node health and resource reporting
+are required as described below. [Single-node lobby networking is opt-in](../../../node-agent/README.md#enable-configuration-b-lobbies).
 
 ## Ownership and identity
 

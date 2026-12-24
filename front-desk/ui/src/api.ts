@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import type { Session } from "./types";
 let csrf = "";
 let accountId = "";
@@ -59,12 +59,15 @@ async function request<T>(path: string, method = "GET", body?: unknown, key?: st
   return data as T;
 }
 const reads = new Map<string, Promise<unknown>>();
+const readIdentity = (path: string) => accountId + ":" + csrf + ":" + path;
 export function api<T>(path: string, method = "GET", body?: unknown, key?: string): Promise<T> {
   if (method !== "GET") return request<T>(path, method, body, key);
-  const identity = accountId + ":" + csrf + ":" + path;
+  const identity = readIdentity(path);
   const existing = reads.get(identity);
   if (existing) return existing as Promise<T>;
-  const pending = request<T>(path).finally(() => reads.delete(identity));
+  const pending = request<T>(path).finally(() => {
+    if (reads.get(identity) === pending) reads.delete(identity);
+  });
   reads.set(identity, pending);
   return pending;
 }
@@ -73,22 +76,34 @@ export function usePoll<T>(path: string, interval = 2000) {
   const [error, setError] = useState("");
   const [updated, setUpdated] = useState<Date>();
   const [generation, setGeneration] = useState(0);
+  const revision = useRef(0);
   const refresh = useCallback(() => setGeneration((v) => v + 1), []);
+  const identity = readIdentity(path);
+  const replace = (next: T) => {
+    // An in-flight read may describe the state before the mutation succeeded.
+    revision.current++;
+    reads.delete(identity);
+    setData(next);
+    setError("");
+    setUpdated(new Date());
+    refresh();
+  };
   useEffect(() => {
     let active = true,
       busy = false;
     const load = async () => {
       if (busy) return;
       busy = true;
+      const startedAt = revision.current;
       try {
         const next = await api<T>(path);
-        if (active) {
+        if (active && startedAt === revision.current) {
           setData(next);
           setError("");
           setUpdated(new Date());
         }
       } catch (e) {
-        if (active) setError((e as Error).message);
+        if (active && startedAt === revision.current) setError((e as Error).message);
       } finally {
         busy = false;
       }
@@ -109,7 +124,7 @@ export function usePoll<T>(path: string, interval = 2000) {
       document.removeEventListener("visibilitychange", focus);
     };
   }, [path, interval, generation]);
-  return { data, error, updated, refresh };
+  return { data, error, updated, refresh, replace };
 }
 export type Pending = {
   key: string;
