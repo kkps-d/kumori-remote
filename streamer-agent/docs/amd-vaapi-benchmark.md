@@ -39,3 +39,45 @@ Each stream targeted 8 Mbps and the frame rate shown in the table. The loopback 
 All streams recorded zero packet loss and freezes. At 1080p, median encode time was 6.21 ms for the single stream and 10.65 and 10.63 ms for the two concurrent streams. The frame interval for 120 fps is 8.33 ms.
 
 The four 720p60 streams averaged 34.80 Mbps of received video payload in total. Sender throughput matched decoded fps on all four streams, and median encode time ranged from 3.10 to 5.40 ms.
+
+### Three and four concurrent 720p60 streams
+
+The streamer-agent release build from `b48be1c` produced the following results with the same workload and 8 Mbps target per stream. Both cases recorded zero packet loss, receiver frame drops, and freezes.
+
+| Concurrent streams | Stream | Decoded fps avg | Decoded fps p99 | Mbps avg | Mbps p99 |
+| ---: | ---: | ---: | ---: | ---: | ---: |
+| 3 | 1 | 59.20 | 60.96 | 8.83 | 9.49 |
+| 3 | 2 | 59.29 | 60.03 | 8.87 | 9.73 |
+| 3 | 3 | 59.19 | 60.03 | 8.80 | 9.39 |
+| 4 | 1 | 58.83 | 61.01 | 8.79 | 9.52 |
+| 4 | 2 | 58.00 | 60.12 | 8.66 | 9.58 |
+| 4 | 3 | 58.10 | 61.04 | 8.65 | 9.35 |
+| 4 | 4 | 58.00 | 61.04 | 8.67 | 9.72 |
+
+Total received video payload averaged 26.50 Mbps with three streams and 34.77 Mbps with four.
+
+### VA-API quality-level throughput
+
+Two simultaneous 1080p120 synthetic pipelines sustained about 86 fps each with `target-usage=4`, the installed GStreamer default. Values 1, 2, and 3 reached 120 fps each. Values 5–7 stayed around 85–87 fps each. A VA trace confirmed the values reached Mesa as `quality_level`. Mesa interprets these as preset and feature settings on RadeonSI. [Mesa VA source](https://fossies.org/dox/mesa-26.2.3/gallium_2frontends_2va_2encode_8c_source.html)
+
+The dual Minecraft workload at an 8 Mbps target per stream reproduced the throughput improvement with the following temporary builds. Both kept one H.264 reference frame. Each candidate had one 100-second loopback run, zero packet loss, and zero freezes. The runs used corresponding views of the same rotating scene without a matched-frame quality comparison.
+
+| Target usage | Stream | Decoded fps avg | Decoded fps p99 | Mbps avg | Mbps p99 | Receiver frame drops |
+| ---: | ---: | ---: | ---: | ---: | ---: | ---: |
+| 1 | 1 | 114.61 | 118.06 | 9.27 | 9.89 | 26 |
+| 1 | 2 | 115.82 | 119.05 | 9.38 | 10.11 | 21 |
+| 3 | 1 | 116.65 | 118.99 | 10.28 | 10.94 | 21 |
+| 3 | 2 | 115.28 | 118.03 | 10.18 | 10.90 | 23 |
+
+Over a ten-second sample, the summed encode-engine busy time across both sender DRM clients averaged 71% of wall time at value 1 and 55% at value 3. Average video payload across both streams was 18.65 and 20.45 Mbps, respectively.
+
+### 1080p60 visual comparison at a 15 Mbps target
+
+Both presets encoded the same 249 captured Minecraft frames with one reference frame. Luma PSNR compares the brightness channel to the captured NV12 input. Both showed some compression in fine foliage, and the matched stills looked similar at normal viewing size. The short offline sample used different emitted bitrates, and the intended spectator position was unverified.
+
+| Target usage | Offline emitted Mbps | Luma PSNR (dB) | Live received Mbps | Live decoded fps |
+| ---: | ---: | ---: | ---: | ---: |
+| 1 | 16.55 | 33.11 | 15.65 | 59.20 |
+| 3 | 18.15 | 34.53 | 15.60 | 59.33 |
+
+The live figures come from separate 30-second loopback runs with verified VA GPU input. Both recorded zero packet loss, receiver frame drops, and freezes. The live bitrate measurements and offline luma scores come from different captures.

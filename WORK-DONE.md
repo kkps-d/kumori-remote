@@ -2,6 +2,12 @@
 
 ## 2026-12-24
 
+- Compared VA-API target usage 1 and 3 at 1080p60 and a 15 Mbps target. The matched stills looked similar, and both live Minecraft runs averaged about 59 decoded fps at about 15.6 Mbps.
+
+- Measured VA-API quality-level settings on the RX 6650 XT. With one reference frame, `target-usage=1` and `3` raised dual 1080p120 Minecraft throughput from about 87 to 115–116 decoded fps per stream in temporary builds.
+
+- Tested the committed VA-API default with three and four concurrent 720p60 Minecraft sessions. Three streams averaged 59.19–59.29 decoded fps each, and four averaged 58.00–58.83 fps each.
+
 - Set the Linux VA-API H.264 default to one reference frame.
 
 - Measured four concurrent 720p60 Minecraft streams on the RX 6650 XT. Each averaged 58.03–58.40 decoded fps, with 34.80 Mbps of video payload across all four streams.
