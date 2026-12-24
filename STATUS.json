@@ -23,7 +23,7 @@
           "title": "Shared React stream viewer",
           "status": "done",
           "area": "implementation",
-          "note": "Viewer controls start hidden, and mobile overlay spacing follows statistics visibility. Responsive landscape touch settings now share inline menu options, with simple/full pages and a tappable mobile statistics strip. Front desk and standalone viewer share the embedded viewer UI with explicit simple/full modes, embedded preference keys and defaults, and full-mode shortcut sending. Connection ownership and standalone device history remain in each host application.",
+          "note": "The mobile settings indicator slides continuously between active tabs with admin-navigation timing. Overlay and tab transitions respect reduced motion and retain input isolation throughout closing. Viewer controls start hidden, and mobile overlay spacing follows statistics visibility. Responsive landscape touch settings now share inline menu options, with simple/full pages and a tappable mobile statistics strip. Front desk and standalone viewer share the embedded viewer UI with explicit simple/full modes, embedded preference keys and defaults, and full-mode shortcut sending. Connection ownership and standalone device history remain in each host application.",
           "next_step": "Retain shared UI ownership.",
           "depends_on": [],
           "refs": [

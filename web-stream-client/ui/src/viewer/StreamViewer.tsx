@@ -1,3 +1,4 @@
+import { ActivePageIndicator } from "./ActivePageIndicator"
 import { X, Video, Gamepad2, MousePointer2, Keyboard, Volume2, Activity } from "lucide-react"
 import {
   Button,
@@ -136,6 +137,8 @@ export function StreamViewer({
   const [landscape, setLandscape] = useState(false)
   const [activePage, setActivePage] = useState("Video")
   const [dockExiting, setDockExiting] = useState(false)
+  const hideTimer = useRef<ReturnType<typeof setTimeout> | undefined>(undefined)
+  useEffect(() => () => clearTimeout(hideTimer.current), [])
   const overlayOpen = landscape && !dockHidden && !editingController
   useEffect(() => {
     const query = matchMedia(
@@ -150,8 +153,14 @@ export function StreamViewer({
     if (overlayOpen && document.pointerLockElement) document.exitPointerLock()
   }, [overlayOpen])
   function hideControls() {
+    clearTimeout(hideTimer.current)
+    if (matchMedia("(prefers-reduced-motion: reduce)").matches) {
+      setDockHidden(true)
+      setDockExiting(false)
+      return
+    }
     setDockExiting(true)
-    window.setTimeout(() => {
+    hideTimer.current = setTimeout(() => {
       setDockHidden(true)
       setDockExiting(false)
     }, 160)
@@ -321,6 +330,7 @@ export function StreamViewer({
           {overlayOpen && (
             <div
               className="viewer-mobile-overlay viewer-glass"
+              data-exiting={dockExiting}
               data-has-statistics={!!connection && statsMode !== "none"}
               role="dialog"
               aria-modal="true"
@@ -344,7 +354,7 @@ export function StreamViewer({
                 }
                 if (event.key === "Escape") {
                   event.stopPropagation()
-                  setDockHidden(true)
+                  hideControls()
                 }
               }}
             >
@@ -361,7 +371,7 @@ export function StreamViewer({
                   size="compact-icon"
                   autoFocus
                   aria-label="Close overlay"
-                  onClick={() => setDockHidden(true)}
+                  onClick={hideControls}
                 >
                   <X />
                 </Button>
@@ -379,6 +389,7 @@ export function StreamViewer({
               </header>
               <div className="viewer-mobile-body">
                 <nav aria-label="Settings pages">
+                  <ActivePageIndicator activePage={page} />
                   {pages.map(([label, Icon]) => (
                     <button
                       key={label}

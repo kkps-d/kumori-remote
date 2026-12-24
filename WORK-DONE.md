@@ -1,6 +1,12 @@
 # Completed work
 
+## 2026-12-25
+
+- Made the landscape settings selection highlight slide between tabs using the same timing and measured positioning as front-desk administration navigation.
+
 ## 2026-12-24
+
+- Animated landscape settings tab selection/content and overlay opening/closing; reduced-motion preferences disable the transitions.
 
 - Hide the keyboard-only fullscreen exit hint on touch devices in both orientations.
 

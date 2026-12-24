@@ -766,6 +766,7 @@ test("landscape overlay respects simple/full controls and isolates touch input",
   for (const simple of [false, true]) {
     const context = await browser.newContext({
       viewport: { width: 844, height: 390 },
+      reducedMotion: simple ? "reduce" : "no-preference",
       isMobile: true,
       hasTouch: true,
     })
@@ -776,7 +777,11 @@ test("landscape overlay respects simple/full controls and isolates touch input",
       assert.equal(await overlay.count(), 0)
       await page.getByRole("button", { name: "Show stream controls" }).click()
       await overlay.waitFor()
-      assert.equal((await overlay.boundingBox()).height, 390)
+      assert.equal(Math.round((await overlay.boundingBox()).height), 390)
+      assert.equal(
+        await overlay.evaluate((element) => getComputedStyle(element).animationName),
+        simple ? "none" : "viewer-overlay-enter",
+      )
       const nav = overlay.getByRole("navigation")
       assert.equal(
         await nav.getByRole("button", { name: "Input", exact: true }).count(),
@@ -787,9 +792,38 @@ test("landscape overlay respects simple/full controls and isolates touch input",
         simple ? 0 : 1,
       )
       await nav.getByRole("button", { name: "Video", exact: true }).click()
+      assert.equal(
+        await overlay
+          .locator(".viewer-mobile-content")
+          .evaluate((element) => getComputedStyle(element).animationName),
+        simple ? "none" : "viewer-tab-enter",
+      )
       if (simple) await overlay.getByRole("slider").waitFor()
       else await overlay.getByText("Resolution", { exact: true }).waitFor()
+      const indicator = nav.locator(".viewer-page-indicator")
+      const originalIndicator = await indicator.elementHandle()
       await nav.getByRole("button", { name: "Audio", exact: true }).click()
+      assert.equal(
+        await indicator.evaluate((element, original) => element === original, originalIndicator),
+        true,
+      )
+      await page.waitForFunction(() => {
+        const nav = document.querySelector('nav[aria-label="Settings pages"]')
+        const active = nav.querySelector('[aria-current="page"]')
+        const indicator = nav.querySelector(".viewer-page-indicator")
+        const matrix = new DOMMatrixReadOnly(getComputedStyle(indicator).transform)
+        return (
+          Math.abs(matrix.m42 - active.offsetTop) < 0.5 &&
+          Math.abs(matrix.m41 - active.offsetLeft) < 0.5
+        )
+      })
+      assert.equal(
+        await indicator.evaluate(
+          (element) => getComputedStyle(element).transitionDuration === "0s",
+        ),
+        simple,
+      )
+
       await overlay.getByRole("slider", { name: "Volume level" }).fill("40")
       assert.equal(
         await page.evaluate(() => JSON.parse(localStorage.getItem("kumori.viewerAudio")).volume),
@@ -800,7 +834,7 @@ test("landscape overlay respects simple/full controls and isolates touch input",
       await page.locator(".viewer-mobile-stats").waitFor()
       assert.ok((await overlay.boundingBox()).height < 390)
       await overlay.getByRole("button", { name: "Off", exact: true }).click()
-      assert.equal((await overlay.boundingBox()).height, 390)
+      assert.equal(Math.round((await overlay.boundingBox()).height), 390)
       await overlay.getByRole("button", { name: "Close overlay" }).click()
       await page.getByRole("button", { name: "Show stream controls" }).click()
       await overlay.waitFor()
