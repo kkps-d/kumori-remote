@@ -19,11 +19,17 @@ type controllerPlacement struct {
 	OffsetY *float64 `json:"offsetY"`
 	Hidden  *bool    `json:"hidden"`
 }
+type controllerGrid struct {
+	Enabled *bool    `json:"enabled"`
+	Size    *float64 `json:"size"`
+}
 type controllerLayout struct {
-	Version   int                            `json:"version"`
-	Opacity   float64                        `json:"opacity"`
-	Portrait  map[string]controllerPlacement `json:"portrait"`
-	Landscape map[string]controllerPlacement `json:"landscape"`
+	Grid            *controllerGrid                `json:"grid,omitempty"`
+	TriggerTravelPx *float64                       `json:"triggerTravelPx,omitempty"`
+	Version         int                            `json:"version"`
+	Opacity         float64                        `json:"opacity"`
+	Portrait        map[string]controllerPlacement `json:"portrait"`
+	Landscape       map[string]controllerPlacement `json:"landscape"`
 }
 
 var controllerControls = []string{"south", "east", "west", "north", "dpad_up", "dpad_down", "dpad_left", "dpad_right", "left_bumper", "right_bumper", "left_stick", "right_stick", "back", "start", "guide", "left_axis", "right_axis", "left_trigger", "right_trigger"}
@@ -35,19 +41,38 @@ func validControllerLayout(raw json.RawMessage) bool {
 	var layout controllerLayout
 	decoder := json.NewDecoder(bytes.NewReader(raw))
 	decoder.DisallowUnknownFields()
-	if decoder.Decode(&layout) != nil || layout.Version != 1 || layout.Opacity < .25 || layout.Opacity > 1 {
+	if decoder.Decode(&layout) != nil || (layout.Version != 1 && layout.Version != 2) || layout.Opacity < .25 || layout.Opacity > 1 {
 		return false
 	}
 	inRange := func(value *float64, min, max float64) bool {
 		return value != nil && !math.IsNaN(*value) && !math.IsInf(*value, 0) && *value >= min && *value <= max
 	}
-	for _, controls := range []map[string]controllerPlacement{layout.Portrait, layout.Landscape} {
-		if len(controls) != len(controllerControls) {
+	var fields map[string]json.RawMessage
+	if json.Unmarshal(raw, &fields) != nil {
+		return false
+	}
+	ids := controllerControls
+	if layout.Version == 1 {
+		if len(fields) != 4 || layout.Grid != nil || layout.TriggerTravelPx != nil {
 			return false
 		}
-		for _, id := range controllerControls {
+	} else {
+		if len(fields) != 6 || layout.Grid == nil || layout.Grid.Enabled == nil || !inRange(layout.Grid.Size, 8, 64) || !inRange(layout.TriggerTravelPx, 24, 400) {
+			return false
+		}
+		ids = append(append([]string{}, controllerControls...), "dpad_group", "face_group")
+	}
+	for _, controls := range []map[string]controllerPlacement{layout.Portrait, layout.Landscape} {
+		if len(controls) != len(ids) {
+			return false
+		}
+		for _, id := range ids {
+			minSize, maxSize := 44.0, 140.0
+			if id == "dpad_group" || id == "face_group" {
+				minSize, maxSize = 140, 240
+			}
 			p, exists := controls[id]
-			if !exists || (p.Anchor != "left" && p.Anchor != "right") || !inRange(p.X, 0, 1) || !inRange(p.Y, 0, 1) || !inRange(p.OffsetX, -200, 200) || !inRange(p.OffsetY, -200, 200) || !inRange(p.Size, 44, 140) || p.Hidden == nil {
+			if !exists || (p.Anchor != "left" && p.Anchor != "right") || !inRange(p.X, 0, 1) || !inRange(p.Y, 0, 1) || !inRange(p.OffsetX, -200, 200) || !inRange(p.OffsetY, -200, 200) || !inRange(p.Size, minSize, maxSize) || p.Hidden == nil {
 				return false
 			}
 		}

@@ -1,3 +1,4 @@
+import { ControllerButtonGroup } from "./ControllerButtonGroup"
 import {
   ArrowUp,
   ArrowDown,
@@ -32,6 +33,8 @@ import {
 } from "@kumori/web-stream-client"
 
 const CONTROL_LABELS: Record<GamepadControl, string> = {
+  dpad_group: "D-pad group",
+  face_group: "Face button group",
   south: "A",
   east: "B",
   west: "X",
@@ -142,7 +145,11 @@ export function ControllerOverlay({
   useEffect(() => {
     if (editing || !area.width) return
     const sender = createControllerSender(channel)
-    const binding = attachControllerInput({ surface: surface.current!, onState: sender.update })
+    const binding = attachControllerInput({
+      surface: surface.current!,
+      onState: sender.update,
+      triggerTravelPx: layout.triggerTravelPx,
+    })
     const closed = () => binding.reset()
     const events = channel as InputChannel & Partial<EventTarget>
     events.addEventListener?.("close", closed)
@@ -162,7 +169,7 @@ export function ControllerOverlay({
       },
     }))
   }
-  function beginDrag(event: ReactPointerEvent<HTMLButtonElement>, id: GamepadControl) {
+  function beginDrag(event: ReactPointerEvent<HTMLElement>, id: GamepadControl) {
     if (!editing || saving || event.button !== 0) return
     event.preventDefault()
     setSelected(id)
@@ -177,14 +184,25 @@ export function ControllerOverlay({
       centerY: rect.top + rect.size / 2,
     }
   }
-  function moveDrag(event: ReactPointerEvent<HTMLButtonElement>) {
+  function moveDrag(event: ReactPointerEvent<HTMLElement>) {
     const initial = drag.current
     if (!initial || initial.pointer !== event.pointerId || saving) return
     const p = placements[initial.id]
-    const x = Math.max(0, Math.min(1, (initial.centerX + event.clientX - initial.x) / area.width))
+    const snap = (value: number, limit: number) => {
+      if (!draft.grid.enabled) return value
+      const half = Math.min(p.size, area.width, area.height) / 2
+      const min = Math.ceil(half / draft.grid.size) * draft.grid.size
+      const max = Math.floor((limit - half) / draft.grid.size) * draft.grid.size
+      if (max < min) return limit / 2
+      return Math.max(min, Math.min(max, Math.round(value / draft.grid.size) * draft.grid.size))
+    }
+    const x = Math.max(
+      0,
+      Math.min(1, snap(initial.centerX + event.clientX - initial.x, area.width) / area.width),
+    )
     const y = Math.max(
       0,
-      Math.min(1, 1 - (initial.centerY + event.clientY - initial.y) / area.height),
+      Math.min(1, 1 - snap(initial.centerY + event.clientY - initial.y, area.height) / area.height),
     )
     setDraft((value) => ({
       ...value,
@@ -207,6 +225,53 @@ export function ControllerOverlay({
     }
   }
 
+  function renderButton(
+    id: GamepadControl,
+    rect: { left: number; top: number; size: number },
+    grouped = false,
+  ) {
+    const p = placements[id]
+    const axis = id === "left_axis" || id === "right_axis"
+    const Icon = icons[id as keyof typeof icons]
+    let content = <span>{labels[id]}</span>
+    if (Icon) content = <Icon size={20} aria-hidden="true" />
+    if (axis) content = <span className="viewer-glass controller-stick-cap">{labels[id]}</span>
+    return (
+      <button
+        key={id}
+        type="button"
+        className="viewer-glass controller-control"
+        data-controller-control={id}
+        data-axis={axis || undefined}
+        data-wide-label={labels[id].length > 5 || undefined}
+        data-trigger={id.endsWith("_trigger") || undefined}
+        data-selected={(editing && selected === id) || undefined}
+        data-hidden={p.hidden || undefined}
+        aria-label={ACCESSIBLE_LABELS[id] ?? labels[id]}
+        disabled={saving}
+        style={{ left: rect.left, top: rect.top, width: rect.size, height: rect.size }}
+        onPointerDown={(event) => {
+          if (!grouped) beginDrag(event, id)
+        }}
+        onPointerMove={grouped ? undefined : moveDrag}
+        onPointerUp={() => {
+          drag.current = null
+        }}
+        onPointerCancel={() => {
+          drag.current = null
+        }}
+        onLostPointerCapture={() => {
+          drag.current = null
+        }}
+        onClick={() => {
+          if (editing && !grouped) setSelected(id)
+        }}
+      >
+        {content}
+      </button>
+    )
+  }
+
   return (
     <>
       <div
@@ -214,53 +279,46 @@ export function ControllerOverlay({
         className="touch-controller"
         data-editing={editing || undefined}
         data-orientation={orientation}
+        data-grid={(editing && draft.grid.enabled) || undefined}
         aria-label={editing ? "Controller layout preview" : "Touch controller controls"}
         role="group"
-        style={{ "--controller-opacity": activeLayout.opacity } as CSSProperties}
+        style={
+          {
+            "--controller-opacity": activeLayout.opacity,
+            "--controller-grid-size": `${draft.grid.size}px`,
+          } as CSSProperties
+        }
       >
         {area.width > 0 &&
           GAMEPAD_CONTROLS.map((id) => {
             const p = placements[id]
-            if (p.hidden && !editing) return null
-            const rect = controllerControlRect(p, area.width, area.height)
-            const axis = id === "left_axis" || id === "right_axis"
-            const Icon = icons[id as keyof typeof icons]
-            let content = <span>{labels[id]}</span>
-            if (Icon) content = <Icon size={20} aria-hidden="true" />
-            if (axis)
-              content = <span className="viewer-glass controller-stick-cap">{labels[id]}</span>
-            return (
-              <button
-                key={id}
-                type="button"
-                className="viewer-glass controller-control"
-                data-controller-control={id}
-                data-axis={axis || undefined}
-                data-wide-label={labels[id].length > 5 || undefined}
-                data-trigger={id.endsWith("_trigger") || undefined}
-                data-selected={(editing && selected === id) || undefined}
-                data-hidden={p.hidden || undefined}
-                aria-label={ACCESSIBLE_LABELS[id] ?? labels[id]}
-                disabled={saving}
-                style={{ left: rect.left, top: rect.top, width: rect.size, height: rect.size }}
-                onPointerDown={(event) => beginDrag(event, id)}
-                onPointerMove={moveDrag}
-                onPointerUp={() => {
-                  drag.current = null
-                }}
-                onPointerCancel={() => {
-                  drag.current = null
-                }}
-                onLostPointerCapture={() => {
-                  drag.current = null
-                }}
-                onClick={() => {
-                  if (editing) setSelected(id)
-                }}
-              >
-                {content}
-              </button>
+            const group = id === "dpad_group" || id === "face_group"
+            if (p.hidden && (!editing || (group && selected !== id))) return null
+            const inDpad = id.startsWith("dpad_") && id !== "dpad_group"
+            const inFace = ["south", "east", "west", "north"].includes(id)
+            if (
+              (inDpad &&
+                (!placements.dpad_group.hidden || (editing && selected === "dpad_group"))) ||
+              (inFace && (!placements.face_group.hidden || (editing && selected === "face_group")))
             )
+              return null
+            const rect = controllerControlRect(p, area.width, area.height)
+            if (id === "dpad_group" || id === "face_group")
+              return (
+                <ControllerButtonGroup
+                  key={id}
+                  id={id}
+                  rect={rect}
+                  hidden={(button) => placements[button].hidden && !editing}
+                  renderButton={(button, bounds) => renderButton(button, bounds, true)}
+                  onPointerDown={(event) => beginDrag(event, id)}
+                  onPointerMove={moveDrag}
+                  onPointerEnd={() => {
+                    drag.current = null
+                  }}
+                />
+              )
+            return renderButton(id, rect)
           })}
       </div>
       {editing && (
@@ -288,8 +346,60 @@ export function ControllerOverlay({
           </div>
           {!collapsed && (
             <>
-              <p>Drag a control to move it. Rotate to edit the other layout.</p>
+              <p>Drag a control or group to move it. Rotate to edit the other layout.</p>
+              <p>
+                Enable a button group to move and resize its buttons together. Disable it to
+                position buttons individually. Shorter trigger travel is more sensitive.
+              </p>
               <fieldset disabled={saving}>
+                <label className="controller-editor-check">
+                  <input
+                    type="checkbox"
+                    checked={draft.grid.enabled}
+                    onChange={(event) =>
+                      setDraft((value) => ({
+                        ...value,
+                        grid: { ...value.grid, enabled: event.target.checked },
+                      }))
+                    }
+                  />
+                  Snap to grid
+                </label>
+                <label>
+                  <span>Grid spacing: {draft.grid.size} px</span>
+                  <input
+                    aria-label="Grid spacing (px)"
+                    type="range"
+                    min="8"
+                    max="64"
+                    value={draft.grid.size}
+                    onChange={(event) =>
+                      setDraft((value) => ({
+                        ...value,
+                        grid: {
+                          ...value.grid,
+                          size: Math.max(8, Math.min(64, Number(event.target.value))),
+                        },
+                      }))
+                    }
+                  />
+                </label>
+                <label>
+                  <span>Trigger travel: {draft.triggerTravelPx} px</span>
+                  <input
+                    aria-label="Trigger travel (px)"
+                    type="range"
+                    min="24"
+                    max="400"
+                    value={draft.triggerTravelPx}
+                    onChange={(event) =>
+                      setDraft((value) => ({
+                        ...value,
+                        triggerTravelPx: Math.max(24, Math.min(400, Number(event.target.value))),
+                      }))
+                    }
+                  />
+                </label>
                 <label>
                   Control
                   <select
@@ -309,8 +419,8 @@ export function ControllerOverlay({
                   <input
                     aria-label="Control size"
                     type="range"
-                    min="44"
-                    max="140"
+                    min={selected.endsWith("_group") ? 140 : 44}
+                    max={selected.endsWith("_group") ? 240 : 140}
                     value={placement.size}
                     onChange={(event) => changePlacement({ size: Number(event.target.value) })}
                   />
@@ -345,7 +455,7 @@ export function ControllerOverlay({
                     checked={!placement.hidden}
                     onChange={(event) => changePlacement({ hidden: !event.target.checked })}
                   />
-                  Visible
+                  {selected.endsWith("_group") ? "Group buttons" : "Visible"}
                 </label>
                 <label>
                   Opacity

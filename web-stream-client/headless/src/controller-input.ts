@@ -1,5 +1,8 @@
 import {
   GAMEPAD_BUTTONS,
+  controllerGroupButtons,
+  controllerTriggerValue,
+  type GamepadButton,
   GAMEPAD_CONTROLS,
   neutralControllerState,
   type ControllerState,
@@ -9,13 +12,26 @@ import {
 export interface ControllerInputOptions {
   surface: HTMLElement
   onState: (state: ControllerState) => void
+  triggerTravelPx?: number
 }
 
 /** Binds any DOM controls marked with data-controller-control. It owns no transport or markup. */
-export function attachControllerInput({ surface, onState }: ControllerInputOptions) {
+export function attachControllerInput({
+  surface,
+  onState,
+  triggerTravelPx = 120,
+}: ControllerInputOptions) {
+  if (!Number.isFinite(triggerTravelPx) || triggerTravelPx <= 0)
+    throw new RangeError("triggerTravelPx must be a positive finite distance")
   const gestures = new Map<
     number | string,
-    { control: HTMLElement; bounds: DOMRect; id: GamepadControl; value: [number, number] | number }
+    {
+      control: HTMLElement
+      bounds: DOMRect
+      id: GamepadControl
+      value: [number, number] | number | GamepadButton[]
+      startY: number
+    }
   >()
   let frame: number | undefined
   let disposed = false
@@ -28,8 +44,14 @@ export function attachControllerInput({ surface, onState }: ControllerInputOptio
     if (frame !== undefined) win.cancelAnimationFrame(frame)
     frame = undefined
     const state = neutralControllerState()
-    for (const { id, value } of gestures.values()) {
-      if (id === "left_axis") state.left_stick = value as [number, number]
+    for (const { id, value, control } of gestures.values()) {
+      if (id === "dpad_group" || id === "face_group") {
+        for (const button of value as GamepadButton[]) {
+          const child = control.querySelector(`[data-controller-control="${button}"]`)
+          if (!state.buttons.includes(button) && child && !child.matches(":disabled"))
+            state.buttons.push(button)
+        }
+      } else if (id === "left_axis") state.left_stick = value as [number, number]
       else if (id === "right_axis") state.right_stick = value as [number, number]
       else if (id === "left_trigger" || id === "right_trigger") state[id] = value as number
       else if (!state.buttons.includes(id)) state.buttons.push(id)
@@ -44,7 +66,11 @@ export function attachControllerInput({ surface, onState }: ControllerInputOptio
     for (const control of surface.querySelectorAll<HTMLElement>("[data-controller-control]")) {
       const id = control.dataset.controllerControl as GamepadControl
       const gesture = [...gestures.values()].find((g) => g.id === id)
-      control.toggleAttribute("data-pressed", !!gesture)
+      control.toggleAttribute(
+        "data-pressed",
+        state.buttons.includes(id as GamepadButton) ||
+          (!!gesture && !GAMEPAD_BUTTONS.some((button) => button === id)),
+      )
       const axis = id === "left_axis" || id === "right_axis"
       const value = gesture?.value ?? (axis ? [0, 0] : 0)
       if (axis) {
@@ -75,9 +101,17 @@ export function attachControllerInput({ surface, onState }: ControllerInputOptio
     rect: DOMRect,
     id: GamepadControl,
     event: PointerEvent,
-  ): [number, number] | number {
+    startY: number,
+  ): [number, number] | number | GamepadButton[] {
     if (id === "left_trigger" || id === "right_trigger")
-      return Math.max(0, Math.min(1, 1 - (event.clientY - rect.top) / rect.height))
+      return controllerTriggerValue(startY, event.clientY, triggerTravelPx)
+    if (id === "dpad_group" || id === "face_group")
+      return controllerGroupButtons(
+        id,
+        (event.clientX - rect.left) / rect.width,
+        (event.clientY - rect.top) / rect.height,
+        Math.max(0.22, event.width / rect.width / 2),
+      )
     if (id !== "left_axis" && id !== "right_axis") return 1
     const x = (event.clientX - rect.left - rect.width / 2) / (rect.width / 2)
     const y = (event.clientY - rect.top - rect.height / 2) / (rect.height / 2)
@@ -87,19 +121,35 @@ export function attachControllerInput({ surface, onState }: ControllerInputOptio
   surface.addEventListener(
     "pointerdown",
     (event) => {
-      const control = controlFor(event)
-      if (!control || event.button !== 0 || doc.hidden) return
+      const control =
+        (event.target as Element).closest<HTMLElement>("[data-controller-group]") ??
+        controlFor(event)
+      if (
+        !control ||
+        !surface.contains(control) ||
+        control.matches(":disabled") ||
+        !GAMEPAD_CONTROLS.includes(control.dataset.controllerControl as GamepadControl) ||
+        event.button !== 0 ||
+        doc.hidden
+      )
+        return
       const id = control.dataset.controllerControl as GamepadControl
       event.preventDefault()
       event.stopPropagation()
       if (
-        !GAMEPAD_BUTTONS.some((button) => button === id) &&
+        (id.endsWith("_axis") || id.endsWith("_trigger")) &&
         [...gestures.values()].some((g) => g.id === id)
       )
         return
       control.setPointerCapture(event.pointerId)
       const bounds = control.getBoundingClientRect()
-      gestures.set(event.pointerId, { control, bounds, id, value: valueAt(bounds, id, event) })
+      gestures.set(event.pointerId, {
+        control,
+        bounds,
+        id,
+        startY: event.clientY,
+        value: valueAt(bounds, id, event, event.clientY),
+      })
       publish()
     },
     options,
@@ -110,8 +160,9 @@ export function attachControllerInput({ surface, onState }: ControllerInputOptio
       const gesture = gestures.get(event.pointerId)
       if (!gesture) return
       event.preventDefault()
-      gesture.value = valueAt(gesture.bounds, gesture.id, event)
-      if (frame === undefined) frame = win.requestAnimationFrame(publish)
+      gesture.value = valueAt(gesture.bounds, gesture.id, event, gesture.startY)
+      if (gesture.id.endsWith("_group")) publish()
+      else if (frame === undefined) frame = win.requestAnimationFrame(publish)
     },
     options,
   )
@@ -125,8 +176,14 @@ export function attachControllerInput({ surface, onState }: ControllerInputOptio
       event.preventDefault()
       if (event.repeat) return
       const id = control.dataset.controllerControl as GamepadControl
-      if (id === "left_axis" || id === "right_axis") return
-      gestures.set(`key:${id}`, { control, bounds: control.getBoundingClientRect(), id, value: 1 })
+      if (id === "left_axis" || id === "right_axis" || id.endsWith("_group")) return
+      gestures.set(`key:${id}`, {
+        control,
+        bounds: control.getBoundingClientRect(),
+        id,
+        startY: 0,
+        value: 1,
+      })
       publish()
     },
     options,

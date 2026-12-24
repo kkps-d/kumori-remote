@@ -522,12 +522,23 @@ test("desktop override, layout editing, save retry, and reload preserve user cho
     await editor.waitFor()
     const preview = page.getByRole("group", { name: "Controller layout preview" })
     const leftStick = preview.getByRole("button", { name: "Left stick", exact: true })
+    await page.getByLabel("Snap to grid").check()
+    await page.getByLabel("Grid spacing (px)").fill("20")
+    await page.getByLabel("Trigger travel (px)").fill("80")
     const beforeDrag = await leftStick.boundingBox()
     await page.evaluate(() => {
       window.viewerFixture.inputs.length = 0
     })
     await leftStick.dragTo(preview.getByRole("button", { name: "Right stick", exact: true }))
-    assert.notEqual((await leftStick.boundingBox()).x, beforeDrag.x)
+    const snapped = await leftStick.boundingBox()
+    const gridBounds = await preview.boundingBox()
+    assert.notEqual(snapped.x, beforeDrag.x)
+    for (const coordinate of [
+      snapped.x + snapped.width / 2 - gridBounds.x,
+      snapped.y + snapped.height / 2 - gridBounds.y,
+    ])
+      assert.ok(Math.abs(coordinate / 20 - Math.round(coordinate / 20)) < 0.01)
+    assert.equal(await preview.getAttribute("data-grid"), "true")
     assert.equal(
       await page.evaluate(() =>
         window.viewerFixture.inputs.map(JSON.parse).some((m) => m.type === "gamepad"),
@@ -562,6 +573,9 @@ test("desktop override, layout editing, save retry, and reload preserve user cho
     const layout = await page.evaluate(() =>
       JSON.parse(localStorage.getItem("kumori.controller.layout.v1")),
     )
+    assert.equal(layout.version, 2)
+    assert.deepEqual(layout.grid, { enabled: true, size: 20 })
+    assert.equal(layout.triggerTravelPx, 80)
     assert.equal(layout.landscape.south.size, 72)
     assert.equal(layout.landscape.south.hidden, true)
     assert.equal(layout.portrait.south.hidden, false)
@@ -844,5 +858,228 @@ test("landscape overlay respects simple/full controls and isolates touch input",
     } finally {
       await context.close()
     }
+  }
+})
+
+for (const profile of ["xbox", "playstation"]) {
+  test(`${profile} groups slide across eight directions and overlapping face buttons without lifting`, async () => {
+    const context = await browser.newContext({
+      viewport: { width: 844, height: 390 },
+      hasTouch: true,
+      isMobile: true,
+    })
+    const page = await context.newPage()
+    try {
+      await page.goto(
+        `${fixture}?controller&profiles${profile === "playstation" ? "&playstation" : ""}`,
+      )
+      const overlay = page.getByRole("group", { name: "Touch controller controls" })
+      await overlay.waitFor()
+      const session = await context.newCDPSession(page)
+      const touch = (id, rect, x, y) => ({
+        id,
+        x: rect.x + rect.width * x,
+        y: rect.y + rect.height * y,
+        radiusX: 2,
+        radiusY: 2,
+        force: 1,
+      })
+      const expectButtons = async (expected) => {
+        await page.waitForFunction((buttons) => {
+          const state = window.viewerFixture.inputs
+            .map(JSON.parse)
+            .filter((m) => m.type === "gamepad")
+            .at(-1)?.state
+          return (
+            state &&
+            JSON.stringify([...state.buttons].sort()) === JSON.stringify([...buttons].sort())
+          )
+        }, expected)
+      }
+      const dpad = await overlay.getByRole("group", { name: "D-pad", exact: true }).boundingBox()
+      await session.send("Input.dispatchTouchEvent", {
+        type: "touchStart",
+        touchPoints: [touch(1, dpad, 0.5, 0.1)],
+      })
+      for (const [x, y, buttons] of [
+        [0.5, 0.1, ["dpad_up"]],
+        [0.9, 0.1, ["dpad_up", "dpad_right"]],
+        [0.9, 0.5, ["dpad_right"]],
+        [0.9, 0.9, ["dpad_right", "dpad_down"]],
+        [0.5, 0.9, ["dpad_down"]],
+        [0.1, 0.9, ["dpad_down", "dpad_left"]],
+        [0.1, 0.5, ["dpad_left"]],
+        [0.1, 0.1, ["dpad_left", "dpad_up"]],
+        [0.5, 0.5, []],
+      ]) {
+        await session.send("Input.dispatchTouchEvent", {
+          type: "touchMove",
+          touchPoints: [touch(1, dpad, x, y)],
+        })
+        await expectButtons(buttons)
+      }
+      await session.send("Input.dispatchTouchEvent", { type: "touchEnd", touchPoints: [] })
+      const face = await overlay
+        .getByRole("group", { name: "Face buttons", exact: true })
+        .boundingBox()
+      await session.send("Input.dispatchTouchEvent", {
+        type: "touchStart",
+        touchPoints: [touch(2, face, 0.5, 0.16)],
+      })
+      await expectButtons(["north"])
+      for (const [x, y, buttons] of [
+        [0.75, 0.25, ["north", "east"]],
+        [0.84, 0.5, ["east"]],
+        [0.5, 0.5, ["north", "east", "south", "west"]],
+        [1.1, 0.5, []],
+        [0.5, 0.84, ["south"]],
+      ]) {
+        await session.send("Input.dispatchTouchEvent", {
+          type: "touchMove",
+          touchPoints: [touch(2, face, x, y)],
+        })
+        await expectButtons(buttons)
+      }
+      await session.send("Input.dispatchTouchEvent", {
+        type: "touchStart",
+        touchPoints: [touch(2, face, 0.5, 0.84), touch(3, face, 0.5, 0.16)],
+      })
+      await expectButtons(["south", "north"])
+      await session.send("Input.dispatchTouchEvent", {
+        type: "touchEnd",
+        touchPoints: [touch(2, face, 0.5, 0.84)],
+      })
+      await expectButtons(["north"])
+      await session.send("Input.dispatchTouchEvent", { type: "touchCancel", touchPoints: [] })
+      await expectButtons([])
+    } finally {
+      await context.close()
+    }
+  })
+}
+
+test("analog triggers start at touch origin, ignore X movement, and honor saved downward travel", async () => {
+  const context = await browser.newContext({
+    viewport: { width: 844, height: 390 },
+    hasTouch: true,
+    isMobile: true,
+  })
+  const page = await context.newPage()
+  try {
+    await page.goto(`${fixture}?controller`)
+    await page.getByRole("group", { name: "Touch controller controls" }).waitFor()
+    // Save through the same layout boundary used by the standalone host.
+    await page.evaluate(async () => {
+      const { defaultControllerLayout } = await import("/tests/fixtures/controller-defaults.ts")
+      const layout = defaultControllerLayout()
+      layout.triggerTravelPx = 80
+      localStorage.setItem("kumori.controller.layout.v1", JSON.stringify(layout))
+    })
+    await page.reload()
+    const overlay = page.getByRole("group", { name: "Touch controller controls" })
+    await overlay.waitFor()
+    const session = await context.newCDPSession(page)
+    const expectTrigger = async (id, expected) =>
+      page.waitForFunction(
+        ({ id, expected }) => {
+          const state = window.viewerFixture.inputs
+            .map(JSON.parse)
+            .filter((m) => m.type === "gamepad")
+            .at(-1)?.state
+          return state && Math.abs(state[id] - expected) < 0.01
+        },
+        { id, expected },
+      )
+    for (const [id, label] of [
+      ["left_trigger", "Left trigger"],
+      ["right_trigger", "Right trigger"],
+    ]) {
+      const rect = await overlay.getByRole("button", { name: label, exact: true }).boundingBox()
+      const start = {
+        id: 1,
+        x: rect.x + rect.width * 0.25,
+        y: rect.y + rect.height * 0.75,
+        radiusX: 2,
+        radiusY: 2,
+        force: 1,
+      }
+      await session.send("Input.dispatchTouchEvent", { type: "touchStart", touchPoints: [start] })
+      await expectTrigger(id, 0)
+      for (const [dx, dy, value] of [
+        [90, 0, 0],
+        [90, -20, 0],
+        [90, 40, 0.5],
+        [-60, 80, 1],
+        [0, 130, 1],
+        [0, 0, 0],
+      ]) {
+        await session.send("Input.dispatchTouchEvent", {
+          type: "touchMove",
+          touchPoints: [{ ...start, x: start.x + dx, y: start.y + dy }],
+        })
+        await expectTrigger(id, value)
+      }
+      await session.send("Input.dispatchTouchEvent", { type: "touchCancel", touchPoints: [] })
+      await expectTrigger(id, 0)
+    }
+  } finally {
+    await context.close()
+  }
+})
+
+test("button groups resize and drag together with optional grid snapping", async () => {
+  const context = await browser.newContext({ viewport: { width: 1280, height: 800 } })
+  const page = await context.newPage()
+  try {
+    await page.goto(`${fixture}?controller`)
+    await page.getByRole("button", { name: "Show stream controls" }).click()
+    const menu = page.getByRole("button", { name: "Touch controller", exact: true })
+    await menu.click()
+    await page.getByRole("menuitemradio", { name: "Show", exact: true }).click()
+    await page.keyboard.press("Escape")
+    await menu.click()
+    await page.getByRole("menuitem", { name: "Customize layout" }).click()
+    await page.getByLabel("Control", { exact: true }).selectOption("dpad_group")
+    await page.getByLabel("Control size").fill("192")
+    await page.getByLabel("Snap to grid").check()
+    await page.getByLabel("Grid spacing (px)").fill("24")
+    await page.getByRole("button", { name: "Collapse editor" }).click()
+    const preview = page.getByRole("group", { name: "Controller layout preview" })
+    const group = preview.getByRole("group", { name: "D-pad", exact: true })
+    const bounds = await preview.boundingBox()
+    const move = async (dx, dy) => {
+      const rect = await group.boundingBox()
+      await page.mouse.move(rect.x + rect.width / 2, rect.y + rect.height / 2)
+      await page.mouse.down()
+      await page.mouse.move(rect.x + rect.width / 2 + dx, rect.y + rect.height / 2 + dy)
+      await page.mouse.up()
+      return group.boundingBox()
+    }
+    const snapped = await move(37, 53)
+    assert.equal(snapped.width, 192)
+    for (const value of [snapped.x + 96 - bounds.x, snapped.y + 96 - bounds.y])
+      assert.ok(Math.abs(value / 24 - Math.round(value / 24)) < 0.01)
+    const child = await group
+      .getByRole("button", { name: "D-pad right", exact: true })
+      .boundingBox()
+    assert.ok(Math.abs(child.x + child.width / 2 - snapped.x - snapped.width * 0.84) < 0.1)
+    await page.getByRole("button", { name: "Expand editor" }).click()
+    await page.getByLabel("Snap to grid").uncheck()
+    await page.getByRole("button", { name: "Collapse editor" }).click()
+    const free = await move(7, 11)
+    assert.ok(Math.abs(free.x - snapped.x - 7) < 0.1)
+    assert.ok(Math.abs(free.y - snapped.y - 11) < 0.1)
+    assert.equal(await preview.getAttribute("data-grid"), null)
+    await page.getByRole("button", { name: "Done", exact: true }).click()
+    await page.reload()
+    const savedGroup = page
+      .getByRole("group", { name: "Touch controller controls" })
+      .getByRole("group", { name: "D-pad", exact: true })
+    await savedGroup.waitFor()
+    const saved = await savedGroup.boundingBox()
+    assert.ok(Math.abs(saved.x - free.x) < 0.1 && Math.abs(saved.y - free.y) < 0.1)
+    assert.equal(saved.width, 192)
+  } finally {
+    await context.close()
   }
 })

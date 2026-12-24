@@ -1,5 +1,5 @@
 {
-  "updated": "2026-12-24",
+  "updated": "2026-12-25",
   "authoritative_source": "STATUS.json",
   "focus": "config-b",
   "workstreams": [
@@ -546,7 +546,7 @@
           "title": "Customizable touch controller in shared stream viewer",
           "status": "done",
           "area": "implementation",
-          "note": "Added framework-agnostic controller bindings and sender to the existing headless package, a responsive shared overlay/editor with Auto/Show/Hide, standalone local preferences, and authenticated account-backed Front Desk layouts. Linux bridges the ordered WebRTC input channel to the workload-local controller service with expiry and reset on session cleanup. Standalone SDL observed simultaneous button/stick/analog-trigger input and cancellation. Controls share the reusable viewer-glass primitive with the toolbar, statistics and other blurred viewer surfaces; production CSS preserves standard backdrop filtering and per-surface opacity overrides. Browser coverage includes rotation, persistence and save retry; physical handset acceptance remains open.",
+          "note": "Added framework-agnostic controller bindings and sender to the existing headless package, a responsive shared overlay/editor with Auto/Show/Hide, standalone local preferences, and authenticated account-backed Front Desk layouts. Linux bridges the ordered WebRTC input channel to the workload-local controller service with expiry and reset on session cleanup. Standalone SDL observed simultaneous button/stick/analog-trigger input and cancellation. Controls share the reusable viewer-glass primitive with the toolbar, statistics and other blurred viewer surfaces; production CSS preserves standard backdrop filtering and per-surface opacity overrides. Browser coverage includes rotation, persistence and save retry; physical handset acceptance remains open. Layout version 2 adds optional grid snapping, movable eight-way D-pad and overlapping face-button groups for Xbox/PlayStation, and configurable downward Y-only analog-trigger travel. Legacy layouts preserve independent placements during migration; Front Desk validates both schema versions.",
           "next_step": "Verify ergonomics and touch behavior on a physical phone/tablet. Windows gamepad injection, gyro, physical gamepad polling and custom action bindings are deferred.",
           "depends_on": [
             "container-gamepad-fixture"

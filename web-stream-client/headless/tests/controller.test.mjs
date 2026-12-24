@@ -2,6 +2,8 @@ import assert from "node:assert/strict"
 import { afterEach, beforeEach, mock, test } from "node:test"
 import {
   controllerControlRect,
+  controllerGroupButtons,
+  controllerTriggerValue,
   controllerVisible,
   createControllerSender,
   createInputSender,
@@ -16,7 +18,7 @@ afterEach(() => mock.timers.reset())
 test("layout validation rejects missing controls, unsupported versions, and unsafe sizes", () => {
   const layout = defaultControllerLayout()
   assert.deepEqual(parseControllerLayout(layout), layout)
-  assert.equal(parseControllerLayout({ ...layout, version: 2 }), null)
+  assert.equal(parseControllerLayout({ ...layout, version: 3 }), null)
   delete layout.portrait.south
   assert.equal(parseControllerLayout(layout), null)
   const malformed = defaultControllerLayout()
@@ -116,4 +118,75 @@ test("releaseAll clears the controller heartbeat as well as keyboard and mouse i
   mock.timers.tick(1000)
   assert.equal(channel.messages.length, count)
   sender.dispose()
+})
+
+test("legacy layouts migrate without changing independent button placements", () => {
+  const legacy = defaultControllerLayout()
+  legacy.version = 1
+  delete legacy.grid
+  delete legacy.triggerTravelPx
+  for (const orientation of ["portrait", "landscape"]) {
+    delete legacy[orientation].dpad_group
+    delete legacy[orientation].face_group
+  }
+  legacy.landscape.south.x = 0.37
+  const migrated = parseControllerLayout(legacy)
+  assert.equal(migrated.version, 2)
+  assert.deepEqual(migrated.landscape.south, legacy.landscape.south)
+  assert.equal(migrated.landscape.face_group.hidden, true)
+  assert.equal(migrated.portrait.dpad_group.hidden, true)
+  assert.equal(legacy.version, 1)
+  legacy.landscape.face_group = defaultControllerLayout().landscape.face_group
+  assert.equal(parseControllerLayout(legacy), null)
+})
+
+test("layout validation bounds grid, trigger travel and group size", () => {
+  for (const change of [
+    { grid: { enabled: true, size: 0 } },
+    { grid: { enabled: "yes", size: 16 } },
+    { triggerTravelPx: 0 },
+    { triggerTravelPx: 401 },
+  ])
+    assert.equal(parseControllerLayout({ ...defaultControllerLayout(), ...change }), null)
+  const layout = defaultControllerLayout()
+  layout.landscape.face_group.size = 240
+  assert.ok(parseControllerLayout(layout))
+  layout.landscape.face_group.size = 44
+  assert.equal(parseControllerLayout(layout), null)
+})
+
+test("D-pad sectors produce eight directions and a neutral center", () => {
+  for (const [x, y, expected] of [
+    [0.5, 0.1, ["dpad_up"]],
+    [0.9, 0.1, ["dpad_right", "dpad_up"]],
+    [0.9, 0.5, ["dpad_right"]],
+    [0.9, 0.9, ["dpad_right", "dpad_down"]],
+    [0.5, 0.9, ["dpad_down"]],
+    [0.1, 0.9, ["dpad_left", "dpad_down"]],
+    [0.1, 0.5, ["dpad_left"]],
+    [0.1, 0.1, ["dpad_left", "dpad_up"]],
+    [0.5, 0.5, []],
+    [1.1, 0.5, []],
+  ])
+    assert.deepEqual(controllerGroupButtons("dpad_group", x, y), expected)
+})
+
+test("face contact supports individual, adjacent and all buttons without direction cancellation", () => {
+  assert.deepEqual(controllerGroupButtons("face_group", 0.5, 0.16), ["north"])
+  assert.deepEqual(controllerGroupButtons("face_group", 0.75, 0.25), ["north", "east"])
+  assert.deepEqual(controllerGroupButtons("face_group", 0.5, 0.5), [
+    "north",
+    "east",
+    "south",
+    "west",
+  ])
+  assert.deepEqual(controllerGroupButtons("face_group", -0.1, 0.5), [])
+})
+
+test("triggers start at zero and increase only with downward travel", () => {
+  assert.equal(controllerTriggerValue(200, 200, 120), 0)
+  assert.equal(controllerTriggerValue(200, 140, 120), 0)
+  assert.equal(controllerTriggerValue(200, 260, 120), 0.5)
+  assert.equal(controllerTriggerValue(200, 260, 60), 1)
+  assert.equal(controllerTriggerValue(200, 500, 120), 1)
 })

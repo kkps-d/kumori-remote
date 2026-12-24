@@ -209,3 +209,20 @@
 .controller-control[data-wide-label] {
   font-size: 0.65rem;
 }
+
+.controller-button-group {
+  position: absolute;
+  pointer-events: auto;
+  touch-action: none;
+}
+.touch-controller[data-editing] .controller-button-group {
+  outline: 1px dashed #cde5ed;
+  outline-offset: 3px;
+  cursor: move;
+}
+.touch-controller[data-grid] {
+  background-image:
+    linear-gradient(to right, rgb(205 229 237 / 22%) 1px, transparent 1px),
+    linear-gradient(to bottom, rgb(205 229 237 / 22%) 1px, transparent 1px);
+  background-size: var(--controller-grid-size) var(--controller-grid-size);
+}

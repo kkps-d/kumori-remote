@@ -4,13 +4,13 @@ Controller input belongs to `@kumori/web-stream-client`; the React overlay and e
 
 ## Headless bindings
 
-Mark each DOM control with `data-controller-control` using a `GamepadControl` ID. Buttons use the canonical [virtual-gamepad button names](../../../virtual-gamepad/README.md#local-http-api); `left_axis` and `right_axis` are stick surfaces, and `left_trigger` and `right_trigger` are vertical analog sliders. Apply `touch-action: none` to controls and keep their surface outside keyboard/mouse stage listeners.
+Mark each DOM control with `data-controller-control` using a `GamepadControl` ID. Buttons use the canonical [virtual-gamepad button names](../../../virtual-gamepad/README.md#local-http-api); `left_axis` and `right_axis` are stick surfaces, and `left_trigger` and `right_trigger` start at zero on touch and increase with downward Y-only drag from that initial contact. `triggerTravelPx` sets the CSS-pixel distance to full depression (default 120); horizontal movement has no effect and dragging outside the trigger remains captured. Apply `touch-action: none` to controls and keep their surface outside keyboard/mouse stage listeners.
 
 ```ts
 import { attachControllerInput, createControllerSender } from "@kumori/web-stream-client"
 
 const sender = createControllerSender(connection.input)
-const binding = attachControllerInput({ surface, onState: sender.update })
+const binding = attachControllerInput({ surface, onState: sender.update, triggerTravelPx: 120 })
 // On unmount or mode change:
 binding.dispose()
 sender.dispose()
@@ -18,26 +18,30 @@ sender.dispose()
 
 `attachControllerInput` can instead send state to any transport callback. It uses pointer capture, immediate press/release edges, and one animation frame for continuous motion. It resets on blur, pagehide, hidden documents, cancellation, or disposal. Opposing D-pad directions cancel each other. Optional visual feedback uses `data-pressed`, `--stick-x`, `--stick-y`, and `--pressure` on controls. Space/Enter operate focused buttons and triggers.
 
+For continuous button clusters, mark a square parent with both `data-controller-control="dpad_group"` (or `face_group`) and the matching `data-controller-group` attribute. Render its enabled child buttons with their usual canonical control IDs; omitted children cannot be pressed. The group owns pointer capture, allowing a finger to slide between buttons and leave/re-enter without lifting. D-pad sectors provide eight directions with a neutral center. Face buttons use overlapping contact regions: edges press one, between buttons presses adjacent buttons, and the center presses all four; multiple fingers can hold any combination, including opposite face buttons. Each pointer releases independently. `controllerGroupButtons` exposes the same normalized hit testing for custom renderers. Render the up/north, right/east, down/south, and left/west button centers at `(0.5, 0.16)`, `(0.84, 0.5)`, `(0.5, 0.84)`, and `(0.16, 0.5)` within the square, with button diameters of `0.32` of its width. Space/Enter still operate individual child buttons.
+
 `receiveControllerProfile(channel)` observes the workload's actual controller and provides `getSnapshot`, `subscribe`, `select("xbox360" | "dualsense")`, `refresh`, and `dispose`. `StreamerAgentConnection.controller` supplies this client on normal connections. Selection returns a promise and pauses all `createControllerSender` instances on that channel until the agent acknowledges the actual profile and generation. Failed requests retain a confirmed device or disable input; a timeout keeps input paused until `refresh()` confirms it. The profile is workload state, not a saved layout or browser preference. Older agents do not advertise profile state, so their profile selector remains disabled.
 
 The sender limits continuous motion to 125 Hz by default, preserves button and trigger edges, renews held state every 250 ms, and resets on disposal. `createInputSender(channel).releaseAll()` also clears controller senders on that channel. Dispose bindings before closing or replacing a connection; never reuse held state after reconnect. Excessive channel buffering closes the channel instead of accumulating stale motion.
 
-## Layout document, version 1
+## Layout document, version 2
 
-Use `defaultControllerLayout()` for defaults and `parseControllerLayout(unknown)` at persistence boundaries. Parsing returns a detached valid document or `null`; unsupported versions are never automatically rewritten.
+Use `defaultControllerLayout()` for defaults and `parseControllerLayout(unknown)` at persistence boundaries. Parsing returns a detached valid document or `null`; version 1 documents migrate to version 2 in memory, preserving all individual placements with both groups disabled. Defaults enable groups. An explicit save persists the new version; unsupported versions are never automatically rewritten.
 
 | Field                          | Contract                                                                                                                |
 | ------------------------------ | ----------------------------------------------------------------------------------------------------------------------- |
-| `version`                      | Exactly `1`                                                                                                             |
+| `version`                      | Exactly `2`                                                                                                             |
+| `grid`                         | `{ enabled: boolean, size: number }`; spacing from `8` to `64` CSS pixels                                               |
+| `triggerTravelPx`              | Downward distance to full trigger depression, `24` to `400` CSS pixels                                                  |
 | `opacity`                      | Number from `0.25` to `1`                                                                                               |
 | `portrait`, `landscape`        | Each contains every `GAMEPAD_CONTROLS` ID exactly once                                                                  |
 | Placement `anchor`             | `left` or `right` horizontal edge                                                                                       |
 | Placement `x`, `y`             | Fractions from `0` to `1`; X measured from the anchor, Y from the bottom                                                |
 | Placement `offsetX`, `offsetY` | CSS pixel offsets from `-200` to `200`, positive right/down; preserve compact default button clusters on larger screens |
-| Placement `size`               | Preferred CSS pixels from `44` to `140`                                                                                 |
+| Placement `size`               | Preferred CSS pixels from `44` to `140`; `dpad_group` and `face_group` use `140` to `240`                               |
 | Placement `hidden`             | Boolean                                                                                                                 |
 
-All fields are required; unknown fields and control IDs are rejected. `controllerControlRect` resolves a placement inside the usable area without modifying the document. The shared overlay reserves viewer controls and safe-area insets, selects orientation from its available area, and clamps controls to its bounds. Dragging replaces the selected control's pixel offsets with a normalized placement. Resize and rotation never write preferences.
+All fields are required; unknown fields and control IDs are rejected. `controllerControlRect` resolves a placement inside the usable area without modifying the document. The shared overlay reserves viewer controls and safe-area insets, selects orientation from its available area, and clamps controls to its bounds. Dragging replaces the selected control's pixel offsets with a normalized placement. With grid snapping enabled, dragging aligns control/group centers to the visible grid intersections inside the usable area. Grid settings and trigger travel apply across both orientations. Enabling a group replaces its independently positioned member buttons; disable the group to restore independent positioning. Individual member visibility still applies inside groups, while group placement and size determine their geometry. Resize and rotation never write preferences.
 
 ## Host integration
 
@@ -47,6 +51,6 @@ Supply `controllerLayout`, `onControllerLayoutChange`, `controllerVisibility`, a
 
 Visibility is `auto`, `show`, or `hide`. Auto shows the overlay when the primary pointer is coarse and cannot hover; window width and user-agent strings are not device detection. The overlay also requires an active connection and `gamepadSupported: true`. The Controller section switches the actual virtual device between Xbox 360 and DualSense; PlayStation updates face symbols and shoulder/menu labels while keeping canonical control IDs and the layout document unchanged. Some games need a restart to recognize a replacement device. A physical controller does not change visibility. The menu remains available in both simple and full viewer modes. Opening menus, editing, hiding, rotation, and disconnect release held controller input.
 
-The standalone host saves layouts under `kumori.controller.layout.v1`. Both hosts keep the per-browser visibility override under `kumori.controller.visibility.v1`, defaulting to Auto. The exported `useLocalControllerVisibility` is an optional host adapter.
+The standalone host retains the storage key `kumori.controller.layout.v1` for migration compatibility, storing version 2 documents after saving. Both hosts keep the per-browser visibility override under `kumori.controller.visibility.v1`, defaulting to Auto. The exported `useLocalControllerVisibility` is an optional host adapter.
 
-Front Desk loads `GET /api/v1/preferences/controller`, returning `{ "layout": null }` or a saved layout. Authenticated, CSRF-protected `PUT` accepts `{ "layout": <document> }` and returns `204`. The account record stores only a validated layout, with a 16 KiB document limit; saving replaces that account's layout. Layouts never enter Front Desk local storage. See the [stream protocol](../../../docs/configurations/A/protocol.md) for transport and backend availability.
+Front Desk loads `GET /api/v1/preferences/controller`, returning `{ "layout": null }` or a saved layout. Authenticated, CSRF-protected `PUT` accepts `{ "layout": <document> }` and returns `204`. The account API accepts versions 1 and 2 and stores the validated document unchanged, with a 16 KiB document limit; saving replaces that account's layout. Layouts never enter Front Desk local storage. See the [stream protocol](../../../docs/configurations/A/protocol.md) for transport and backend availability.

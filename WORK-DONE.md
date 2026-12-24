@@ -2,6 +2,8 @@
 
 ## 2026-12-25
 
+- Added optional controller grid snapping, sliding eight-way D-pad and overlapping Xbox/PlayStation face-button groups, and configurable downward analog-trigger travel; preserved legacy layouts and account/local persistence.
+
 - Kept shared viewer glass defaults below per-surface variants in the CSS cascade, preserving configurable opacity in optimized builds and isolating nested surfaces.
 
 - Extended the fixed, scroll-blended library header to desktop while retaining desktop search and keyboard access in the top bar, with the theme toggle before search.

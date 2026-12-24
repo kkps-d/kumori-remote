@@ -19,6 +19,8 @@ export const GAMEPAD_BUTTONS = [
 export type GamepadButton = (typeof GAMEPAD_BUTTONS)[number]
 export type GamepadControl =
   | GamepadButton
+  | "dpad_group"
+  | "face_group"
   | "left_axis"
   | "right_axis"
   | "left_trigger"
@@ -50,13 +52,17 @@ export interface ControllerPlacement {
   hidden: boolean
 }
 export interface ControllerLayout {
-  version: 1
+  version: 2
+  grid: { enabled: boolean; size: number }
+  triggerTravelPx: number
   opacity: number
   portrait: Record<GamepadControl, ControllerPlacement>
   landscape: Record<GamepadControl, ControllerPlacement>
 }
 export const GAMEPAD_CONTROLS: readonly GamepadControl[] = [
   ...GAMEPAD_BUTTONS,
+  "dpad_group",
+  "face_group",
   "left_axis",
   "right_axis",
   "left_trigger",
@@ -91,6 +97,8 @@ export function defaultControllerLayout(): ControllerLayout {
       controls[id].offsetX = offsetX
       controls[id].offsetY = offsetY
     }
+    place("dpad_group", "left", clusterX, clusterY, 140)
+    place("face_group", "right", clusterX, clusterY, 140)
     place("left_axis", "left", portrait ? 0.18 : 0.31, 0.1, 88)
     place("right_axis", "right", portrait ? 0.18 : 0.31, 0.1, 88)
     place("left_stick", "left", portrait ? 0.37 : 0.43, 0.08)
@@ -104,15 +112,64 @@ export function defaultControllerLayout(): ControllerLayout {
     place("guide", "left", 0.5, portrait ? 0.48 : 0.72)
     return controls
   }
-  return { version: 1, opacity: 0.75, portrait: arrangement(true), landscape: arrangement(false) }
+  return {
+    version: 2,
+    grid: { enabled: false, size: 16 },
+    triggerTravelPx: 120,
+    opacity: 0.75,
+    portrait: arrangement(true),
+    landscape: arrangement(false),
+  }
 }
 
 /** Reject unknown versions and malformed values instead of silently corrupting a saved layout. */
 export function parseControllerLayout(value: unknown): ControllerLayout | null {
   if (!value || typeof value !== "object") return null
-  const layout = value as ControllerLayout
-  if (Object.keys(layout).sort().join(",") !== "landscape,opacity,portrait,version") return null
-  if (layout.version !== 1 || !inRange(layout.opacity, 0.25, 1)) return null
+  let raw: Omit<ControllerLayout, "version"> & { version: number }
+  try {
+    raw = structuredClone(value) as typeof raw
+  } catch {
+    return null
+  }
+  if (raw.version === 1) {
+    if (Object.keys(raw).sort().join(",") !== "landscape,opacity,portrait,version") return null
+    const defaults = defaultControllerLayout()
+    for (const orientation of ["portrait", "landscape"] as const) {
+      if (!raw[orientation] || typeof raw[orientation] !== "object") return null
+      if (
+        Object.keys(raw[orientation]).length !== GAMEPAD_CONTROLS.length - 2 ||
+        Object.hasOwn(raw[orientation], "dpad_group") ||
+        Object.hasOwn(raw[orientation], "face_group")
+      )
+        return null
+      for (const id of ["dpad_group", "face_group"] as const)
+        raw[orientation][id] = { ...defaults[orientation][id], hidden: true }
+    }
+    Object.assign(raw, {
+      version: 2,
+      grid: defaults.grid,
+      triggerTravelPx: defaults.triggerTravelPx,
+    })
+  }
+  const layout = raw as ControllerLayout
+  if (
+    Object.keys(layout).sort().join(",") !==
+    "grid,landscape,opacity,portrait,triggerTravelPx,version"
+  )
+    return null
+  if (
+    layout.version !== 2 ||
+    !inRange(layout.opacity, 0.25, 1) ||
+    !inRange(layout.triggerTravelPx, 24, 400)
+  )
+    return null
+  if (
+    !layout.grid ||
+    Object.keys(layout.grid).sort().join(",") !== "enabled,size" ||
+    typeof layout.grid.enabled !== "boolean" ||
+    !inRange(layout.grid.size, 8, 64)
+  )
+    return null
   for (const orientation of ["portrait", "landscape"] as const) {
     const controls = layout[orientation]
     if (!controls || typeof controls !== "object") return null
@@ -126,7 +183,7 @@ export function parseControllerLayout(value: unknown): ControllerLayout | null {
         !inRange(p.y, 0, 1) ||
         !inRange(p.offsetX, -200, 200) ||
         !inRange(p.offsetY, -200, 200) ||
-        !inRange(p.size, 44, 140) ||
+        !inRange(p.size, id.endsWith("_group") ? 140 : 44, id.endsWith("_group") ? 240 : 140) ||
         typeof p.hidden !== "boolean"
       )
         return null
@@ -157,4 +214,38 @@ export function controllerControlRect(p: ControllerPlacement, width: number, hei
     top: Math.max(0, Math.min(height - size, height * (1 - p.y) + p.offsetY - size / 2)),
     size,
   }
+}
+
+export function controllerGroupButtons(
+  group: "dpad_group" | "face_group",
+  x: number,
+  y: number,
+  contactRadius = 0.22,
+): GamepadButton[] {
+  if (x < 0 || x > 1 || y < 0 || y > 1) return []
+  if (group === "dpad_group") {
+    const dx = x - 0.5
+    const dy = y - 0.5
+    if (Math.hypot(dx, dy) < 0.12) return []
+    const buttons: GamepadButton[] = []
+    if (Math.abs(dx) > Math.abs(dy) * Math.tan(Math.PI / 8))
+      buttons.push(dx > 0 ? "dpad_right" : "dpad_left")
+    if (Math.abs(dy) > Math.abs(dx) * Math.tan(Math.PI / 8))
+      buttons.push(dy > 0 ? "dpad_down" : "dpad_up")
+    return buttons
+  }
+  return (
+    [
+      ["north", 0.5, 0.16],
+      ["east", 0.84, 0.5],
+      ["south", 0.5, 0.84],
+      ["west", 0.16, 0.5],
+    ] as const
+  )
+    .filter(([, cx, cy]) => Math.hypot(x - cx, y - cy) <= 0.16 + contactRadius)
+    .map(([button]) => button)
+}
+
+export function controllerTriggerValue(startY: number, currentY: number, travelPx: number): number {
+  return Math.max(0, Math.min(1, (currentY - startY) / travelPx))
 }

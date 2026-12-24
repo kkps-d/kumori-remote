@@ -46,3 +46,37 @@ func TestControllerPreferencesAreValidatedPersistedAndAccountScoped(t *testing.T
 	alice.expect(t, "PUT", path, "", map[string]any{"layout": layout}, 400)
 	alice.expect(t, "GET", path, "", nil, 200)
 }
+
+func TestControllerPreferencesVersionTwo(t *testing.T) {
+	f := setup(t)
+	f.account(t, "alice", "alice-player")
+	alice := newBrowser(t, f.http.URL, "alice")
+	const path = "/api/v1/preferences/controller"
+	layout := testControllerLayout()
+	layout["version"] = 2
+	layout["grid"] = map[string]any{"enabled": true, "size": 20}
+	layout["triggerTravelPx"] = 80
+	for _, orientation := range []string{"portrait", "landscape"} {
+		controls := layout[orientation].(map[string]any)
+		for _, id := range []string{"dpad_group", "face_group"} {
+			controls[id] = map[string]any{"anchor": "right", "x": .2, "y": .3, "size": 140, "offsetX": 0, "offsetY": 0, "hidden": false}
+		}
+	}
+	alice.expect(t, "PUT", path, "", map[string]any{"layout": layout}, 204)
+	var saved struct {
+		Layout map[string]any `json:"layout"`
+	}
+	if err := json.Unmarshal(newBrowser(t, f.http.URL, "alice").expect(t, "GET", path, "", nil, 200), &saved); err != nil || saved.Layout["triggerTravelPx"] != float64(80) {
+		t.Fatal("version two settings did not persist", err)
+	}
+	for _, invalid := range []any{0, 401, nil} {
+		layout["triggerTravelPx"] = invalid
+		alice.expect(t, "PUT", path, "", map[string]any{"layout": layout}, 400)
+	}
+	layout["triggerTravelPx"] = 80
+	layout["grid"].(map[string]any)["size"] = 0
+	alice.expect(t, "PUT", path, "", map[string]any{"layout": layout}, 400)
+	layout["grid"].(map[string]any)["size"] = 20
+	layout["landscape"].(map[string]any)["face_group"].(map[string]any)["size"] = 44
+	alice.expect(t, "PUT", path, "", map[string]any{"layout": layout}, 400)
+}
