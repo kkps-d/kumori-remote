@@ -489,7 +489,7 @@
       "id": "container-gamepad",
       "title": "Container gamepad testing",
       "status": "active",
-      "summary": "Two Gamescope workloads can independently hot-swap Xbox 360, DualSense, or no controller. Manual Bluetooth verification remains open.",
+      "summary": "Isolated virtual controllers and a customizable shared stream-viewer touch controller are implemented. Standalone SDL acceptance passed; physical handset and Bluetooth acceptance remain open.",
       "constraints": [
         "Use the Kumori game container runtime for verification.",
         "Cover basic controls, Back/Start/Guide, and DualSense gyroscope input."
@@ -538,6 +538,23 @@
             {
               "label": "Browser controls",
               "href": "virtual-gamepad/README.md#browser-controls"
+            }
+          ]
+        },
+        {
+          "id": "container-gamepad-stream-controller",
+          "title": "Customizable touch controller in shared stream viewer",
+          "status": "done",
+          "area": "implementation",
+          "note": "Added framework-agnostic controller bindings and sender to the existing headless package, a responsive shared overlay/editor with Auto/Show/Hide, standalone local preferences, and authenticated account-backed Front Desk layouts. Linux bridges the ordered WebRTC input channel to the workload-local controller service with expiry and reset on session cleanup. Standalone SDL observed simultaneous button/stick/analog-trigger input and cancellation. Browser coverage includes rotation, persistence and save retry; physical handset acceptance remains open.",
+          "next_step": "Verify ergonomics and touch behavior on a physical phone/tablet. Windows gamepad injection, gyro, physical gamepad polling and custom action bindings are deferred.",
+          "depends_on": [
+            "container-gamepad-fixture"
+          ],
+          "refs": [
+            {
+              "label": "Controller integration contract",
+              "href": "web-stream-client/headless/docs/controller.md"
             }
           ]
         }

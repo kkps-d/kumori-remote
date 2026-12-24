@@ -21,3 +21,7 @@ Import `StreamViewer` and `useStreamerAgentViewer` from `@kumori/web-stream-ui`,
 The host owns authentication, connection creation, launch readiness, reconnect policy, and navigation. Supply `onReconnect`, `onDisconnect`, and `onClose`; Close stream disconnects the viewer before notifying the host to close it. `canReconnectSession` gates retry, while `closeLabel` and `connectionNotice` customize host navigation and explanatory text. Disconnecting a viewer does not stop a workload.
 
 Front desk supplies its authenticated workload connector and observes workload/account lifecycle. The standalone application supplies direct or legacy game connections and owns recent devices and thumbnail capture through the optional `videoRef`. Device history is never maintained by the shared viewer.
+
+## Touch controller
+
+Both viewer modes include Auto/Show/Hide and layout customization when the agent supports gamepad input. Supply host-owned layout and visibility preferences through the [controller integration contract](../../headless/docs/controller.md#host-integration). The standalone application uses local storage; Front Desk uses its authenticated account-preferences API for layouts and browser-local visibility.

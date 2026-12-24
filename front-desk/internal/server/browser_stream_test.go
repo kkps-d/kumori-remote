@@ -73,7 +73,7 @@ func TestBrowserStreamFixtureServer(t *testing.T) {
 						settings[k] = v
 					}
 				}
-				value := map[string]any{"state": "active", "source": map[string]int{"width": 1920, "height": 1080}, "settings": settings, "limits": map[string]any{"resolution": map[string]int{"width": 1920, "height": 1080}, "framerate": 120, "bitrateKbps": 25000}, "encoders": []any{map[string]any{"id": "x264", "label": "x264", "available": true}}, "inputAvailable": true, "audioAvailable": true, "touchSupported": false}
+				value := map[string]any{"state": "active", "source": map[string]int{"width": 1920, "height": 1080}, "settings": settings, "limits": map[string]any{"resolution": map[string]int{"width": 1920, "height": 1080}, "framerate": 120, "bitrateKbps": 25000}, "encoders": []any{map[string]any{"id": "x264", "label": "x264", "available": true}}, "inputAvailable": true, "audioAvailable": true, "touchSupported": false, "gamepadSupported": true}
 				encoded, _ := json.Marshal(value)
 				body = string(encoded)
 			case "stats":

@@ -409,3 +409,162 @@ test("shared full viewer exposes desktop input, shortcuts, preferences and close
     await page.close()
   }
 })
+
+test("touch controller defaults to mobile, preserves multitouch edges and releases on cancel", async () => {
+  const context = await browser.newContext({
+    viewport: { width: 390, height: 844 },
+    hasTouch: true,
+    isMobile: true,
+  })
+  const page = await context.newPage()
+  try {
+    await page.goto(`${fixture}?controller`)
+    const overlay = page.getByRole("group", { name: "Touch controller controls" })
+    await overlay.waitFor()
+    const point = async (name) => {
+      const rect = await overlay.getByRole("button", { name, exact: true }).boundingBox()
+      return { x: rect.x + rect.width / 2, y: rect.y + rect.height / 2 }
+    }
+    const south = await point("A")
+    const stick = await point("Left stick")
+    const session = await context.newCDPSession(page)
+    const touch = (id, p) => ({ id, ...p, radiusX: 2, radiusY: 2, force: 1 })
+    await page.evaluate(() => {
+      window.viewerFixture.inputs.length = 0
+    })
+    await session.send("Input.dispatchTouchEvent", {
+      type: "touchStart",
+      touchPoints: [touch(1, south), touch(2, stick)],
+    })
+    await session.send("Input.dispatchTouchEvent", {
+      type: "touchMove",
+      touchPoints: [touch(1, south), touch(2, { x: stick.x + 22, y: stick.y - 11 })],
+    })
+    await page.waitForFunction(() =>
+      window.viewerFixture.inputs
+        .map(JSON.parse)
+        .some(
+          (m) =>
+            m.type === "gamepad" &&
+            m.state.buttons.includes("south") &&
+            m.state.left_stick[0] > 0.4,
+        ),
+    )
+    await session.send("Input.dispatchTouchEvent", { type: "touchCancel", touchPoints: [] })
+    await page.waitForFunction(() => {
+      const states = window.viewerFixture.inputs.map(JSON.parse).filter((m) => m.type === "gamepad")
+      return (
+        states.at(-1)?.state.buttons.length === 0 &&
+        states.at(-1).state.left_stick.every((v) => v === 0)
+      )
+    })
+    const inputs = await page.evaluate(() => window.viewerFixture.inputs.map(JSON.parse))
+    assert.equal(
+      inputs.some((m) => ["touch", "move", "moveBy", "button"].includes(m.type)),
+      false,
+    )
+    await page.setViewportSize({ width: 844, height: 390 })
+    await page.locator('.touch-controller[data-orientation="landscape"]').waitFor()
+    const bounds = await overlay.boundingBox()
+    for (const rect of await overlay.getByRole("button").evaluateAll((controls) =>
+      controls.map((c) => {
+        const r = c.getBoundingClientRect()
+        return { x: r.x, y: r.y, right: r.right, bottom: r.bottom }
+      }),
+    )) {
+      assert.ok(rect.x >= bounds.x - 1 && rect.y >= bounds.y - 1)
+      assert.ok(
+        rect.right <= bounds.x + bounds.width + 1 && rect.bottom <= bounds.y + bounds.height + 1,
+      )
+    }
+    for (const [width, height] of [
+      [320, 568],
+      [768, 1024],
+      [1024, 768],
+    ]) {
+      await page.setViewportSize({ width, height })
+      await assertNoOverflow(page)
+      assert.equal(
+        await page.getByRole("button", { name: "Touch controller", exact: true }).isVisible(),
+        true,
+      )
+    }
+  } finally {
+    await context.close()
+  }
+})
+
+test("desktop override, layout editing, save retry, and reload preserve user choices", async () => {
+  const context = await browser.newContext({ viewport: { width: 1280, height: 800 } })
+  const page = await context.newPage()
+  try {
+    await page.goto(`${fixture}?controller`)
+    const overlay = page.getByRole("group", { name: "Touch controller controls" })
+    assert.equal(await overlay.count(), 0)
+    const menu = page.getByRole("button", { name: "Touch controller", exact: true })
+    await menu.click()
+    await page.getByRole("menuitemradio", { name: "Show", exact: true }).click()
+    await page.keyboard.press("Escape")
+    await overlay.waitFor()
+    await menu.click()
+    await page.getByRole("menuitem", { name: "Customize layout" }).click()
+    const editor = page.getByRole("region", { name: "Customize controller layout" })
+    await editor.waitFor()
+    const preview = page.getByRole("group", { name: "Controller layout preview" })
+    const leftStick = preview.getByRole("button", { name: "Left stick", exact: true })
+    const beforeDrag = await leftStick.boundingBox()
+    await page.evaluate(() => {
+      window.viewerFixture.inputs.length = 0
+    })
+    await leftStick.dragTo(preview.getByRole("button", { name: "Right stick", exact: true }))
+    assert.notEqual((await leftStick.boundingBox()).x, beforeDrag.x)
+    assert.equal(
+      await page.evaluate(() =>
+        window.viewerFixture.inputs.map(JSON.parse).some((m) => m.type === "gamepad"),
+      ),
+      false,
+    )
+    await page.getByLabel("Control", { exact: true }).selectOption("south")
+    await page.getByLabel("Control size").focus()
+    await page.keyboard.press("Home")
+    for (let step = 0; step < 28; step++) await page.keyboard.press("ArrowRight")
+    await page.getByLabel("Controller opacity").focus()
+    await page.keyboard.press("End")
+    for (let step = 0; step < 3; step++) await page.keyboard.press("ArrowLeft")
+    await page.getByLabel("Visible", { exact: true }).uncheck()
+    await page.evaluate(() => {
+      window.originalStorageWrite = Storage.prototype.setItem
+      Storage.prototype.setItem = function () {
+        throw new Error("Storage full")
+      }
+    })
+    await page.getByRole("button", { name: "Done", exact: true }).click()
+    await page.getByRole("alert").filter({ hasText: "Could not save your layout" }).waitFor()
+    assert.equal(await page.getByLabel("Control size").inputValue(), "72")
+    await page.evaluate(() => {
+      Storage.prototype.setItem = window.originalStorageWrite
+    })
+    await page.getByRole("button", { name: "Done", exact: true }).click()
+    await editor.waitFor({ state: "detached" })
+    await page.reload()
+    await overlay.waitFor()
+    assert.equal(await overlay.getByRole("button", { name: "A", exact: true }).count(), 0)
+    const layout = await page.evaluate(() =>
+      JSON.parse(localStorage.getItem("kumori.controller.layout.v1")),
+    )
+    assert.equal(layout.landscape.south.size, 72)
+    assert.equal(layout.landscape.south.hidden, true)
+    assert.equal(layout.portrait.south.hidden, false)
+    await menu.click()
+    await page.getByRole("menuitemradio", { name: "Hide", exact: true }).click()
+    await page.keyboard.press("Escape")
+    await overlay.waitFor({ state: "detached" })
+    assert.equal(
+      await page.evaluate(() => localStorage.getItem("kumori.controller.visibility.v1")),
+      "hide",
+    )
+    await assertAccessible(page)
+  } finally {
+    await context.close()
+  }
+})

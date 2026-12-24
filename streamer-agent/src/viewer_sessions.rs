@@ -326,6 +326,7 @@ impl ViewerSessions {
         self.capabilities.update(|snapshot| {
             snapshot.observe_video(session.source_resolution(), session.encoder_options());
             snapshot.observe_input(session.input_unavailable(), session.touch_supported());
+            snapshot.gamepad_supported = Some(session.gamepad_supported());
             // An offer without audio says nothing about the device's audio availability.
             if session.audio_requested() {
                 snapshot.audio_unavailable_reason = session.audio_unavailable().map(str::to_owned);

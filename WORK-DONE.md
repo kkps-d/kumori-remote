@@ -2,6 +2,8 @@
 
 ## 2026-12-24
 
+- Added a customizable touch gamepad to the shared stream viewer, with portrait/landscape layouts, Auto/Show/Hide, standalone local preferences and account-backed Front Desk layouts. Linux forwards WebRTC controller input to the existing workload-local virtual gamepad; simultaneous button, stick and trigger input reached the standalone SDL tester.
+
 - Unified front-desk and standalone streaming controls in `@kumori/web-stream-ui`, with explicit simple/full modes, embedded preferences and styling, and full-mode keyboard shortcuts. Hosts retain connection lifecycle, navigation, and device history.
 
 - Moved browser input and reset to an ordered WebSocket while retaining the HTTP API for scripts. SDL observed every edge in the rapid alternating and repeated tap checks without accumulating delay.

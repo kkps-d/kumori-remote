@@ -1,7 +1,17 @@
-import { connectHttpSession, type OpenConnection } from "@kumori/web-stream-client";
-import { StreamViewer, useStreamerAgentViewer } from "@kumori/web-stream-ui";
-import { useEffect, useMemo, useRef } from "react";
-import { streamRequest, validateStreamSessionEndpoint } from "./api";
+import {
+  defaultControllerLayout,
+  parseControllerLayout,
+  connectHttpSession,
+  type ControllerLayout,
+  type OpenConnection,
+} from "@kumori/web-stream-client";
+import {
+  StreamViewer,
+  useStreamerAgentViewer,
+  useLocalControllerVisibility,
+} from "@kumori/web-stream-ui";
+import { useEffect, useMemo, useRef, useState } from "react";
+import { api, streamRequest, validateStreamSessionEndpoint } from "./api";
 import type { Game, Workload } from "./types";
 
 export function EmbeddedViewer({
@@ -17,6 +27,37 @@ export function EmbeddedViewer({
   onClose: () => void;
   mode?: "simple" | "full";
 }) {
+  const [controllerLayout, setControllerLayout] = useState(defaultControllerLayout);
+  const [controllerLoading, setControllerLoading] = useState(true);
+  const [controllerError, setControllerError] = useState("");
+  const [controllerVisibility, setControllerVisibility] = useLocalControllerVisibility();
+  useEffect(() => {
+    let active = true;
+    api<{ layout: unknown }>("/api/v1/preferences/controller")
+      .then(({ layout }) => {
+        if (!active) return;
+        const parsed = parseControllerLayout(layout);
+        if (layout !== null && !parsed) throw new Error("Unsupported layout");
+        setControllerLayout(parsed ?? defaultControllerLayout());
+      })
+      .catch(() => {
+        if (active)
+          setControllerError(
+            "Could not load your saved controller layout. Using defaults for this session.",
+          );
+      })
+      .finally(() => {
+        if (active) setControllerLoading(false);
+      });
+    return () => {
+      active = false;
+    };
+  }, []);
+  async function saveControllerLayout(layout: ControllerLayout) {
+    await api("/api/v1/preferences/controller", "PUT", { layout });
+    setControllerLayout(layout);
+    setControllerError("");
+  }
   const open = useMemo<OpenConnection>(() => {
     const base = new URL(
       `/api/v1/workloads/${encodeURIComponent(workloadId)}/stream`,
@@ -108,6 +149,12 @@ export function EmbeddedViewer({
     <div className="h-svh">
       <StreamViewer
         state={state}
+        controllerLayout={controllerLayout}
+        onControllerLayoutChange={saveControllerLayout}
+        controllerLayoutLoading={controllerLoading}
+        controllerLayoutError={controllerError}
+        controllerVisibility={controllerVisibility}
+        onControllerVisibilityChange={setControllerVisibility}
         mode={mode}
         title={title}
         onDisconnect={disconnect}

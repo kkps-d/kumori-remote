@@ -522,6 +522,30 @@ test(
       0,
     );
     await second.keyboard.press("Escape");
+    await second.getByRole("button", { name: "Touch controller", exact: true }).click();
+    await second.getByRole("menuitem", { name: "Customize layout" }).click();
+    await second.getByLabel("Control", { exact: true }).selectOption("south");
+    await second.getByLabel("Visible", { exact: true }).uncheck();
+    await second.getByRole("button", { name: "Done", exact: true }).click();
+    await second
+      .getByRole("region", { name: "Customize controller layout" })
+      .waitFor({ state: "detached" });
+    const preferences = await (
+      await context.request.get(url + "/api/v1/preferences/controller")
+    ).json();
+    assert.equal(preferences.layout.landscape.south.hidden, true);
+    assert.equal(preferences.layout.portrait.south.hidden, false);
+    assert.equal(
+      await second.evaluate(() => localStorage.getItem("kumori.controller.layout.v1")),
+      null,
+    );
+    await second.getByRole("button", { name: "Close stream", exact: true }).click();
+    await second.getByRole("button", { name: "Resume stream", exact: true }).click();
+    await second.getByRole("button", { name: "Touch controller", exact: true }).click();
+    await second.getByRole("menuitem", { name: "Customize layout" }).click();
+    await second.getByLabel("Control", { exact: true }).selectOption("south");
+    assert.equal(await second.getByLabel("Visible", { exact: true }).isChecked(), false);
+    await second.getByRole("button", { name: "Cancel", exact: true }).click();
     await second.getByRole("button", { name: "Close stream", exact: true }).click();
     assert.deepEqual(errors, []);
   },

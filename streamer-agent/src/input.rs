@@ -5,6 +5,7 @@
 mod channel;
 #[cfg(target_os = "linux")]
 mod eis;
+pub mod gamepad;
 pub mod touch;
 
 use std::collections::HashSet;
@@ -145,7 +146,7 @@ fn apply<B: InputBackend, T: TouchBackend>(
             }
         }
         InputMessage::Cursor { visible } => set_stream_cursor(visible),
-        InputMessage::Unknown => return Err(Rejected::Unknown),
+        InputMessage::Gamepad { .. } | InputMessage::Unknown => return Err(Rejected::Unknown),
     }
     Ok(())
 }
@@ -184,6 +185,9 @@ pub enum InputMessage {
         contacts: Vec<Contact>,
         #[serde(default)]
         canceled: bool,
+    },
+    Gamepad {
+        state: Option<gamepad::ControllerState>,
     },
     ReleaseAll,
     /// Shows or hides the cursor in the stream.

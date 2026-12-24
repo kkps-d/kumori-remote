@@ -6,7 +6,14 @@ import {
   TooltipProvider,
   TooltipTrigger,
 } from "@kumori/ui"
-import { LEAVE_SHORTCUT, type StreamClientState } from "@kumori/web-stream-client"
+import {
+  controllerVisible,
+  defaultControllerLayout,
+  LEAVE_SHORTCUT,
+  type ControllerLayout,
+  type ControllerVisibility,
+  type StreamClientState,
+} from "@kumori/web-stream-client"
 import {
   ChevronDown,
   ChevronUp,
@@ -28,6 +35,9 @@ import {
   useStreamPlayback,
   useStreamSettings,
 } from "./hooks"
+import { ControllerMenu } from "./ControllerMenu"
+import { ControllerOverlay } from "./ControllerOverlay"
+import "./controller.css"
 import { InputMenu } from "./InputMenu"
 import { StatsHud } from "./StatsHud"
 import { StatsMenu } from "./StatsMenu"
@@ -48,6 +58,12 @@ export interface StreamViewerProps {
   closeLabel?: string
   connectionNotice?: string
   videoRef?: RefObject<HTMLVideoElement | null>
+  controllerLayout?: ControllerLayout
+  onControllerLayoutChange?: (layout: ControllerLayout) => void | Promise<void>
+  controllerVisibility?: ControllerVisibility
+  onControllerVisibilityChange?: (visibility: ControllerVisibility) => void
+  controllerLayoutLoading?: boolean
+  controllerLayoutError?: string
 }
 export function StreamViewer({
   state,
@@ -60,7 +76,36 @@ export function StreamViewer({
   closeLabel = "Close",
   connectionNotice = "",
   videoRef,
+  controllerLayout,
+  onControllerLayoutChange,
+  controllerVisibility,
+  onControllerVisibilityChange,
+  controllerLayoutLoading = false,
+  controllerLayoutError = "",
 }: StreamViewerProps) {
+  const [fallbackLayout, setFallbackLayout] = useState(defaultControllerLayout)
+  const [fallbackVisibility, setFallbackVisibility] = useState<ControllerVisibility>("auto")
+  const [editingController, setEditingController] = useState(false)
+  const [automaticController, setAutomaticController] = useState(() =>
+    controllerVisible(
+      "auto",
+      matchMedia("(pointer: coarse)").matches,
+      matchMedia("(hover: hover)").matches,
+    ),
+  )
+  const actualVisibility = controllerVisibility ?? fallbackVisibility
+  useEffect(() => {
+    const coarse = matchMedia("(pointer: coarse)")
+    const hover = matchMedia("(hover: hover)")
+    const update = () =>
+      setAutomaticController(controllerVisible("auto", coarse.matches, hover.matches))
+    coarse.addEventListener("change", update)
+    hover.addEventListener("change", update)
+    return () => {
+      coarse.removeEventListener("change", update)
+      hover.removeEventListener("change", update)
+    }
+  }, [])
   const simpleMode = mode === "simple"
   const connection = "connection" in state ? state.connection : undefined
   const connected = state.status === "connected"
@@ -79,7 +124,7 @@ export function StreamViewer({
   const [handleDimmed, setHandleDimmed] = useState(false)
   const [cursorNearHandle, setCursorNearHandle] = useState(false)
   const [captured, setCaptured] = useState(false)
-  const [, setOpenMenuCount] = useState(0)
+  const [openMenuCount, setOpenMenuCount] = useState(0)
 
   const showDock = !dockHidden || !connected
 
@@ -115,9 +160,16 @@ export function StreamViewer({
   if (touch === "touchscreen" && touchSupported !== true) touch = "direct"
   if (simpleMode) touch = "trackpad"
   const inputAvailable = settings.info?.inputAvailable === true
+  const controllerSupported = settings.info?.gamepadSupported === true
+  const showController =
+    connected &&
+    controllerSupported &&
+    !controllerLayoutLoading &&
+    (openMenuCount === 0 || editingController) &&
+    (editingController || controllerVisible(actualVisibility, automaticController, false))
 
   const inputSender = useRemoteInput({
-    connection: inputAvailable ? connection : undefined,
+    connection: inputAvailable && !editingController ? connection : undefined,
     stageRef: stage,
     videoRef: video,
     ...input,
@@ -127,6 +179,10 @@ export function StreamViewer({
     onLeaveKeyboard: leave,
     onPointerLockChange: handlePointerLockChange,
   })
+
+  useEffect(() => {
+    if (editingController && document.pointerLockElement) document.exitPointerLock()
+  }, [editingController])
 
   const trackMenu = useCallback((open: boolean) => {
     setOpenMenuCount((count) => Math.max(0, count + (open ? 1 : -1)))
@@ -150,7 +206,8 @@ export function StreamViewer({
     endMessage = state.reason ? reasons[state.reason] : "The viewer session ended."
   }
 
-  const showCaptureHint = connected && inputAvailable && !captured && gaming.mouse === "relative"
+  const showCaptureHint =
+    connected && inputAvailable && !captured && !showController && gaming.mouse === "relative"
 
   const canReconnect =
     state.status === "ended" || state.status === "failed" || state.status === "idle"
@@ -184,6 +241,16 @@ export function StreamViewer({
             <video ref={video} playsInline aria-label="Game video" />
           </div>
 
+          {showController && connection && (
+            <ControllerOverlay
+              key={editingController ? "editing" : "playing"}
+              channel={connection.input}
+              layout={controllerLayout ?? fallbackLayout}
+              editing={editingController}
+              onSave={onControllerLayoutChange ?? setFallbackLayout}
+              onCancel={() => setEditingController(false)}
+            />
+          )}
           {connection && connected && (
             <StatsHud
               connection={connection}
@@ -205,7 +272,10 @@ export function StreamViewer({
           )}
 
           {showDock ? (
-            <div className="viewer-dock-wrap absolute top-3.5 left-[50%] [transform:translateX(-50%)] z-[20] max-w-[calc(100%_-_24px)]">
+            <div
+              hidden={editingController}
+              className="viewer-dock-wrap absolute top-3.5 left-[50%] [transform:translateX(-50%)] z-[20] max-w-[calc(100%_-_24px)]"
+            >
               <div
                 className="viewer-dock flex items-center gap-[3px] min-h-11.5 p-[5px_7px_5px_14px] rounded-[999px] [background:rgb(18_20_22_/_54%)] [backdrop-filter:blur(18px)] [-webkit-backdrop-filter:blur(18px)] [box-shadow:0_0_0_1px_rgb(255_255_255_/_11%),_0_14px_36px_rgb(0_0_0_/_34%)] [color:#f0f4f7] [animation:viewer-dock-enter_var(--duration-normal)_var(--ease-out)] max-[640px]:pl-[7px]"
                 role="toolbar"
@@ -222,6 +292,19 @@ export function StreamViewer({
                 <span
                   className="viewer-dock-sep w-[1px] h-5 [background:rgb(255_255_255_/_14%)] m-[0_3px] shrink-0"
                   aria-hidden="true"
+                />
+                <ControllerMenu
+                  visibility={actualVisibility}
+                  onVisibilityChange={(value) => {
+                    setEditingController(false)
+                    const updateVisibility = onControllerVisibilityChange ?? setFallbackVisibility
+                    updateVisibility(value)
+                  }}
+                  supported={connected && controllerSupported}
+                  loading={controllerLayoutLoading}
+                  layoutError={controllerLayoutError}
+                  onEdit={() => setEditingController(true)}
+                  onOpenChange={trackMenu}
                 />
                 {!simpleMode && (
                   <InputMenu

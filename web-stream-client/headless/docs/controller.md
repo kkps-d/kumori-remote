@@ -1,0 +1,50 @@
+# Touch controller
+
+Controller input belongs to `@kumori/web-stream-client`; the React overlay and editor belong to `@kumori/web-stream-ui`. Hosts own persistence and session authorization. The controller supports one gamepad with Xbox button labels, two sticks, analog triggers, and simultaneous pointers. Gyro, physical gamepad polling, custom action bindings, and multiple controllers are outside this version.
+
+## Headless bindings
+
+Mark each DOM control with `data-controller-control` using a `GamepadControl` ID. Buttons use the canonical [virtual-gamepad button names](../../../virtual-gamepad/README.md#local-http-api); `left_axis` and `right_axis` are stick surfaces, and `left_trigger` and `right_trigger` are vertical analog sliders. Apply `touch-action: none` to controls and keep their surface outside keyboard/mouse stage listeners.
+
+```ts
+import { attachControllerInput, createControllerSender } from "@kumori/web-stream-client"
+
+const sender = createControllerSender(connection.input)
+const binding = attachControllerInput({ surface, onState: sender.update })
+// On unmount or mode change:
+binding.dispose()
+sender.dispose()
+```
+
+`attachControllerInput` can instead send state to any transport callback. It uses pointer capture, immediate press/release edges, and one animation frame for continuous motion. It resets on blur, pagehide, hidden documents, cancellation, or disposal. Opposing D-pad directions cancel each other. Optional visual feedback uses `data-pressed`, `--stick-x`, `--stick-y`, and `--pressure` on controls. Space/Enter operate focused buttons and triggers.
+
+The sender limits continuous motion to 125 Hz by default, preserves button and trigger edges, renews held state every 250 ms, and resets on disposal. `createInputSender(channel).releaseAll()` also clears controller senders on that channel. Dispose bindings before closing or replacing a connection; never reuse held state after reconnect. Excessive channel buffering closes the channel instead of accumulating stale motion.
+
+## Layout document, version 1
+
+Use `defaultControllerLayout()` for defaults and `parseControllerLayout(unknown)` at persistence boundaries. Parsing returns a detached valid document or `null`; unsupported versions are never automatically rewritten.
+
+| Field                          | Contract                                                                                                                |
+| ------------------------------ | ----------------------------------------------------------------------------------------------------------------------- |
+| `version`                      | Exactly `1`                                                                                                             |
+| `opacity`                      | Number from `0.25` to `1`                                                                                               |
+| `portrait`, `landscape`        | Each contains every `GAMEPAD_CONTROLS` ID exactly once                                                                  |
+| Placement `anchor`             | `left` or `right` horizontal edge                                                                                       |
+| Placement `x`, `y`             | Fractions from `0` to `1`; X measured from the anchor, Y from the bottom                                                |
+| Placement `offsetX`, `offsetY` | CSS pixel offsets from `-200` to `200`, positive right/down; preserve compact default button clusters on larger screens |
+| Placement `size`               | Preferred CSS pixels from `44` to `140`                                                                                 |
+| Placement `hidden`             | Boolean                                                                                                                 |
+
+All fields are required; unknown fields and control IDs are rejected. `controllerControlRect` resolves a placement inside the usable area without modifying the document. The shared overlay reserves viewer controls and safe-area insets, selects orientation from its available area, and clamps controls to its bounds. Dragging replaces the selected control's pixel offsets with a normalized placement. Resize and rotation never write preferences.
+
+## Host integration
+
+Supply `controllerLayout`, `onControllerLayoutChange`, `controllerVisibility`, and `onControllerVisibilityChange` to `StreamViewer`. The layout callback may return a promise: Done waits for it, and failures retain the draft for retry. Cancel discards the draft. Reset this layout restores only the currently displayed orientation. Collapse the editor to reach controls behind it. Editing pauses stream input.
+
+`controllerLayoutLoading` gates the overlay during account preference loading. `controllerLayoutError` displays a load failure in the controller menu. A host may use defaults for the current session when loading fails; it must not automatically overwrite the saved document. Without host callbacks the viewer retains only temporary in-memory settings.
+
+Visibility is `auto`, `show`, or `hide`. Auto shows the overlay when the primary pointer is coarse and cannot hover; window width and user-agent strings are not device detection. The overlay also requires an active connection and `gamepadSupported: true`. A physical controller does not change visibility. The menu remains available in both simple and full viewer modes. Opening menus, editing, hiding, rotation, and disconnect release held controller input.
+
+The standalone host saves layouts under `kumori.controller.layout.v1`. Both hosts keep the per-browser visibility override under `kumori.controller.visibility.v1`, defaulting to Auto. The exported `useLocalControllerVisibility` is an optional host adapter.
+
+Front Desk loads `GET /api/v1/preferences/controller`, returning `{ "layout": null }` or a saved layout. Authenticated, CSRF-protected `PUT` accepts `{ "layout": <document> }` and returns `204`. The account record stores only a validated layout, with a 16 KiB document limit; saving replaces that account's layout. Layouts never enter Front Desk local storage. See the [stream protocol](../../../docs/configurations/A/protocol.md) for transport and backend availability.

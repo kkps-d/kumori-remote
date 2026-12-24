@@ -20,7 +20,7 @@ pub use os::{
     probe_encoder, runs_on, show_cursor, use_physical_pixels,
 };
 #[cfg(target_os = "linux")]
-pub use os::{EisConnection, open_pipewire_socket};
+pub use os::{EisConnection, GamepadBridge, open_pipewire_socket};
 
 /// Linux driver updates can leave user-space libraries incompatible with the loaded kernel module.
 pub fn exit_on_driver_mismatch() {

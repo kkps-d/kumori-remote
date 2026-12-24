@@ -1,0 +1,208 @@
+.controller-menu-trigger {
+  border-radius: 999px !important;
+  background: transparent !important;
+  color: #dde6eb !important;
+}
+.controller-menu-trigger:hover:not(:disabled) {
+  background: rgb(255 255 255 / 12%) !important;
+}
+.controller-menu {
+  background: rgb(18 20 22 / 94%) !important;
+  color: #eef3f6 !important;
+  border-color: rgb(255 255 255 / 16%) !important;
+}
+.controller-menu-note {
+  max-width: 22ch;
+  padding: 8px 12px;
+  font-size: 0.8rem;
+  color: #c8dce7;
+}
+.touch-controller {
+  position: absolute;
+  inset: max(76px, env(safe-area-inset-top)) max(12px, env(safe-area-inset-right))
+    max(12px, env(safe-area-inset-bottom)) max(12px, env(safe-area-inset-left));
+  z-index: 12;
+  pointer-events: none;
+  user-select: none;
+  -webkit-user-select: none;
+}
+.controller-control {
+  position: absolute;
+  display: grid;
+  place-items: center;
+  padding: 0;
+  border: 1px solid rgb(255 255 255 / 65%);
+  border-radius: 50%;
+  background: rgb(18 26 30 / 88%);
+  box-shadow: 0 3px 10px rgb(0 0 0 / 24%);
+  color: #fff;
+  font: 700 0.8rem/1 var(--font-body, system-ui, sans-serif);
+  opacity: var(--controller-opacity, 0.75);
+  touch-action: none;
+  pointer-events: auto;
+  -webkit-touch-callout: none;
+}
+.controller-control[data-pressed],
+.controller-control[data-selected] {
+  background: #124f5d;
+  border-color: #cde5ed;
+  opacity: 1;
+}
+.controller-control:focus-visible {
+  outline: 3px solid #cde5ed;
+  outline-offset: 3px;
+  opacity: 1;
+}
+.controller-control[data-axis] {
+  background: rgb(18 26 30 / 66%);
+}
+.controller-stick-cap {
+  display: grid;
+  place-items: center;
+  width: 58%;
+  height: 58%;
+  border: 1px solid rgb(255 255 255 / 70%);
+  border-radius: 50%;
+  background: rgb(18 26 30 / 90%);
+  transform: translate(var(--stick-x, 0%), var(--stick-y, 0%));
+  pointer-events: none;
+}
+.controller-control[data-trigger] {
+  border-radius: 12px;
+  background: linear-gradient(
+    to top,
+    #124f5d calc(var(--pressure, 0) * 100%),
+    rgb(18 26 30 / 88%) 0
+  );
+}
+.touch-controller[data-editing] .controller-control {
+  cursor: move;
+  outline: 1px dashed rgb(255 255 255 / 60%);
+  outline-offset: 3px;
+}
+.controller-control[data-hidden] {
+  opacity: 0.35;
+}
+.controller-editor {
+  position: absolute;
+  top: max(14px, env(safe-area-inset-top));
+  left: 50%;
+  transform: translateX(-50%);
+  z-index: 24;
+  width: min(460px, calc(100% - 24px));
+  max-height: min(50%, 330px);
+  overflow: auto;
+  padding: 16px;
+  border: 1px solid rgb(255 255 255 / 24%);
+  border-radius: 16px;
+  background: #121a1e;
+  box-shadow: 0 12px 32px rgb(0 0 0 / 32%);
+  color: #f4f7f8;
+  font: 0.8rem/1.4 var(--font-body, system-ui, sans-serif);
+}
+.controller-editor-heading {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  gap: 4px 12px;
+}
+.controller-editor-heading strong {
+  font-size: 0.95rem;
+}
+.controller-editor-heading span,
+.controller-editor p {
+  color: #c8dce7;
+}
+.controller-editor p {
+  margin: 8px 0 12px;
+}
+.controller-editor fieldset {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 8px 16px;
+  border: 0;
+  padding: 0;
+  margin: 0;
+}
+.controller-editor label {
+  display: grid;
+  gap: 4px;
+  min-width: 0;
+}
+.controller-editor select,
+.controller-editor button {
+  min-height: 36px;
+  border: 1px solid #808080;
+  border-radius: 7px;
+  background: #293b45;
+  color: #f4f7f8;
+  padding: 4px 8px;
+  font: inherit;
+}
+.controller-editor select,
+.controller-editor input {
+  width: 100%;
+  accent-color: #cde5ed;
+}
+.controller-editor .controller-editor-check {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+.controller-editor-check input {
+  width: 18px;
+  height: 18px;
+}
+.controller-editor-actions {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: end;
+  gap: 8px;
+  margin-top: 16px;
+}
+.controller-editor-actions button:first-child {
+  margin-right: auto;
+}
+.controller-editor button {
+  cursor: pointer;
+}
+.controller-editor button:hover {
+  background: #394f5b;
+}
+.controller-editor .controller-editor-done {
+  background: #1b6877;
+  border-color: #c8dce7;
+}
+.controller-editor button:focus-visible,
+.controller-editor select:focus-visible,
+.controller-editor input:focus-visible {
+  outline: 2px solid #cde5ed;
+  outline-offset: 3px;
+}
+.controller-editor button:disabled {
+  opacity: 0.6;
+  cursor: wait;
+}
+@media (pointer: coarse) {
+  .controller-editor button,
+  .controller-editor select {
+    min-height: 44px;
+  }
+}
+
+.controller-editor-heading {
+  align-items: center;
+}
+.controller-editor .controller-editor-toggle {
+  min-height: 28px;
+  width: 32px;
+  display: grid;
+  place-items: center;
+  padding: 0;
+}
+
+.viewer-dock {
+  max-width: 100%;
+  overflow-x: auto;
+  scrollbar-width: none;
+}

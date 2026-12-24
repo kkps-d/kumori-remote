@@ -1,5 +1,9 @@
 import { useEffect, useRef } from "react"
 import type { StreamerAgentConnection, StreamClientState } from "@kumori/web-stream-client"
+import {
+  useLocalControllerLayout,
+  useLocalControllerVisibility,
+} from "../viewer/controller-preferences"
 import { StreamViewer } from "../index"
 import { captureThumbnail, rememberDevice } from "../lib/recent-devices"
 
@@ -18,6 +22,8 @@ export function ViewerScreen({
   onDisconnect,
   gameSession = false,
 }: ViewerScreenProps) {
+  const [controllerLayout, saveControllerLayout] = useLocalControllerLayout()
+  const [controllerVisibility, saveControllerVisibility] = useLocalControllerVisibility()
   const videoRef = useRef<HTMLVideoElement>(null)
   useEffect(() => {
     if (gameSession || status !== "connected") return
@@ -47,6 +53,10 @@ export function ViewerScreen({
         mode="full"
         title={gameSession ? "Game stream" : address}
         videoRef={videoRef}
+        controllerLayout={controllerLayout}
+        onControllerLayoutChange={saveControllerLayout}
+        controllerVisibility={controllerVisibility}
+        onControllerVisibilityChange={saveControllerVisibility}
         onDisconnect={disconnect}
         onClose={() => {}}
         onReconnect={onDisconnect}

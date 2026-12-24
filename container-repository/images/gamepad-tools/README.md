@@ -48,3 +48,7 @@ docker run --rm --network host --cap-drop=ALL \
 ```
 
 Open [the controller page](http://127.0.0.1:8081/) in a browser on that host. For a browser on a different device, forward the loopback service through an authenticated HTTPS proxy. The controller page and state API share the same origin.
+
+## Standalone stream controller
+
+The launcher exports `KUMORI_GAMEPAD_PORT` so the streamer agent can forward its WebRTC gamepad input to this workload's controller service. Select an attached startup profile, for example `VIRTUAL_GAMEPAD_PROFILE=xbox360`, before opening the standalone viewer. The viewer's **Touch controller** menu offers Auto/Show/Hide and **Customize layout**. See the [controller contract](../../../web-stream-client/headless/docs/controller.md) for host integration and the [input protocol](../../../docs/configurations/A/protocol.md) for lease and reconnect behavior.

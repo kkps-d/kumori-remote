@@ -42,6 +42,7 @@ let info: StreamInfo = {
   audioAvailable: !unavailable,
   inputAvailable: !unavailable,
   touchSupported: false,
+  gamepadSupported: options.has("controller") && !unavailable,
   audioUnavailableReason: unavailable ? "No audio device" : null,
   inputUnavailableReason: unavailable ? "Input permission denied" : null,
 }

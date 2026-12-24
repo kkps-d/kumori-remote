@@ -15,6 +15,7 @@ trap 'exit 143' TERM
 trap 'exit 130' INT
 
 # Enumerate hidraw from this workload's /dev and rescan it on hotplug.
+export KUMORI_GAMEPAD_PORT="${VIRTUAL_GAMEPAD_PORT:-8081}"
 export SDL_HIDAPI_UDEV=0
 export SDL_JOYSTICK_DISABLE_UDEV=1
 /usr/local/bin/entrypoint.sh "$@" &

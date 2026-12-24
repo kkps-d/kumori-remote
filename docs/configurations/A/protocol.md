@@ -54,18 +54,18 @@ and obtain browser playback and network statistics through `getStats()`.
 
 Capability snapshots, active session lookups, and successful settings updates share these fields. Capability lookups return `200` even after authorization times out. Active sessions refresh cached values from actual capture.
 
-| Shared field                                         | Meaning or shape                                                                                         |
-| ---------------------------------------------------- | -------------------------------------------------------------------------------------------------------- |
-| `protocolVersion`                                    | `1`                                                                                                      |
-| `codecs`                                             | `{video: ["H264"], audio: ["opus"]}`                                                                     |
-| `inputMessages`                                      | Supported message names from the input table below                                                       |
-| `configuredLimits`                                   | `{maxResolution: {width, height}, framerate, bitrateKbps}`; a null dimension means no configured ceiling |
-| `defaults`                                           | `{framerate, bitrateKbps}`                                                                               |
-| `sessionEvents`                                      | `"sse"`                                                                                                  |
-| `source`                                             | `{width, height}` in pixels, or `null` if unknown                                                        |
-| `encoders`                                           | Array of `{id, label, available, unavailableReason}`, or `null` if unresolved                            |
-| `audioAvailable`, `inputAvailable`, `touchSupported` | `true`, `false`, or `null` if unknown                                                                    |
-| `audioUnavailableReason`, `inputUnavailableReason`   | Explanation when the corresponding availability is `false`; otherwise `null`                             |
+| Shared field                                                             | Meaning or shape                                                                                         |
+| ------------------------------------------------------------------------ | -------------------------------------------------------------------------------------------------------- |
+| `protocolVersion`                                                        | `1`                                                                                                      |
+| `codecs`                                                                 | `{video: ["H264"], audio: ["opus"]}`                                                                     |
+| `inputMessages`                                                          | Supported message names from the input table below                                                       |
+| `configuredLimits`                                                       | `{maxResolution: {width, height}, framerate, bitrateKbps}`; a null dimension means no configured ceiling |
+| `defaults`                                                               | `{framerate, bitrateKbps}`                                                                               |
+| `sessionEvents`                                                          | `"sse"`                                                                                                  |
+| `source`                                                                 | `{width, height}` in pixels, or `null` if unknown                                                        |
+| `encoders`                                                               | Array of `{id, label, available, unavailableReason}`, or `null` if unresolved                            |
+| `audioAvailable`, `inputAvailable`, `touchSupported`, `gamepadSupported` | `true`, `false`, or `null` if unknown                                                                    |
+| `audioUnavailableReason`, `inputUnavailableReason`                       | Explanation when the corresponding availability is `false`; otherwise `null`                             |
 
 For encoders, `null` means discovery is unresolved and `[]` means no options were found. An entry’s `available` can be `null`. Only `false` supplies an unavailability reason. Codecs and message names describe protocol support. Configured limits are ceilings, independent of measured performance or display refresh rate.
 
@@ -107,22 +107,27 @@ without trickle ICE. The offer must include H.264 so the agent can match its RTP
 payload type and profile. Media flows from the agent to the client, and the
 `input` channel carries JSON text messages:
 
-| Message example                                                           | Meaning                                                                   |
-| ------------------------------------------------------------------------- | ------------------------------------------------------------------------- |
-| `{"type":"move","x":0.5,"y":0.5}`                                         | Absolute position within video content, excluding letterboxing            |
-| `{"type":"moveBy","dx":10,"dy":-5}`                                       | Relative movement in pixels                                               |
-| `{"type":"button","button":0,"down":true}`                                | DOM button: left `0`, middle `1`, right `2`                               |
-| `{"type":"wheel","dx":0,"dy":120}`                                        | Scroll; 120 units/notch, positive right/down                              |
-| `{"type":"key","code":"KeyW","down":true}`                                | Physical key using `KeyboardEvent.code`                                   |
-| `{"type":"touch","contacts":[{"id":1,"x":0.5,"y":0.5}],"canceled":false}` | Full active contact set; missing IDs lift; cancellation defaults to false |
-| `{"type":"releaseAll"}`                                                   | Release keys/buttons and cancel touches                                   |
-| `{"type":"cursor","visible":false}`                                       | Show/hide the captured cursor                                             |
+| Message example                                                           | Meaning                                                                                 |
+| ------------------------------------------------------------------------- | --------------------------------------------------------------------------------------- |
+| `{"type":"move","x":0.5,"y":0.5}`                                         | Absolute position within video content, excluding letterboxing                          |
+| `{"type":"moveBy","dx":10,"dy":-5}`                                       | Relative movement in pixels                                                             |
+| `{"type":"button","button":0,"down":true}`                                | DOM button: left `0`, middle `1`, right `2`                                             |
+| `{"type":"wheel","dx":0,"dy":120}`                                        | Scroll; 120 units/notch, positive right/down                                            |
+| `{"type":"key","code":"KeyW","down":true}`                                | Physical key using `KeyboardEvent.code`                                                 |
+| `{"type":"touch","contacts":[{"id":1,"x":0.5,"y":0.5}],"canceled":false}` | Full active contact set; missing IDs lift; cancellation defaults to false               |
+| `{"type":"releaseAll"}`                                                   | Release keys/buttons, cancel touches, and neutralize the gamepad                        |
+| `{"type":"gamepad","state":null}`                                         | Neutralize the controller; a non-null full state supplies buttons, sticks, and triggers |
+| `{"type":"cursor","visible":false}`                                       | Show/hide the captured cursor                                                           |
 
 The `x` and `y` coordinates use normalized values from `0` to `1`, while other
-numeric input fields are integers. Setting `canceled` to `true` cancels touches.
+numeric mouse/keyboard/touch fields are integers. Controller axes and triggers are fractional. Setting `canceled` to `true` cancels touches.
 Clients can emulate mouse input when native touch is unavailable. The client
 releases held input when it loses focus or disconnects, and the agent releases
 it when the session or input channel closes.
+
+A `gamepad` state contains `buttons`, `left_stick`, `right_stick`, `left_trigger`, and `right_trigger`, using the [virtual-gamepad state ranges and button names](../../../virtual-gamepad/README.md#local-http-api), without gyro. Every field is required. Duplicate/unknown buttons, opposing D-pad directions, and out-of-range values are rejected. Missing `gamepadSupported` on older agents means unavailable.
+
+Linux controller input is opt-in: set `KUMORI_GAMEPAD_PORT` to the workload-local virtual-gamepad service's loopback port and attach its controller before connecting. The controller fixture launcher exports this automatically. The agent forwards ordered frames with the service's current device generation and a fixed one-second lease. Clients renew held state every 250 ms. Device changes or bridge failures require a viewer reconnect; the agent never creates devices or selects profiles. Closing the channel/session finishes a neutral reset before replacement. Service failure still releases input through lease expiry. Windows currently advertises no controller backend.
 
 For gamescope gaming-mouse support, the agent sends
 `{"type":"gamingMouseState","mode":"relative"}` on the same channel. The mode
