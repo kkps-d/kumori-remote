@@ -36,6 +36,9 @@ constexpr std::array buttons{
     Button::right_shoulder,
     Button::left_stick,
     Button::right_stick,
+    Button::back,
+    Button::start,
+    Button::guide,
 };
 
 bool belongs_to_dualsense(const lvh::DeviceNode &node, const std::string &address) {
@@ -108,6 +111,9 @@ bool kumori_gamepad_submit(Pad *pad, std::uint16_t pressed, const float *axes, c
         state.right_stick = {axes[2], -axes[3]};
         state.left_trigger = axes[4];
         state.right_trigger = axes[5];
+        if (!pad->dualsense_address.empty()) {
+            state.gyroscope = lvh::Vector3{axes[6], axes[7], axes[8]};
+        }
         auto status = pad->gamepad->submit(state);
         if (!status.ok()) {
             std::snprintf(error, size, "%s", status.message().c_str());

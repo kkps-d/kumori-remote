@@ -38,4 +38,5 @@ COPY --from=native /build/backend/_deps/libvirtualhid-src/LICENSES/HIDMaestro-MI
 COPY --from=virtual-gamepad /build/virtual-gamepad/target/release/virtual-gamepad /usr/local/bin/
 COPY --from=gamepad-tester /build/gamepad-tester/target/release/gamepad-tester /usr/local/bin/
 RUN ldconfig
+COPY --chmod=0755 container-repository/images/gamepad-tools/start-gamepad-workload.sh /usr/local/bin/start-gamepad-workload
 CMD ["start-streamer", "gamepad-tester"]

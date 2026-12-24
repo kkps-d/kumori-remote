@@ -1,17 +1,22 @@
 mod display;
+mod gyroscope;
 
 use std::env;
 use std::io::{self, Write};
-use std::time::Duration;
+use std::num::NonZeroU16;
+use std::time::{Duration, Instant};
 
 use sdl3::GamepadSubsystem;
 use sdl3::event::Event;
 use sdl3::gamepad::{Axis, Button as SdlButton, Gamepad, GamepadType};
 use sdl3::joystick::JoystickId;
 use sdl3::keyboard::Keycode;
+use sdl3::sensor::SensorType;
 use sdl3::sys::render::SDL_LOGICAL_PRESENTATION_LETTERBOX;
-use sdl3::video::FullscreenType;
+use sdl3::video::{FullscreenType, Window};
 use serde::Serialize;
+
+use gyroscope::Gyroscope;
 
 #[derive(Clone, Copy, PartialEq, Eq, PartialOrd, Ord, Serialize)]
 #[serde(rename_all = "snake_case")]
@@ -28,9 +33,12 @@ enum Button {
     RightBumper,
     LeftStick,
     RightStick,
+    Back,
+    Start,
+    Guide,
 }
 
-const BUTTONS: [(SdlButton, Button); 12] = [
+const BUTTONS: [(SdlButton, Button); 15] = [
     (SdlButton::South, Button::South),
     (SdlButton::East, Button::East),
     (SdlButton::West, Button::West),
@@ -43,6 +51,9 @@ const BUTTONS: [(SdlButton, Button); 12] = [
     (SdlButton::RightShoulder, Button::RightBumper),
     (SdlButton::LeftStick, Button::LeftStick),
     (SdlButton::RightStick, Button::RightStick),
+    (SdlButton::Back, Button::Back),
+    (SdlButton::Start, Button::Start),
+    (SdlButton::Guide, Button::Guide),
 ];
 
 const AXES: [Axis; 6] = [
@@ -123,6 +134,7 @@ struct Controller {
     name: String,
     kind: GamepadType,
     state: PadState,
+    gyro: Option<Gyroscope>,
 }
 
 impl Controller {
@@ -132,12 +144,17 @@ impl Controller {
             let name = gamepad.name().unwrap_or_else(|| "Gamepad".into());
             let kind = gamepad.r#type();
             let state = PadState::read(&gamepad);
+            let gyro = gamepad
+                .sensor_set_enabled(SensorType::Gyroscope, true)
+                .ok()
+                .map(|()| Gyroscope::default());
             Some(Self {
                 _gamepad: gamepad,
                 id,
                 name,
                 kind,
                 state,
+                gyro,
             })
         })
     }
@@ -158,6 +175,7 @@ enum Observation<'a> {
     Ready { fullscreen: bool },
     Connected { profile: &'a str, name: &'a str },
     State { state: &'a PadState },
+    Gyroscope { degrees_per_second: [f32; 3] },
     Disconnected,
 }
 
@@ -186,6 +204,23 @@ fn connected(output: &mut Option<io::StdoutLock<'_>>, controller: &Controller) -
     )
 }
 
+fn refresh_rate(window: &Window) -> Result<f64, Box<dyn std::error::Error>> {
+    match env::var("DISPLAY_FPS") {
+        Ok(value) => value
+            .parse::<NonZeroU16>()
+            .map(|rate| f64::from(rate.get()))
+            .map_err(|_| "DISPLAY_FPS must be a positive integer".into()),
+        Err(env::VarError::NotPresent) => Ok(window
+            .get_display()
+            .and_then(|display| display.get_mode())
+            .ok()
+            .map(|mode| f64::from(mode.refresh_rate))
+            .filter(|rate| rate.is_finite() && *rate > 0.0)
+            .unwrap_or(60.0)),
+        Err(error) => Err(error.into()),
+    }
+}
+
 fn main() -> Result<(), Box<dyn std::error::Error>> {
     let args: Vec<_> = env::args().skip(1).collect();
     let usage = "Usage: gamepad-tester [--log-events]\nPress Esc to exit the fullscreen tester.";
@@ -208,6 +243,9 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
     // Gamescope's XWayland window manager applies fullscreen after the window is mapped.
     window.set_fullscreen(true)?;
     window.sync();
+    let refresh_rate = refresh_rate(&window)?;
+    let frame_period = Duration::from_secs_f64(1.0 / refresh_rate);
+    eprintln!("gamepad-tester: targeting {refresh_rate:.2} Hz");
     let mut canvas = window.into_canvas();
     canvas.set_logical_size(
         display::WIDTH,
@@ -221,7 +259,8 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
     if let Some(controller) = &controller {
         connected(&mut output, controller)?;
     }
-    let mut redraw = true;
+    let mut last_frame = Instant::now();
+    let mut next_frame = last_frame;
     'running: loop {
         for event in events.poll_iter() {
             match event {
@@ -236,13 +275,11 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
                         fullscreen = current;
                         log(&mut output, Observation::Ready { fullscreen })?;
                     }
-                    redraw = true;
                 }
                 Event::GamepadAdded { .. } if controller.is_none() => {
                     controller = Controller::open_first(&gamepads);
                     if let Some(controller) = &controller {
                         connected(&mut output, controller)?;
-                        redraw = true;
                     }
                 }
                 Event::GamepadRemoved { which, .. }
@@ -253,7 +290,24 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
                     if let Some(controller) = &controller {
                         connected(&mut output, controller)?;
                     }
-                    redraw = true;
+                }
+                Event::GamepadSensorUpdated {
+                    which,
+                    sensor: SensorType::Gyroscope,
+                    data,
+                    ..
+                } => {
+                    if let Some(gyro) = controller
+                        .as_mut()
+                        .filter(|pad| pad.id == which)
+                        .and_then(|pad| pad.gyro.as_mut())
+                    {
+                        let degrees_per_second = data.map(f32::to_degrees);
+                        if gyro.degrees_per_second != degrees_per_second {
+                            gyro.degrees_per_second = degrees_per_second;
+                            log(&mut output, Observation::Gyroscope { degrees_per_second })?;
+                        }
+                    }
                 }
                 _ => {
                     if let Some(controller) = &mut controller {
@@ -280,17 +334,26 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
                                     state: &controller.state,
                                 },
                             )?;
-                            redraw = true;
                         }
                     }
                 }
             }
         }
-        if redraw {
-            display::render(&mut canvas, controller.as_ref())?;
-            redraw = false;
+        let now = Instant::now();
+        if let Some(gyro) = controller.as_mut().and_then(|pad| pad.gyro.as_mut()) {
+            gyro.advance(now - last_frame);
         }
-        std::thread::sleep(Duration::from_millis(8));
+        last_frame = now;
+        display::render(&mut canvas, controller.as_ref())?;
+
+        // Keep an absolute cadence so rendering time and sleep jitter do not accumulate.
+        // Rebase after a missed period instead of trying to present a burst of old frames.
+        next_frame += frame_period;
+        let now = Instant::now();
+        if now.saturating_duration_since(next_frame) >= frame_period {
+            next_frame = now;
+        }
+        std::thread::sleep(next_frame.saturating_duration_since(now));
     }
     Ok(())
 }

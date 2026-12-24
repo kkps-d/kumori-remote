@@ -474,10 +474,10 @@
       "id": "container-gamepad",
       "title": "Container gamepad testing",
       "status": "active",
-      "summary": "The Xbox 360 and DualSense container fixture and browser touch controls are verified. Manual Bluetooth verification remains open.",
+      "summary": "Two Gamescope workloads can independently hot-swap Xbox 360, DualSense, or no controller. Manual Bluetooth verification remains open.",
       "constraints": [
         "Use the Kumori game container runtime for verification.",
-        "Cover the D-pad, face buttons, sticks and stick clicks, bumpers, and independent analog triggers."
+        "Cover basic controls, Back/Start/Guide, and DualSense gyroscope input."
       ],
       "refs": [
         {
@@ -497,12 +497,27 @@
           "refs": []
         },
         {
+          "id": "container-gamepad-hot-swap",
+          "title": "Hot-swap and isolate virtual controllers",
+          "status": "done",
+          "area": "verification",
+          "note": "Two concurrent Gamescope workloads used separately attached devices. The SDL tester observed profile swaps, neutral reattachment, Back/Start/Guide, and DualSense gyro input with no changes to the other workload during a swap.",
+          "next_step": "Use the workload fixture to check hotplug behavior in individual games.",
+          "depends_on": ["container-gamepad-fixture"],
+          "refs": [
+            {
+              "label": "Two-workload hot-swap fixture",
+              "href": "container-repository/images/gamepad-tools/README.md#hot-swap-in-isolated-workloads"
+            }
+          ]
+        },
+        {
           "id": "container-gamepad-browser",
           "title": "Drive the virtual gamepad from a browser",
           "status": "partial",
           "area": "verification",
-          "note": "The same-origin page exposes touch and standard browser gamepad input. Chromium touch verification passed with simultaneous inputs, analog triggers, hold renewal, quick taps and cancellation against the running API.",
-          "next_step": "Verify Bluetooth manually with a paired controller.",
+          "note": "The same-origin page exposes touch and standard browser gamepad input. Chromium verified touch controls, controller switching, and a fullscreen layout that adapts to portrait and landscape. A rapid two-finger drag test confirmed the browser batches stick and trigger motion per frame. Browser input and resets use an ordered WebSocket, and SDL observed all rapid alternating and repeated button edges without accumulating delay. HTTP remains available for scripted input, state inspection, and profile selection. Manual gyro sliders and simulated phone motion reached SDL through the LAN demo. The SDL tester visualizes those rates with a rotating cube and presents frames at the requested display rate. The LAN demo sustained about 120 fps at 1280×720 with idle input.",
+          "next_step": "Verify phone motion on a physical handset and Bluetooth with a paired controller.",
           "depends_on": ["container-gamepad-fixture"],
           "refs": [
             {

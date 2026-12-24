@@ -2,6 +2,18 @@
 
 ## 2026-12-24
 
+- Moved browser input and reset to an ordered WebSocket while retaining the HTTP API for scripts. SDL observed every edge in the rapid alternating and repeated tap checks without accumulating delay.
+
+- Paced touch drag updates to the browser frame rate and cached control bounds for each gesture. Rapid two-finger drag profiling in Chromium reduced layout work while preserving immediate press and release.
+
+- Paced the fullscreen controller tester at the configured display rate even while idle. The LAN viewer received and decoded about 120 fps at 1280×720.
+
+- Made the web gamepad fit portrait and landscape screens, added fullscreen and a settings overlay, and moved analog triggers to the outer edges. Button updates supersede queued motion. The SDL tester visualizes gyro rates with a rotating cube.
+
+- Added manual gyro sliders and phone motion input to the browser controller. The fullscreen tester displays the active profile and labeled X/Y/Z rates. Simulated phone motion reached SDL over LAN HTTPS.
+
+- Added runtime Xbox 360, DualSense, and no-controller selection, Back/Start/Guide, and DualSense gyro input. Verified controller isolation and hot swap with two concurrent Gamescope workloads.
+
 - Corrected the virtual Xbox 360 device's Linux button layout. L3 and R3 passed in the fullscreen SDL tester and appeared as B10 and B11 in Hardware Tester on Chromium.
 
 - Selected embedded-viewer simple mode for user accounts and full controls for administrator accounts.

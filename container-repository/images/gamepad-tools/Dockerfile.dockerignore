@@ -14,3 +14,7 @@
 !gamepad-tester/Cargo.lock
 !gamepad-tester/src/
 !gamepad-tester/src/**
+!container-repository/
+!container-repository/images/
+!container-repository/images/gamepad-tools/
+!container-repository/images/gamepad-tools/start-gamepad-workload.sh

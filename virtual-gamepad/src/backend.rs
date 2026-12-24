@@ -48,9 +48,12 @@ impl Device {
             state.right_stick[1],
             state.left_trigger,
             state.right_trigger,
+            state.gyroscope[0],
+            state.gyroscope[1],
+            state.gyroscope[2],
         ];
         let mut error = [0; 512];
-        // The bridge reads six axes and does not retain the array or error buffer.
+        // The bridge reads nine axes and does not retain the array or error buffer.
         let submitted = unsafe {
             kumori_gamepad_submit(
                 self.0.as_ptr(),

@@ -4,6 +4,7 @@ use sdl3::pixels::Color;
 use sdl3::render::{Canvas, FPoint, FRect};
 use sdl3::video::Window;
 
+use crate::gyroscope::Gyroscope;
 use crate::{Button, Controller, PadState};
 
 pub const WIDTH: u32 = 640;
@@ -26,28 +27,34 @@ pub fn render(canvas: &mut Canvas<Window>, controller: Option<&Controller>) -> R
 
     let neutral = PadState::default();
     let (state, dualsense) = if let Some(pad) = controller {
-        text(canvas, 24.0, 45.0, &pad.name, ACTIVE)?;
+        let profile = match pad.kind {
+            GamepadType::Xbox360 => "Xbox 360 enabled",
+            GamepadType::XboxOne => "Xbox enabled",
+            GamepadType::PS5 => "PlayStation DualSense enabled",
+            _ => &pad.name,
+        };
+        text(canvas, 24.0, 45.0, profile, ACTIVE)?;
         (&pad.state, pad.kind == GamepadType::PS5)
     } else {
-        text(canvas, 24.0, 45.0, "Waiting for a controller", MUTED)?;
+        text(canvas, 24.0, 45.0, "No controller enabled", MUTED)?;
         (&neutral, false)
     };
     let held = |button| state.buttons.contains(&button);
 
-    fill(canvas, FRect::new(24.0, 69.0, 290.0, 250.0), SURFACE)?;
-    fill(canvas, FRect::new(326.0, 69.0, 290.0, 250.0), SURFACE)?;
+    fill(canvas, FRect::new(24.0, 69.0, 234.0, 250.0), SURFACE)?;
+    fill(canvas, FRect::new(382.0, 69.0, 234.0, 250.0), SURFACE)?;
     let (left_bumper, right_bumper, left_trigger, right_trigger) = if dualsense {
         ("L1", "R1", "L2", "R2")
     } else {
         ("LB", "RB", "LT", "RT")
     };
-    tile(canvas, 40.0, 85.0, left_bumper, held(Button::LeftBumper))?;
-    tile(canvas, 342.0, 85.0, right_bumper, held(Button::RightBumper))?;
-    trigger(canvas, 102.0, left_trigger, state.left_trigger)?;
-    trigger(canvas, 404.0, right_trigger, state.right_trigger)?;
+    tile(canvas, 34.0, 85.0, left_bumper, held(Button::LeftBumper))?;
+    tile(canvas, 392.0, 85.0, right_bumper, held(Button::RightBumper))?;
+    trigger(canvas, 86.0, left_trigger, state.left_trigger)?;
+    trigger(canvas, 444.0, right_trigger, state.right_trigger)?;
 
-    text(canvas, 40.0, 138.0, "D-PAD", MUTED)?;
-    text(canvas, 342.0, 138.0, "FACE BUTTONS", MUTED)?;
+    text(canvas, 34.0, 138.0, "D-PAD", MUTED)?;
+    text(canvas, 392.0, 138.0, "FACE BUTTONS", MUTED)?;
     let cross = [(43.0, 156.0), (0.0, 188.0), (86.0, 188.0), (43.0, 220.0)];
     let directions = [
         Button::DpadUp,
@@ -64,30 +71,73 @@ pub fn render(canvas: &mut Canvas<Window>, controller: Option<&Controller>) -> R
     for (index, (x, y)) in cross.into_iter().enumerate() {
         tile(
             canvas,
-            40.0 + x,
+            34.0 + x,
             y,
             ["^", "<", ">", "v"][index],
             held(directions[index]),
         )?;
-        tile(canvas, 342.0 + x, y, face_labels[index], held(faces[index]))?;
+        tile(canvas, 392.0 + x, y, face_labels[index], held(faces[index]))?;
     }
 
     stick(
         canvas,
-        192.0,
+        166.0,
         "LEFT STICK",
         state.left_stick,
         held(Button::LeftStick),
     )?;
     stick(
         canvas,
-        494.0,
+        524.0,
         "RIGHT STICK",
         state.right_stick,
         held(Button::RightStick),
     )?;
-    text(canvas, 24.0, 335.0, "ESC  Exit", MUTED)?;
+    let labels = if dualsense {
+        ["CREATE", "PS", "OPTIONS"]
+    } else {
+        ["BACK", "GUIDE", "START"]
+    };
+    for (index, button) in [Button::Back, Button::Guide, Button::Start]
+        .into_iter()
+        .enumerate()
+    {
+        tile(
+            canvas,
+            226.0 + index as f32 * 64.0,
+            325.0,
+            labels[index],
+            held(button),
+        )?;
+    }
+    gyro_panel(canvas, controller.and_then(|pad| pad.gyro.as_ref()))?;
+    text(canvas, 520.0, 335.0, "ESC  Exit", MUTED)?;
     canvas.present();
+    Ok(())
+}
+
+fn gyro_panel(canvas: &mut Canvas<Window>, gyro: Option<&Gyroscope>) -> Result<(), Error> {
+    fill(canvas, FRect::new(266.0, 69.0, 108.0, 250.0), SURFACE)?;
+    text(canvas, 278.0, 86.0, "GYRO", TEXT)?;
+    let Some(gyro) = gyro else {
+        return text(canvas, 278.0, 109.0, "Unavailable", MUTED);
+    };
+    text(canvas, 278.0, 109.0, "deg/s", MUTED)?;
+    fill(canvas, FRect::new(274.0, 133.0, 92.0, 99.0), CONTROL)?;
+    gyro.draw_cube(canvas, FPoint::new(320.0, 183.0))?;
+    for (index, (axis, rate)) in ['X', 'Y', 'Z']
+        .into_iter()
+        .zip(gyro.degrees_per_second)
+        .enumerate()
+    {
+        text(
+            canvas,
+            278.0,
+            249.0 + index as f32 * 18.0,
+            &format!("{axis} {rate:+8.1}"),
+            ACTIVE,
+        )?;
+    }
     Ok(())
 }
 
@@ -114,9 +164,10 @@ fn tile(
     label: &str,
     pressed: bool,
 ) -> Result<(), Error> {
+    let width = (8.0 * label.len() as f32 + 8.0).max(40.0);
     fill(
         canvas,
-        FRect::new(x, y, 40.0, 28.0),
+        FRect::new(x + (40.0 - width) / 2.0, y, width, 28.0),
         if pressed { ACTIVE } else { CONTROL },
     )?;
     let inset = (40.0 - 8.0 * label.len() as f32) / 2.0;
@@ -137,9 +188,9 @@ fn trigger(canvas: &mut Canvas<Window>, x: f32, label: &str, value: f32) -> Resu
         &format!("{label}  {:>3.0}%", value * 100.0),
         TEXT,
     )?;
-    fill(canvas, FRect::new(x, 102.0, 194.0, 9.0), CONTROL)?;
+    fill(canvas, FRect::new(x, 102.0, 162.0, 9.0), CONTROL)?;
     if value > 0.0 {
-        fill(canvas, FRect::new(x, 102.0, 194.0 * value, 9.0), ACTIVE)?;
+        fill(canvas, FRect::new(x, 102.0, 162.0 * value, 9.0), ACTIVE)?;
     }
     Ok(())
 }
@@ -152,14 +203,14 @@ fn stick(
     pressed: bool,
 ) -> Result<(), Error> {
     text(canvas, x, 138.0, label, MUTED)?;
-    fill(canvas, FRect::new(x, 156.0, 104.0, 104.0), CONTROL)?;
-    let center = FPoint::new(x + 52.0, 208.0);
+    fill(canvas, FRect::new(x, 156.0, 82.0, 82.0), CONTROL)?;
+    let center = FPoint::new(x + 41.0, 197.0);
     canvas.set_draw_color(BORDER);
-    canvas.draw_line(FPoint::new(x, center.y), FPoint::new(x + 104.0, center.y))?;
-    canvas.draw_line(FPoint::new(center.x, 156.0), FPoint::new(center.x, 260.0))?;
+    canvas.draw_line(FPoint::new(x, center.y), FPoint::new(x + 82.0, center.y))?;
+    canvas.draw_line(FPoint::new(center.x, 156.0), FPoint::new(center.x, 238.0))?;
     let marker = FRect::new(
-        center.x + horizontal * 46.0 - 6.0,
-        center.y + vertical * 46.0 - 6.0,
+        center.x + horizontal * 35.0 - 6.0,
+        center.y + vertical * 35.0 - 6.0,
         12.0,
         12.0,
     );
