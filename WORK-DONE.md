@@ -2,6 +2,10 @@
 
 ## 2026-12-24
 
+- Set the Linux VA-API H.264 default to one reference frame.
+
+- Measured four concurrent 720p60 Minecraft streams on the RX 6650 XT. Each averaged 58.03–58.40 decoded fps, with 34.80 Mbps of video payload across all four streams.
+
 - Recorded [RX 6650 XT VA-API results](streamer-agent/docs/amd-vaapi-benchmark.md) for the synthetic test, OpenArena over LAN, and one and two concurrent Minecraft streams. With one reference frame, two 1080p120 Minecraft streams averaged about 87 decoded fps each.
 
 ## 2026-12-21

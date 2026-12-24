@@ -119,7 +119,7 @@ pub static ENCODERS: &[EncoderDefinition] = &[
         on_gpu: true,
         describe: |factory, kbps| {
             format!(
-                "{factory} name=encoder rate-control=cbr b-frames=0 key-int-max=60 bitrate={kbps}"
+                "{factory} name=encoder rate-control=cbr b-frames=0 ref-frames=1 key-int-max=60 bitrate={kbps}"
             )
         },
     },

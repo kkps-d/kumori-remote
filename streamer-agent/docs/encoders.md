@@ -12,6 +12,8 @@ GPU preprocessing and its CPU fallback are described in [Linux GPU video](gpu-vi
 
 NVENC uses the NVIDIA driver and GStreamer's nvcodec plugin. VA-API uses the installed VA driver and GStreamer's va plugin. See [Linux development](linux-setup.md#hardware-encoders).
 
+The VA-API H.264 encoder uses one reference frame by default. See the [RX 6650 XT benchmark results](amd-vaapi-benchmark.md).
+
 ## Windows
 
 The agent disables both hardware and software Media Foundation encoders when NVENC is available. Mixing the two can break subsequent NVENC sessions until the agent restarts. See [known encoder issues](known-issues.md#encoders) for affected versions and measured AMF performance.
