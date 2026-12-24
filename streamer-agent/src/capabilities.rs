@@ -70,7 +70,7 @@ pub struct Defaults {
 pub struct Capabilities {
     protocol_version: u8,
     codecs: Codecs,
-    input_messages: [&'static str; 9],
+    input_messages: [&'static str; 10],
     configured_limits: ConfiguredLimits,
     defaults: Defaults,
     session_events: &'static str,
@@ -152,6 +152,7 @@ impl CapabilityService {
                         "releaseAll",
                         "cursor",
                         "gamepad",
+                        "gamepadProfile",
                     ],
                     configured_limits: ConfiguredLimits {
                         max_resolution: ResolutionCeiling {

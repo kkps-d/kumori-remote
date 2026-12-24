@@ -9,7 +9,7 @@ use tracing::{info, warn};
 
 #[cfg(target_os = "linux")]
 use super::eis::EisInput;
-use super::gamepad::GamepadBridge;
+use super::gamepad::{GamepadBridge, ProfileReply};
 use super::touch::{TouchBackend, TouchState};
 use super::{InputBackend, InputMessage, InputState, Rejected, apply, parse};
 use crate::config::CaptureConfig;
@@ -144,7 +144,8 @@ impl InputChannel {
         }
         drop(backend);
         let input = self.clone();
-        channel.connect_on_open(move |_| {
+        channel.connect_on_open(move |channel| {
+            input.profile_reply(channel, String::new(), None);
             #[cfg(target_os = "linux")]
             if let Some(Backend::Eis(eis)) = input.backend.lock().unwrap().as_ref() {
                 eis.channel_opened();
@@ -154,11 +155,49 @@ impl InputChannel {
         let input = self.clone();
         channel.connect_on_close(move |_| input.closed("closed"));
         let input = self.clone();
-        channel.connect_on_message_string(move |_, text| input.receive(text.unwrap_or("")));
+        channel.connect_on_message_string(move |channel, text| {
+            input.receive(channel, text.unwrap_or(""))
+        });
     }
 
-    fn receive(&self, text: &str) {
+    fn profile_reply(
+        &self,
+        channel: &WebRTCDataChannel,
+        request_id: String,
+        profile: Option<super::gamepad::ControllerProfile>,
+    ) {
+        if request_id.len() > 64 {
+            return;
+        }
+        let weak = channel.downgrade();
+        let reply = move |reply: ProfileReply| {
+            if let Some(channel) = weak.upgrade()
+                && channel.ready_state() == gstreamer_webrtc::WebRTCDataChannelState::Open
+            {
+                channel.send_string(Some(
+                    &serde_json::to_string(&reply).expect("valid controller reply"),
+                ));
+            }
+        };
+        if let Some(bridge) = &self.gamepad {
+            bridge.profile(request_id, profile, reply);
+        } else {
+            reply(ProfileReply::unavailable(
+                request_id,
+                "Controller switching is unavailable".into(),
+            ));
+        }
+    }
+
+    fn receive(&self, channel: &WebRTCDataChannel, text: &str) {
         match parse(text) {
+            Ok(InputMessage::GamepadProfile {
+                request_id,
+                profile,
+            }) => {
+                self.profile_reply(channel, request_id, profile);
+                return;
+            }
             Ok(InputMessage::Gamepad { state }) => {
                 if let Some(bridge) = &self.gamepad {
                     if state.as_ref().is_none_or(|state| state.valid()) {

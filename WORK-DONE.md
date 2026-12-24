@@ -2,6 +2,8 @@
 
 ## 2026-12-25
 
+- Kept shared viewer glass defaults below per-surface variants in the CSS cascade, preserving configurable opacity in optimized builds and isolating nested surfaces.
+
 - Extended the fixed, scroll-blended library header to desktop while retaining desktop search and keyboard access in the top bar, with the theme toggle before search.
 
 - Kept the mobile/tablet header theme toggle ghost-styled through the transparent-to-opaque scroll transition.

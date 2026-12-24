@@ -146,7 +146,9 @@ fn apply<B: InputBackend, T: TouchBackend>(
             }
         }
         InputMessage::Cursor { visible } => set_stream_cursor(visible),
-        InputMessage::Gamepad { .. } | InputMessage::Unknown => return Err(Rejected::Unknown),
+        InputMessage::Gamepad { .. }
+        | InputMessage::GamepadProfile { .. }
+        | InputMessage::Unknown => return Err(Rejected::Unknown),
     }
     Ok(())
 }
@@ -185,6 +187,11 @@ pub enum InputMessage {
         contacts: Vec<Contact>,
         #[serde(default)]
         canceled: bool,
+    },
+    GamepadProfile {
+        #[serde(rename = "requestId")]
+        request_id: String,
+        profile: Option<gamepad::ControllerProfile>,
     },
     Gamepad {
         state: Option<gamepad::ControllerState>,

@@ -2,6 +2,36 @@
 
 use serde::{Deserialize, Serialize};
 
+#[derive(Debug, Clone, Copy, PartialEq, Deserialize, Serialize)]
+#[serde(rename_all = "lowercase")]
+pub enum ControllerProfile {
+    Xbox360,
+    Dualsense,
+}
+
+#[derive(Debug, Serialize)]
+#[serde(rename_all = "camelCase")]
+pub struct ProfileReply {
+    #[serde(rename = "type")]
+    pub kind: &'static str,
+    pub request_id: String,
+    pub profile: Option<ControllerProfile>,
+    pub generation: Option<u64>,
+    pub error: Option<String>,
+}
+
+impl ProfileReply {
+    pub fn unavailable(request_id: String, error: String) -> Self {
+        Self {
+            kind: "gamepadProfile",
+            request_id,
+            profile: None,
+            generation: None,
+            error: Some(error),
+        }
+    }
+}
+
 #[derive(Debug, Clone, PartialEq, Deserialize, Serialize)]
 #[serde(deny_unknown_fields)]
 pub struct ControllerState {
@@ -74,6 +104,17 @@ impl GamepadBridge {
         false
     }
     pub fn update(&self, _: Option<ControllerState>) {}
+    pub fn profile(
+        &self,
+        request_id: String,
+        _: Option<ControllerProfile>,
+        reply: impl FnOnce(ProfileReply) + Send + 'static,
+    ) {
+        reply(ProfileReply::unavailable(
+            request_id,
+            "Controller switching is unavailable".into(),
+        ));
+    }
     pub fn stop(&self) {}
 }
 

@@ -1,9 +1,12 @@
 /* Reset each surface so nested glass does not inherit another surface's tint or gradient. */
-.viewer-glass {
+:where(.viewer-glass) {
   --viewer-glass-tint: 18 20 22;
   --viewer-glass-alpha: 0.54;
   --viewer-glass-blur: 18px;
   --viewer-glass-background: initial;
+}
+
+.viewer-glass {
   background: var(
     --viewer-glass-background,
     rgb(var(--viewer-glass-tint) / var(--viewer-glass-alpha))
