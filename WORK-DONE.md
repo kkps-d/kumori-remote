@@ -2,6 +2,8 @@
 
 ## 2026-12-24
 
+- Set `target-usage=1` for RadeonSI VA-API based on the throughput and visual-quality comparisons.
+
 - Compared VA-API target usage 1 and 3 at 1080p60 and a 15 Mbps target. The matched stills looked similar, and both live Minecraft runs averaged about 59 decoded fps at about 15.6 Mbps.
 
 - Measured VA-API quality-level settings on the RX 6650 XT. With one reference frame, `target-usage=1` and `3` raised dual 1080p120 Minecraft throughput from about 87 to 115–116 decoded fps per stream in temporary builds.

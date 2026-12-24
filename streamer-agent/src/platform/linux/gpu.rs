@@ -170,10 +170,7 @@ pub fn runs_on(factory: &gst::ElementFactory, gpu: &DisplayGpu) -> bool {
         return false;
     };
     if encoder.find_property("device-path").is_some() {
-        return encoder
-            .property::<Option<String>>("device-path")
-            .and_then(|path| drm_device(drm_number(&fs::metadata(path).ok()?)?))
-            .is_some_and(|device| device == gpu.device);
+        return va_device(&encoder).is_some_and(|device| device == gpu.device);
     }
     if encoder.find_property("cuda-device-id").is_some() {
         return gpu
@@ -185,6 +182,25 @@ pub fn runs_on(factory: &gst::ElementFactory, gpu: &DisplayGpu) -> bool {
             });
     }
     false
+}
+
+pub(super) fn uses_radeonsi(factory: &str) -> bool {
+    // Mesa normally selects RadeonSI for AMD DRM devices. Honor explicit driver overrides.
+    if std::env::var_os("LIBVA_DRIVER_NAME").is_some_and(|name| name != "radeonsi") {
+        return false;
+    }
+    gst::ElementFactory::make(factory)
+        .build()
+        .ok()
+        .and_then(|encoder| va_device(&encoder))
+        .and_then(|device| fs::read_to_string(device.join("vendor")).ok())
+        .is_some_and(|vendor| vendor.trim() == "0x1002")
+}
+
+fn va_device(encoder: &gst::Element) -> Option<PathBuf> {
+    encoder.find_property("device-path")?;
+    let path = encoder.property::<Option<String>>("device-path")?;
+    drm_device(drm_number(&fs::metadata(path).ok()?)?)
 }
 
 fn drm_number(metadata: &fs::Metadata) -> Option<Dev> {
