@@ -1083,3 +1083,66 @@ test("button groups resize and drag together with optional grid snapping", async
     await context.close()
   }
 })
+
+test("gyro switch is PlayStation-only, sends motion and clears stale samples", async () => {
+  const context = await browser.newContext({
+    viewport: { width: 390, height: 844 },
+    hasTouch: true,
+    isMobile: true,
+  })
+  const page = await context.newPage()
+  try {
+    await page.goto(`${fixture}?controller&profiles`)
+    await page.getByRole("button", { name: "Show stream controls" }).click()
+    const menu = page.getByRole("button", { name: "Touch controller", exact: true })
+    await menu.click()
+    assert.equal(await page.getByRole("switch", { name: "Gyro" }).isDisabled(), true)
+    await page.getByRole("menuitemradio", { name: "PlayStation", exact: true }).click()
+    await page.getByRole("button", { name: "Controller information" }).click()
+    await page.getByText("Some games need a restart after switching.", { exact: true }).waitFor()
+    await page.keyboard.press("Escape")
+    await page.evaluate(() => {
+      DeviceMotionEvent.requestPermission = async () => "denied"
+    })
+    await page.getByRole("switch", { name: "Gyro" }).click()
+    await page.getByRole("alert").filter({ hasText: "Motion permission was denied." }).waitFor()
+    await page.evaluate(() => {
+      DeviceMotionEvent.requestPermission = async () => "granted"
+    })
+    await page.getByRole("switch", { name: "Gyro" }).click()
+    await page.keyboard.press("Escape")
+    await page.getByRole("group", { name: "Touch controller controls" }).waitFor()
+    await page.evaluate(
+      () => new Promise((resolve) => requestAnimationFrame(() => requestAnimationFrame(resolve))),
+    )
+    await page.evaluate(() =>
+      window.dispatchEvent(
+        new DeviceMotionEvent("devicemotion", {
+          rotationRate: { alpha: 120, beta: -230, gamma: 47 },
+        }),
+      ),
+    )
+    await page.waitForFunction(
+      () =>
+        window.viewerFixture.inputs
+          .map(JSON.parse)
+          .some(
+            (m) =>
+              m.type === "gamepad" &&
+              m.state.gyroscope?.[0] === 120 &&
+              m.state.gyroscope?.[1] === -230,
+          ),
+      null,
+      { timeout: 5000 },
+    )
+    await page.waitForFunction(() => {
+      const state = window.viewerFixture.inputs
+        .map(JSON.parse)
+        .filter((m) => m.type === "gamepad")
+        .at(-1)?.state
+      return state?.gyroscope?.every((v) => v === 0)
+    })
+  } finally {
+    await context.close()
+  }
+})

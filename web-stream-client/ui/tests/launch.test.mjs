@@ -48,3 +48,10 @@ test("game launch links accept only instance UUIDs", () => {
     assert.equal(launchGameFromSearch(new URLSearchParams({ instance }).toString()), undefined)
   }
 })
+
+test("HTTPS viewer launch retains secure signaling", () => {
+  assert.equal(
+    launchStreamerAgentFromSearch("?agentPort=18443", "192.168.1.20", "https:"),
+    "https://192.168.1.20:18443",
+  )
+})

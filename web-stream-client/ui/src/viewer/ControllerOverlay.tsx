@@ -95,12 +95,16 @@ const ACCESSIBLE_LABELS: Partial<Record<GamepadControl, string>> = {
 
 export function ControllerOverlay({
   channel,
+  gyro = false,
+  controlsVisible = true,
   profile = "xbox360",
   layout,
   editing,
   onSave,
   onCancel,
 }: {
+  controlsVisible?: boolean
+  gyro?: boolean
   channel: InputChannel
   profile?: ControllerProfile
   layout: ControllerLayout
@@ -149,6 +153,7 @@ export function ControllerOverlay({
       surface: surface.current!,
       onState: sender.update,
       triggerTravelPx: layout.triggerTravelPx,
+      gyro: gyro && profile === "dualsense",
     })
     const closed = () => binding.reset()
     const events = channel as InputChannel & Partial<EventTarget>
@@ -158,7 +163,7 @@ export function ControllerOverlay({
       binding.dispose()
       sender.dispose()
     }
-  }, [channel, profile, editing, layout, area.width, area.height])
+  }, [channel, profile, gyro, editing, layout, area.width, area.height])
 
   function changePlacement(change: Partial<typeof placement>) {
     setDraft((value) => ({
@@ -277,6 +282,7 @@ export function ControllerOverlay({
       <div
         ref={surface}
         className="touch-controller"
+        aria-hidden={!controlsVisible || undefined}
         data-editing={editing || undefined}
         data-orientation={orientation}
         data-grid={(editing && draft.grid.enabled) || undefined}
@@ -284,6 +290,7 @@ export function ControllerOverlay({
         role="group"
         style={
           {
+            visibility: controlsVisible ? "visible" : "hidden",
             "--controller-opacity": activeLayout.opacity,
             "--controller-grid-size": `${draft.grid.size}px`,
           } as CSSProperties

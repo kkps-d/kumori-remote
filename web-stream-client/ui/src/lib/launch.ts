@@ -2,6 +2,7 @@
 export function launchStreamerAgentFromSearch(
   search: string,
   hostname: string,
+  protocol = "http:",
 ): string | undefined {
   const params = new URLSearchParams(search)
   const local = /^(?:127\.0\.0\.1|localhost):([1-9]\d{0,4})$/.exec(params.get("localAgent") ?? "")
@@ -9,7 +10,8 @@ export function launchStreamerAgentFromSearch(
 
   const port = params.get("agentPort")
   if (hostname && port && /^[1-9]\d{0,4}$/.test(port) && Number(port) <= 65535) {
-    return `${hostname}:${port}`
+    const address = `${hostname}:${port}`
+    return protocol === "https:" ? `https://${address}` : address
   }
 }
 

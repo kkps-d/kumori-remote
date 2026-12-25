@@ -10,7 +10,11 @@ import { launchStreamerAgentFromSearch, launchGameFromSearch } from "@/lib/launc
 function StreamerAgentApp() {
   const { state, connect, disconnect } = useStreamerAgentViewer()
   const [launch] = useState(() =>
-    launchStreamerAgentFromSearch(window.location.search, window.location.hostname),
+    launchStreamerAgentFromSearch(
+      window.location.search,
+      window.location.hostname,
+      window.location.protocol,
+    ),
   )
 
   useEffect(() => {

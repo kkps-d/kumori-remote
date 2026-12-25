@@ -120,7 +120,7 @@ test("releaseAll clears the controller heartbeat as well as keyboard and mouse i
   sender.dispose()
 })
 
-test("legacy layouts migrate without changing independent button placements", () => {
+test("legacy layouts migrate with grouped controls enabled and retain individual placements", () => {
   const legacy = defaultControllerLayout()
   legacy.version = 1
   delete legacy.grid
@@ -133,8 +133,8 @@ test("legacy layouts migrate without changing independent button placements", ()
   const migrated = parseControllerLayout(legacy)
   assert.equal(migrated.version, 2)
   assert.deepEqual(migrated.landscape.south, legacy.landscape.south)
-  assert.equal(migrated.landscape.face_group.hidden, true)
-  assert.equal(migrated.portrait.dpad_group.hidden, true)
+  assert.equal(migrated.landscape.face_group.hidden, false)
+  assert.equal(migrated.portrait.dpad_group.hidden, false)
   assert.equal(legacy.version, 1)
   legacy.landscape.face_group = defaultControllerLayout().landscape.face_group
   assert.equal(parseControllerLayout(legacy), null)

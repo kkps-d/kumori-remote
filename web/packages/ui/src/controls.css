@@ -268,3 +268,42 @@
     width: var(--control-target-touch);
   }
 }
+
+.k-switch {
+  display: inline-flex;
+  align-items: center;
+  width: 38px;
+  height: 24px;
+  padding: 3px;
+  border: 1px solid currentColor;
+  border-radius: 999px;
+  background: transparent;
+  color: inherit;
+  cursor: pointer;
+}
+.k-switch span {
+  width: 16px;
+  height: 16px;
+  border-radius: 50%;
+  background: currentColor;
+  transition: transform 0.15s ease;
+}
+.k-switch[aria-checked="true"] {
+  background: var(--color-primary, #1b6877);
+}
+.k-switch[aria-checked="true"] span {
+  transform: translateX(12px);
+}
+.k-switch:disabled {
+  opacity: 0.4;
+  cursor: default;
+}
+.k-switch:focus-visible {
+  outline: 2px solid currentColor;
+  outline-offset: 3px;
+}
+@media (prefers-reduced-motion: reduce) {
+  .k-switch span {
+    transition: none;
+  }
+}

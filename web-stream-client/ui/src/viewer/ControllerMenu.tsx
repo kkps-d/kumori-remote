@@ -1,6 +1,11 @@
 import { InlineGroup, InlineOption, InlineAction } from "./InlineOptions"
 import {
   Button,
+  Switch,
+  Popover,
+  PopoverTrigger,
+  PopoverContent,
+  PopoverTitle,
   DropdownMenu,
   DropdownMenuContent,
   DropdownMenuGroup,
@@ -12,10 +17,13 @@ import {
   DropdownMenuTrigger,
 } from "@kumori/ui"
 import type { ControllerProfile, ControllerVisibility } from "@kumori/web-stream-client"
-import { Gamepad2 } from "lucide-react"
+import { Gamepad2, Info } from "lucide-react"
 
 export function ControllerMenu({
   inline = false,
+  gyro = false,
+  onGyroChange,
+  gyroError,
   visibility,
   onVisibilityChange,
   supported,
@@ -29,6 +37,9 @@ export function ControllerMenu({
   onProfileRefresh,
   onOpenChange,
 }: {
+  gyro?: boolean
+  onGyroChange?: (enabled: boolean) => void
+  gyroError?: string
   inline?: boolean
   visibility: ControllerVisibility
   onVisibilityChange: (value: ControllerVisibility) => void
@@ -43,6 +54,29 @@ export function ControllerMenu({
   onEdit: () => void
   onOpenChange: (open: boolean) => void
 }) {
+  const info = (
+    <Popover>
+      <PopoverTrigger className="controller-info" aria-label="Controller information">
+        <Info size={14} aria-hidden="true" />
+      </PopoverTrigger>
+      <PopoverContent className="viewer-popover" density="compact">
+        <PopoverTitle>Controller switching</PopoverTitle>
+        <p>Some games need a restart after switching.</p>
+      </PopoverContent>
+    </Popover>
+  )
+  const gyroControl = (
+    <div className="controller-gyro">
+      <span>Gyro</span>
+      <Switch
+        aria-label="Gyro"
+        checked={gyro && profile === "dualsense"}
+        disabled={profile !== "dualsense" || switching || !supported}
+        onCheckedChange={(value) => onGyroChange?.(value)}
+      />
+      {gyroError && <p role="alert">{gyroError}</p>}
+    </div>
+  )
   if (inline)
     return (
       <div className="viewer-inline-page">
@@ -56,7 +90,7 @@ export function ControllerMenu({
         </section>
         <hr />
         <section>
-          <h3>Controller</h3>
+          <h3>Controller {info}</h3>
           <InlineGroup
             value={profile ?? ""}
             onValueChange={(value) => onProfileChange?.(value as ControllerProfile)}
@@ -69,9 +103,7 @@ export function ControllerMenu({
             </InlineOption>
           </InlineGroup>
         </section>
-        {profile && (
-          <p className="controller-menu-note">Some games need a restart after switching.</p>
-        )}
+        {gyroControl}
         {switching && (
           <p role="status" className="controller-menu-note">
             Switching controller…
@@ -127,7 +159,10 @@ export function ControllerMenu({
         </DropdownMenuGroup>
         <DropdownMenuSeparator />
         <DropdownMenuGroup>
-          <DropdownMenuLabel>Controller</DropdownMenuLabel>
+          <div className="controller-heading">
+            <DropdownMenuLabel>Controller</DropdownMenuLabel>
+            {info}
+          </div>
           <DropdownMenuRadioGroup
             value={profile ?? ""}
             onValueChange={(value) => onProfileChange?.(value as ControllerProfile)}
@@ -140,9 +175,7 @@ export function ControllerMenu({
             </DropdownMenuRadioItem>
           </DropdownMenuRadioGroup>
         </DropdownMenuGroup>
-        {profile && (
-          <p className="controller-menu-note">Some games need a restart after switching.</p>
-        )}
+        {gyroControl}
         {switching && (
           <p role="status" className="controller-menu-note">
             Switching controller…

@@ -329,6 +329,7 @@ mod tests {
             right_stick: [0.0, 0.0],
             left_trigger: 0.5,
             right_trigger: 0.0,
+            gyroscope: [120.0, -230.0, 47.0],
         };
         bridge.update(Some(state.clone()));
         // Let the worker deliver this edge before stopping; stop itself must finish the reset.
@@ -426,6 +427,7 @@ mod tests {
             right_stick: [0.0, 0.0],
             left_trigger: 0.0,
             right_trigger: 0.75,
+            gyroscope: [0.0; 3],
         };
         bridge.update(Some(state.clone()));
         assert_eq!(

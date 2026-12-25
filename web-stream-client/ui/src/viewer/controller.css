@@ -226,3 +226,23 @@
     linear-gradient(to bottom, rgb(205 229 237 / 22%) 1px, transparent 1px);
   background-size: var(--controller-grid-size) var(--controller-grid-size);
 }
+.controller-heading,
+.controller-gyro {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 4px 12px;
+  flex-wrap: wrap;
+}
+.controller-gyro {
+  justify-content: space-between;
+}
+.controller-info {
+  display: inline-flex;
+  vertical-align: middle;
+  border: 0;
+  background: transparent;
+  color: inherit;
+  cursor: pointer;
+  padding: 4px;
+}

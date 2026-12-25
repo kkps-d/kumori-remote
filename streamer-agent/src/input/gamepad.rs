@@ -40,6 +40,8 @@ pub struct ControllerState {
     pub right_stick: [f64; 2],
     pub left_trigger: f64,
     pub right_trigger: f64,
+    #[serde(default)]
+    pub gyroscope: [f64; 3],
 }
 
 impl ControllerState {
@@ -61,7 +63,10 @@ impl ControllerState {
             "start",
             "guide",
         ];
-        self.buttons.len() <= BUTTONS.len()
+        self.gyroscope
+            .iter()
+            .all(|value| value.is_finite() && (-1600.0..=1600.0).contains(value))
+            && self.buttons.len() <= BUTTONS.len()
             && self
                 .buttons
                 .iter()
@@ -129,8 +134,14 @@ mod tests {
             right_stick: [0.0, 0.0],
             left_trigger: 0.5,
             right_trigger: 1.0,
+            gyroscope: [0.0; 3],
         };
         assert!(state.valid());
+        state.gyroscope = [120.0, -230.0, 47.0];
+        assert!(state.valid());
+        state.gyroscope[0] = 1600.1;
+        assert!(!state.valid());
+        state.gyroscope = [0.0; 3];
         state.left_stick[0] = 1.01;
         assert!(!state.valid());
         state.left_stick[0] = 0.0;

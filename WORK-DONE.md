@@ -2,6 +2,10 @@
 
 ## 2026-12-25
 
+- Updated the LAN demo to the gyro-capable agent with trusted local HTTPS, fixed HTTPS launch signaling, and verified motion delivery and stale-sample reset in SDL.
+
+- Enabled grouped controls on legacy layout migration, added opt-in DualSense phone gyro, and moved controller restart guidance into an info popover beside a reusable app-wide switch.
+
 - Added optional controller grid snapping, sliding eight-way D-pad and overlapping Xbox/PlayStation face-button groups, and configurable downward analog-trigger travel; preserved legacy layouts and account/local persistence.
 
 - Kept shared viewer glass defaults below per-surface variants in the CSS cascade, preserving configurable opacity in optimized builds and isolating nested surfaces.

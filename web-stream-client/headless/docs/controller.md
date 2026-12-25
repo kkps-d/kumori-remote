@@ -1,6 +1,6 @@
 # Touch controller
 
-Controller input belongs to `@kumori/web-stream-client`; the React overlay and editor belong to `@kumori/web-stream-ui`. Hosts own persistence and session authorization. The controller supports one gamepad with Xbox or PlayStation labels, two sticks, analog triggers, and simultaneous pointers. Gyro, physical gamepad polling, custom action bindings, and multiple controllers are outside this version.
+Controller input belongs to `@kumori/web-stream-client`; the React overlay and editor belong to `@kumori/web-stream-ui`. Hosts own persistence and session authorization. The controller supports one gamepad with Xbox or PlayStation labels, two sticks, analog triggers, and simultaneous pointers. Physical gamepad polling, custom action bindings, and multiple controllers are outside this version.
 
 ## Headless bindings
 
@@ -16,7 +16,7 @@ binding.dispose()
 sender.dispose()
 ```
 
-`attachControllerInput` can instead send state to any transport callback. It uses pointer capture, immediate press/release edges, and one animation frame for continuous motion. It resets on blur, pagehide, hidden documents, cancellation, or disposal. Opposing D-pad directions cancel each other. Optional visual feedback uses `data-pressed`, `--stick-x`, `--stick-y`, and `--pressure` on controls. Space/Enter operate focused buttons and triggers.
+`attachControllerInput` can instead send state to any transport callback. It uses pointer capture, immediate press/release edges, and one animation frame for continuous motion. It resets on blur, pagehide, hidden documents, cancellation, or disposal. Opposing D-pad directions cancel each other. Optional visual feedback uses `data-pressed`, `--stick-x`, `--stick-y`, and `--pressure` on controls. Space/Enter operate focused buttons and triggers. With `gyro: true`, bindings include phone angular velocity as optional `gyroscope: [alpha, beta, gamma]` in degrees per second, clamped to ±1600. Motion resets after 250 ms without samples and on blur/hide/disposal. Enable only for DualSense after requesting browser motion permission from a user gesture; HTTPS is required. The viewer keeps this choice session-local and disables it on profile changes.
 
 For continuous button clusters, mark a square parent with both `data-controller-control="dpad_group"` (or `face_group`) and the matching `data-controller-group` attribute. Render its enabled child buttons with their usual canonical control IDs; omitted children cannot be pressed. The group owns pointer capture, allowing a finger to slide between buttons and leave/re-enter without lifting. D-pad sectors provide eight directions with a neutral center. Face buttons use overlapping contact regions: edges press one, between buttons presses adjacent buttons, and the center presses all four; multiple fingers can hold any combination, including opposite face buttons. Each pointer releases independently. `controllerGroupButtons` exposes the same normalized hit testing for custom renderers. Render the up/north, right/east, down/south, and left/west button centers at `(0.5, 0.16)`, `(0.84, 0.5)`, `(0.5, 0.84)`, and `(0.16, 0.5)` within the square, with button diameters of `0.32` of its width. Space/Enter still operate individual child buttons.
 
@@ -26,7 +26,7 @@ The sender limits continuous motion to 125 Hz by default, preserves button and t
 
 ## Layout document, version 2
 
-Use `defaultControllerLayout()` for defaults and `parseControllerLayout(unknown)` at persistence boundaries. Parsing returns a detached valid document or `null`; version 1 documents migrate to version 2 in memory, preserving all individual placements with both groups disabled. Defaults enable groups. An explicit save persists the new version; unsupported versions are never automatically rewritten.
+Use `defaultControllerLayout()` for defaults and `parseControllerLayout(unknown)` at persistence boundaries. Parsing returns a detached valid document or `null`; version 1 documents migrate to version 2 in memory, retaining individual placements and enabling grouped controls by default. Defaults enable groups. An explicit save persists the new version; unsupported versions are never automatically rewritten.
 
 | Field                          | Contract                                                                                                                |
 | ------------------------------ | ----------------------------------------------------------------------------------------------------------------------- |
@@ -54,3 +54,5 @@ Visibility is `auto`, `show`, or `hide`. Auto shows the overlay when the primary
 The standalone host retains the storage key `kumori.controller.layout.v1` for migration compatibility, storing version 2 documents after saving. Both hosts keep the per-browser visibility override under `kumori.controller.visibility.v1`, defaulting to Auto. The exported `useLocalControllerVisibility` is an optional host adapter.
 
 Front Desk loads `GET /api/v1/preferences/controller`, returning `{ "layout": null }` or a saved layout. Authenticated, CSRF-protected `PUT` accepts `{ "layout": <document> }` and returns `204`. The account API accepts versions 1 and 2 and stores the validated document unchanged, with a 16 KiB document limit; saving replaces that account's layout. Layouts never enter Front Desk local storage. See the [stream protocol](../../../docs/configurations/A/protocol.md) for transport and backend availability.
+
+For phone motion testing, serve the standalone viewer and signaling endpoint over trusted HTTPS. Same-host `agentPort` launch links preserve the viewer’s HTTPS scheme. For a private certificate authority, install and trust its public certificate on the phone before opening the viewer; a certificate-warning bypass is not a substitute for trust. Select PlayStation, enable Gyro, and grant motion permission.

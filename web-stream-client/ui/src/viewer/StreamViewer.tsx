@@ -89,6 +89,28 @@ export function StreamViewer({
 }: StreamViewerProps) {
   const [fallbackLayout, setFallbackLayout] = useState(defaultControllerLayout)
   const [fallbackVisibility, setFallbackVisibility] = useState<ControllerVisibility>("auto")
+  const [gyro, setGyro] = useState(false)
+  const [gyroError, setGyroError] = useState("")
+  async function changeGyro(enabled: boolean) {
+    setGyroError("")
+    if (!enabled) {
+      setGyro(false)
+      return
+    }
+    try {
+      if (!window.isSecureContext || !window.DeviceMotionEvent)
+        throw new Error("Phone motion requires HTTPS and a supported device.")
+      const motion = window.DeviceMotionEvent as typeof DeviceMotionEvent & {
+        requestPermission?: () => Promise<string>
+      }
+      if (motion.requestPermission && (await motion.requestPermission()) !== "granted")
+        throw new Error("Motion permission was denied.")
+      setGyro(true)
+    } catch (error) {
+      setGyro(false)
+      setGyroError(error instanceof Error ? error.message : "Could not enable motion.")
+    }
+  }
   const [editingController, setEditingController] = useState(false)
   const [automaticController, setAutomaticController] = useState(() =>
     controllerVisible(
@@ -200,13 +222,15 @@ export function StreamViewer({
   if (simpleMode) touch = "trackpad"
   const inputAvailable = settings.info?.inputAvailable === true
   const controllerSupported = settings.info?.gamepadSupported === true
-  const showController =
+  const controllerActive =
     connected &&
     !overlayOpen &&
     controllerSupported &&
     !controllerLayoutLoading &&
     (profileState === null || profileState.available) &&
-    (openMenuCount === 0 || editingController) &&
+    (openMenuCount === 0 || editingController)
+  const showController =
+    controllerActive &&
     (editingController || controllerVisible(actualVisibility, automaticController, false))
 
   const inputSender = useRemoteInput({
@@ -296,17 +320,21 @@ export function StreamViewer({
             <video ref={video} playsInline aria-label="Game video" />
           </div>
 
-          {showController && connection && (
-            <ControllerOverlay
-              key={editingController ? "editing" : "playing"}
-              channel={connection.input}
-              profile={profileState?.profile ?? "xbox360"}
-              layout={controllerLayout ?? fallbackLayout}
-              editing={editingController}
-              onSave={onControllerLayoutChange ?? setFallbackLayout}
-              onCancel={() => setEditingController(false)}
-            />
-          )}
+          {(showController ||
+            (controllerActive && gyro && profileState?.profile === "dualsense")) &&
+            connection && (
+              <ControllerOverlay
+                key={editingController ? "editing" : "playing"}
+                controlsVisible={showController}
+                gyro={gyro}
+                channel={connection.input}
+                profile={profileState?.profile ?? "xbox360"}
+                layout={controllerLayout ?? fallbackLayout}
+                editing={editingController}
+                onSave={onControllerLayoutChange ?? setFallbackLayout}
+                onCancel={() => setEditingController(false)}
+              />
+            )}
           {connection && connected && (
             <StatsHud
               connection={connection}
@@ -405,6 +433,9 @@ export function StreamViewer({
                   <h2>{page}</h2>
                   {page === "Controller" && (
                     <ControllerMenu
+                      gyro={gyro}
+                      gyroError={gyroError}
+                      onGyroChange={changeGyro}
                       inline
                       visibility={actualVisibility}
                       onVisibilityChange={(value) => {
@@ -422,6 +453,7 @@ export function StreamViewer({
                       onProfileChange={
                         profileState?.available && connected && connection?.controller
                           ? (profile) => {
+                              setGyro(false)
                               void connection.controller!.select(profile).catch(() => {})
                             }
                           : undefined
@@ -524,6 +556,9 @@ export function StreamViewer({
                   aria-hidden="true"
                 />
                 <ControllerMenu
+                  gyro={gyro}
+                  gyroError={gyroError}
+                  onGyroChange={changeGyro}
                   visibility={actualVisibility}
                   onVisibilityChange={(value) => {
                     setEditingController(false)
@@ -539,6 +574,7 @@ export function StreamViewer({
                   onProfileChange={
                     profileState?.available && connected && connection?.controller
                       ? (profile) => {
+                          setGyro(false)
                           void connection.controller!.select(profile).catch(() => {})
                         }
                       : undefined

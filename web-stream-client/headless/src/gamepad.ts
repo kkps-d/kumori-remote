@@ -30,6 +30,7 @@ export interface ControllerState {
   left_stick: [number, number]
   right_stick: [number, number]
   left_trigger: number
+  gyroscope?: [number, number, number]
   right_trigger: number
 }
 export function neutralControllerState(): ControllerState {
@@ -143,7 +144,7 @@ export function parseControllerLayout(value: unknown): ControllerLayout | null {
       )
         return null
       for (const id of ["dpad_group", "face_group"] as const)
-        raw[orientation][id] = { ...defaults[orientation][id], hidden: true }
+        raw[orientation][id] = { ...defaults[orientation][id], hidden: false }
     }
     Object.assign(raw, {
       version: 2,

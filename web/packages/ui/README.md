@@ -23,3 +23,5 @@ The viewer consumes this package from a separate npm workspace. Install both wor
 Apply compact density explicitly to portaled select popups. Restore the saved theme before paint as shown in [the landing entry](../../landing/index.html).
 
 Run `npm test` from `web/` and `npm run test:browser` from `web-stream-client/` when changing behavior shared by both consumers.
+
+Use the controlled `Switch` for binary settings: `<Switch aria-label="Setting name" checked={enabled} onCheckedChange={setEnabled} disabled={unavailable} />`. Give every switch an accessible label; state and persistence belong to its caller.

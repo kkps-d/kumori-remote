@@ -231,3 +231,4 @@ export function Disclosure({
     </BaseAccordion.Item>
   );
 }
+export { Switch } from "./switch";

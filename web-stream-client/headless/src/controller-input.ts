@@ -12,6 +12,7 @@ import {
 export interface ControllerInputOptions {
   surface: HTMLElement
   onState: (state: ControllerState) => void
+  gyro?: boolean
   triggerTravelPx?: number
 }
 
@@ -20,6 +21,7 @@ export function attachControllerInput({
   surface,
   onState,
   triggerTravelPx = 120,
+  gyro = false,
 }: ControllerInputOptions) {
   if (!Number.isFinite(triggerTravelPx) || triggerTravelPx <= 0)
     throw new RangeError("triggerTravelPx must be a positive finite distance")
@@ -33,6 +35,8 @@ export function attachControllerInput({
       startY: number
     }
   >()
+  let rotation: [number, number, number] = [0, 0, 0]
+  let motionExpiry: ReturnType<typeof setTimeout> | undefined
   let frame: number | undefined
   let disposed = false
   const win = surface.ownerDocument.defaultView!
@@ -44,6 +48,7 @@ export function attachControllerInput({
     if (frame !== undefined) win.cancelAnimationFrame(frame)
     frame = undefined
     const state = neutralControllerState()
+    if (gyro) state.gyroscope = [...rotation]
     for (const { id, value, control } of gestures.values()) {
       if (id === "dpad_group" || id === "face_group") {
         for (const button of value as GamepadButton[]) {
@@ -84,6 +89,8 @@ export function attachControllerInput({
     onState(state)
   }
   function reset() {
+    rotation = [0, 0, 0]
+    clearTimeout(motionExpiry)
     gestures.clear()
     publish()
   }
@@ -219,6 +226,30 @@ export function attachControllerInput({
     },
     options,
   )
+  if (gyro)
+    win.addEventListener(
+      "devicemotion",
+      (event) => {
+        if (doc.hidden || !doc.hasFocus() || !event.rotationRate) return
+        const { alpha, beta, gamma } = event.rotationRate
+        if (
+          ![alpha, beta, gamma].every(
+            (value) => typeof value === "number" && Number.isFinite(value),
+          )
+        )
+          return
+        rotation = [alpha!, beta!, gamma!].map((value) =>
+          Math.max(-1600, Math.min(1600, value)),
+        ) as [number, number, number]
+        clearTimeout(motionExpiry)
+        motionExpiry = setTimeout(() => {
+          rotation = [0, 0, 0]
+          publish()
+        }, 250)
+        if (frame === undefined) frame = win.requestAnimationFrame(publish)
+      },
+      options,
+    )
   win.addEventListener("resize", refreshBounds, options)
   win.addEventListener("scroll", refreshBounds, { ...options, passive: true, capture: true })
   win.addEventListener("blur", reset, options)
