@@ -38,6 +38,27 @@ Create a private config directory with a mode-0600 catalog token file and `node.
 - Optional integer timeouts/intervals (1–86400s): `preparation_timeout_seconds` (3600), `startup_timeout_seconds` (180), `stop_timeout_seconds` (15), `reconcile_interval_seconds` (2), `monitor_interval_seconds` (5).
 - Internal timeouts: catalog 10s, local client 20s, general Docker 15s, Docker create/helper probes 60s, start 30s, stop grace + 15s.
 
+## Virtual controllers
+
+Virtual controllers are enabled by default for new workloads. Hosts need the
+`uinput`, `uhid`, and `hidraw` kernel support, with `/dev/uinput` and `/dev/uhid`
+available as character devices. The node reports a `virtualGamepad` health check
+and rejects launches with missing prerequisites. Load host modules through your
+usual boot configuration; the agent does not load them automatically.
+
+Runtime images must declare `io.kumori.virtual-gamepad=1` and contain the
+[controller runtime](../container-repository/images/streamer/README.md#optional-virtual-controller).
+Older images fail launch until rebuilt/refreshed. To run without controller
+support, set `"virtual_gamepad": false` in `node.json`. Changes affect new
+containers; running workloads retain their original devices and configuration.
+
+Each workload starts with Xbox 360 attached. The existing stream viewer can
+switch it to DualSense. The node supplies protected creation handles, dynamic
+input/hidraw device rules, and `no-new-privileges`; the runtime publishes devices
+into the container's private `/dev`. The controller API remains workload-local
+and its port is never published by the node. Catalog launch environments cannot
+override the controller activation, profile, publishing, or port variables.
+
 ## Connect to a front desk
 
 1. [Bootstrap and start front-desk](../front-desk/README.md#run) and start `node-agent` locally.

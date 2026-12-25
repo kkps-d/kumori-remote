@@ -2,6 +2,10 @@
 
 ## 2026-12-25
 
+- Validated rebuilt and refreshed controller runtimes on AMD: Xbox 360, DualSense, gyro, isolated hot swapping, default Xbox startup, protected creation handles and ordered shutdown.
+
+- Enabled node-agent virtual-controller provisioning by default with an explicit opt-out, host health checks, image compatibility validation, protected device mappings and reserved controller environment settings.
+
 - Added opt-in production virtual-controller packaging and supervision with readiness gating, protected device creation, ordered launcher shutdown and accurate exit handling. The standalone fixture now shares the runtime supervisor.
 
 - Simplified startup, games, lobbies and admin initial loading screens to large centered spinners; refresh icons now track active polling requests.

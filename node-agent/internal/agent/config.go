@@ -17,6 +17,7 @@ import (
 )
 
 type Config struct {
+	VirtualGamepad          *bool               `json:"virtual_gamepad,omitempty"`
 	LobbyNetwork            *LobbyNetworkConfig `json:"lobby_network,omitempty"`
 	RegistryHost            string              `json:"registry_host"`
 	RegistryCredentialsFile string              `json:"registry_credentials_file"`
@@ -155,3 +156,5 @@ func (c Config) PreparationTimeout() time.Duration {
 	}
 	return time.Duration(c.PreparationSeconds) * time.Second
 }
+
+func (c Config) GamepadEnabled() bool { return c.VirtualGamepad == nil || *c.VirtualGamepad }

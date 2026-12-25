@@ -41,10 +41,11 @@ func Run(ctx context.Context, name string, args ...string) ([]byte, error) {
 }
 
 type Docker struct {
-	Config  agent.Config
-	Execute RunFunc
-	SysRoot string
-	DevRoot string
+	Config   agent.Config
+	Execute  RunFunc
+	SysRoot  string
+	DevRoot  string
+	ProcRoot string
 }
 
 func (d *Docker) run(ctx context.Context, timeout time.Duration, args ...string) ([]byte, error) {
@@ -222,6 +223,20 @@ func (d *Docker) CreateWithRegistration(ctx context.Context, w agent.Workload, r
 	if w.ImageID == "" {
 		return fmt.Errorf("runtime image has not been resolved")
 	}
+	gamepadArgs, err := d.gamepad()
+	if err != nil {
+		return err
+	}
+	if d.Config.GamepadEnabled() {
+		label, err := d.command(ctx, "image", "inspect", "--format", `{{index .Config.Labels "io.kumori.virtual-gamepad"}}`, w.ImageID)
+		if err != nil {
+			return fmt.Errorf("inspect virtual gamepad image support: %w", err)
+		}
+		if strings.TrimSpace(string(label)) != "1" {
+			return fmt.Errorf("image lacks virtual gamepad runtime support; rebuild it or set virtual_gamepad to false")
+		}
+	}
+
 	s := w.Entry.Storage
 	software := d.softwareVolume(w)
 	player := d.playerVolume(w)
@@ -283,6 +298,7 @@ func (d *Docker) CreateWithRegistration(ctx context.Context, w agent.Workload, r
 	}
 	args = append(args, d.labels(w)...)
 	args = append(args, gpuArgs...)
+	args = append(args, gamepadArgs...)
 	for _, mount := range w.Entry.Definition.Mounts {
 		args = append(args, "--label", labelPrefix+mount.Purpose+"-mount="+mount.ContainerPath)
 	}
@@ -305,7 +321,7 @@ func (d *Docker) CreateWithRegistration(ctx context.Context, w agent.Workload, r
 		args = append(args, "--publish", "127.0.0.1::8080/tcp")
 	}
 	for key, value := range profile.Environment {
-		if key == "GAME_STREAM_AGENT_URL" || key == "GAME_STREAM_LAUNCH_TOKEN" {
+		if key == "GAME_STREAM_AGENT_URL" || key == "GAME_STREAM_LAUNCH_TOKEN" || key == "KUMORI_VIRTUAL_GAMEPAD" || key == "KUMORI_GAMEPAD_PORT" || strings.HasPrefix(key, "VIRTUAL_GAMEPAD_") {
 			continue
 		}
 		environment[key] = value
@@ -313,6 +329,13 @@ func (d *Docker) CreateWithRegistration(ctx context.Context, w agent.Workload, r
 	if w.LobbyID != "" {
 		environment["ENABLE_SSH"] = "0"
 		environment["CONTAINERZ_AGENT_BIND_ADDRESS"] = "127.0.0.1"
+	}
+	environment["KUMORI_VIRTUAL_GAMEPAD"] = "0"
+	if d.Config.GamepadEnabled() {
+		environment["KUMORI_VIRTUAL_GAMEPAD"] = "1"
+		environment["KUMORI_GAMEPAD_PORT"] = "8081"
+		environment["VIRTUAL_GAMEPAD_PORT"] = "8081"
+		environment["VIRTUAL_GAMEPAD_PROFILE"] = "xbox360"
 	}
 	keys := []string{}
 	for k := range environment {

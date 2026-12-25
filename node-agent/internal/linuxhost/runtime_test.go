@@ -69,7 +69,7 @@ func TestGPUVendorSetup(t *testing.T) {
 func TestCreateUsesReadOnlySoftwareAndStablePlayerVolume(t *testing.T) {
 	sys, dev := gpuFixture(t, "0x1002")
 	calls := [][]string{}
-	d := Docker{Config: agent.Config{NodeID: "node", GPUPCI: "0000:01:00.0", StopSeconds: 15}, SysRoot: sys, DevRoot: dev, Execute: func(_ context.Context, name string, args ...string) ([]byte, error) {
+	d := Docker{Config: agent.Config{VirtualGamepad: disabledGamepad(), NodeID: "node", GPUPCI: "0000:01:00.0", StopSeconds: 15}, SysRoot: sys, DevRoot: dev, Execute: func(_ context.Context, name string, args ...string) ([]byte, error) {
 		if name != "docker" {
 			return nil, fmt.Errorf("unexpected command")
 		}
@@ -85,12 +85,12 @@ func TestCreateUsesReadOnlySoftwareAndStablePlayerVolume(t *testing.T) {
 	}
 	created := calls[len(calls)-1]
 	joined := strings.Join(created, " ")
-	for _, required := range []string{"127.0.0.1::8080/tcp", "dst=/opt/openarena,readonly,volume-nocopy", "dst=/home/player/.openarena,volume-nocopy", "--pull never", "--device", "DISPLAY_WIDTH=1920", "DISPLAY_HEIGHT=1080", "DISPLAY_FPS=120"} {
+	for _, required := range []string{"127.0.0.1::8080/tcp", "dst=/opt/openarena,readonly,volume-nocopy", "dst=/home/player/.openarena,volume-nocopy", "--pull never", "--device", "DISPLAY_WIDTH=1920", "DISPLAY_HEIGHT=1080", "DISPLAY_FPS=120", "KUMORI_VIRTUAL_GAMEPAD=0"} {
 		if !strings.Contains(joined, required) {
 			t.Fatalf("missing %s in %s", required, joined)
 		}
 	}
-	for _, forbidden := range []string{"--memory", "--cpus", "--privileged", "--network host", "--restart", "--rm"} {
+	for _, forbidden := range []string{"--memory", "--cpus", "--privileged", "--network host", "--restart", "--rm", "--device-cgroup-rule", "/dev/kumori-gamepad", "VIRTUAL_GAMEPAD_PROFILE="} {
 		if strings.Contains(joined, forbidden) {
 			t.Fatalf("unexpected %s", forbidden)
 		}
@@ -205,7 +205,7 @@ func TestStreamerEnvironmentFileIsPrivateAndRemoved(t *testing.T) {
 			token := strings.Repeat("a", 64)
 			environmentPath := ""
 			privateDirectory := t.TempDir()
-			d := Docker{Config: agent.Config{NodeID: "node", GPUPCI: "0000:01:00.0", StateDir: privateDirectory}, SysRoot: sys, DevRoot: dev, Execute: func(_ context.Context, _ string, args ...string) ([]byte, error) {
+			d := Docker{Config: agent.Config{VirtualGamepad: disabledGamepad(), NodeID: "node", GPUPCI: "0000:01:00.0", StateDir: privateDirectory}, SysRoot: sys, DevRoot: dev, Execute: func(_ context.Context, _ string, args ...string) ([]byte, error) {
 				if len(args) > 1 && args[0] == "container" && args[1] == "create" && !strings.HasSuffix(args[3], "-prepare") {
 					joined := strings.Join(args, " ")
 					if strings.Contains(joined, "--publish") || !strings.Contains(joined, "CONTAINERZ_AGENT_BIND_ADDRESS=127.0.0.1") {
@@ -314,7 +314,7 @@ func TestNVIDIAQueriesHaveIndependentDeadlines(t *testing.T) {
 func TestContainerCreateUsesExtendedTimeout(t *testing.T) {
 	sys, dev := gpuFixture(t, "0x1002")
 	createChecks := 0
-	d := Docker{Config: agent.Config{NodeID: "node", GPUPCI: "0000:01:00.0", StopSeconds: 15}, SysRoot: sys, DevRoot: dev, Execute: func(ctx context.Context, _ string, args ...string) ([]byte, error) {
+	d := Docker{Config: agent.Config{VirtualGamepad: disabledGamepad(), NodeID: "node", GPUPCI: "0000:01:00.0", StopSeconds: 15}, SysRoot: sys, DevRoot: dev, Execute: func(ctx context.Context, _ string, args ...string) ([]byte, error) {
 		isCreate := len(args) >= 2 && args[0] == "container" && args[1] == "create"
 		isProbeRun := len(args) >= 1 && args[0] == "run"
 		if isCreate || isProbeRun {
@@ -337,3 +337,5 @@ func TestContainerCreateUsesExtendedTimeout(t *testing.T) {
 		t.Fatalf("expected 3 create/run commands, saw %d", createChecks)
 	}
 }
+
+func disabledGamepad() *bool { enabled := false; return &enabled }

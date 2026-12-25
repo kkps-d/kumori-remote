@@ -129,6 +129,14 @@ func (h *HostMonitor) Sample(ctx context.Context) agent.Report {
 	if gpuErr != nil {
 		report.Checks["gpuRuntime"] = agent.Check{Reason: gpuErr.Error()}
 	}
+	if h.Docker.Config.GamepadEnabled() {
+		_, gamepadErr := h.Docker.gamepad()
+		check := agent.Check{Ready: gamepadErr == nil}
+		if gamepadErr != nil {
+			check.Reason = gamepadErr.Error()
+		}
+		report.Checks["virtualGamepad"] = check
+	}
 	sys, _ := h.Docker.roots()
 	devices, _ := filepath.Glob(filepath.Join(sys, "bus/pci/devices/*/vendor"))
 	for _, device := range devices {

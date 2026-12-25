@@ -632,12 +632,29 @@
           ]
         },
         {
+          "id": "container-gamepad-node-provisioning",
+          "title": "Provision virtual controllers from node-agent",
+          "status": "done",
+          "area": "implementation",
+          "note": "Added default-on controller provisioning with an explicit virtual_gamepad=false opt-out. Launch validates host character devices, discovers the hidraw major, checks image runtime support, supplies protected creation handles and device rules, and reserves controller environment variables. Host health reports controller prerequisites. Node-agent race tests, vet and build passed.",
+          "next_step": "Rebuild/publish catalog game runtimes, then verify a node-managed tester through Front Desk, including lobby operation and restart recovery.",
+          "depends_on": [
+            "container-gamepad-runtime"
+          ],
+          "refs": [
+            {
+              "label": "Node controller operation",
+              "href": "node-agent/README.md#virtual-controllers"
+            }
+          ]
+        },
+        {
           "id": "container-gamepad-runtime",
           "title": "Package and supervise the production controller runtime",
-          "status": "partial",
+          "status": "done",
           "area": "implementation",
-          "note": "Packaged the controller service and native backend in the streaming runtime with a capability label guarded against stale entrypoints, opt-in readiness-gated supervision, protected creation handles, ordered launcher shutdown with residual process-group cleanup and exit-status handling. The fixture reuses the production supervisor. Offline lifecycle and publishing checks passed.",
-          "next_step": "Build runtime images and run both profile and hot-swap fixture checks on a Docker host; then add node-agent opt-in device provisioning and host validation.",
+          "note": "Packaged and supervised the production controller runtime with guarded image capability, readiness gating, protected creation handles and ordered shutdown. Fresh base/display/streamer/tester and refreshed game images built successfully. On AMD, both controller profiles, neutral resets, two-workload isolation, hot swap and gyro passed. Default Xbox startup, handle protection, shutdown and fresh/refresh native library resolution passed.",
+          "next_step": "Use the production runtime for node-managed Front Desk acceptance.",
           "depends_on": [
             "container-gamepad-hot-swap"
           ],

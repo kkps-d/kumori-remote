@@ -143,7 +143,7 @@ func validEnv(s string) bool {
 	return true
 }
 func reservedEnv(s string) bool {
-	return strings.HasPrefix(s, "GAME_STREAM_") || strings.HasPrefix(s, "CONTAINERZ_AGENT_") || s == "DISPLAY_WIDTH" || s == "DISPLAY_HEIGHT" || s == "DISPLAY_FPS" || s == "ENABLE_SSH" || s == "LD_PRELOAD"
+	return s == "KUMORI_VIRTUAL_GAMEPAD" || s == "KUMORI_GAMEPAD_PORT" || strings.HasPrefix(s, "VIRTUAL_GAMEPAD_") || strings.HasPrefix(s, "GAME_STREAM_") || strings.HasPrefix(s, "CONTAINERZ_AGENT_") || s == "DISPLAY_WIDTH" || s == "DISPLAY_HEIGHT" || s == "DISPLAY_FPS" || s == "ENABLE_SSH" || s == "LD_PRELOAD"
 }
 
 // CatalogRevision covers the complete validated launch input, not its public
