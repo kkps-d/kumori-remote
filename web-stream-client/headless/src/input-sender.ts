@@ -1,3 +1,6 @@
+import { resetControllerSenders } from "./controller-sender.ts"
+import type { ControllerProfile, ControllerState } from "./gamepad.ts"
+
 // Sends mouse, touch and keyboard input to the streamer agent as JSON strings over the "input" data channel.
 
 /** DOM button numbers: left, middle, right. */
@@ -25,6 +28,8 @@ export type InputMessage =
    * frame. Empty lifts them all, or cancels them with `canceled`.
    */
   | { type: "touch"; contacts: TouchContact[]; canceled?: true }
+  | { type: "gamepad"; state: ControllerState | null }
+  | { type: "gamepadProfile"; requestId: string; profile?: ControllerProfile }
   | { type: "releaseAll" }
   /** Shows or hides the cursor drawn into the stream. */
   | { type: "cursor"; visible: boolean }
@@ -32,6 +37,8 @@ export type InputMessage =
 /** The part of `RTCDataChannel` the sender uses. */
 export interface InputChannel {
   readonly readyState: RTCDataChannelState
+  readonly bufferedAmount?: number
+  close?(): void
   send(data: string): void
 }
 
@@ -168,6 +175,7 @@ export function createInputSender(
       send({ type: "touch", contacts: [], canceled: true })
     },
     releaseAll() {
+      resetControllerSenders(channel)
       pendingTouch = null
       flushPointer()
       heldKeys.clear()

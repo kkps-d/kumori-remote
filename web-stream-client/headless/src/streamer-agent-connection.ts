@@ -1,5 +1,6 @@
 // WebRTC connection to a streamer agent. Plain TypeScript, kept outside React's render cycle.
 
+import { receiveControllerProfile, type ControllerProfileClient } from "./controller-profile.ts"
 import { receiveGamingMouseState, type GamingMouse } from "./gaming-mouse.ts"
 
 import { observeSession } from "./session-lifecycle.ts"
@@ -19,6 +20,7 @@ export interface StreamerAgentConnection {
   /** Reliable, ordered channel for mouse and keyboard input (see `input-sender.ts`). */
   input: RTCDataChannel
   gamingMouse: GamingMouse
+  controller?: ControllerProfileClient
   /** Fetches the source resolution and current stream settings. */
   getStreamInfo: () => Promise<StreamInfo>
   getEncodingStats: (signal?: AbortSignal) => Promise<EncodingStats>
@@ -160,6 +162,7 @@ export async function connectHttpSession(
         // A channel can close between checking its state and sending.
       }
       gamingMouse.dispose()
+      controller.dispose()
       peerConnection.ontrack = null
       peerConnection.close()
       stream.getTracks().forEach((track) => track.stop())
@@ -178,6 +181,7 @@ export async function connectHttpSession(
   // Created before the offer so the SDP negotiates the data channel along with the video.
   const input = peerConnection.createDataChannel("input")
   const gamingMouse = receiveGamingMouseState(input)
+  const controller = receiveControllerProfile(input)
   signal.addEventListener("abort", close, { once: true })
 
   try {
@@ -254,6 +258,7 @@ export async function connectHttpSession(
       stream,
       input,
       gamingMouse,
+      controller,
       capabilities: options.capabilities,
       subscribeSessionEnded: lifecycle?.subscribe,
       checkSessionStatus: lifecycle?.checkStatus,

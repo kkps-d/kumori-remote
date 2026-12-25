@@ -70,7 +70,7 @@ pub struct Defaults {
 pub struct Capabilities {
     protocol_version: u8,
     codecs: Codecs,
-    input_messages: [&'static str; 8],
+    input_messages: [&'static str; 9],
     configured_limits: ConfiguredLimits,
     defaults: Defaults,
     session_events: &'static str,
@@ -79,6 +79,7 @@ pub struct Capabilities {
     pub audio_available: Option<bool>,
     pub input_available: Option<bool>,
     pub touch_supported: Option<bool>,
+    pub gamepad_supported: Option<bool>,
     pub audio_unavailable_reason: Option<String>,
     pub input_unavailable_reason: Option<String>,
 }
@@ -150,6 +151,7 @@ impl CapabilityService {
                         "touch",
                         "releaseAll",
                         "cursor",
+                        "gamepad",
                     ],
                     configured_limits: ConfiguredLimits {
                         max_resolution: ResolutionCeiling {
@@ -169,6 +171,7 @@ impl CapabilityService {
                     audio_available: None,
                     input_available: None,
                     touch_supported: None,
+                    gamepad_supported: None,
                     audio_unavailable_reason: None,
                     input_unavailable_reason: None,
                 },
@@ -197,6 +200,7 @@ impl CapabilityService {
         capture_config: Option<&CaptureConfig>,
     ) {
         let mut snapshot = self.snapshot();
+        snapshot.gamepad_supported = Some(crate::input::gamepad::GamepadBridge::supported());
         if snapshot.input_available.is_none() || snapshot.touch_supported.is_none() {
             let (input, touch) = InputChannel::probe(capture_config);
             snapshot.observe_input(input.err(), touch);

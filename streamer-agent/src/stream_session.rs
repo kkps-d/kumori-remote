@@ -222,6 +222,18 @@ impl StreamSession {
                 |media| media.input_unavailable(),
             )
     }
+    pub fn gamepad_supported(&self) -> bool {
+        self.media
+            .read()
+            .unwrap_or_else(std::sync::PoisonError::into_inner)
+            .as_ref()
+            .is_some_and(|media| {
+                media
+                    .input
+                    .as_ref()
+                    .is_ok_and(|input| input.gamepad_supported())
+            })
+    }
     pub fn touch_supported(&self) -> bool {
         self.touch_supported
     }

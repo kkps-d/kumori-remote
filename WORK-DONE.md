@@ -1,5 +1,9 @@
 # Completed work
 
+## 2026-12-25
+
+- Made the landscape settings selection highlight slide between tabs using the same timing and measured positioning as front-desk administration navigation.
+
 ## 2026-12-24
 
 - Deployed the matching Lobby search and directory row widths to Configuration B.
@@ -33,6 +37,48 @@
 - Measured four concurrent 720p60 Minecraft streams on the RX 6650 XT. Each averaged 58.03–58.40 decoded fps, with 34.80 Mbps of video payload across all four streams.
 
 - Recorded [RX 6650 XT VA-API results](streamer-agent/docs/amd-vaapi-benchmark.md) for the synthetic test, OpenArena over LAN, and one and two concurrent Minecraft streams. With one reference frame, two 1080p120 Minecraft streams averaged about 87 decoded fps each.
+
+- Animated landscape settings tab selection/content and overlay opening/closing; reduced-motion preferences disable the transitions.
+
+- Hide the keyboard-only fullscreen exit hint on touch devices in both orientations.
+
+- Start streaming viewers with controls hidden and reserve landscape settings space for statistics only while the strip is enabled.
+
+- Matched the shortcut toolbar button and dropdown to the other viewer controls, including icon size, colors, hover styling, rounded shape, and glass menu surface.
+
+- Added landscape touch settings pages with simple/full controls, compact mobile statistics, consistent video/shortcut icons, and animated icon-only desktop toolbar actions.
+
+- Extracted a reusable viewer-glass surface primitive for the toolbar, statistics, menus, hints and controller controls, with configurable tint, opacity and blur. Production CSS retains standard backdrop filtering and reduced control opacity preserves blur strength.
+
+- Added workload-owned Xbox/PlayStation switching to the shared viewer, with acknowledged device generation changes, matching button labels, and preserved layouts and media connections.
+
+- Added a customizable touch gamepad to the shared stream viewer, with portrait/landscape layouts, Auto/Show/Hide, standalone local preferences and account-backed Front Desk layouts. Linux forwards WebRTC controller input to the existing workload-local virtual gamepad; simultaneous button, stick and trigger input reached the standalone SDL tester.
+
+- Unified front-desk and standalone streaming controls in `@kumori/web-stream-ui`, with explicit simple/full modes, embedded preferences and styling, and full-mode keyboard shortcuts. Hosts retain connection lifecycle, navigation, and device history.
+
+- Moved browser input and reset to an ordered WebSocket while retaining the HTTP API for scripts. SDL observed every edge in the rapid alternating and repeated tap checks without accumulating delay.
+
+- Paced touch drag updates to the browser frame rate and cached control bounds for each gesture. Rapid two-finger drag profiling in Chromium reduced layout work while preserving immediate press and release.
+
+- Paced the fullscreen controller tester at the configured display rate even while idle. The LAN viewer received and decoded about 120 fps at 1280×720.
+
+- Made the web gamepad fit portrait and landscape screens, added fullscreen and a settings overlay, and moved analog triggers to the outer edges. Button updates supersede queued motion. The SDL tester visualizes gyro rates with a rotating cube.
+
+- Added manual gyro sliders and phone motion input to the browser controller. The fullscreen tester displays the active profile and labeled X/Y/Z rates. Simulated phone motion reached SDL over LAN HTTPS.
+
+- Added runtime Xbox 360, DualSense, and no-controller selection, Back/Start/Guide, and DualSense gyro input. Verified controller isolation and hot swap with two concurrent Gamescope workloads.
+
+- Corrected the virtual Xbox 360 device's Linux button layout. L3 and R3 passed in the fullscreen SDL tester and appeared as B10 and B11 in Hardware Tester on Chromium.
+
+- Selected embedded-viewer simple mode for user accounts and full controls for administrator accounts.
+
+## 2026-12-23
+
+- Added a same-origin virtual gamepad page with touch and Bluetooth input modes. Verified multitouch, analog triggers, holds, quick taps and cancellation in touch-enabled Chromium against the live container API.
+
+- Added standalone `virtual-gamepad` and `gamepad-tester` packages. Xbox 360 and DualSense passed the loopback HTTP to fullscreen SDL input test in Kumori Gamescope containers, including independent analog triggers and neutral resets.
+
+- Added embedded-viewer simple mode with hidden input settings, gaming/relative mouse fallback, relative touch at 125 Hz, and an accessible Low/Medium/High quality slider that respects resolution limits and selects the best available encoder.
 
 ## 2026-12-21
 

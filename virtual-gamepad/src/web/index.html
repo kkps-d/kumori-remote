@@ -1,0 +1,239 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+    <title>Virtual gamepad</title>
+    <link rel="stylesheet" href="/gamepad.css" />
+    <script type="module" src="/gamepad.js"></script>
+  </head>
+  <body>
+    <main>
+      <header>
+        <div>
+          <h1>Virtual gamepad</h1>
+          <p id="connection" role="status">Connecting to the API…</p>
+        </div>
+        <button
+          id="fullscreen"
+          class="toolbar-button"
+          type="button"
+          aria-label="Enter fullscreen"
+          title="Enter fullscreen"
+          hidden
+        >
+          <span class="fullscreen-icon" aria-hidden="true"></span>
+        </button>
+        <button
+          id="settings-open"
+          class="toolbar-button"
+          type="button"
+          aria-haspopup="dialog"
+          aria-label="Settings"
+          title="Settings"
+        >
+          <span class="settings-icon" aria-hidden="true"></span>
+        </button>
+      </header>
+      <section class="controller" aria-label="Gamepad controls">
+        <div class="controls">
+          <section class="side side-left" aria-label="Left controls">
+            <div class="shoulder">
+              <button
+                class="pad trigger"
+                type="button"
+                data-trigger="left_trigger"
+                aria-label="Left trigger"
+                aria-description="Drag horizontally to change pressure."
+              >
+                <span data-label>LT</span> <span data-value>0%</span>
+              </button>
+              <button class="pad" type="button" data-button="left_bumper" aria-label="Left bumper">
+                LB
+              </button>
+            </div>
+            <div class="cross" role="group" aria-label="Directional pad">
+              <button
+                class="pad direction up"
+                type="button"
+                data-button="dpad_up"
+                aria-label="D-pad up"
+              ></button>
+              <button
+                class="pad direction left"
+                type="button"
+                data-button="dpad_left"
+                aria-label="D-pad left"
+              ></button>
+              <button
+                class="pad direction right"
+                type="button"
+                data-button="dpad_right"
+                aria-label="D-pad right"
+              ></button>
+              <button
+                class="pad direction down"
+                type="button"
+                data-button="dpad_down"
+                aria-label="D-pad down"
+              ></button>
+            </div>
+            <div class="stick-group">
+              <button class="stick" type="button" data-stick="left_stick" aria-label="Left stick">
+                <span></span>
+              </button>
+              <button
+                class="pad stick-click"
+                type="button"
+                data-button="left_stick"
+                aria-label="Left stick click"
+              >
+                L3
+              </button>
+            </div>
+          </section>
+          <section class="side side-right" aria-label="Right controls">
+            <div class="shoulder">
+              <button
+                class="pad"
+                type="button"
+                data-button="right_bumper"
+                aria-label="Right bumper"
+              >
+                RB
+              </button>
+              <button
+                class="pad trigger"
+                type="button"
+                data-trigger="right_trigger"
+                aria-label="Right trigger"
+                aria-description="Drag horizontally to change pressure."
+              >
+                <span data-label>RT</span> <span data-value>0%</span>
+              </button>
+            </div>
+            <div class="cross" role="group" aria-label="Face buttons">
+              <button
+                class="pad face up"
+                type="button"
+                data-button="north"
+                aria-label="North face button"
+              >
+                Y
+              </button>
+              <button
+                class="pad face left"
+                type="button"
+                data-button="west"
+                aria-label="West face button"
+              >
+                X
+              </button>
+              <button
+                class="pad face right"
+                type="button"
+                data-button="east"
+                aria-label="East face button"
+              >
+                B
+              </button>
+              <button
+                class="pad face down"
+                type="button"
+                data-button="south"
+                aria-label="South face button"
+              >
+                A
+              </button>
+            </div>
+            <div class="stick-group">
+              <button class="stick" type="button" data-stick="right_stick" aria-label="Right stick">
+                <span></span>
+              </button>
+              <button
+                class="pad stick-click"
+                type="button"
+                data-button="right_stick"
+                aria-label="Right stick click"
+              >
+                R3
+              </button>
+            </div>
+          </section>
+        </div>
+        <div class="system-buttons" aria-label="System buttons">
+          <button class="pad" type="button" data-button="back">Back</button>
+          <button class="pad" type="button" data-button="guide">Guide</button>
+          <button class="pad" type="button" data-button="start">Start</button>
+        </div>
+      </section>
+      <dialog id="settings" aria-labelledby="settings-title">
+        <form class="settings-header" method="dialog">
+          <h2 id="settings-title">Settings</h2>
+          <button type="submit" autofocus>Done</button>
+        </form>
+        <fieldset class="settings-input">
+          <legend>Input</legend>
+          <label><input type="radio" name="mode" value="touch" checked />Touch</label>
+          <label><input type="radio" name="mode" value="bluetooth" />Bluetooth</label>
+        </fieldset>
+        <div class="profile-label">
+          <label for="profile">Controller</label>
+          <select id="profile" disabled>
+            <option value="xbox360">Xbox 360</option>
+            <option value="dualsense">PlayStation DualSense</option>
+            <option value="none">No controller</option>
+          </select>
+        </div>
+        <p id="mode-status">Drag the sticks and triggers. Hold buttons to press them.</p>
+        <fieldset class="gyro-panel" id="gyro" hidden>
+          <legend>DualSense gyro</legend>
+          <div class="gyro-header">
+            <button id="phone-motion" type="button" aria-pressed="false">Start phone motion</button>
+            <p id="gyro-status" role="status">Set a test rate with the sliders.</p>
+          </div>
+          <div class="gyro-axes">
+            <label
+              >X <output aria-live="off" for="gyro-x" id="gyro-x-value">0 °/s</output>
+              <input
+                id="gyro-x"
+                type="range"
+                min="-360"
+                max="360"
+                value="0"
+                aria-label="X test rate"
+              />
+            </label>
+            <label
+              >Y <output aria-live="off" for="gyro-y" id="gyro-y-value">0 °/s</output>
+              <input
+                id="gyro-y"
+                type="range"
+                min="-360"
+                max="360"
+                value="0"
+                aria-label="Y test rate"
+              />
+            </label>
+            <label
+              >Z <output aria-live="off" for="gyro-z" id="gyro-z-value">0 °/s</output>
+              <input
+                id="gyro-z"
+                type="range"
+                min="-360"
+                max="360"
+                value="0"
+                aria-label="Z test rate"
+              />
+            </label>
+          </div>
+        </fieldset>
+        <p id="fullscreen-status" role="status" hidden></p>
+        <div class="settings-actions">
+          <button id="connect" type="button" hidden>Reconnect</button>
+          <button id="reset" type="button" disabled>Reset inputs</button>
+        </div>
+      </dialog>
+    </main>
+  </body>
+</html>

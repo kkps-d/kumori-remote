@@ -2,6 +2,7 @@ package domain
 
 import (
 	"context"
+	"encoding/json"
 	"errors"
 	protocol "github.com/kkps-d/kumori-remote/control-protocol"
 	"time"
@@ -14,6 +15,7 @@ type Account struct {
 	Enabled  bool   `json:"enabled"`
 }
 type StoredAccount struct {
+	ControllerLayout json.RawMessage `json:"controllerLayout,omitempty"`
 	Account
 	PasswordHash string `json:"passwordHash"`
 	PlayerID     string `json:"playerId"`

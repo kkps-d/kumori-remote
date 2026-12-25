@@ -208,6 +208,8 @@ func (a *App) Handler() http.Handler {
 	mux := http.NewServeMux()
 	mux.HandleFunc("POST /api/v1/auth/login", a.login)
 	mux.HandleFunc("GET /api/v1/auth/session", a.protected(false, a.session))
+	mux.HandleFunc("GET /api/v1/preferences/controller", a.protected(false, a.controllerPreferences))
+	mux.HandleFunc("PUT /api/v1/preferences/controller", a.protected(false, a.controllerPreferences))
 	mux.HandleFunc("POST /api/v1/auth/logout", a.protected(false, a.logout))
 	mux.HandleFunc("GET /api/v1/admin/accounts", a.protected(true, a.accounts))
 	mux.HandleFunc("POST /api/v1/admin/accounts", a.protected(true, a.createAccount))

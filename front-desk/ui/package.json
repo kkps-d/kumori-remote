@@ -11,6 +11,7 @@
     "@base-ui/react": "1.9.0",
     "@kumori/ui": "file:../../web/packages/ui",
     "@kumori/web-stream-client": "file:../../web-stream-client/headless",
+    "@kumori/web-stream-ui": "file:../../web-stream-client/ui",
     "@tailwindcss/vite": "^4.3.5",
     "lucide-react": "1.72.0",
     "react": "19.3.1",

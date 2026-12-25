@@ -56,7 +56,6 @@ export function GameSessionViewer({ instanceId }: { instanceId: string }) {
       connection={state.connection}
       status={state.status}
       onDisconnect={disconnect}
-      useStreamerAgentDefaults
       gameSession
     />
   )

@@ -41,6 +41,8 @@ export interface StreamerAgentCapabilities {
   audioAvailable: boolean | null
   inputAvailable: boolean | null
   touchSupported: boolean | null
+  /** Missing on agents predating controller input. */
+  gamepadSupported?: boolean | null
   audioUnavailableReason: string | null
   inputUnavailableReason: string | null
 }

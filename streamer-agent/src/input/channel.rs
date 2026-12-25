@@ -9,8 +9,9 @@ use tracing::{info, warn};
 
 #[cfg(target_os = "linux")]
 use super::eis::EisInput;
+use super::gamepad::GamepadBridge;
 use super::touch::{TouchBackend, TouchState};
-use super::{InputBackend, InputState, Rejected, apply};
+use super::{InputBackend, InputMessage, InputState, Rejected, apply, parse};
 use crate::config::CaptureConfig;
 use crate::platform;
 
@@ -19,6 +20,7 @@ pub struct InputChannel {
     session_id: String,
     backend: Mutex<Option<Backend>>,
     touch_supported: bool,
+    gamepad: Option<GamepadBridge>,
 }
 
 enum Backend {
@@ -112,6 +114,7 @@ impl InputChannel {
             session_id: session_id.to_owned(),
             touch_supported: backend.touch_supported(),
             backend: Mutex::new(Some(backend)),
+            gamepad: GamepadBridge::connect(),
         });
         let input = channel.clone();
         webrtc.connect("on-data-channel", false, move |values| {
@@ -155,6 +158,24 @@ impl InputChannel {
     }
 
     fn receive(&self, text: &str) {
+        match parse(text) {
+            Ok(InputMessage::Gamepad { state }) => {
+                if let Some(bridge) = &self.gamepad {
+                    if state.as_ref().is_none_or(|state| state.valid()) {
+                        bridge.update(state);
+                    } else {
+                        warn!("Session {}: invalid controller state", self.session_id);
+                    }
+                }
+                return;
+            }
+            Ok(InputMessage::ReleaseAll) => {
+                if let Some(bridge) = &self.gamepad {
+                    bridge.update(None);
+                }
+            }
+            _ => {}
+        }
         match self.backend.lock().unwrap().as_mut() {
             Some(Backend::Desktop(desktop)) => apply_and_log(
                 text,
@@ -171,6 +192,9 @@ impl InputChannel {
 
     pub fn closed(&self, reason: &str) {
         info!("Session {}: input channel {reason}", self.session_id);
+        if let Some(bridge) = &self.gamepad {
+            bridge.stop();
+        }
         match self.backend.lock().unwrap().as_mut() {
             Some(Backend::Desktop(desktop)) => {
                 desktop.input.release_all();
@@ -184,7 +208,14 @@ impl InputChannel {
         }
     }
 
+    pub fn gamepad_supported(&self) -> bool {
+        self.gamepad.as_ref().is_some_and(GamepadBridge::available)
+    }
+
     pub fn stop(&self) {
+        if let Some(bridge) = &self.gamepad {
+            bridge.stop();
+        }
         if let Some(mut backend) = self.backend.lock().unwrap().take() {
             backend.release();
         }

@@ -3,6 +3,7 @@
 
 mod capture;
 mod eis;
+mod gamepad;
 mod gpu;
 mod input;
 mod key_codes;
@@ -13,6 +14,7 @@ mod wayland_gpu;
 
 pub use capture::Capture;
 pub use eis::EisConnection;
+pub use gamepad::GamepadBridge;
 pub use gpu::{DisplayGpu, runs_on};
 pub use input::InputInjector;
 pub use nvidia::exit_on_driver_mismatch;

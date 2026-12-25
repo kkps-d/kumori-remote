@@ -1,0 +1,32 @@
+diff --git a/src/platform/linux/uhid_backend.cpp b/src/platform/linux/uhid_backend.cpp
+--- a/src/platform/linux/uhid_backend.cpp
++++ b/src/platform/linux/uhid_backend.cpp
+@@ -375,7 +375,7 @@
+     bool uses_sparse_uinput_button_slots(GamepadProfileKind kind) {
+       using enum GamepadProfileKind;
+ 
+-      return kind == xbox_360 || kind == xbox_one || kind == xbox_series;
++      return kind == xbox_one || kind == xbox_series;
+     }
+ 
+     std::uint16_t to_uhid_bus(BusType bus_type) {
+@@ -1554,10 +1554,8 @@
+       }
+ 
+       libevdev_set_name(device.get(), profile.name.c_str());
+-      const auto xbox_360 = profile.gamepad_kind == GamepadProfileKind::xbox_360;
+       const auto xbox_one = profile.gamepad_kind == GamepadProfileKind::xbox_one;
+       const auto xbox_series = profile.gamepad_kind == GamepadProfileKind::xbox_series;
+-      const auto uses_sparse_xbox_mapping = xbox_360 || xbox_one || xbox_series;
+       auto vendor_id = profile.vendor_id;
+       auto product_id = profile.product_id;
+       if (xbox_one) {
+@@ -1567,7 +1565,7 @@
+       }
+       libevdev_set_id_bustype(
+         device.get(),
+-        uses_sparse_xbox_mapping ? xbox_sparse_uinput_bus : to_uinput_bus(profile.bus_type)
++        uses_sparse_uinput_button_slots(profile.gamepad_kind) ? xbox_sparse_uinput_bus : to_uinput_bus(profile.bus_type)
+       );
+       libevdev_set_id_vendor(device.get(), vendor_id);
+       libevdev_set_id_product(device.get(), product_id);

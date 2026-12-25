@@ -19,6 +19,21 @@
       ],
       "items": [
         {
+          "id": "b-shared-viewer",
+          "title": "Shared React stream viewer",
+          "status": "done",
+          "area": "implementation",
+          "note": "The mobile settings indicator slides continuously between active tabs with admin-navigation timing. Overlay and tab transitions respect reduced motion and retain input isolation throughout closing. Viewer controls start hidden, and mobile overlay spacing follows statistics visibility. Responsive landscape touch settings now share inline menu options, with simple/full pages and a tappable mobile statistics strip. Front desk and standalone viewer share the embedded viewer UI with explicit simple/full modes, embedded preference keys and defaults, and full-mode shortcut sending. Connection ownership and standalone device history remain in each host application.",
+          "next_step": "Retain shared UI ownership.",
+          "depends_on": [],
+          "refs": [
+            {
+              "label": "Integration contract",
+              "href": "web-stream-client/ui/docs/integration.md#shared-react-viewer"
+            }
+          ]
+        },
+        {
           "id": "b-node",
           "title": "Standalone node lifecycle",
           "status": "done",
@@ -68,7 +83,7 @@
           "title": "Player/admin UI and embedded viewer",
           "status": "done",
           "area": "implementation",
-          "note": "Authenticated covers, player/admin operations and explicit relay-only embedded playback implemented; temporary local viewer path removed. Mobile/tablet library retains the full artwork hero and overlaid navbar, with search below the library filters. Phone heroes use reduced spacing and omit the slash search shortcut. Player routes retain matching brand/navigation geometry and stable scrollbar space; native themes opt out of Dark Reader. Active-game launch warnings offer direct Stop; hero titles link to details and modal dismissal waits for exit transitions. Recent and playing heroes share spacing and metadata positions, with title navigation replacing the redundant details button. Details artwork zooms out from the library crop; freshness timestamps end with an animated refresh icon. Details show the five newest sessions and share the hero artwork shade beneath their canvas gradient. Stacked details place launch controls before history; mobile/tablet search has no shortcut indicator. The library paginates filtered results with 20 games on desktop and 12 on mobile/tablet, hides the total count, uses chevron controls, and phone account triggers show only the avatar.",
+          "note": "Authenticated covers, player/admin operations and explicit relay-only embedded playback implemented; temporary local viewer path removed. Mobile/tablet library retains the full artwork hero and overlaid navbar, with search below the library filters. Phone heroes use reduced spacing and omit the slash search shortcut. Player routes retain matching brand/navigation geometry and stable scrollbar space; native themes opt out of Dark Reader. Active-game launch warnings offer direct Stop; hero titles link to details and modal dismissal waits for exit transitions. Recent and playing heroes share spacing and metadata positions, with title navigation replacing the redundant details button. Details artwork zooms out from the library crop; freshness timestamps end with an animated refresh icon. Details show the five newest sessions and share the hero artwork shade beneath their canvas gradient. Stacked details place launch controls before history; mobile/tablet search has no shortcut indicator. The library paginates filtered results with 20 games on desktop and 12 on mobile/tablet, hides the total count, uses chevron controls, and phone account triggers show only the avatar. Embedded playback uses full controls for administrators and simple mode for users: gaming mouse with relative fallback, relative trackpad touch at 125 Hz, and a fixed Low/Medium/High quality slider with unavailable resolutions disabled and the agent’s highest-priority available encoder.",
           "next_step": "Retain the accepted behavior.",
           "depends_on": [],
           "refs": []
@@ -530,6 +545,98 @@
         {
           "label": "Web workspace",
           "href": "web/README.md"
+        }
+      ]
+    },
+    {
+      "id": "container-gamepad",
+      "title": "Container gamepad testing",
+      "status": "active",
+      "summary": "Isolated virtual controllers and a customizable shared stream-viewer touch controller are implemented. Standalone SDL acceptance passed; physical handset and Bluetooth acceptance remain open.",
+      "constraints": [
+        "Use the Kumori game container runtime for verification.",
+        "Cover basic controls, Back/Start/Guide, and DualSense gyroscope input."
+      ],
+      "refs": [
+        {
+          "label": "Container fixture",
+          "href": "container-repository/images/gamepad-tools/README.md"
+        }
+      ],
+      "items": [
+        {
+          "id": "container-gamepad-fixture",
+          "title": "Exercise both OS-visible controller profiles",
+          "status": "done",
+          "area": "verification",
+          "note": "Xbox 360 and DualSense passed fullscreen detection, all basic analog and digital controls, invalid input rejection and both neutral resets in the Kumori Gamescope runtime. Concurrent DualSense fixtures reported distinct device nodes. The wired Xbox 360 layout also passed independent and simultaneous L3/R3 input and release in Hardware Tester on Chromium.",
+          "next_step": "Use the fixture for controller integration checks.",
+          "depends_on": [],
+          "refs": []
+        },
+        {
+          "id": "container-gamepad-hot-swap",
+          "title": "Hot-swap and isolate virtual controllers",
+          "status": "done",
+          "area": "verification",
+          "note": "Two concurrent Gamescope workloads used separately attached devices. The SDL tester observed profile swaps, neutral reattachment, Back/Start/Guide, and DualSense gyro input with no changes to the other workload during a swap.",
+          "next_step": "Use the workload fixture to check hotplug behavior in individual games.",
+          "depends_on": ["container-gamepad-fixture"],
+          "refs": [
+            {
+              "label": "Two-workload hot-swap fixture",
+              "href": "container-repository/images/gamepad-tools/README.md#hot-swap-in-isolated-workloads"
+            }
+          ]
+        },
+        {
+          "id": "container-gamepad-browser",
+          "title": "Drive the virtual gamepad from a browser",
+          "status": "partial",
+          "area": "verification",
+          "note": "The same-origin page exposes touch and standard browser gamepad input. Chromium verified touch controls, controller switching, and a fullscreen layout that adapts to portrait and landscape. A rapid two-finger drag test confirmed the browser batches stick and trigger motion per frame. Browser input and resets use an ordered WebSocket, and SDL observed all rapid alternating and repeated button edges without accumulating delay. HTTP remains available for scripted input, state inspection, and profile selection. Manual gyro sliders and simulated phone motion reached SDL through the LAN demo. The SDL tester visualizes those rates with a rotating cube and presents frames at the requested display rate. The LAN demo sustained about 120 fps at 1280×720 with idle input.",
+          "next_step": "Verify phone motion on a physical handset and Bluetooth with a paired controller.",
+          "depends_on": ["container-gamepad-fixture"],
+          "refs": [
+            {
+              "label": "Browser controls",
+              "href": "virtual-gamepad/README.md#browser-controls"
+            }
+          ]
+        },
+        {
+          "id": "container-gamepad-stream-controller",
+          "title": "Customizable touch controller in shared stream viewer",
+          "status": "done",
+          "area": "implementation",
+          "note": "Added framework-agnostic controller bindings and sender to the existing headless package, a responsive shared overlay/editor with Auto/Show/Hide, standalone local preferences, and authenticated account-backed Front Desk layouts. Linux bridges the ordered WebRTC input channel to the workload-local controller service with expiry and reset on session cleanup. Standalone SDL observed simultaneous button/stick/analog-trigger input and cancellation. Controls share the reusable viewer-glass primitive with the toolbar, statistics and other blurred viewer surfaces; production CSS preserves standard backdrop filtering. Browser coverage includes rotation, persistence and save retry; physical handset acceptance remains open.",
+          "next_step": "Verify ergonomics and touch behavior on a physical phone/tablet. Windows gamepad injection, gyro, physical gamepad polling and custom action bindings are deferred.",
+          "depends_on": [
+            "container-gamepad-fixture"
+          ],
+          "refs": [
+            {
+              "label": "Controller integration contract",
+              "href": "web-stream-client/headless/docs/controller.md"
+            }
+          ]
+        },
+        {
+          "id": "container-gamepad-viewer-profiles",
+          "title": "Switch Xbox and PlayStation profiles from the stream viewer",
+          "status": "done",
+          "area": "implementation",
+          "note": "Added acknowledged, session-scoped controller profile commands over the ordered input channel and PlayStation face/shoulder/menu labels. The workload owns the actual profile; switching pauses senders, clears held input and stale generations, and preserves user layouts. Live LAN SDL verification passed Xbox 360 to DualSense and back with increasing generations, fresh button input, and the same media stream. Standalone and embedded viewer browser tests cover profile changes and layout preservation; client tests cover timeout and rejection recovery.",
+          "next_step": "Verify controller hot-plug behavior in individual games and retain physical handset acceptance separately.",
+          "depends_on": [
+            "container-gamepad-stream-controller"
+          ],
+          "refs": [
+            {
+              "label": "Controller integration contract",
+              "href": "web-stream-client/headless/docs/controller.md"
+            }
+          ]
         }
       ]
     },
