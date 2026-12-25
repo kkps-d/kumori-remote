@@ -1,6 +1,6 @@
 # Controller test container
 
-This image packages [`virtual-gamepad`](../../../virtual-gamepad/README.md) and [`gamepad-tester`](../../../gamepad-tester/README.md) on top of the existing Kumori streamer runtime. Build and run the two-profile smoke test from the repository root.
+This image packages [`virtual-gamepad`](../../../virtual-gamepad/README.md) and [`gamepad-tester`](../../../gamepad-tester/README.md) on top of the existing Kumori streamer runtime. First rebuild the base, display, and [streaming runtime](../streamer/README.md) from this checkout; the fixture inherits its controller service and supervisor. Then build and run the two-profile smoke test from the repository root.
 
 ```sh
 docker build -t kumori/gamepad-tools:dev \

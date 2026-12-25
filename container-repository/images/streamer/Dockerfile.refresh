@@ -4,3 +4,17 @@ FROM ${AGENT_IMAGE} AS agent
 FROM ${RUNTIME_IMAGE}
 COPY --from=agent /usr/local/bin/streamer-agent /usr/local/bin/streamer-agent
 COPY --from=agent /usr/local/bin/start-streamer /usr/local/bin/start-streamer
+
+USER root
+RUN apt-get update && apt-get install -y --no-install-recommends libevdev2 \
+    && rm -rf /var/lib/apt/lists/*
+COPY --from=agent /usr/local/bin/entrypoint.sh /usr/local/bin/entrypoint.sh
+COPY --from=agent /usr/local/bin/supervise-gamepad /usr/local/bin/supervise-gamepad
+COPY --from=agent /usr/local/bin/virtual-gamepad /usr/local/bin/virtual-gamepad
+COPY --from=agent /usr/local/lib/libkumori_gamepad_backend.so /usr/local/lib/
+COPY --from=agent /usr/share/doc/libvirtualhid/ /usr/share/doc/libvirtualhid/
+# The capability label requires the opt-in dispatch from the updated base image.
+RUN grep -Fq 'exec /usr/local/bin/supervise-gamepad ' /usr/local/bin/entrypoint.sh \
+    || { echo 'Rebuild base/display and streamer: controller supervisor hook is missing' >&2; exit 1; }
+RUN ldconfig
+LABEL io.kumori.virtual-gamepad="1"

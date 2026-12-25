@@ -258,6 +258,8 @@ def test_hot_swap(image, graphics_devices):
                 "/dev/uinput:/dev/kumori-gamepad/uinput:rw",
                 "--device",
                 "/dev/uhid:/dev/kumori-gamepad/uhid:rw",
+                "--security-opt",
+                "no-new-privileges",
                 "--device-cgroup-rule",
                 "c 13:* rwm",
                 "--device-cgroup-rule",

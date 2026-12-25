@@ -2,6 +2,8 @@
 
 ## 2026-12-25
 
+- Added opt-in production virtual-controller packaging and supervision with readiness gating, protected device creation, ordered launcher shutdown and accurate exit handling. The standalone fixture now shares the runtime supervisor.
+
 - Simplified startup, games, lobbies and admin initial loading screens to large centered spinners; refresh icons now track active polling requests.
 
 - Added centered loading spinners across app loading and action states, with stable button dimensions, reserved status slots, and reduced-motion support.

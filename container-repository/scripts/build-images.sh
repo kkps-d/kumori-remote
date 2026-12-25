@@ -6,11 +6,15 @@ repo_dir=$(cd -- "$module_dir/.." && pwd)
 : "${REGISTRY_HOST:?Set the trusted registry host:port}"
 : "${PUBLISH_TAG:?Set a unique release tag}"
 output=${DIGEST_MAPPING:-runtime-digests.json}
-if [[ -e $output ]]; then echo "Refusing to overwrite digest mapping: $output" >&2; exit 1; fi
+if [[ -e $output ]]; then
+    echo "Refusing to overwrite digest mapping: $output" >&2
+    exit 1
+fi
 options=(--platform linux/amd64 --progress plain --network "${BUILD_NETWORK:-default}")
 docker build "${options[@]}" -t kumori/base:dev "$module_dir/images/base"
 docker build "${options[@]}" -t kumori/display:dev "$module_dir/images/display"
 docker build "${options[@]}" --build-context "streamer=$repo_dir/streamer-agent" \
+    --build-context "virtual-gamepad=$repo_dir/virtual-gamepad" \
     -t kumori/streamer:dev "$module_dir/images/streamer"
 game_options=()
 if [[ -n ${UBUNTU_MIRROR:-} ]]; then game_options+=(--build-arg "UBUNTU_MIRROR=$UBUNTU_MIRROR"); fi
@@ -33,8 +37,11 @@ for game in cyberpunk2077 holocure witcher3 minecraft wc3 openarena; do
     docker tag "kumori/$game:dev" "$reference"
     docker push "$reference"
     digest=$(docker image inspect --format '{{range .RepoDigests}}{{println .}}{{end}}' "$reference" | awk -v prefix="$REGISTRY_HOST/kumori/$game@sha256:" 'index($0,prefix)==1 {print}')
-    if [[ ! $digest =~ ^[^[:space:]]+@sha256:[a-f0-9]{64}$ ]]; then echo "Missing or ambiguous digest for $game" >&2; exit 1; fi
-    printf '%s\t%s\n' "$game" "$digest" >> "$mapping"
+    if [[ ! $digest =~ ^[^[:space:]]+@sha256:[a-f0-9]{64}$ ]]; then
+        echo "Missing or ambiguous digest for $game" >&2
+        exit 1
+    fi
+    printf '%s\t%s\n' "$game" "$digest" >>"$mapping"
 done
 python3 - "$mapping" "$output" <<'PYTHON'
 import json, sys

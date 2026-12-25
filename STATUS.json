@@ -632,6 +632,23 @@
           ]
         },
         {
+          "id": "container-gamepad-runtime",
+          "title": "Package and supervise the production controller runtime",
+          "status": "partial",
+          "area": "implementation",
+          "note": "Packaged the controller service and native backend in the streaming runtime with a capability label guarded against stale entrypoints, opt-in readiness-gated supervision, protected creation handles, ordered launcher shutdown with residual process-group cleanup and exit-status handling. The fixture reuses the production supervisor. Offline lifecycle and publishing checks passed.",
+          "next_step": "Build runtime images and run both profile and hot-swap fixture checks on a Docker host; then add node-agent opt-in device provisioning and host validation.",
+          "depends_on": [
+            "container-gamepad-hot-swap"
+          ],
+          "refs": [
+            {
+              "label": "Runtime controller contract",
+              "href": "container-repository/images/streamer/README.md#optional-virtual-controller"
+            }
+          ]
+        },
+        {
           "id": "container-gamepad-viewer-profiles",
           "title": "Switch Xbox and PlayStation profiles from the stream viewer",
           "status": "done",

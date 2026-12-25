@@ -1,14 +1,4 @@
 **
-!virtual-gamepad/
-!virtual-gamepad/Cargo.toml
-!virtual-gamepad/Cargo.lock
-!virtual-gamepad/build.rs
-!virtual-gamepad/src/
-!virtual-gamepad/src/**
-!virtual-gamepad/native/
-!virtual-gamepad/native/CMakeLists.txt
-!virtual-gamepad/native/gamepad.cpp
-!virtual-gamepad/native/xbox360-wired-layout.patch
 !gamepad-tester/
 !gamepad-tester/Cargo.toml
 !gamepad-tester/Cargo.lock

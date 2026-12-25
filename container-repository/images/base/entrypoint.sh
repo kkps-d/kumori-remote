@@ -20,5 +20,10 @@ group_list=$(
     printf '%s' "${groups[*]}"
 )
 
+if [[ ${KUMORI_VIRTUAL_GAMEPAD:-0} == 1 ]]; then
+    exec /usr/local/bin/supervise-gamepad setpriv --reuid="$user" --regid="$user" --groups="$group_list" \
+        env HOME="$player_home" USER="$user" "$@"
+fi
+
 exec setpriv --reuid="$user" --regid="$user" --groups="$group_list" \
     env HOME="$player_home" USER="$user" "$@"
