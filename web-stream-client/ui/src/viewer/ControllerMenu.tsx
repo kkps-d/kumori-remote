@@ -25,6 +25,8 @@ export function ControllerMenu({
   gyro = false,
   onGyroChange,
   gyroError,
+  haptics = false,
+  onHapticsChange,
   visibility,
   onVisibilityChange,
   supported,
@@ -41,6 +43,8 @@ export function ControllerMenu({
   gyro?: boolean
   onGyroChange?: (enabled: boolean) => void
   gyroError?: string
+  haptics?: boolean
+  onHapticsChange?: (enabled: boolean) => void
   inline?: boolean
   visibility: ControllerVisibility
   onVisibilityChange: (value: ControllerVisibility) => void
@@ -75,16 +79,27 @@ export function ControllerMenu({
     </Tooltip>
   )
   const gyroControl = (
-    <div className="controller-gyro">
-      <span>Gyro</span>
-      <Switch
-        aria-label="Gyro"
-        checked={gyro && profile === "dualsense"}
-        disabled={profile !== "dualsense" || switching || !supported}
-        onCheckedChange={(value) => onGyroChange?.(value)}
-      />
-      {gyroError && <p role="alert">{gyroError}</p>}
-    </div>
+    <>
+      <div className="controller-gyro">
+        <span>Gyro</span>
+        <Switch
+          aria-label="Gyro"
+          checked={gyro && profile === "dualsense"}
+          disabled={profile !== "dualsense" || switching || !supported}
+          onCheckedChange={(value) => onGyroChange?.(value)}
+        />
+        {gyroError && <p role="alert">{gyroError}</p>}
+      </div>
+      <div className="controller-gyro">
+        <span>Haptics</span>
+        <Switch
+          aria-label="Haptics"
+          checked={haptics}
+          disabled={!supported || !onHapticsChange}
+          onCheckedChange={(value) => onHapticsChange?.(value)}
+        />
+      </div>
+    </>
   )
   if (inline)
     return (

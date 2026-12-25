@@ -1,18 +1,23 @@
 import {
   GAMEPAD_BUTTONS,
   controllerGroupButtons,
+  controllerStickValue,
   controllerTriggerValue,
+  orientGyroscope,
   type GamepadButton,
   GAMEPAD_CONTROLS,
   neutralControllerState,
   type ControllerState,
   type GamepadControl,
+  type TriggerMode,
 } from "./gamepad.ts"
 
 export interface ControllerInputOptions {
   surface: HTMLElement
   onState: (state: ControllerState) => void
   gyro?: boolean
+  haptics?: boolean
+  triggerMode?: TriggerMode
   triggerTravelPx?: number
 }
 
@@ -20,8 +25,10 @@ export interface ControllerInputOptions {
 export function attachControllerInput({
   surface,
   onState,
+  triggerMode = "analog",
   triggerTravelPx = 120,
   gyro = false,
+  haptics = false,
 }: ControllerInputOptions) {
   if (!Number.isFinite(triggerTravelPx) || triggerTravelPx <= 0)
     throw new RangeError("triggerTravelPx must be a positive finite distance")
@@ -32,9 +39,12 @@ export function attachControllerInput({
       bounds: DOMRect
       id: GamepadControl
       value: [number, number] | number | GamepadButton[]
+      startX: number
       startY: number
     }
   >()
+  let previousButtons = new Set<GamepadButton>()
+  let previousTriggers = { left: false, right: false }
   let rotation: [number, number, number] = [0, 0, 0]
   let motionExpiry: ReturnType<typeof setTimeout> | undefined
   let frame: number | undefined
@@ -80,11 +90,23 @@ export function attachControllerInput({
       const value = gesture?.value ?? (axis ? [0, 0] : 0)
       if (axis) {
         const [x, y] = value as [number, number]
-        control.style.setProperty("--stick-x", `${x * 28}%`)
-        control.style.setProperty("--stick-y", `${y * 28}%`)
+        control.style.setProperty("--stick-x", `${x * 42}%`)
+        control.style.setProperty("--stick-y", `${y * 42}%`)
       }
       if (id === "left_trigger" || id === "right_trigger")
         control.style.setProperty("--pressure", String(value))
+    }
+    if (haptics) {
+      const nextButtons = new Set(state.buttons)
+      const leftPressed = state.left_trigger > 0
+      const rightPressed = state.right_trigger > 0
+      const newPress =
+        state.buttons.some((button) => !previousButtons.has(button)) ||
+        (leftPressed && !previousTriggers.left) ||
+        (rightPressed && !previousTriggers.right)
+      if (newPress) win.navigator?.vibrate?.(10)
+      previousButtons = nextButtons
+      previousTriggers = { left: leftPressed, right: rightPressed }
     }
     onState(state)
   }
@@ -108,10 +130,13 @@ export function attachControllerInput({
     rect: DOMRect,
     id: GamepadControl,
     event: PointerEvent,
+    startX: number,
     startY: number,
   ): [number, number] | number | GamepadButton[] {
     if (id === "left_trigger" || id === "right_trigger")
-      return controllerTriggerValue(startY, event.clientY, triggerTravelPx)
+      return triggerMode === "digital"
+        ? 1
+        : controllerTriggerValue(startY, event.clientY, triggerTravelPx)
     if (id === "dpad_group" || id === "face_group")
       return controllerGroupButtons(
         id,
@@ -120,10 +145,7 @@ export function attachControllerInput({
         Math.max(0.22, event.width / rect.width / 2),
       )
     if (id !== "left_axis" && id !== "right_axis") return 1
-    const x = (event.clientX - rect.left - rect.width / 2) / (rect.width / 2)
-    const y = (event.clientY - rect.top - rect.height / 2) / (rect.height / 2)
-    const scale = Math.max(1, Math.hypot(x, y))
-    return [x / scale, y / scale]
+    return controllerStickValue(startX, startY, event.clientX, event.clientY, rect.width / 2)
   }
   surface.addEventListener(
     "pointerdown",
@@ -154,8 +176,9 @@ export function attachControllerInput({
         control,
         bounds,
         id,
+        startX: event.clientX,
         startY: event.clientY,
-        value: valueAt(bounds, id, event, event.clientY),
+        value: valueAt(bounds, id, event, event.clientX, event.clientY),
       })
       publish()
     },
@@ -167,7 +190,7 @@ export function attachControllerInput({
       const gesture = gestures.get(event.pointerId)
       if (!gesture) return
       event.preventDefault()
-      gesture.value = valueAt(gesture.bounds, gesture.id, event, gesture.startY)
+      gesture.value = valueAt(gesture.bounds, gesture.id, event, gesture.startX, gesture.startY)
       if (gesture.id.endsWith("_group")) publish()
       else if (frame === undefined) frame = win.requestAnimationFrame(publish)
     },
@@ -188,6 +211,7 @@ export function attachControllerInput({
         control,
         bounds: control.getBoundingClientRect(),
         id,
+        startX: 0,
         startY: 0,
         value: 1,
       })
@@ -238,7 +262,8 @@ export function attachControllerInput({
           )
         )
           return
-        rotation = [alpha!, beta!, gamma!].map((value) =>
+        const angle = win.screen?.orientation?.angle ?? 0
+        rotation = orientGyroscope([alpha!, beta!, gamma!], angle).map((value) =>
           Math.max(-1600, Math.min(1600, value)),
         ) as [number, number, number]
         clearTimeout(motionExpiry)

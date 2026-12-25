@@ -3,12 +3,14 @@ import { afterEach, beforeEach, mock, test } from "node:test"
 import {
   controllerControlRect,
   controllerGroupButtons,
+  controllerStickValue,
   controllerTriggerValue,
   controllerVisible,
   createControllerSender,
   createInputSender,
   defaultControllerLayout,
   neutralControllerState,
+  orientGyroscope,
   parseControllerLayout,
 } from "@kumori/web-stream-client"
 
@@ -124,6 +126,7 @@ test("legacy layouts migrate with grouped controls enabled and retain individual
   const legacy = defaultControllerLayout()
   legacy.version = 1
   delete legacy.grid
+  delete legacy.triggerMode
   delete legacy.triggerTravelPx
   for (const orientation of ["portrait", "landscape"]) {
     delete legacy[orientation].dpad_group
@@ -140,14 +143,20 @@ test("legacy layouts migrate with grouped controls enabled and retain individual
   assert.equal(parseControllerLayout(legacy), null)
 })
 
-test("layout validation bounds grid, trigger travel and group size", () => {
+test("layout validation bounds grid, trigger mode/travel and group size", () => {
   for (const change of [
     { grid: { enabled: true, size: 0 } },
     { grid: { enabled: "yes", size: 16 } },
+    { triggerMode: "hair" },
     { triggerTravelPx: 0 },
     { triggerTravelPx: 401 },
   ])
     assert.equal(parseControllerLayout({ ...defaultControllerLayout(), ...change }), null)
+  const withoutMode = defaultControllerLayout()
+  delete withoutMode.triggerMode
+  assert.equal(parseControllerLayout(withoutMode).triggerMode, "analog")
+  const digital = { ...defaultControllerLayout(), triggerMode: "digital" }
+  assert.equal(parseControllerLayout(digital).triggerMode, "digital")
   const layout = defaultControllerLayout()
   layout.landscape.face_group.size = 240
   assert.ok(parseControllerLayout(layout))
@@ -171,15 +180,10 @@ test("D-pad sectors produce eight directions and a neutral center", () => {
     assert.deepEqual(controllerGroupButtons("dpad_group", x, y), expected)
 })
 
-test("face contact supports individual, adjacent and all buttons without direction cancellation", () => {
+test("face contact supports individual and adjacent buttons with a neutral center dead zone", () => {
   assert.deepEqual(controllerGroupButtons("face_group", 0.5, 0.16), ["north"])
   assert.deepEqual(controllerGroupButtons("face_group", 0.75, 0.25), ["north", "east"])
-  assert.deepEqual(controllerGroupButtons("face_group", 0.5, 0.5), [
-    "north",
-    "east",
-    "south",
-    "west",
-  ])
+  assert.deepEqual(controllerGroupButtons("face_group", 0.5, 0.5), [])
   assert.deepEqual(controllerGroupButtons("face_group", -0.1, 0.5), [])
 })
 
@@ -189,4 +193,21 @@ test("triggers start at zero and increase only with downward travel", () => {
   assert.equal(controllerTriggerValue(200, 260, 120), 0.5)
   assert.equal(controllerTriggerValue(200, 260, 60), 1)
   assert.equal(controllerTriggerValue(200, 500, 120), 1)
+})
+
+test("floating stick applies radial dead zone and clamps to unit circle", () => {
+  assert.deepEqual(controllerStickValue(100, 100, 100, 100, 44), [0, 0])
+  assert.deepEqual(controllerStickValue(100, 100, 103, 100, 44), [0, 0])
+  const [x, y] = controllerStickValue(100, 100, 144, 100, 44)
+  assert.ok(Math.abs(x - 1) < 1e-9 && Math.abs(y) < 1e-9)
+  const [cx, cy] = controllerStickValue(100, 100, 200, 200, 44)
+  assert.ok(Math.abs(Math.hypot(cx, cy) - 1) < 1e-9)
+})
+
+test("gyroscope rotation rate remaps axes for screen orientation angle", () => {
+  assert.deepEqual(orientGyroscope([10, 20, 30], 0), [10, 20, 30])
+  assert.deepEqual(orientGyroscope([10, 20, 30], 90), [10, -30, 20])
+  assert.deepEqual(orientGyroscope([10, 20, 30], 180), [10, -20, -30])
+  assert.deepEqual(orientGyroscope([10, 20, 30], 270), [10, 30, -20])
+  assert.deepEqual(orientGyroscope([10, 20, 30], -90), [10, 30, -20])
 })

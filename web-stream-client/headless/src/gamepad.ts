@@ -39,6 +39,7 @@ export function neutralControllerState(): ControllerState {
 export type ControllerProfile = "xbox360" | "dualsense"
 export type ControllerVisibility = "auto" | "show" | "hide"
 export type ControllerOrientation = "portrait" | "landscape"
+export type TriggerMode = "analog" | "digital"
 export interface ControllerPlacement {
   anchor: "left" | "right"
   /** Distance from the anchored horizontal edge, as a fraction of the usable area. */
@@ -55,6 +56,7 @@ export interface ControllerPlacement {
 export interface ControllerLayout {
   version: 2
   grid: { enabled: boolean; size: number }
+  triggerMode: TriggerMode
   triggerTravelPx: number
   opacity: number
   portrait: Record<GamepadControl, ControllerPlacement>
@@ -116,6 +118,7 @@ export function defaultControllerLayout(): ControllerLayout {
   return {
     version: 2,
     grid: { enabled: false, size: 16 },
+    triggerMode: "analog",
     triggerTravelPx: 120,
     opacity: 0.75,
     portrait: arrangement(true),
@@ -149,17 +152,21 @@ export function parseControllerLayout(value: unknown): ControllerLayout | null {
     Object.assign(raw, {
       version: 2,
       grid: defaults.grid,
+      triggerMode: defaults.triggerMode,
       triggerTravelPx: defaults.triggerTravelPx,
     })
+  } else if (raw.version === 2 && !Object.hasOwn(raw, "triggerMode")) {
+    raw.triggerMode = "analog"
   }
   const layout = raw as ControllerLayout
   if (
     Object.keys(layout).sort().join(",") !==
-    "grid,landscape,opacity,portrait,triggerTravelPx,version"
+    "grid,landscape,opacity,portrait,triggerMode,triggerTravelPx,version"
   )
     return null
   if (
     layout.version !== 2 ||
+    (layout.triggerMode !== "analog" && layout.triggerMode !== "digital") ||
     !inRange(layout.opacity, 0.25, 1) ||
     !inRange(layout.triggerTravelPx, 24, 400)
   )
@@ -235,6 +242,7 @@ export function controllerGroupButtons(
       buttons.push(dy > 0 ? "dpad_down" : "dpad_up")
     return buttons
   }
+  if (Math.hypot(x - 0.5, y - 0.5) < 0.12) return []
   return (
     [
       ["north", 0.5, 0.16],
@@ -249,4 +257,36 @@ export function controllerGroupButtons(
 
 export function controllerTriggerValue(startY: number, currentY: number, travelPx: number): number {
   return Math.max(0, Math.min(1, (currentY - startY) / travelPx))
+}
+
+export function controllerStickValue(
+  startX: number,
+  startY: number,
+  currentX: number,
+  currentY: number,
+  radius: number,
+  deadzone = 0.08,
+): [number, number] {
+  if (!Number.isFinite(radius) || radius <= 0) return [0, 0]
+  const x = (currentX - startX) / radius
+  const y = (currentY - startY) / radius
+  const distance = Math.hypot(x, y)
+  if (distance <= deadzone) return [0, 0]
+  const clamped = Math.min(1, distance)
+  const magnitude = (clamped - deadzone) / (1 - deadzone)
+  const scale = magnitude / distance
+  return [x * scale, y * scale]
+}
+
+export function orientGyroscope(
+  rotation: [number, number, number],
+  angle: number,
+): [number, number, number] {
+  const [alpha, beta, gamma] = rotation
+  const clean = (value: number) => (value === 0 ? 0 : value)
+  const normalized = (((Math.round(angle / 90) * 90) % 360) + 360) % 360
+  if (normalized === 90) return [clean(alpha), clean(-gamma), clean(beta)]
+  if (normalized === 180) return [clean(alpha), clean(-beta), clean(-gamma)]
+  if (normalized === 270) return [clean(alpha), clean(gamma), clean(-beta)]
+  return [clean(alpha), clean(beta), clean(gamma)]
 }

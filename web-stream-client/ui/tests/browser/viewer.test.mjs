@@ -930,7 +930,7 @@ for (const profile of ["xbox", "playstation"]) {
       for (const [x, y, buttons] of [
         [0.75, 0.25, ["north", "east"]],
         [0.84, 0.5, ["east"]],
-        [0.5, 0.5, ["north", "east", "south", "west"]],
+        [0.5, 0.5, []],
         [1.1, 0.5, []],
         [0.5, 0.84, ["south"]],
       ]) {
@@ -1241,6 +1241,68 @@ test("controller controls can be saved against the viewer top edge", async () =>
       .boundingBox()
     const viewer = await page.locator(".embedded-viewer").boundingBox()
     assert.ok(Math.abs(trigger.y - viewer.y) < 1)
+  } finally {
+    await context.close()
+  }
+})
+
+test("digital triggers, right-anchored horizontal slider, undo reset, and haptics work", async () => {
+  const context = await browser.newContext({
+    viewport: { width: 844, height: 390 },
+    hasTouch: true,
+    isMobile: true,
+  })
+  const page = await context.newPage()
+  try {
+    await page.addInitScript(() => {
+      window.vibrations = []
+      navigator.vibrate = (pattern) => {
+        window.vibrations.push(pattern)
+        return true
+      }
+    })
+    await page.goto(`${fixture}?controller`)
+    const overlay = page.getByRole("group", { name: "Touch controller controls" })
+    await overlay.waitFor()
+    await page.getByRole("button", { name: "Show stream controls" }).click()
+    await page.getByRole("button", { name: "Controller", exact: true }).click()
+    await page.getByRole("switch", { name: "Haptics" }).click()
+    await page.getByRole("button", { name: "Customize layout" }).click()
+    await page.getByLabel("Analog triggers").uncheck()
+    assert.equal(await page.getByLabel("Trigger travel (px)").isDisabled(), true)
+    await page.getByLabel("Control", { exact: true }).selectOption("right_axis")
+    const preview = page.getByRole("group", { name: "Controller layout preview" })
+    const rightStick = preview.getByRole("button", { name: "Right stick", exact: true })
+    const beforeSlider = await rightStick.boundingBox()
+    await page.getByLabel("Horizontal position").fill("0.9")
+    const afterSlider = await rightStick.boundingBox()
+    assert.ok(afterSlider.x > beforeSlider.x)
+    await page.getByRole("button", { name: "Reset this layout" }).click()
+    const afterReset = await rightStick.boundingBox()
+    assert.ok(Math.abs(afterReset.x - beforeSlider.x) < 1)
+    await page.getByRole("button", { name: "Undo reset" }).click()
+    const afterUndo = await rightStick.boundingBox()
+    assert.ok(Math.abs(afterUndo.x - afterSlider.x) < 1)
+    await page.getByRole("button", { name: "Done", exact: true }).click()
+    await page.getByRole("button", { name: "Close overlay" }).click()
+    await overlay.waitFor()
+    const lt = await overlay
+      .getByRole("button", { name: "Left trigger", exact: true })
+      .boundingBox()
+    const session = await context.newCDPSession(page)
+    await session.send("Input.dispatchTouchEvent", {
+      type: "touchStart",
+      touchPoints: [{ id: 1, x: lt.x + lt.width / 2, y: lt.y + lt.height / 2 }],
+    })
+    await page.waitForFunction(() => {
+      const state = window.viewerFixture.inputs
+        .map(JSON.parse)
+        .filter((m) => m.type === "gamepad")
+        .at(-1)?.state
+      return state?.left_trigger === 1
+    })
+    assert.ok((await page.evaluate(() => window.vibrations.length)) > 0)
+    await session.send("Input.dispatchTouchEvent", { type: "touchEnd", touchPoints: [] })
   } finally {
     await context.close()
   }

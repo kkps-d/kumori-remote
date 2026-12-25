@@ -25,6 +25,7 @@ type controllerGrid struct {
 }
 type controllerLayout struct {
 	Grid            *controllerGrid                `json:"grid,omitempty"`
+	TriggerMode     *string                        `json:"triggerMode,omitempty"`
 	TriggerTravelPx *float64                       `json:"triggerTravelPx,omitempty"`
 	Version         int                            `json:"version"`
 	Opacity         float64                        `json:"opacity"`
@@ -53,11 +54,19 @@ func validControllerLayout(raw json.RawMessage) bool {
 	}
 	ids := controllerControls
 	if layout.Version == 1 {
-		if len(fields) != 4 || layout.Grid != nil || layout.TriggerTravelPx != nil {
+		if len(fields) != 4 || layout.Grid != nil || layout.TriggerMode != nil || layout.TriggerTravelPx != nil {
 			return false
 		}
 	} else {
-		if len(fields) != 6 || layout.Grid == nil || layout.Grid.Enabled == nil || !inRange(layout.Grid.Size, 8, 64) || !inRange(layout.TriggerTravelPx, 24, 400) {
+		_, hasTriggerMode := fields["triggerMode"]
+		expectedFields := 6
+		if hasTriggerMode {
+			expectedFields = 7
+			if layout.TriggerMode == nil || (*layout.TriggerMode != "analog" && *layout.TriggerMode != "digital") {
+				return false
+			}
+		}
+		if len(fields) != expectedFields || layout.Grid == nil || layout.Grid.Enabled == nil || !inRange(layout.Grid.Size, 8, 64) || !inRange(layout.TriggerTravelPx, 24, 400) {
 			return false
 		}
 		ids = append(append([]string{}, controllerControls...), "dpad_group", "face_group")

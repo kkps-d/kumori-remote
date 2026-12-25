@@ -91,6 +91,7 @@ export function StreamViewer({
   const [fallbackVisibility, setFallbackVisibility] = useState<ControllerVisibility>("auto")
   const [gyro, setGyro] = useState(false)
   const [gyroError, setGyroError] = useState("")
+  const [haptics, setHaptics] = useState(false)
   async function changeGyro(enabled: boolean) {
     setGyroError("")
     if (!enabled) {
@@ -227,7 +228,7 @@ export function StreamViewer({
     !overlayOpen &&
     controllerSupported &&
     !controllerLayoutLoading &&
-    (profileState === null || profileState.available) &&
+    (profileState === null || profileState.available || profileState.switching) &&
     (openMenuCount === 0 || editingController)
   const showController =
     controllerActive &&
@@ -327,6 +328,8 @@ export function StreamViewer({
                 key={editingController ? "editing" : "playing"}
                 controlsVisible={showController}
                 gyro={gyro}
+                haptics={haptics}
+                paused={profileState?.switching ?? false}
                 channel={connection.input}
                 profile={profileState?.profile ?? "xbox360"}
                 layout={controllerLayout ?? fallbackLayout}
@@ -436,6 +439,8 @@ export function StreamViewer({
                       gyro={gyro}
                       gyroError={gyroError}
                       onGyroChange={changeGyro}
+                      haptics={haptics}
+                      onHapticsChange={setHaptics}
                       inline
                       visibility={actualVisibility}
                       onVisibilityChange={(value) => {
@@ -559,6 +564,8 @@ export function StreamViewer({
                   gyro={gyro}
                   gyroError={gyroError}
                   onGyroChange={changeGyro}
+                  haptics={haptics}
+                  onHapticsChange={setHaptics}
                   visibility={actualVisibility}
                   onVisibilityChange={(value) => {
                     setEditingController(false)

@@ -24,6 +24,15 @@
   pointer-events: none;
   user-select: none;
   -webkit-user-select: none;
+  transition: opacity 150ms ease;
+}
+.touch-controller[data-paused] {
+  opacity: 0.45;
+  pointer-events: none;
+}
+.touch-controller[data-paused] .viewer-glass.controller-control,
+.touch-controller[data-paused] .controller-button-group {
+  pointer-events: none;
 }
 .viewer-glass.controller-control {
   /* Color alpha preserves backdrop blur; element opacity mixes sharp video back into it. */
@@ -49,6 +58,44 @@
   border-color: #cde5ed;
   --control-opacity: 1;
 }
+.controller-control[data-pressed] {
+  box-shadow:
+    0 0 0 6px rgb(205 229 237 / 28%),
+    0 3px 10px rgb(0 0 0 / 28%);
+  transform: scale(1.06);
+}
+.touch-controller[data-profile="xbox360"] .controller-control[data-controller-control="south"] {
+  border-color: rgb(110 231 168 / calc(0.75 * var(--control-opacity)));
+  color: rgb(198 248 220 / var(--control-opacity));
+}
+.touch-controller[data-profile="xbox360"] .controller-control[data-controller-control="east"] {
+  border-color: rgb(248 137 137 / calc(0.75 * var(--control-opacity)));
+  color: rgb(255 205 205 / var(--control-opacity));
+}
+.touch-controller[data-profile="xbox360"] .controller-control[data-controller-control="west"] {
+  border-color: rgb(124 196 250 / calc(0.75 * var(--control-opacity)));
+  color: rgb(202 232 255 / var(--control-opacity));
+}
+.touch-controller[data-profile="xbox360"] .controller-control[data-controller-control="north"] {
+  border-color: rgb(252 211 119 / calc(0.75 * var(--control-opacity)));
+  color: rgb(255 236 184 / var(--control-opacity));
+}
+.touch-controller[data-profile="dualsense"] .controller-control[data-controller-control="south"] {
+  border-color: rgb(124 196 250 / calc(0.75 * var(--control-opacity)));
+  color: rgb(202 232 255 / var(--control-opacity));
+}
+.touch-controller[data-profile="dualsense"] .controller-control[data-controller-control="east"] {
+  border-color: rgb(248 137 137 / calc(0.75 * var(--control-opacity)));
+  color: rgb(255 205 205 / var(--control-opacity));
+}
+.touch-controller[data-profile="dualsense"] .controller-control[data-controller-control="west"] {
+  border-color: rgb(240 163 216 / calc(0.75 * var(--control-opacity)));
+  color: rgb(250 212 239 / var(--control-opacity));
+}
+.touch-controller[data-profile="dualsense"] .controller-control[data-controller-control="north"] {
+  border-color: rgb(110 231 168 / calc(0.75 * var(--control-opacity)));
+  color: rgb(198 248 220 / var(--control-opacity));
+}
 .controller-control:focus-visible {
   outline: 3px solid #cde5ed;
   outline-offset: 3px;
@@ -68,7 +115,7 @@
 .controller-control[data-trigger] {
   border-radius: 12px;
   --viewer-glass-background: linear-gradient(
-    to top,
+    to bottom,
     rgb(18 79 93 / calc(0.72 * var(--control-opacity))) calc(var(--pressure, 0) * 100%),
     rgb(18 20 22 / calc(0.54 * var(--control-opacity))) 0
   );

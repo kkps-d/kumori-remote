@@ -79,4 +79,9 @@ func TestControllerPreferencesVersionTwo(t *testing.T) {
 	layout["grid"].(map[string]any)["size"] = 20
 	layout["landscape"].(map[string]any)["face_group"].(map[string]any)["size"] = 44
 	alice.expect(t, "PUT", path, "", map[string]any{"layout": layout}, 400)
+	layout["landscape"].(map[string]any)["face_group"].(map[string]any)["size"] = 140
+	layout["triggerMode"] = "digital"
+	alice.expect(t, "PUT", path, "", map[string]any{"layout": layout}, 204)
+	layout["triggerMode"] = "hair"
+	alice.expect(t, "PUT", path, "", map[string]any{"layout": layout}, 400)
 }

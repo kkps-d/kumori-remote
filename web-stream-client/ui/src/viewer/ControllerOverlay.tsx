@@ -97,6 +97,8 @@ const ACCESSIBLE_LABELS: Partial<Record<GamepadControl, string>> = {
 export function ControllerOverlay({
   channel,
   gyro = false,
+  haptics = false,
+  paused = false,
   controlsVisible = true,
   profile = "xbox360",
   layout,
@@ -106,6 +108,8 @@ export function ControllerOverlay({
 }: {
   controlsVisible?: boolean
   gyro?: boolean
+  haptics?: boolean
+  paused?: boolean
   channel: InputChannel
   profile?: ControllerProfile
   layout: ControllerLayout
@@ -118,6 +122,10 @@ export function ControllerOverlay({
   const surface = useRef<HTMLDivElement>(null)
   const [area, setArea] = useState({ width: 0, height: 0 })
   const [draft, setDraft] = useState(() => structuredClone(layout))
+  const [undoReset, setUndoReset] = useState<{
+    orientation: ControllerOrientation
+    placements: ControllerLayout[ControllerOrientation]
+  } | null>(null)
   const [selected, setSelected] = useState<GamepadControl>("left_axis")
   const [collapsed, setCollapsed] = useState(false)
   const [saving, setSaving] = useState(false)
@@ -148,13 +156,15 @@ export function ControllerOverlay({
   }, [])
 
   useEffect(() => {
-    if (editing || !area.width) return
+    if (editing || paused || !area.width) return
     const sender = createControllerSender(channel)
     const binding = attachControllerInput({
       surface: surface.current!,
       onState: sender.update,
+      triggerMode: layout.triggerMode,
       triggerTravelPx: layout.triggerTravelPx,
       gyro: gyro && profile === "dualsense",
+      haptics,
     })
     const closed = () => binding.reset()
     const events = channel as InputChannel & Partial<EventTarget>
@@ -164,9 +174,10 @@ export function ControllerOverlay({
       binding.dispose()
       sender.dispose()
     }
-  }, [channel, profile, gyro, editing, layout, area.width, area.height])
+  }, [channel, profile, gyro, haptics, paused, editing, layout, area.width, area.height])
 
   function changePlacement(change: Partial<typeof placement>) {
+    setUndoReset(null)
     setDraft((value) => ({
       ...value,
       [orientation]: {
@@ -210,6 +221,7 @@ export function ControllerOverlay({
       0,
       Math.min(1, 1 - snap(initial.centerY + event.clientY - initial.y, area.height) / area.height),
     )
+    setUndoReset(null)
     setDraft((value) => ({
       ...value,
       [orientation]: {
@@ -254,7 +266,7 @@ export function ControllerOverlay({
         data-selected={(editing && selected === id) || undefined}
         data-hidden={p.hidden || undefined}
         aria-label={ACCESSIBLE_LABELS[id] ?? labels[id]}
-        disabled={saving}
+        disabled={saving || paused}
         style={{ left: rect.left, top: rect.top, width: rect.size, height: rect.size }}
         onPointerDown={(event) => {
           if (!grouped) beginDrag(event, id)
@@ -278,6 +290,9 @@ export function ControllerOverlay({
     )
   }
 
+  const horizontal = placement.anchor === "right" ? 1 - placement.x : placement.x
+  const canUndoReset = undoReset?.orientation === orientation
+
   return (
     <>
       <div
@@ -285,6 +300,8 @@ export function ControllerOverlay({
         className="touch-controller"
         aria-hidden={!controlsVisible || undefined}
         data-editing={editing || undefined}
+        data-paused={paused || undefined}
+        data-profile={profile}
         data-orientation={orientation}
         data-grid={(editing && draft.grid.enabled) || undefined}
         aria-label={editing ? "Controller layout preview" : "Touch controller controls"}
@@ -392,6 +409,19 @@ export function ControllerOverlay({
                     }
                   />
                 </label>
+                <label className="controller-editor-check">
+                  <input
+                    type="checkbox"
+                    checked={draft.triggerMode === "analog"}
+                    onChange={(event) =>
+                      setDraft((value) => ({
+                        ...value,
+                        triggerMode: event.target.checked ? "analog" : "digital",
+                      }))
+                    }
+                  />
+                  Analog triggers
+                </label>
                 <label>
                   <span>Trigger travel: {draft.triggerTravelPx} px</span>
                   <input
@@ -399,6 +429,7 @@ export function ControllerOverlay({
                     type="range"
                     min="24"
                     max="400"
+                    disabled={draft.triggerMode !== "analog"}
                     value={draft.triggerTravelPx}
                     onChange={(event) =>
                       setDraft((value) => ({
@@ -423,7 +454,7 @@ export function ControllerOverlay({
                   </select>
                 </label>
                 <label>
-                  Size
+                  <span>Size: {placement.size} px</span>
                   <input
                     aria-label="Control size"
                     type="range"
@@ -434,19 +465,22 @@ export function ControllerOverlay({
                   />
                 </label>
                 <label>
-                  Horizontal
+                  <span>Horizontal: {Math.round(horizontal * 100)}%</span>
                   <input
                     aria-label="Horizontal position"
                     type="range"
                     min="0"
                     max="1"
                     step="0.01"
-                    value={placement.x}
-                    onChange={(event) => changePlacement({ x: Number(event.target.value) })}
+                    value={Number(horizontal.toFixed(2))}
+                    onChange={(event) => {
+                      const next = Number(event.target.value)
+                      changePlacement({ x: placement.anchor === "right" ? 1 - next : next })
+                    }}
                   />
                 </label>
                 <label>
-                  From bottom
+                  <span>From bottom: {Math.round(placement.y * 100)}%</span>
                   <input
                     aria-label="Vertical position"
                     type="range"
@@ -466,7 +500,7 @@ export function ControllerOverlay({
                   {selected.endsWith("_group") ? "Group buttons" : "Visible"}
                 </label>
                 <label>
-                  Opacity
+                  <span>Opacity: {Math.round(draft.opacity * 100)}%</span>
                   <input
                     aria-label="Controller opacity"
                     type="range"
@@ -484,18 +518,33 @@ export function ControllerOverlay({
           )}
           {error && <p role="alert">{error}</p>}
           <div className="controller-editor-actions">
-            <button
-              type="button"
-              disabled={saving}
-              onClick={() =>
-                setDraft((value) => ({
-                  ...value,
-                  [orientation]: defaultControllerLayout()[orientation],
-                }))
-              }
-            >
-              Reset this layout
-            </button>
+            {canUndoReset ? (
+              <button
+                type="button"
+                disabled={saving}
+                onClick={() => {
+                  const previous = undoReset.placements
+                  setUndoReset(null)
+                  setDraft((value) => ({ ...value, [orientation]: previous }))
+                }}
+              >
+                Undo reset
+              </button>
+            ) : (
+              <button
+                type="button"
+                disabled={saving}
+                onClick={() => {
+                  setUndoReset({ orientation, placements: structuredClone(draft[orientation]) })
+                  setDraft((value) => ({
+                    ...value,
+                    [orientation]: defaultControllerLayout()[orientation],
+                  }))
+                }}
+              >
+                Reset this layout
+              </button>
+            )}
             <button type="button" disabled={saving} onClick={onCancel}>
               Cancel
             </button>
