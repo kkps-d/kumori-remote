@@ -1,5 +1,6 @@
 import {
   Button,
+  Spinner,
   Dialog,
   DialogContent,
   DialogDescription,
@@ -88,13 +89,14 @@ export function Freshness({
   updated,
   onRefresh,
   compact = false,
+  refreshing = false,
 }: {
   error: string;
   updated?: Date;
   onRefresh: () => void;
   compact?: boolean;
+  refreshing?: boolean;
 }) {
-  const [refreshAnimation, setRefreshAnimation] = useState(0);
   const stale = updated && Date.now() - updated.getTime() > 45000;
   return (
     <div
@@ -114,33 +116,41 @@ export function Freshness({
         className="freshness-refresh"
         aria-label="Refresh"
         title="Refresh"
-        onClick={() => {
-          setRefreshAnimation((value) => value + 1);
-          onRefresh();
-        }}
+        onClick={onRefresh}
+        aria-busy={refreshing || undefined}
       >
         <RefreshCw
-          key={refreshAnimation}
           size={13}
           aria-hidden="true"
-          className={refreshAnimation ? "refresh-icon--active" : undefined}
+          className={refreshing ? "refresh-icon--active" : undefined}
         />
       </button>
     </div>
   );
 }
 
+export function LoadingIndicator({ label }: { label: string }) {
+  return (
+    <div className="page-loading" role="status" aria-label={label}>
+      <Spinner />
+    </div>
+  );
+}
+
 export function Empty({
   title,
+  loading = false,
   icon,
   action,
   children,
 }: {
   title: string;
+  loading?: boolean;
   icon?: ReactNode;
   action?: ReactNode;
   children?: ReactNode;
 }) {
+  if (loading) return <LoadingIndicator label={title} />;
   return (
     <div className="empty p-[56px_20px] text-center text-(--color-text-secondary) max-w-130 m-[24px_auto] [&_p]:ml-auto [&_p]:mr-auto [&_p]:mb-0">
       {icon && (

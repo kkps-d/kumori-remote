@@ -520,7 +520,7 @@ html[data-theme="dark"] .metric progress::-webkit-progress-bar {
   transform: rotate(30deg);
 }
 .refresh-icon--active {
-  animation: freshness-refresh 300ms var(--ease-out);
+  animation: freshness-refresh 900ms linear infinite;
 }
 @keyframes freshness-refresh {
   from {
@@ -749,4 +749,30 @@ html[data-theme="dark"] .site-header[data-scroll-library] {
 .site-header[data-scroll-library].site-header--overlay .header-search kbd,
 .site-header[data-scroll-library].site-header--overlay .header-search-button {
   color: var(--header-ink);
+}
+
+.page-loading {
+  display: grid;
+  place-items: center;
+  width: 100%;
+  min-height: 180px;
+  margin: 24px auto;
+  color: var(--color-text-secondary);
+}
+.page-loading .k-spinner {
+  width: 40px;
+  height: 40px;
+}
+.startup-loading .page-loading {
+  margin: 0;
+  min-height: 0;
+}
+.startup-loading .k-spinner {
+  width: 48px;
+  height: 48px;
+}
+@media (prefers-reduced-motion: reduce) {
+  .refresh-icon--active {
+    animation: none;
+  }
 }

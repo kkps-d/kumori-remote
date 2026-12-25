@@ -1,5 +1,5 @@
 import { useEffect, useId, useRef, useState, type FormEvent, type ReactNode } from "react";
-import { Brand, Button, Input, Label, Notice, ThemeToggle } from "@kumori/ui";
+import { Brand, Spinner, Button, Input, Label, Notice, ThemeToggle } from "@kumori/ui";
 import {
   ArrowLeft,
   Box,
@@ -62,6 +62,7 @@ export function App() {
   const [creating, setCreating] = useState(false);
   const [view, setView] = useState<"library" | "storage">("library");
   const [search, setSearch] = useState("");
+  const [refreshing, setRefreshing] = useState(0);
   const [busy, setBusy] = useState(false);
   const [password, setPassword] = useState("");
 
@@ -71,16 +72,21 @@ export function App() {
   }
 
   async function refresh() {
-    const [records, tasks, directories, capacity] = await Promise.all([
-      request<Software[]>("/software"),
-      request<Operation[]>("/operations"),
-      request<string[]>("/staging"),
-      request<Storage>("/storage"),
-    ]);
-    setSoftware(records);
-    setOperations(tasks);
-    setStaging(directories);
-    setStorage(capacity);
+    setRefreshing((count) => count + 1);
+    try {
+      const [records, tasks, directories, capacity] = await Promise.all([
+        request<Software[]>("/software"),
+        request<Operation[]>("/operations"),
+        request<string[]>("/staging"),
+        request<Storage>("/storage"),
+      ]);
+      setSoftware(records);
+      setOperations(tasks);
+      setStaging(directories);
+      setStorage(capacity);
+    } finally {
+      setRefreshing((count) => count - 1);
+    }
   }
 
   useEffect(() => {
@@ -247,7 +253,10 @@ export function App() {
       </header>
       {signedIn === null && (
         <main className="login">
-          <p role="status">Connecting to the repository…</p>
+          <p role="status" className="k-loading-status">
+            <Spinner />
+            Connecting to the repository…
+          </p>
         </main>
       )}
       {signedIn === false && (
@@ -274,8 +283,8 @@ export function App() {
                 {error}
               </Notice>
             )}
-            <Button type="submit" disabled={busy}>
-              {busy ? "Signing in…" : "Sign in"}
+            <Button loading={busy} type="submit" disabled={busy}>
+              Sign in
               <ChevronRight size={18} aria-hidden="true" />
             </Button>
           </form>
@@ -298,7 +307,13 @@ export function App() {
             >
               <Database size={18} aria-hidden="true" />
               Storage & operations
-              {filesystemBusy && <span className="activity-dot" aria-label="Operation running" />}
+              <span
+                style={{ display: "inline-grid", width: "1em", height: "1em" }}
+                role="status"
+                aria-label={filesystemBusy || refreshing > 0 ? "Loading repository" : undefined}
+              >
+                {(filesystemBusy || refreshing > 0) && <Spinner />}
+              </span>
             </button>
           </nav>
           <div className="messages">
@@ -591,12 +606,13 @@ function DefinitionEditor({
             )}
           </Field>
           <Button
+            loading={loading}
             disabled={loading || !yaml}
             onClick={() => {
               void loadYAML();
             }}
           >
-            {loading ? "Validating…" : "Load into form"}
+            Load into form
           </Button>
         </div>
       ) : (
@@ -712,7 +728,12 @@ function DefinitionEditor({
                 </div>
               ))}
             </div>
-            {uploadingArtwork && <p role="status">Uploading {uploadingArtwork.toLowerCase()}…</p>}
+            {uploadingArtwork && (
+              <p role="status" className="k-loading-status">
+                <Spinner />
+                Uploading {uploadingArtwork.toLowerCase()}…
+              </p>
+            )}
           </fieldset>
           <fieldset>
             <legend>Runtime & mounts</legend>
@@ -887,8 +908,8 @@ function DefinitionEditor({
             </Field>
           </fieldset>
           <div className="form-actions">
-            <Button type="submit" disabled={busy || uploadingArtwork !== null}>
-              {busy ? "Saving…" : "Save definition"}
+            <Button loading={busy} type="submit" disabled={busy || uploadingArtwork !== null}>
+              Save definition
             </Button>
             <Button variant="quiet" onClick={onCancel}>
               Cancel
@@ -983,7 +1004,7 @@ function SoftwareDetails({
             {definition.software_platform} · {definition.execution_environment}
           </p>
         </div>
-        <Button variant="secondary" disabled={busy} onClick={() => setEditing(true)}>
+        <Button loading={busy} variant="secondary" disabled={busy} onClick={() => setEditing(true)}>
           Edit definition
         </Button>
       </div>
@@ -1010,7 +1031,12 @@ function SoftwareDetails({
             </select>
           )}
         </Field>
-        <Button variant="quiet" disabled={busy} onClick={() => setVersionForm(!versionForm)}>
+        <Button
+          loading={busy}
+          variant="quiet"
+          disabled={busy}
+          onClick={() => setVersionForm(!versionForm)}
+        >
           <Plus size={16} aria-hidden="true" />
           Create version
         </Button>
@@ -1047,7 +1073,7 @@ function SoftwareDetails({
               />
             )}
           </Field>
-          <Button type="submit" disabled={busy}>
+          <Button loading={busy} type="submit" disabled={busy}>
             Create version
           </Button>
         </form>
@@ -1137,6 +1163,7 @@ function SoftwareDetails({
             )}
           </Field>
           <Button
+            loading={busy}
             disabled={busy || !stagingDirectory || version.published}
             onClick={() => {
               void publish();
@@ -1197,14 +1224,29 @@ function SoftwareDetails({
         </p>
         <div className="button-row">
           {version.published && (
-            <Button variant="quiet" disabled={busy} onClick={() => setDeleteTarget("installation")}>
+            <Button
+              loading={busy}
+              variant="quiet"
+              disabled={busy}
+              onClick={() => setDeleteTarget("installation")}
+            >
               Remove installation
             </Button>
           )}
-          <Button variant="quiet" disabled={busy} onClick={() => setDeleteTarget("version")}>
+          <Button
+            loading={busy}
+            variant="quiet"
+            disabled={busy}
+            onClick={() => setDeleteTarget("version")}
+          >
             Delete version
           </Button>
-          <Button variant="danger" disabled={busy} onClick={() => setDeleteTarget("software")}>
+          <Button
+            loading={busy}
+            variant="danger"
+            disabled={busy}
+            onClick={() => setDeleteTarget("software")}
+          >
             Delete software
           </Button>
         </div>
@@ -1218,6 +1260,7 @@ function SoftwareDetails({
             </p>
             <div className="button-row">
               <Button
+                loading={busy}
                 variant="danger"
                 disabled={busy}
                 onClick={() => {

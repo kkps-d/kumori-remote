@@ -1,3 +1,4 @@
+import { Spinner } from "@kumori/ui"
 import { ControllerButtonGroup } from "./ControllerButtonGroup"
 import {
   ArrowUp,
@@ -501,10 +502,19 @@ export function ControllerOverlay({
             <button
               type="button"
               className="controller-editor-done"
+              aria-busy={saving || undefined}
+              style={{ position: "relative" }}
               disabled={saving}
               onClick={() => void save()}
             >
-              {saving ? "Saving…" : "Done"}
+              <span style={{ visibility: saving ? "hidden" : undefined }}>Done</span>
+              {saving && (
+                <span
+                  style={{ position: "absolute", inset: 0, display: "grid", placeItems: "center" }}
+                >
+                  <Spinner />
+                </span>
+              )}
             </button>
           </div>
         </section>

@@ -155,10 +155,11 @@ function AdminLaunchDialog({
                 Cancel
               </Button>
               <Button
+                loading={task.busy}
                 type="submit"
                 disabled={task.busy || task.uncertain || !account || !authority.data?.ready}
               >
-                {task.busy ? "Submitting…" : "Launch game"}
+                Launch game
               </Button>
             </div>
           </form>
@@ -173,6 +174,7 @@ function AdminHeader({
   subtitle,
   error,
   updated,
+  refreshing,
   onRefresh,
   action,
 }: {
@@ -180,6 +182,7 @@ function AdminHeader({
   subtitle?: string;
   error: string;
   updated?: Date;
+  refreshing?: boolean;
   onRefresh: () => void;
   action?: ReactNode;
 }) {
@@ -195,12 +198,22 @@ function AdminHeader({
           )}
         </div>
         <div className="admin-topbar-tools flex items-center gap-3 flex-wrap">
-          {!error && <Freshness compact error="" updated={updated} onRefresh={onRefresh} />}
+          {!error && (
+            <Freshness
+              refreshing={refreshing}
+              compact
+              error=""
+              updated={updated}
+              onRefresh={onRefresh}
+            />
+          )}
           {action}
           <ThemeToggle iconOnly />
         </div>
       </div>
-      {error && <Freshness error={error} updated={updated} onRefresh={onRefresh} />}
+      {error && (
+        <Freshness refreshing={refreshing} error={error} updated={updated} onRefresh={onRefresh} />
+      )}
     </>
   );
 }
@@ -355,10 +368,13 @@ function Overview({ games, onNavigate }: { games?: Game[]; onNavigate: (p: strin
         title="Overview"
         error={poll.error}
         updated={poll.updated}
+        refreshing={poll.refreshing}
         onRefresh={poll.refresh}
       />
       {!data ? (
-        <Empty title="Loading observations">Checking the execution backend.</Empty>
+        <Empty loading title="Loading observations">
+          Checking the execution backend.
+        </Empty>
       ) : (
         <>
           <section className="status-summary flex flex-wrap items-center justify-between gap-4 p-[20px_22px] rounded-[18px] [border:1px_solid_var(--color-border)] bg-(--color-surface-raised) mb-5 [&_h2]:text-[1.15rem] [&_h2]:mb-0.5 [&_p]:mb-0 [&_p]:text-(--color-text-secondary) [&_p]:text-[0.84rem] [&_.chips]:m-0 [&_.k-notice]:[flex-basis:100%]">
@@ -623,6 +639,7 @@ function Accounts() {
         subtitle="Manage access and preserve player save ownership."
         error={accounts.error}
         updated={accounts.updated}
+        refreshing={accounts.refreshing}
         onRefresh={accounts.refresh}
         action={
           <Button onClick={() => setCreate(true)}>
@@ -632,7 +649,9 @@ function Accounts() {
         }
       />
       {!accounts.data ? (
-        <Empty title="Loading accounts">Fetching account access.</Empty>
+        <Empty loading title="Loading accounts">
+          Fetching account access.
+        </Empty>
       ) : (
         <div className="admin-card p-[20px_22px] rounded-[18px] [border:1px_solid_var(--color-border)] bg-(--color-surface-raised) account-list">
           {accounts.data.map((account) => (
@@ -839,8 +858,8 @@ function CreateAccount({
               <Button variant="secondary" type="button" onClick={close}>
                 Cancel
               </Button>
-              <Button type="submit" disabled={task.busy || task.uncertain}>
-                {task.busy ? "Creating…" : "Create account"}
+              <Button loading={task.busy} type="submit" disabled={task.busy || task.uncertain}>
+                Create account
               </Button>
             </div>
           </form>
@@ -888,7 +907,7 @@ function PasswordReset({ account, onClose }: { account: Account; onClose: () => 
               <Button type="button" variant="secondary" onClick={close}>
                 Cancel
               </Button>
-              <Button type="submit" disabled={task.busy || task.uncertain}>
+              <Button loading={task.busy} type="submit" disabled={task.busy || task.uncertain}>
                 Reset password
               </Button>
             </div>
@@ -935,6 +954,7 @@ function Confirm({
               Cancel
             </Button>
             <Button
+              loading={task.busy}
               variant="danger"
               disabled={task.busy || task.uncertain}
               onClick={() =>
@@ -945,7 +965,7 @@ function Confirm({
                 })
               }
             >
-              {task.busy ? "Saving…" : label}
+              {label}
             </Button>
           </div>
         </>
@@ -984,6 +1004,7 @@ function RotateCredential({
               Cancel
             </Button>
             <Button
+              loading={task.busy}
               variant="danger"
               disabled={task.busy || task.uncertain || !current.data?.authority || !!current.error}
               onClick={() =>
@@ -1021,11 +1042,16 @@ function Backend() {
         subtitle="One authority for this deployment. Credentials stay with the operator."
         error={poll.error}
         updated={poll.updated}
+        refreshing={poll.refreshing}
         onRefresh={poll.refresh}
       />
       {(() => {
         if (!data) {
-          return <Empty title="Loading enrollment">Checking the configured authority.</Empty>;
+          return (
+            <Empty loading title="Loading enrollment">
+              Checking the configured authority.
+            </Empty>
+          );
         }
         if (data.authority) {
           return (
@@ -1225,7 +1251,7 @@ function Enrollment({
               <Button type="button" variant="secondary" onClick={close}>
                 Cancel
               </Button>
-              <Button type="submit" disabled={task.busy || task.uncertain}>
+              <Button loading={task.busy} type="submit" disabled={task.busy || task.uncertain}>
                 Enroll backend
               </Button>
             </div>
@@ -1264,6 +1290,7 @@ function AdminWorkloads({ games }: { games?: Game[] }) {
         subtitle="Observed games and durable launch/stop intent."
         error={workloads.error}
         updated={workloads.updated}
+        refreshing={workloads.refreshing}
         onRefresh={workloads.refresh}
       />
       <div className="admin-launch flex items-end gap-3.5 m-[0_0_20px] [&_.field]:m-0 [&_.field]:[flex:1] max-[700px]:flex-wrap max-[700px]:[&_.field]:[flex-basis:100%]">
@@ -1294,7 +1321,9 @@ function AdminWorkloads({ games }: { games?: Game[] }) {
         placeholder="Account, game or workload ID"
       />
       {!data ? (
-        <Empty title="Loading workloads">Fetching lifecycle history.</Empty>
+        <Empty loading title="Loading workloads">
+          Fetching lifecycle history.
+        </Empty>
       ) : (
         <>
           <div className="admin-card p-[20px_22px] rounded-[18px] [border:1px_solid_var(--color-border)] bg-(--color-surface-raised) workload-list flex flex-col">

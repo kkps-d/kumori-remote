@@ -117,6 +117,7 @@ export function ConnectScreen({ onConnect, error, notice, initialAddress }: Conn
             </p>
           </div>
           <Button
+            loading={launchAddress !== null}
             type="submit"
             className="connect-action"
             data-launching={launchAddress !== null ? "" : undefined}

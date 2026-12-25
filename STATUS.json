@@ -242,6 +242,16 @@
           "next_step": "Define explicit compatibility and recovery policy before migration.",
           "depends_on": [],
           "refs": []
+        },
+        {
+          "id": "ui-loading-indicators",
+          "title": "Stable loading indicators",
+          "status": "done",
+          "area": "implementation",
+          "note": "Startup uses a viewport-centered spinner over the login background; games, lobbies and admin initial loads use large spinner-only placeholders. Polling retains its text label and rotates the refresh icon for the request duration. Shared spinner and centered button overlays preserve resting button dimensions. Added loading indicators to startup, data placeholders, actions, controller preferences, player lifecycle, repository refresh and gamepad connection status. Reduced motion keeps indicators static.",
+          "next_step": "Browser regression checks require the matching Playwright Chromium installation.",
+          "depends_on": [],
+          "refs": []
         }
       ],
       "refs": [

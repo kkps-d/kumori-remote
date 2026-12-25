@@ -1,3 +1,4 @@
+import { Spinner } from "@kumori/ui";
 import { Badge, Button, Notice } from "@kumori/ui";
 import {
   ArrowLeft,
@@ -56,6 +57,7 @@ export function StopDialog({
               Keep running
             </Button>
             <Button
+              loading={task.busy}
               variant="danger"
               disabled={task.busy || task.uncertain}
               onClick={() =>
@@ -70,7 +72,7 @@ export function StopDialog({
                 })
               }
             >
-              {task.busy ? "Requesting stop…" : "Stop game"}
+              Stop game
             </Button>
           </div>
         </>
@@ -82,8 +84,29 @@ export function StopDialog({
 export const activeWorkload = (w: Workload) => !terminal(w.status) && !terminal(w.state ?? "");
 
 function workloadLabel(w: Workload) {
-  if (w.status === "pendingStop" || w.status === "recoveryFault") return stateLabel(w.status);
-  return stateLabel(w.state ?? w.status);
+  if (w.status === "pendingStop" || w.status === "recoveryFault")
+    return (
+      <>
+        <span
+          style={{ display: "inline-grid", width: "1em", height: "1em", marginInlineEnd: ".4em" }}
+        >
+          {w.status === "pendingStop" && <Spinner />}
+        </span>
+        {stateLabel(w.status)}
+      </>
+    );
+  return (
+    <>
+      <span
+        style={{ display: "inline-grid", width: "1em", height: "1em", marginInlineEnd: ".4em" }}
+      >
+        {["pending", "accepted", "preparing", "starting", "stopping"].includes(
+          w.state ?? w.status ?? "",
+        ) && <Spinner />}
+      </span>
+      {stateLabel(w.state ?? w.status)}
+    </>
+  );
 }
 
 function workloadTone(w: Workload) {
@@ -199,6 +222,7 @@ type PlayerProps = {
   workloads?: Workload[];
   error: string;
   updated?: Date;
+  refreshing?: boolean;
   onRefresh: () => void;
   onNavigate: (p: string) => void;
 };
@@ -247,6 +271,7 @@ export function Library({
   onQueryChange,
   error,
   updated,
+  refreshing,
   onRefresh,
   onNavigate,
 }: PlayerProps & {
@@ -474,7 +499,9 @@ export function Library({
         </section>
       )}
       <ErrorNotice error={task.error} />
-      {error && <Freshness error={error} updated={updated} onRefresh={onRefresh} />}
+      {error && (
+        <Freshness refreshing={refreshing} error={error} updated={updated} onRefresh={onRefresh} />
+      )}
       <div className="library-heading flex items-center justify-between flex-wrap gap-4 m-[20px_0_22px]">
         <div className="library-title flex items-baseline gap-3 [&_h2]:m-0">
           <h2 ref={headingRef} tabIndex={-1}>
@@ -482,7 +509,15 @@ export function Library({
           </h2>
         </div>
         <div className="library-controls flex items-center flex-wrap gap-3.5">
-          {!error && <Freshness compact error="" updated={updated} onRefresh={onRefresh} />}
+          {!error && (
+            <Freshness
+              refreshing={refreshing}
+              compact
+              error=""
+              updated={updated}
+              onRefresh={onRefresh}
+            />
+          )}
           {!librarySearch && libraryFilters}
         </div>
       </div>
@@ -505,7 +540,11 @@ export function Library({
           </div>
         </div>
       )}
-      {!games && <Empty title="Loading your games">Fetching the published game library.</Empty>}
+      {!games && (
+        <Empty loading title="Loading your games">
+          Fetching the published game library.
+        </Empty>
+      )}
       {games && !filtered.length && <Empty title={emptyTitle}>{emptyBody}</Empty>}
       <div className="game-grid [&_.game:nth-child(2)]:[animation-delay:20ms] [&_.game:nth-child(3)]:[animation-delay:40ms] [&_.game:nth-child(4)]:[animation-delay:60ms] [&_.game:nth-child(5)]:[animation-delay:80ms] [&_.game:nth-child(6)]:[animation-delay:100ms] [&_.game:nth-child(7)]:[animation-delay:120ms] [&_.game:nth-child(8)]:[animation-delay:140ms] [&_.game:nth-child(9)]:[animation-delay:160ms] [&_.game:nth-child(n_+_10)]:[animation-delay:180ms] grid grid-cols-[repeat(4,_minmax(0,_1fr))] gap-[28px_22px] max-[1100px]:grid-cols-[repeat(2,_minmax(0,_1fr))] max-[700px]:grid-cols-[repeat(2,_minmax(0,_1fr))] max-[700px]:gap-[18px_12px]">
         {visibleGames.map((g) => {
@@ -574,6 +613,7 @@ export function GameDetail({
   workloads,
   error,
   updated,
+  refreshing,
   onRefresh,
   onNavigate,
 }: PlayerProps & { game: Game }) {
@@ -838,13 +878,14 @@ export function GameDetail({
               )}
               <ErrorNotice error={task.error} />
               <Button
+                loading={task.busy}
                 type="submit"
                 disabled={
                   !!otherActive || !game.available || !!error || task.busy || task.uncertain
                 }
               >
                 <Play size={15} aria-hidden="true" />
-                {task.busy ? "Submitting…" : "Play game"}
+                Play game
               </Button>
             </form>
           )}
@@ -881,7 +922,7 @@ export function GameDetail({
           )}
         </div>
       </div>
-      <Freshness error={error} updated={updated} onRefresh={onRefresh} />
+      <Freshness refreshing={refreshing} error={error} updated={updated} onRefresh={onRefresh} />
       {stopping && current && (
         <StopDialog
           name={game.softwareName}

@@ -75,6 +75,7 @@ export function usePoll<T>(path: string, interval = 2000) {
   const [data, setData] = useState<T>();
   const [error, setError] = useState("");
   const [updated, setUpdated] = useState<Date>();
+  const [refreshing, setRefreshing] = useState(false);
   const [generation, setGeneration] = useState(0);
   const revision = useRef(0);
   const refresh = useCallback(() => setGeneration((v) => v + 1), []);
@@ -94,6 +95,7 @@ export function usePoll<T>(path: string, interval = 2000) {
     const load = async () => {
       if (busy) return;
       busy = true;
+      setRefreshing(true);
       const startedAt = revision.current;
       try {
         const next = await api<T>(path);
@@ -106,6 +108,7 @@ export function usePoll<T>(path: string, interval = 2000) {
         if (active && startedAt === revision.current) setError((e as Error).message);
       } finally {
         busy = false;
+        if (active) setRefreshing(false);
       }
     };
     void load();
@@ -124,7 +127,7 @@ export function usePoll<T>(path: string, interval = 2000) {
       document.removeEventListener("visibilitychange", focus);
     };
   }, [path, interval, generation]);
-  return { data, error, updated, refresh, replace };
+  return { data, error, updated, refreshing, refresh, replace };
 }
 export type Pending = {
   key: string;

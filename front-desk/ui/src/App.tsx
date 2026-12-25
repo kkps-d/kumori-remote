@@ -116,8 +116,8 @@ function Login({ onSession, message }: { onSession: (s: Session) => void; messag
             onChange={(e) => setPassword(e.target.value)}
           />
           <ErrorNotice error={error || message} />
-          <Button type="submit" disabled={busy}>
-            {busy ? "Signing in…" : "Sign in"}
+          <Button loading={busy} type="submit" disabled={busy}>
+            Sign in
           </Button>
         </form>
         <small>Need an account or password reset? Contact your administrator.</small>
@@ -175,8 +175,10 @@ export function App() {
 
   if (session === undefined) {
     return (
-      <main>
-        <Empty title="Opening Kumori">Checking your session.</Empty>
+      <main className="login-layout startup-loading relative isolate overflow-x-clip min-h-[100svh] grid place-items-center">
+        <Empty loading title="Opening Kumori">
+          Checking your session.
+        </Empty>
       </main>
     );
   }
@@ -417,6 +419,7 @@ function SignedIn({
         workloads.error ||
         (workloads.data?.workloads.some((w) => w.stale) ? "Game observations are stale." : ""),
       updated: workloads.updated,
+      refreshing: catalog.refreshing || workloads.refreshing,
       onRefresh: refresh,
       onNavigate: navigate,
     };
@@ -431,7 +434,7 @@ function SignedIn({
       );
     } else if (detailId) {
       content = (
-        <Empty title={catalog.data ? "Game not found" : "Loading game"}>
+        <Empty loading={!catalog.data} title={catalog.data ? "Game not found" : "Loading game"}>
           Return to Play to choose a game.
         </Empty>
       );

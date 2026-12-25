@@ -518,3 +518,34 @@ select:focus-visible {
   width: 100%;
   min-height: 2.75rem;
 }
+
+#connection {
+  position: relative;
+  padding-inline-start: 1.5em;
+}
+#connection::before {
+  content: "";
+  position: absolute;
+  inset-inline-start: 0;
+  top: 0.2em;
+  width: 0.85em;
+  height: 0.85em;
+  border: 2px solid currentColor;
+  border-right-color: transparent;
+  border-radius: 50%;
+  visibility: hidden;
+}
+#connection[data-busy="true"]::before {
+  visibility: visible;
+  animation: connection-spin 0.9s linear infinite;
+}
+@keyframes connection-spin {
+  to {
+    transform: rotate(360deg);
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  #connection[data-busy="true"]::before {
+    animation: none;
+  }
+}

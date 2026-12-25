@@ -1,3 +1,4 @@
+import { Spinner } from "@kumori/ui"
 import { useId, useState } from "react"
 import { InlineGroup, InlineOption, InlineAction } from "./InlineOptions"
 import {
@@ -139,7 +140,12 @@ export function ControllerMenu({
             {layoutError}
           </p>
         )}
-        {loading && <p className="controller-menu-note">Loading your layout…</p>}
+        {loading && (
+          <p className="controller-menu-note k-loading-status">
+            <Spinner />
+            Loading your layout…
+          </p>
+        )}
       </div>
     )
   return (
@@ -211,7 +217,12 @@ export function ControllerMenu({
             {layoutError}
           </p>
         )}
-        {loading && <p className="controller-menu-note">Loading your layout…</p>}
+        {loading && (
+          <p className="controller-menu-note k-loading-status">
+            <Spinner />
+            Loading your layout…
+          </p>
+        )}
       </DropdownMenuContent>
     </DropdownMenu>
   )

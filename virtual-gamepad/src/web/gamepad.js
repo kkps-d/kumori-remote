@@ -607,3 +607,12 @@ connectButton.addEventListener("click", connect)
 resetButton.addEventListener("click", () => releaseAll(true))
 syncControls()
 void connect()
+
+// Keep the reserved status slot in sync with connection messages.
+function updateConnectionBusy() {
+  connection.dataset.busy = /^(Connecting|Switching)/.test(connection.textContent)
+    ? "true"
+    : "false"
+}
+new MutationObserver(updateConnectionBusy).observe(connection, { childList: true })
+updateConnectionBusy()

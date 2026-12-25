@@ -32,11 +32,15 @@ export function Button({
   variant = "primary",
   size = "default",
   className,
+  loading = false,
+  children,
   ...props
-}: BaseButton.Props & { variant?: ButtonVariant; size?: ButtonSize }) {
+}: BaseButton.Props & { variant?: ButtonVariant; size?: ButtonSize; loading?: boolean }) {
   return (
     <BaseButton
       {...props}
+      aria-busy={loading || undefined}
+      data-loading={loading || undefined}
       className={(state) =>
         classes(
           "k-button",
@@ -45,7 +49,30 @@ export function Button({
           typeof className === "function" ? className(state) : className,
         )
       }
-    />
+    >
+      {children}
+      {loading && (
+        <span className="k-button-loader">
+          <Spinner />
+        </span>
+      )}
+    </BaseButton>
+  );
+}
+
+export function Spinner() {
+  return (
+    <svg className="k-spinner" viewBox="0 0 24 24" aria-hidden="true">
+      <circle
+        cx="12"
+        cy="12"
+        r="9"
+        fill="none"
+        stroke="currentColor"
+        strokeWidth="2.5"
+        strokeDasharray="42 15"
+      />
+    </svg>
   );
 }
 

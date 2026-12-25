@@ -2,6 +2,10 @@
 
 ## 2026-12-25
 
+- Simplified startup, games, lobbies and admin initial loading screens to large centered spinners; refresh icons now track active polling requests.
+
+- Added centered loading spinners across app loading and action states, with stable button dimensions, reserved status slots, and reduced-motion support.
+
 - Allowed touch controller placement across the full viewer area, including the top edge, without reserved toolbar space or edge gutters.
 
 - Fixed controller settings switch sizing and heading alignment, reused hover/tap/click tooltips for icon-only information, and outlined grouped touch surfaces.

@@ -154,11 +154,7 @@ export function Lobbies({ username }: { username: string }) {
           createButton
         )}
       </div>
-      {!data && !fetchError && (
-        <p role="status" className="muted flex items-center gap-2">
-          <LobbySpinner /> Loading lobbies…
-        </p>
-      )}
+      {!data && !fetchError && <Empty loading title="Loading lobbies" />}
       {data && !data.enabled && (
         <Empty icon={<Users size={26} aria-hidden="true" />} title="Lobbies unavailable">
           The execution authority hasn’t enabled lobby networking or is offline.
