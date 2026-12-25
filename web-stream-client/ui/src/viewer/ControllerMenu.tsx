@@ -1,11 +1,11 @@
+import { useId, useState } from "react"
 import { InlineGroup, InlineOption, InlineAction } from "./InlineOptions"
 import {
   Button,
   Switch,
-  Popover,
-  PopoverTrigger,
-  PopoverContent,
-  PopoverTitle,
+  Tooltip,
+  TooltipTrigger,
+  TooltipContent,
   DropdownMenu,
   DropdownMenuContent,
   DropdownMenuGroup,
@@ -54,16 +54,24 @@ export function ControllerMenu({
   onEdit: () => void
   onOpenChange: (open: boolean) => void
 }) {
+  const infoId = useId()
+  const [infoOpen, setInfoOpen] = useState(false)
   const info = (
-    <Popover>
-      <PopoverTrigger className="controller-info" aria-label="Controller information">
+    <Tooltip
+      open={infoOpen}
+      triggerId={infoId}
+      onOpenChange={(open, details) => setInfoOpen(details.reason === "trigger-press" || open)}
+    >
+      <TooltipTrigger
+        id={infoId}
+        className="controller-info"
+        aria-label="Controller information"
+        onClick={() => setInfoOpen(true)}
+      >
         <Info size={14} aria-hidden="true" />
-      </PopoverTrigger>
-      <PopoverContent className="viewer-popover" density="compact">
-        <PopoverTitle>Controller switching</PopoverTitle>
-        <p>Some games need a restart after switching.</p>
-      </PopoverContent>
-    </Popover>
+      </TooltipTrigger>
+      <TooltipContent>Some games need a restart after switching.</TooltipContent>
+    </Tooltip>
   )
   const gyroControl = (
     <div className="controller-gyro">

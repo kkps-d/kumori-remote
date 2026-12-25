@@ -19,8 +19,7 @@
 }
 .touch-controller {
   position: absolute;
-  inset: max(76px, env(safe-area-inset-top)) max(12px, env(safe-area-inset-right))
-    max(12px, env(safe-area-inset-bottom)) max(12px, env(safe-area-inset-left));
+  inset: 0;
   z-index: 12;
   pointer-events: none;
   user-select: none;
@@ -226,7 +225,6 @@
     linear-gradient(to bottom, rgb(205 229 237 / 22%) 1px, transparent 1px);
   background-size: var(--controller-grid-size) var(--controller-grid-size);
 }
-.controller-heading,
 .controller-gyro {
   display: flex;
   align-items: center;
@@ -245,4 +243,18 @@
   color: inherit;
   cursor: pointer;
   padding: 4px;
+}
+
+.controller-heading {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+}
+.controller-button-group::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  border: 1px solid rgb(255 255 255 / 18%);
+  border-radius: 50%;
+  pointer-events: none;
 }

@@ -1146,3 +1146,102 @@ test("gyro switch is PlayStation-only, sends motion and clears stale samples", a
     await context.close()
   }
 })
+
+test("controller settings keep compact switches, aligned headings and icon-only tooltip triggers", async () => {
+  for (const landscape of [false, true]) {
+    const context = await browser.newContext({
+      viewport: landscape ? { width: 844, height: 390 } : { width: 390, height: 844 },
+      hasTouch: true,
+      isMobile: true,
+    })
+    const page = await context.newPage()
+    try {
+      await page.goto(`${fixture}?controller&profiles&playstation`)
+      const outline = await page
+        .locator('[data-controller-group="dpad_group"]')
+        .evaluate((element) => {
+          const style = getComputedStyle(element, "::before")
+          return {
+            border: style.borderTopWidth,
+            radius: style.borderRadius,
+            pointer: style.pointerEvents,
+          }
+        })
+      assert.deepEqual(outline, { border: "1px", radius: "50%", pointer: "none" })
+      await page.getByRole("button", { name: "Show stream controls" }).click()
+      if (landscape) await page.getByRole("button", { name: "Controller", exact: true }).click()
+      else await page.getByRole("button", { name: "Touch controller", exact: true }).click()
+      if (landscape)
+        assert.equal(
+          await page
+            .getByRole("button", { name: "PlayStation", exact: true })
+            .evaluate((e) => getComputedStyle(e).color),
+          "rgb(163, 206, 218)",
+        )
+      const toggle = page.getByRole("switch", { name: "Gyro" })
+      const rect = await toggle.boundingBox()
+      assert.equal(rect.width, 38)
+      assert.equal(rect.height, 24)
+      const info = page.getByRole("button", { name: "Controller information" })
+      assert.equal(await info.evaluate((e) => getComputedStyle(e).borderTopWidth), "0px")
+      if (!landscape) {
+        const headings = await page
+          .locator(".controller-menu .k-menu-label")
+          .evaluateAll((elements) => elements.map((e) => e.getBoundingClientRect().left))
+        assert.equal(headings[0], headings[1])
+      }
+      await info.hover()
+      await page
+        .locator(".k-tooltip")
+        .filter({ hasText: "Some games need a restart after switching." })
+        .waitFor()
+      await page.mouse.move(0, 0)
+      await page
+        .locator(".k-tooltip[data-open]")
+        .filter({ hasText: "Some games need a restart after switching." })
+        .waitFor({ state: "detached" })
+      await info.tap()
+      await page
+        .locator(".k-tooltip")
+        .filter({ hasText: "Some games need a restart after switching." })
+        .waitFor()
+      assert.equal(
+        await page
+          .locator(".k-tooltip")
+          .filter({ hasText: "Some games need a restart after switching." })
+          .textContent(),
+        "Some games need a restart after switching.",
+      )
+    } finally {
+      await context.close()
+    }
+  }
+})
+
+test("controller controls can be saved against the viewer top edge", async () => {
+  const context = await browser.newContext({
+    viewport: { width: 390, height: 844 },
+    hasTouch: true,
+    isMobile: true,
+  })
+  const page = await context.newPage()
+  try {
+    await page.goto(`${fixture}?controller`)
+    await page.getByRole("button", { name: "Show stream controls" }).click()
+    await page.getByRole("button", { name: "Touch controller", exact: true }).click()
+    await page.getByRole("menuitem", { name: "Customize layout" }).click()
+    await page.getByLabel("Control", { exact: true }).selectOption("left_trigger")
+    await page.getByLabel("Vertical position").fill("1")
+    await page.getByRole("button", { name: "Done", exact: true }).click()
+    await page.reload()
+    const overlay = page.getByRole("group", { name: "Touch controller controls" })
+    await overlay.waitFor()
+    const trigger = await overlay
+      .getByRole("button", { name: "Left trigger", exact: true })
+      .boundingBox()
+    const viewer = await page.locator(".embedded-viewer").boundingBox()
+    assert.ok(Math.abs(trigger.y - viewer.y) < 1)
+  } finally {
+    await context.close()
+  }
+})

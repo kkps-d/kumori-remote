@@ -2,6 +2,10 @@
 
 ## 2026-12-25
 
+- Allowed touch controller placement across the full viewer area, including the top edge, without reserved toolbar space or edge gutters.
+
+- Fixed controller settings switch sizing and heading alignment, reused hover/tap/click tooltips for icon-only information, and outlined grouped touch surfaces.
+
 - Updated the LAN demo to the gyro-capable agent with trusted local HTTPS, fixed HTTPS launch signaling, and verified motion delivery and stale-sample reset in SDL.
 
 - Enabled grouped controls on legacy layout migration, added opt-in DualSense phone gyro, and moved controller restart guidance into an info popover beside a reusable app-wide switch.

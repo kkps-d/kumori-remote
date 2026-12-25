@@ -270,6 +270,8 @@
 }
 
 .k-switch {
+  box-sizing: border-box;
+  flex-shrink: 0;
   display: inline-flex;
   align-items: center;
   width: 38px;
@@ -282,6 +284,7 @@
   cursor: pointer;
 }
 .k-switch span {
+  flex-shrink: 0;
   width: 16px;
   height: 16px;
   border-radius: 50%;
@@ -292,7 +295,7 @@
   background: var(--color-primary, #1b6877);
 }
 .k-switch[aria-checked="true"] span {
-  transform: translateX(12px);
+  transform: translateX(14px);
 }
 .k-switch:disabled {
   opacity: 0.4;
