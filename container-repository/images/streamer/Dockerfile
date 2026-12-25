@@ -29,6 +29,32 @@ COPY --from=virtual-gamepad src ./src
 RUN KUMORI_GAMEPAD_LIB_DIR=/usr/local/lib cargo build --locked --release \
     && strip target/release/virtual-gamepad
 
+FROM builder AS sdl
+ARG SDL_SOURCE_VERSION=3.4.2+ds-1ubuntu1
+WORKDIR /build/sdl-source
+RUN printf '%s\n' 'deb-src http://archive.ubuntu.com/ubuntu/ resolute main universe' \
+        > /etc/apt/sources.list.d/sdl-source.list \
+    && apt-get update \
+    && apt-get source "libsdl3=${SDL_SOURCE_VERSION}" \
+    && apt-get build-dep -y --no-install-recommends --arch-only "libsdl3=${SDL_SOURCE_VERSION}" \
+    && rm -rf /var/lib/apt/lists/*
+COPY patches/sdl-mapped-trigger-baseline.patch /build/
+RUN cd libsdl3-*/ \
+    && patch --batch --fuzz=0 -p1 < /build/sdl-mapped-trigger-baseline.patch \
+    && cmake -S . -B /build/sdl -DCMAKE_BUILD_TYPE=Release \
+        -DSDL_SHARED=ON -DSDL_STATIC=OFF -DSDL_TESTS=OFF -DSDL_TEST_LIBRARY=OFF \
+        -DSDL_EXAMPLES=OFF -DSDL_INSTALL_DOCS=OFF -DSDL_RPATH=OFF \
+        -DSDL_JACK=OFF -DSDL_OSS=OFF -DSDL_PIPEWIRE=ON -DSDL_PIPEWIRE_SHARED=ON \
+    && cmake --build /build/sdl --parallel 6 \
+    && for backend in SDL_AUDIO_DRIVER_PIPEWIRE SDL_AUDIO_DRIVER_PULSEAUDIO SDL_VIDEO_DRIVER_X11 SDL_VIDEO_DRIVER_WAYLAND SDL_JOYSTICK_HIDAPI; do \
+        grep -qx "#define $backend 1" /build/sdl/include-config-release/build_config/SDL_build_config.h || exit 1; \
+    done \
+    && install -d /build/sdl-runtime/lib \
+    && install -m 0755 /build/sdl/libSDL3.so.0.* /build/sdl-runtime/lib/ \
+    && strip /build/sdl-runtime/lib/libSDL3.so.0.* \
+    && ldconfig -n /build/sdl-runtime/lib \
+    && cp LICENSE.txt /build/sdl-runtime/LICENSE.txt
+
 FROM ${DISPLAY_IMAGE}
 
 USER root
@@ -50,9 +76,13 @@ COPY --from=controller /build/virtual-gamepad/target/release/virtual-gamepad /us
 COPY --from=controller /usr/local/lib/libkumori_gamepad_backend.so /usr/local/lib/
 COPY --from=controller /build/backend/_deps/libvirtualhid-src/LICENSES/MIT.md /usr/share/doc/libvirtualhid/copyright
 COPY --from=controller /build/backend/_deps/libvirtualhid-src/LICENSES/HIDMaestro-MIT.md /usr/share/doc/libvirtualhid/
+# Preserve SDL's mapped trigger baselines on the first trigger press.
+RUN rm -rf /opt/kumori-sdl/lib && rm -f /usr/local/lib/libSDL3.so*
+COPY --from=sdl /build/sdl-runtime/lib/ /opt/kumori-sdl/lib/
+COPY --from=sdl /build/sdl-runtime/LICENSE.txt /usr/share/doc/kumori-sdl/LICENSE.txt
 COPY --chmod=0755 supervise-gamepad.sh /usr/local/bin/supervise-gamepad
 # The capability label requires the opt-in dispatch from the updated base image.
 RUN grep -Fq 'exec /usr/local/bin/supervise-gamepad ' /usr/local/bin/entrypoint.sh \
     || { echo 'Rebuild base/display and streamer: controller supervisor hook is missing' >&2; exit 1; }
-RUN ldconfig
+RUN printf '%s\n' /opt/kumori-sdl/lib > /etc/ld.so.conf.d/00-kumori-sdl.conf && ldconfig
 LABEL io.kumori.virtual-gamepad="1"

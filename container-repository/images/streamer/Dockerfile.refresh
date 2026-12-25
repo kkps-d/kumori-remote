@@ -16,5 +16,8 @@ COPY --from=agent /usr/share/doc/libvirtualhid/ /usr/share/doc/libvirtualhid/
 # The capability label requires the opt-in dispatch from the updated base image.
 RUN grep -Fq 'exec /usr/local/bin/supervise-gamepad ' /usr/local/bin/entrypoint.sh \
     || { echo 'Rebuild base/display and streamer: controller supervisor hook is missing' >&2; exit 1; }
-RUN ldconfig
+RUN rm -rf /opt/kumori-sdl/lib && rm -f /usr/local/lib/libSDL3.so*
+COPY --from=agent /opt/kumori-sdl/lib/ /opt/kumori-sdl/lib/
+COPY --from=agent /usr/share/doc/kumori-sdl/ /usr/share/doc/kumori-sdl/
+RUN printf '%s\n' /opt/kumori-sdl/lib > /etc/ld.so.conf.d/00-kumori-sdl.conf && ldconfig
 LABEL io.kumori.virtual-gamepad="1"

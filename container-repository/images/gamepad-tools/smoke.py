@@ -14,6 +14,7 @@ NEUTRAL = {
     "left_trigger": 0,
     "right_trigger": 0,
 }
+FIRST_TRIGGER_PRESS = {**NEUTRAL, "left_trigger": 0.4, "right_trigger": 0.6}
 DIAGONAL = {
     "buttons": [
         "south",
@@ -198,7 +199,7 @@ def test_profile(image, profile, graphics_devices):
         eventually(
             "initial neutral state", lambda: matches(last_state(tester), NEUTRAL)
         )
-        for state in (DIAGONAL, REVERSE):
+        for state in (FIRST_TRIGGER_PRESS, DIAGONAL, REVERSE):
             request(writer, "PUT", "/state", {"state": state}, 204)
             eventually(
                 "simultaneous buttons, sticks and independent triggers",
@@ -207,9 +208,9 @@ def test_profile(image, profile, graphics_devices):
             )
         invalid = {**REVERSE, "right_trigger": 1.5}
         request(writer, "PUT", "/state", {"state": invalid}, 422)
-        assert matches(last_state(tester), REVERSE), (
-            "Rejected state changed the controller"
-        )
+        assert matches(
+            last_state(tester), REVERSE
+        ), "Rejected state changed the controller"
         request(writer, "DELETE", "/state", expected_status=204)
         eventually(
             "explicit neutral reset", lambda: matches(last_state(tester), NEUTRAL)
@@ -367,6 +368,8 @@ def test_hot_swap(image, graphics_devices):
             expect_connections(workload, ["xbox360"])
             expect_state(workload, NEUTRAL)
             expect_nodes(workload, attached)
+            drive(workload, attached, FIRST_TRIGGER_PRESS)
+            expect_state(workload, FIRST_TRIGGER_PRESS)
             drive(workload, attached, state)
             expect_state(workload, state)
         assert selection(a, "xbox360", xbox_a) == xbox_a
@@ -382,6 +385,14 @@ def test_hot_swap(image, graphics_devices):
 
         ps_a = selection(a, "dualsense", xbox_a)
         expect_connections(a, ["xbox360", "none", "dualsense"])
+        expect_state(a, NEUTRAL)
+        # SDL must preserve the mapped released trigger baseline on the first press.
+        # Values near half travel expose its generic initial-axis correction heuristic.
+        drive(a, ps_a, FIRST_TRIGGER_PRESS)
+        expect_state(a, FIRST_TRIGGER_PRESS)
+        request(
+            a, "DELETE", "/state", expected_status=204, generation=ps_a["generation"]
+        )
         expect_state(a, NEUTRAL)
         expect_nodes(a, ps_a)
         request(a, "PUT", "/state", {"state": DIAGONAL}, 412, xbox_a["generation"])

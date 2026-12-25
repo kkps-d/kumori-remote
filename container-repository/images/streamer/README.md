@@ -28,7 +28,7 @@ The image includes `virtual-gamepad`, its native backend, and the
 by default. Builds fail if the inherited entrypoint lacks the controller supervisor hook;
 rebuild base and display before streamer. The native build fetches a pinned
 libvirtualhid revision from GitHub.
-The tester and SDL libraries remain in the separate gamepad-tools image.
+The tester remains in the separate gamepad-tools image.
 
 Set `KUMORI_VIRTUAL_GAMEPAD=1` to enable the root supervisor before the normal
 entrypoint drops privileges. Provision both `/dev/uinput` and `/dev/uhid` under
@@ -62,3 +62,21 @@ bash container-repository/images/streamer/test-supervision.sh
 
 Use the gamepad-tools profile and hot-swap smoke tests for real device and SDL
 acceptance after rebuilding the base, display, streamer, and fixture images.
+
+## SDL trigger initialization
+
+The runtime builds SDL 3.4.2 from the pinned Ubuntu source package with
+`patches/sdl-mapped-trigger-baseline.patch`. SDL already knows the mapped triggers’ released
+endpoints, but its generic initial-axis heuristic can mistake a
+first press near half travel for a new neutral value. The patch marks those
+mapped trigger baselines as established so the first moderate press is delivered without
+requiring a full excursion. It does not synthesize controller input or change
+neutral or analog values. Both fresh and refreshed images include this SDL
+library under `/opt/kumori-sdl/lib`; games bundling their own SDL need their own
+library update. The hot-swap fixture checks first presses at 40% and 60% travel.
+
+The source build uses Ubuntu’s architecture build dependencies and checks that
+PipeWire/PulseAudio audio, X11/Wayland video and HIDAPI support remain enabled.
+The runtime package contains one stripped library and its SONAME symlink.
+The trigger patch applies to SDL’s mapped Gamepad API; raw Joystick API clients
+retain SDL’s original axis initialization behavior.

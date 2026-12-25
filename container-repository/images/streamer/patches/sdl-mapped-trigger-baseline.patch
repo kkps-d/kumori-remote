@@ -1,0 +1,17 @@
+--- a/src/joystick/SDL_gamepad.c
++++ b/src/joystick/SDL_gamepad.c
+@@ -1989,8 +1989,12 @@
+             (binding->output.axis.axis == SDL_GAMEPAD_AXIS_LEFT_TRIGGER ||
+              binding->output.axis.axis == SDL_GAMEPAD_AXIS_RIGHT_TRIGGER)) {
+             if (binding->input.axis.axis < gamepad->joystick->naxes) {
+-                gamepad->joystick->axes[binding->input.axis.axis].value =
+-                    gamepad->joystick->axes[binding->input.axis.axis].zero = (Sint16)binding->input.axis.axis_min;
++                SDL_JoystickAxisInfo *info = &gamepad->joystick->axes[binding->input.axis.axis];
++                info->value = info->zero = info->initial_value = (Sint16)binding->input.axis.axis_min;
++                // The mapping defines the released endpoint. Do not reinterpret a
++                // first moderate press as an uninitialized joystick axis baseline.
++                info->has_initial_value = true;
++                info->has_second_value = true;
+             }
+         }
+     }

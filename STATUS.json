@@ -637,7 +637,7 @@
           "status": "done",
           "area": "implementation",
           "note": "Added default-on controller provisioning with an explicit virtual_gamepad=false opt-out. Launch validates host character devices, discovers the hidraw major, checks image runtime support, supplies protected creation handles and device rules, and reserves controller environment variables. Host health reports controller prerequisites. Node-agent race tests, vet and build passed.",
-          "next_step": "Rebuild/publish catalog game runtimes, then verify a node-managed tester through Front Desk, including lobby operation and restart recovery.",
+          "next_step": "Publish updated production game runtimes; physical handset/Bluetooth and real-game LAN acceptance remain separate.",
           "depends_on": [
             "container-gamepad-runtime"
           ],
@@ -645,6 +645,23 @@
             {
               "label": "Node controller operation",
               "href": "node-agent/README.md#virtual-controllers"
+            }
+          ]
+        },
+        {
+          "id": "container-gamepad-frontdesk-acceptance",
+          "title": "Verify node-managed controllers through Front Desk",
+          "status": "done",
+          "area": "verification",
+          "note": "An isolated two-account setup passed relay browser playback, controller delivery, overlay input, profile switching, gyro, disconnect resets, isolation, node restart recovery and lobby operation. The initial moderate-trigger failure was traced to SDL replacing the mapped released baseline. A pinned runtime SDL patch and first-press regression now pass at startup, hot-plug and Front Desk reattachment without a full excursion.",
+          "next_step": "Retain physical handset/Bluetooth and real-game LAN acceptance separately; publish updated runtimes for production catalogs.",
+          "depends_on": [
+            "container-gamepad-node-provisioning"
+          ],
+          "refs": [
+            {
+              "label": "Controller runtime contract",
+              "href": "container-repository/images/streamer/README.md#optional-virtual-controller"
             }
           ]
         },

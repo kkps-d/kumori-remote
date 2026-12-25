@@ -2,6 +2,10 @@
 
 ## 2026-12-25
 
+- Fixed SDL discarding moderate first trigger presses by preserving mapped released baselines. Fresh/refreshed runtimes carry the patch with preserved SDL backends and a single stripped library plus SONAME symlink; startup, hot-swap and Front Desk reattachment regressions pass without full-travel calibration.
+
+- Exercised node-managed controllers through an isolated two-account Front Desk deployment, including relay playback, controller isolation, profile switching, resets, restart recovery and lobby operation. Identified an initial SDL trigger-baseline discrepancy and resolved it in the runtime.
+
 - Validated rebuilt and refreshed controller runtimes on AMD: Xbox 360, DualSense, gyro, isolated hot swapping, default Xbox startup, protected creation handles and ordered shutdown.
 
 - Enabled node-agent virtual-controller provisioning by default with an explicit opt-out, host health checks, image compatibility validation, protected device mappings and reserved controller environment settings.
