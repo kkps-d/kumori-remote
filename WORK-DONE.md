@@ -2,7 +2,7 @@
 
 ## 2026-12-24
 
-- Matched the Lobby search field width to the directory rows when the browser reserves scrollbar space.
+- Deployed the matching Lobby search and directory row widths to Configuration B.
 
 - Deployed the Lobby refinements to Configuration B, including stable list widths, aligned copy code, a search icon, and an explanation for member-only rosters.
 

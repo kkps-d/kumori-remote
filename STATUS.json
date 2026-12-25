@@ -454,7 +454,7 @@
           "status": "done",
           "area": "implementation",
           "note": "Deployed the full-height Lobby with independently scrolling panes, player counts and larger avatars, the code inside the Copy code action, a No players empty state, and a disabled Create lobby button with an explanation. Join and leave use the action response immediately and ignore older polls.",
-          "next_step": "Deploy the search field and list row width alignment fix to Configuration B.",
+          "next_step": "Retain the deployed Configuration B alignment between the Lobby search field and directory rows.",
           "depends_on": [],
           "refs": []
         },
