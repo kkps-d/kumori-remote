@@ -19,6 +19,8 @@ RUN curl -fsSL https://dl.winehq.org/wine-builds/winehq.key -o /usr/share/keyrin
         /usr/share/doc/* \
         /usr/share/man/*
 
+COPY --chmod=0755 prepare-wine-prefix.sh /usr/local/bin/prepare-wine-prefix
+
 ENV PATH=/opt/wine-devel/bin:$PATH \
     WINEDLLOVERRIDES="mscoree,mshtml=" \
     WINEDEBUG=fixme-all \

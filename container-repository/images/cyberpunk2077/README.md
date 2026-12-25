@@ -35,6 +35,9 @@ settings, saves, Wine state and shader caches stay inside the player volume.
 Starter preferences seed new prefixes; interrupted setup resumes without replacing
 existing preferences. There is no writable overlay and no
 per-user game copy. Installation-directory writes fail.
+The [shared Wine preparation step](../wine-devel/README.md) registers the controller
+service before the persistent server starts and enables private-device hot-plug
+for virtual controllers.
 
 Native Linux and a Vulkan GPU are required; choose NVIDIA CDI or
 AMD DRM device arguments on the launch host.

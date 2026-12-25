@@ -1,6 +1,7 @@
 # The Witcher 3 runtime
 
-Build `kumori/base:dev`, `kumori/display:dev` and `kumori/streamer:dev` first,
+Build `kumori/base:dev`, `kumori/display:dev`, `kumori/streamer:dev` and
+[`kumori/wine-devel:dev`](../wine-devel/README.md) first,
 then run from the repository root:
 
 ```sh
@@ -22,6 +23,8 @@ Mount published files read-only at `/opt/witcher3` and each player's UID/GID 100
 writable volume at `/home/player/.wine-witcher3`. The launcher initializes new
 Wine prefixes and keeps Documents, saves, settings and caches in that volume.
 Interrupted prefix setup resumes without replacing existing player data.
+The shared Wine preparation step registers the controller service before the
+persistent server starts and enables private-device hot-plug for virtual controllers.
 
 The prepared legacy installation uses the DirectX 12 executable, English audio
 and approximately 60 GiB of storage. Its intro/menu and profile persistence were

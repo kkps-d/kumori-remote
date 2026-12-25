@@ -2,6 +2,8 @@
 
 ## 2026-12-25
 
+- Fixed WineHQ prefix bootstrap, missing WineBus recovery and native HID hot-plug. The Witcher 3 pilot passed automatic clean-prefix setup, live Xbox/DualSense gameplay and save/reload across Front Desk container recreation on NVIDIA. Hardened bootstrap cancellation, service error handling and discovery opt-out after review.
+
 - Fixed SDL discarding moderate first trigger presses by preserving mapped released baselines. Fresh/refreshed runtimes carry the patch with preserved SDL backends and a single stripped library plus SONAME symlink; startup, hot-swap and Front Desk reattachment regressions pass without full-travel calibration.
 
 - Exercised node-managed controllers through an isolated two-account Front Desk deployment, including relay playback, controller isolation, profile switching, resets, restart recovery and lobby operation. Identified an initial SDL trigger-baseline discrepancy and resolved it in the runtime.
