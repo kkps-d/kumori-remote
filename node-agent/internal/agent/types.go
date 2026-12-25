@@ -48,6 +48,8 @@ type Entry struct {
 	PlayerOwner string          `json:"player_storage_owner"`
 }
 type Workload struct {
+	LobbyID         string           `json:"lobbyId,omitempty"`
+	LobbyDetached   bool             `json:"lobbyDetached,omitempty"`
 	Display         *DisplaySettings `json:"display,omitempty"`
 	ID              string           `json:"workloadId"`
 	UserID          string           `json:"userId"`

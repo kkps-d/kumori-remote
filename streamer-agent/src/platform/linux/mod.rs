@@ -120,9 +120,13 @@ pub static ENCODERS: &[EncoderDefinition] = &[
         factory_pattern: r"^va(renderD\d+)?h264(lp)?enc$",
         on_gpu: true,
         describe: |factory, kbps| {
-            format!(
-                "{factory} name=encoder rate-control=cbr b-frames=0 key-int-max=60 bitrate={kbps}"
-            )
+            let mut description = format!(
+                "{factory} name=encoder rate-control=cbr b-frames=0 ref-frames=1 key-int-max=60 bitrate={kbps}"
+            );
+            if gpu::uses_radeonsi(factory) {
+                description.push_str(" target-usage=1");
+            }
+            description
         },
     },
     EncoderDefinition {

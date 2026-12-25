@@ -127,7 +127,7 @@ func (m *Manager) admit(ctx context.Context, op string, c Command, generation ui
 	result := rejected(op, c, code, message)
 	if code == "" {
 		if op == "play" {
-			result = m.acceptPlay(&next, c, entry, display, preparedImage)
+			result = m.acceptPlay(&next, c, entry, display, preparedImage, generation != 0)
 		} else {
 			result = acceptStop(&next, c)
 		}
@@ -187,7 +187,7 @@ func (m *Manager) preparePlay(ctx context.Context, c Command) (Entry, DisplaySet
 	}
 	return fail(protocol.SoftwareUnavailable, "software is not active in the catalog")
 }
-func (m *Manager) acceptPlay(s *State, c Command, entry Entry, display DisplaySettings, preparedImage string) Result {
+func (m *Manager) acceptPlay(s *State, c Command, entry Entry, display DisplaySettings, preparedImage string, remote bool) Result {
 	reject := func(code protocol.Code, msg string) Result { return rejected("play", c, code, msg) }
 	if _, ok := s.Workloads[c.WorkloadID]; ok {
 		return reject(protocol.WorkloadIDUsed, "workload ID has already been used")
@@ -209,6 +209,15 @@ func (m *Manager) acceptPlay(s *State, c Command, entry Entry, display DisplaySe
 			return result
 		}
 	}
+	var lobbyID string
+	if remote {
+		if lobby, ok := playerLobby(s.Lobbies, c.UserID); ok {
+			if lobby.Members[c.UserID] || !m.LobbiesEnabled() || !m.lobbyReady[lobby.ID] {
+				return reject(protocol.NodeUnavailable, "Lobby network is preparing, unavailable, or being detached")
+			}
+			lobbyID = lobby.ID
+		}
+	}
 	now := time.Now().UTC()
 	if _, ok := s.Users[c.UserID]; !ok {
 		s.Users[c.UserID] = User{ID: c.UserID, DisplayName: c.UserID, Created: now, Updated: now}
@@ -217,7 +226,7 @@ func (m *Manager) acceptPlay(s *State, c Command, entry Entry, display DisplaySe
 	if _, ok := m.runtime.(ImageSource); ok && preparedImage == "" {
 		state, deadline = "preparing", now.Add(m.config.PreparationTimeout())
 	}
-	s.Workloads[c.WorkloadID] = Workload{Display: &display, ID: c.WorkloadID, UserID: c.UserID, Entry: entry, State: state, ImageID: preparedImage, Created: now, Updated: now, Deadline: deadline}
+	s.Workloads[c.WorkloadID] = Workload{LobbyID: lobbyID, Display: &display, ID: c.WorkloadID, UserID: c.UserID, Entry: entry, State: state, ImageID: preparedImage, Created: now, Updated: now, Deadline: deadline}
 	return result
 }
 func acceptStop(s *State, c Command) Result {

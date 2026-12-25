@@ -15,6 +15,7 @@ import (
 )
 
 type State struct {
+	Lobbies             map[string]Lobby        `json:"lobbies,omitempty"`
 	StreamerCredentials map[string]Registration `json:"streamerCredentials"`
 	StateID             string                  `json:"stateId"`
 	Users               map[string]User         `json:"users"`
@@ -28,6 +29,9 @@ type Persistence interface {
 	Save(State) error
 }
 type Manager struct {
+	lobbyMu              sync.Mutex
+	lobbyReady           map[string]bool
+	lobbyAttempts        map[string]time.Time
 	asyncRuntime         bool
 	runtimeJobs          map[string]bool
 	runtimeWorkers       sync.WaitGroup
@@ -65,7 +69,7 @@ func NewManager(c Config, r Runtime, cat Catalog, monitor Monitor, store Persist
 	if s.Version == 0 {
 		s = State{Version: 2, NodeID: c.NodeID, Users: map[string]User{}, Workloads: map[string]Workload{}, Commands: map[string]Result{}}
 	}
-	if (s.Version != 1 && s.Version != 2 && s.Version != 3 && s.Version != 4) || s.NodeID != c.NodeID || s.Workloads == nil || s.Commands == nil {
+	if (s.Version != 1 && s.Version != 2 && s.Version != 3 && s.Version != 4 && s.Version != 5) || s.NodeID != c.NodeID || s.Workloads == nil || s.Commands == nil {
 		return nil, fmt.Errorf("state version or node identity does not match configuration")
 	}
 	for id, w := range s.Workloads {
@@ -146,15 +150,20 @@ func NewManager(c Config, r Runtime, cat Catalog, monitor Monitor, store Persist
 			prunedCredentials = true
 		}
 	}
-	s.Version = 4
-	if originalVersion != 4 || prunedCredentials {
+	if s.Version < 4 {
+		s.Version = 4
+	}
+	if err := validateLobbies(s); err != nil {
+		return nil, err
+	}
+	if originalVersion != s.Version || prunedCredentials {
 		if err := store.Save(s); err != nil {
 			return nil, fmt.Errorf("could not initialize node state: %w", err)
 		}
 	}
 
 	return &Manager{
-		runtimeJobs: map[string]bool{}, preparations: map[string]*preparation{}, config: c, runtime: r, catalog: cat, monitor: monitor, store: store, state: s,
+		lobbyReady: map[string]bool{}, runtimeJobs: map[string]bool{}, preparations: map[string]*preparation{}, config: c, runtime: r, catalog: cat, monitor: monitor, store: store, state: s,
 		inventory: Check{Reason: "initial reconciliation pending"},
 		changes:   make(chan struct{}, 1), reconcileRequested: make(chan struct{}, 1),
 		upstream: UpstreamStatus{State: "disabled", ChangedAt: time.Now().UTC()},
@@ -282,6 +291,9 @@ func (m *Manager) Run(ctx context.Context) {
 	sampleDone := make(chan struct{})
 	go func() { defer close(sampleDone); m.sampleLoop(ctx) }()
 	defer func() { <-sampleDone }()
+	lobbiesDone := make(chan struct{})
+	go func() { defer close(lobbiesDone); m.lobbyLoop(ctx) }()
+	defer func() { <-lobbiesDone }()
 	m.Reconcile(ctx)
 	for {
 		select {
@@ -417,6 +429,11 @@ func (m *Manager) runWorkloadJob(workloadID string, fn func()) {
 
 // Runtime work is serialized per workload while production inventory polling stays independent.
 func (m *Manager) reconcileWorkload(ctx context.Context, w Workload, c Container, exists bool) {
+	if w.LobbyID != "" {
+		m.lobbyMu.Lock()
+		defer m.lobbyMu.Unlock()
+		w = m.current(w.ID)
+	}
 	switch w.State {
 	case "preparing":
 		if !time.Now().Before(w.Deadline) {

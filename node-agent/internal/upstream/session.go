@@ -193,6 +193,10 @@ func (c *Client) session(parent context.Context, conn *websocket.Conn, id string
 					workers.Add(2)
 					go func() { defer workers.Done(); c.publishStreamers(ctx, id) }()
 					go func() { defer workers.Done(); c.publishArtwork(ctx, id) }()
+					if c.manager.LobbiesEnabled() {
+						workers.Add(1)
+						go func() { defer workers.Done(); c.publishLobbies(ctx, id) }()
+					}
 				}
 				synchronized = true
 				now := time.Now().UTC()

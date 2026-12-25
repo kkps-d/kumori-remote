@@ -15,6 +15,7 @@ import (
 	"sync"
 	"time"
 
+	protocol "github.com/kkps-d/kumori-remote/control-protocol"
 	"github.com/kkps-d/kumori-remote/front-desk/internal/domain"
 )
 
@@ -66,6 +67,7 @@ type App struct {
 	config             Config
 	mu                 sync.Mutex
 	link               *authorityLink
+	lobby              *lobbyLink
 	attempts           map[string]loginBucket
 	hashing            chan struct{}
 	dummyHash          string
@@ -221,6 +223,9 @@ func (a *App) Handler() http.Handler {
 	mux.HandleFunc("POST /api/v1/admin/play", a.protected(true, a.play))
 	mux.HandleFunc("POST /api/v1/admin/workloads/{id}/stop", a.protected(true, a.stop))
 	mux.HandleFunc("GET /api/v1/catalog", a.protected(false, a.games))
+	mux.HandleFunc("GET /api/v1/lobbies", a.protected(false, a.lobbies))
+	mux.HandleFunc("POST /api/v1/lobbies/{action}", a.protected(false, a.lobbies))
+	mux.HandleFunc("GET "+protocol.LobbyEndpoint, a.connectLobbies)
 	mux.HandleFunc("POST /api/v1/play", a.protected(false, a.play))
 	mux.HandleFunc("GET /api/v1/workloads", a.protected(false, a.playerWorkloads))
 	mux.HandleFunc("POST /api/v1/workloads/{id}/stop", a.protected(false, a.stop))

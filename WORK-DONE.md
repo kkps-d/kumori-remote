@@ -26,6 +26,38 @@
 
 ## 2026-12-24
 
+- Deployed the matching Lobby search and directory row widths to Configuration B.
+
+- Deployed the Lobby refinements to Configuration B, including stable list widths, aligned copy code, a search icon, and an explanation for member-only rosters.
+
+- Deployed the Lobby UI refinements to Configuration B, including consistent join and leave states, a No players empty state, larger avatars, and a tooltip for the disabled Create lobby button.
+
+- Made the Lobby fill the viewport, with independent scrolling for the directory and selected-room details.
+
+- Deployed the flat two-column Lobby directory and selected-room details to Configuration B. Counts use a person icon, room members appear in an avatar list, and Copy code is the primary room action.
+
+- Added Lobby entrance transitions, loading and action spinners, and autofill hints for the Create Lobby form.
+
+- Deployed Configuration B lobbies and completed the two-account Minecraft LAN and TURN smoke using distinct offline names. Verified the password flow, cross-room isolation over both interfaces, and continued browser playback after leaving.
+
+- Implemented opt-in, game-agnostic Configuration B lobbies with node-owned room state, an authenticated Front Desk directory, and a filtered streaming interface alongside each room bridge. Leaving detaches the room network while the game continues.
+
+- Verified Minecraft 1.21.11 LAN discovery and joining on the Configuration B node with temporary lobby bridges. Both TURN viewers continued decoding after detachment. Temporary filtering blocked cross-room gameplay traffic on the shared streaming bridge.
+
+- Set `target-usage=1` for RadeonSI VA-API based on the throughput and visual-quality comparisons.
+
+- Compared VA-API target usage 1 and 3 at 1080p60 and a 15 Mbps target. The matched stills looked similar, and both live Minecraft runs averaged about 59 decoded fps at about 15.6 Mbps.
+
+- Measured VA-API quality-level settings on the RX 6650 XT. With one reference frame, `target-usage=1` and `3` raised dual 1080p120 Minecraft throughput from about 87 to 115–116 decoded fps per stream in temporary builds.
+
+- Tested the committed VA-API default with three and four concurrent 720p60 Minecraft sessions. Three streams averaged 59.19–59.29 decoded fps each, and four averaged 58.00–58.83 fps each.
+
+- Set the Linux VA-API H.264 default to one reference frame.
+
+- Measured four concurrent 720p60 Minecraft streams on the RX 6650 XT. Each averaged 58.03–58.40 decoded fps, with 34.80 Mbps of video payload across all four streams.
+
+- Recorded [RX 6650 XT VA-API results](streamer-agent/docs/amd-vaapi-benchmark.md) for the synthetic test, OpenArena over LAN, and one and two concurrent Minecraft streams. With one reference frame, two 1080p120 Minecraft streams averaged about 87 decoded fps each.
+
 - Animated landscape settings tab selection/content and overlay opening/closing; reduced-motion preferences disable the transitions.
 
 - Hide the keyboard-only fullscreen exit hint on touch devices in both orientations.

@@ -88,7 +88,8 @@ type inspection struct {
 		RW          bool
 	}
 	NetworkSettings struct {
-		Ports map[string][]struct {
+		Networks map[string]json.RawMessage
+		Ports    map[string][]struct {
 			HostIP   string
 			HostPort string
 		}
@@ -270,7 +271,16 @@ func (d *Docker) CreateWithRegistration(ctx context.Context, w agent.Workload, r
 	if err != nil {
 		return err
 	}
-	args = []string{"container", "create", "--name", d.name(w), "--pull", "never", "--network", "bridge", "--stop-timeout", strconv.Itoa(d.Config.StopSeconds), "--shm-size", "1g", "--ulimit", "core=0"}
+	args = []string{"container", "create", "--name", d.name(w), "--pull", "never", "--stop-timeout", strconv.Itoa(d.Config.StopSeconds), "--shm-size", "1g", "--ulimit", "core=0"}
+	if w.LobbyID != "" {
+		network, err := d.createLobbyArgs(ctx, registration)
+		if err != nil {
+			return err
+		}
+		args = append(args, network...)
+	} else {
+		args = append(args, "--network", "bridge")
+	}
 	args = append(args, d.labels(w)...)
 	args = append(args, gpuArgs...)
 	for _, mount := range w.Entry.Definition.Mounts {
@@ -300,6 +310,10 @@ func (d *Docker) CreateWithRegistration(ctx context.Context, w agent.Workload, r
 		}
 		environment[key] = value
 	}
+	if w.LobbyID != "" {
+		environment["ENABLE_SSH"] = "0"
+		environment["CONTAINERZ_AGENT_BIND_ADDRESS"] = "127.0.0.1"
+	}
 	keys := []string{}
 	for k := range environment {
 		keys = append(keys, k)
@@ -321,18 +335,26 @@ func (d *Docker) CreateWithRegistration(ctx context.Context, w agent.Workload, r
 		}
 		args = append(args, "--env-file", file.Name())
 	}
-	args = append(args, w.ImageID)
-	if len(profile.Arguments) > 0 {
-		out, err := d.command(ctx, "image", "inspect", "--format", "{{json .Config.Cmd}}", w.ImageID)
+	if w.LobbyID != "" {
+		launch, err := d.gatedLobbyLaunch(ctx, w)
 		if err != nil {
 			return err
 		}
-		var command []string
-		if err := json.Unmarshal(out, &command); err != nil || len(command) == 0 {
-			return fmt.Errorf("runtime image needs a default command for launch arguments")
+		args = append(args, launch...)
+	} else {
+		args = append(args, w.ImageID)
+		if len(profile.Arguments) > 0 {
+			out, err := d.command(ctx, "image", "inspect", "--format", "{{json .Config.Cmd}}", w.ImageID)
+			if err != nil {
+				return err
+			}
+			var command []string
+			if err := json.Unmarshal(out, &command); err != nil || len(command) == 0 {
+				return fmt.Errorf("runtime image needs a default command for launch arguments")
+			}
+			args = append(args, command...)
+			args = append(args, profile.Arguments...)
 		}
-		args = append(args, command...)
-		args = append(args, profile.Arguments...)
 	}
 	_, err = d.run(ctx, containerCreateTimeout, args...)
 	if err != nil && registration.Token != "" {
@@ -342,7 +364,10 @@ func (d *Docker) CreateWithRegistration(ctx context.Context, w agent.Workload, r
 }
 func (d *Docker) Start(ctx context.Context, w agent.Workload) error {
 	_, err := d.run(ctx, 30*time.Second, "start", d.name(w))
-	return err
+	if err != nil || w.LobbyID == "" {
+		return err
+	}
+	return d.finishLobbyStart(ctx, w)
 }
 func (d *Docker) Ready(ctx context.Context, w agent.Workload) (bool, error) {
 	out, err := d.run(ctx, 4*time.Second, "exec", d.name(w), "curl", "--silent", "--noproxy", "*", "--max-time", "1", "--output", "/dev/null", "--write-out", "%{http_code}", "http://127.0.0.1:8080/offer")

@@ -9,7 +9,6 @@ import {
   ThemeToggle,
 } from "@kumori/ui";
 import {
-  ArrowLeft,
   ChevronDown,
   ChevronRight,
   Library as LibraryIcon,
@@ -26,6 +25,7 @@ import { Empty, ErrorNotice, Field, SlidingIndicator } from "./common";
 import { GameDetail, Library } from "./Player";
 import { EmbeddedViewer } from "./EmbeddedViewer";
 import { Administration } from "./admin";
+import { Lobbies } from "./Lobbies";
 
 function navigate(path: string) {
   history.pushState(null, "", path);
@@ -281,6 +281,7 @@ function SignedIn({
   const [libraryDocked, setLibraryDocked] = useState(false);
   const previousPath = useRef("/");
   const isShelf = path === "/" || path === "/games";
+  const isLobby = path === "/lobbies";
   const detailMatch = /^\/games?\/([^/]+)$/.exec(path);
   const detailId = detailMatch?.[1];
   const isAdmin = path.startsWith("/admin");
@@ -406,24 +407,8 @@ function SignedIn({
         </Empty>
       );
     }
-  } else if (path === "/lobbies") {
-    content = (
-      <div className="lobbies-empty min-h-[calc(100svh_-_140px)] grid place-items-center view-enter [animation:view-enter_var(--duration-normal)_var(--ease-out)]">
-        <Empty
-          icon={<Users size={26} aria-hidden="true" />}
-          title="No lobbies yet"
-          action={
-            <Button variant="secondary" onClick={() => navigate("/")}>
-              <ArrowLeft size={16} aria-hidden="true" />
-              Back to Play
-            </Button>
-          }
-        >
-          Lobbies aren’t set up on this front desk yet. Once enabled, you’ll be able to gather
-          friends on this server and play together over a private virtual LAN.
-        </Empty>
-      </div>
-    );
+  } else if (isLobby) {
+    content = <Lobbies username={session.account.username} />;
   } else {
     const props = {
       workloads: workloads.data?.workloads,
@@ -470,9 +455,10 @@ function SignedIn({
     "app-main max-w-[none] p-[0_0_64px] max-[1100px]:p-[0_0_56px] max-[700px]:p-[0_0_40px]";
   if (isAdminAuthorized) mainClass = "app-main app-main--admin";
   else if (isStream) mainClass = "app-main app-main--stream";
+  else if (isLobby) mainClass = "app-main app-main--lobbies";
 
   return (
-    <>
+    <div className={isLobby ? "lobby-shell" : "contents"}>
       {!isAdminAuthorized && !isStream && (
         <header
           ref={headerRef}
@@ -586,6 +572,6 @@ function SignedIn({
         {!isStream && <PendingRequests />}
         {content}
       </main>
-    </>
+    </div>
   );
 }
