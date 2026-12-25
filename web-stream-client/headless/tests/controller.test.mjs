@@ -211,3 +211,17 @@ test("gyroscope rotation rate remaps axes for screen orientation angle", () => {
   assert.deepEqual(orientGyroscope([10, 20, 30], 270), [10, 30, -20])
   assert.deepEqual(orientGyroscope([10, 20, 30], -90), [10, 30, -20])
 })
+
+test("zero-gyro neutral state sends once without triggering idle heartbeats", () => {
+  const { channel, sender } = setup()
+  sender.update({ ...neutralControllerState(), gyroscope: [0, 0, 0] })
+  assert.equal(channel.messages.length, 1)
+  mock.timers.tick(1000)
+  assert.equal(channel.messages.length, 1)
+  // Held controls with zero gyro still renew on the 250 ms heartbeat.
+  sender.update({ ...neutralControllerState(), buttons: ["south"], gyroscope: [0, 0, 0] })
+  assert.equal(channel.messages.length, 2)
+  mock.timers.tick(250)
+  assert.equal(channel.messages.length, 3)
+  sender.dispose()
+})

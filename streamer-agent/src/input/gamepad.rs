@@ -120,6 +120,7 @@ impl GamepadBridge {
             "Controller switching is unavailable".into(),
         ));
     }
+    pub fn set_profile_observer(&self, _: impl Fn(ProfileReply) + Send + Sync + 'static) {}
     pub fn stop(&self) {}
 }
 

@@ -89,15 +89,45 @@ export function StreamViewer({
 }: StreamViewerProps) {
   const [fallbackLayout, setFallbackLayout] = useState(defaultControllerLayout)
   const [fallbackVisibility, setFallbackVisibility] = useState<ControllerVisibility>("auto")
-  const [gyro, setGyro] = useState(false)
-  const [gyroError, setGyroError] = useState("")
+  const [gyroState, setGyroState] = useState<{
+    connection: unknown
+    generation: number | null
+    enabled: boolean
+    error: string
+  }>({ connection: undefined, generation: null, enabled: false, error: "" })
   const [haptics, setHaptics] = useState(false)
+  const gyroRequestId = useRef(0)
+  const gyroContext = useRef<{
+    connected: boolean
+    connection: unknown
+    profile: string | null
+    generation: number | null
+    switching: boolean
+  }>({
+    connected: false,
+    connection: undefined,
+    profile: null,
+    generation: null,
+    switching: false,
+  })
   async function changeGyro(enabled: boolean) {
-    setGyroError("")
+    const requestId = ++gyroRequestId.current
+    const start = { ...gyroContext.current }
     if (!enabled) {
-      setGyro(false)
+      setGyroState({
+        connection: start.connection,
+        generation: start.generation,
+        enabled: false,
+        error: "",
+      })
       return
     }
+    setGyroState({
+      connection: start.connection,
+      generation: start.generation,
+      enabled: false,
+      error: "",
+    })
     try {
       if (!window.isSecureContext || !window.DeviceMotionEvent)
         throw new Error("Phone motion requires HTTPS and a supported device.")
@@ -106,10 +136,30 @@ export function StreamViewer({
       }
       if (motion.requestPermission && (await motion.requestPermission()) !== "granted")
         throw new Error("Motion permission was denied.")
-      setGyro(true)
+      const current = gyroContext.current
+      if (
+        gyroRequestId.current !== requestId ||
+        !current.connected ||
+        current.connection !== start.connection ||
+        current.profile !== "dualsense" ||
+        current.generation !== start.generation ||
+        current.switching
+      )
+        return
+      setGyroState({
+        connection: current.connection,
+        generation: current.generation,
+        enabled: true,
+        error: "",
+      })
     } catch (error) {
-      setGyro(false)
-      setGyroError(error instanceof Error ? error.message : "Could not enable motion.")
+      if (gyroRequestId.current !== requestId) return
+      setGyroState({
+        connection: start.connection,
+        generation: start.generation,
+        enabled: false,
+        error: error instanceof Error ? error.message : "Could not enable motion.",
+      })
     }
   }
   const [editingController, setEditingController] = useState(false)
@@ -139,6 +189,34 @@ export function StreamViewer({
   const profileState = useSyncExternalStore(
     connection?.controller?.subscribe ?? noControllerSubscription,
     connection?.controller?.getSnapshot ?? noControllerProfile,
+  )
+  const currentGeneration = profileState?.generation ?? null
+  const currentProfile = profileState?.profile ?? null
+  const currentSwitching = profileState?.switching ?? false
+  const gyroContextMatches =
+    connected &&
+    currentProfile === "dualsense" &&
+    gyroState.connection === connection &&
+    gyroState.generation === currentGeneration
+  const gyro = gyroContextMatches && gyroState.enabled
+  const gyroError = gyroContextMatches ? gyroState.error : ""
+  useEffect(() => {
+    gyroContext.current = {
+      connected,
+      connection,
+      profile: currentProfile,
+      generation: currentGeneration,
+      switching: currentSwitching,
+    }
+  }, [connected, connection, currentProfile, currentGeneration, currentSwitching])
+  useEffect(() => {
+    gyroRequestId.current += 1
+  }, [connected, connection, currentProfile, currentGeneration])
+  useEffect(
+    () => () => {
+      gyroRequestId.current += 1
+    },
+    [],
   )
   const viewerRef = useRef<HTMLElement>(null)
   const portalContainer = useRef<HTMLDivElement>(null)
@@ -292,6 +370,50 @@ export function StreamViewer({
   const canReconnect =
     state.status === "ended" || state.status === "failed" || state.status === "idle"
 
+  const controllerMenuProps = {
+    gyro,
+    gyroError,
+    onGyroChange: changeGyro,
+    haptics,
+    onHapticsChange: setHaptics,
+    visibility: actualVisibility,
+    onVisibilityChange: (value: ControllerVisibility) => {
+      setEditingController(false)
+      const updateVisibility = onControllerVisibilityChange ?? setFallbackVisibility
+      updateVisibility(value)
+    },
+    supported: connected && controllerSupported,
+    loading: controllerLayoutLoading,
+    layoutError: controllerLayoutError,
+    profile: profileState?.profile ?? null,
+    switching: profileState?.switching ?? false,
+    profileError: profileState?.error ?? null,
+    onProfileChange:
+      connected &&
+      connection?.controller &&
+      !profileState?.switching &&
+      (profileState?.available || (profileState?.generation ?? null) !== null)
+        ? (profile: "xbox360" | "dualsense") => {
+            gyroRequestId.current += 1
+            setGyroState({
+              connection,
+              generation: currentGeneration,
+              enabled: false,
+              error: "",
+            })
+            void connection.controller!.select(profile).catch(() => {})
+          }
+        : undefined,
+    onProfileRefresh:
+      connected && connection?.controller
+        ? () => {
+            void connection.controller!.refresh().catch(() => {})
+          }
+        : undefined,
+    onEdit: () => setEditingController(true),
+    onOpenChange: trackMenu,
+  }
+
   return (
     <PortalContainerProvider container={portalContainer}>
       <TooltipProvider>
@@ -434,46 +556,7 @@ export function StreamViewer({
                 </nav>
                 <div className="viewer-mobile-content" key={page}>
                   <h2>{page}</h2>
-                  {page === "Controller" && (
-                    <ControllerMenu
-                      gyro={gyro}
-                      gyroError={gyroError}
-                      onGyroChange={changeGyro}
-                      haptics={haptics}
-                      onHapticsChange={setHaptics}
-                      inline
-                      visibility={actualVisibility}
-                      onVisibilityChange={(value) => {
-                        setEditingController(false)
-                        const updateVisibility =
-                          onControllerVisibilityChange ?? setFallbackVisibility
-                        updateVisibility(value)
-                      }}
-                      supported={connected && controllerSupported}
-                      loading={controllerLayoutLoading}
-                      layoutError={controllerLayoutError}
-                      profile={profileState?.profile ?? null}
-                      switching={profileState?.switching ?? false}
-                      profileError={profileState?.error ?? null}
-                      onProfileChange={
-                        profileState?.available && connected && connection?.controller
-                          ? (profile) => {
-                              setGyro(false)
-                              void connection.controller!.select(profile).catch(() => {})
-                            }
-                          : undefined
-                      }
-                      onProfileRefresh={
-                        connected && connection?.controller
-                          ? () => {
-                              void connection.controller!.refresh().catch(() => {})
-                            }
-                          : undefined
-                      }
-                      onEdit={() => setEditingController(true)}
-                      onOpenChange={trackMenu}
-                    />
-                  )}
+                  {page === "Controller" && <ControllerMenu {...controllerMenuProps} inline />}
                   {page === "Input" && (
                     <InputMenu
                       inline
@@ -560,42 +643,7 @@ export function StreamViewer({
                   className="viewer-dock-sep w-[1px] h-5 [background:rgb(255_255_255_/_14%)] m-[0_3px] shrink-0"
                   aria-hidden="true"
                 />
-                <ControllerMenu
-                  gyro={gyro}
-                  gyroError={gyroError}
-                  onGyroChange={changeGyro}
-                  haptics={haptics}
-                  onHapticsChange={setHaptics}
-                  visibility={actualVisibility}
-                  onVisibilityChange={(value) => {
-                    setEditingController(false)
-                    const updateVisibility = onControllerVisibilityChange ?? setFallbackVisibility
-                    updateVisibility(value)
-                  }}
-                  supported={connected && controllerSupported}
-                  loading={controllerLayoutLoading}
-                  layoutError={controllerLayoutError}
-                  profile={profileState?.profile ?? null}
-                  switching={profileState?.switching ?? false}
-                  profileError={profileState?.error ?? null}
-                  onProfileChange={
-                    profileState?.available && connected && connection?.controller
-                      ? (profile) => {
-                          setGyro(false)
-                          void connection.controller!.select(profile).catch(() => {})
-                        }
-                      : undefined
-                  }
-                  onProfileRefresh={
-                    connected && connection?.controller
-                      ? () => {
-                          void connection.controller!.refresh().catch(() => {})
-                        }
-                      : undefined
-                  }
-                  onEdit={() => setEditingController(true)}
-                  onOpenChange={trackMenu}
-                />
+                <ControllerMenu {...controllerMenuProps} />
                 {!simpleMode && (
                   <InputMenu
                     mouse={gaming.mouse}

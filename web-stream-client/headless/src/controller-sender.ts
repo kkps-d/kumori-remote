@@ -17,6 +17,19 @@ export function resetControllerSenders(channel: InputChannel) {
   for (const reset of activeSenders.get(channel) ?? []) reset()
 }
 
+function isNeutralState(state: ControllerState): boolean {
+  return (
+    state.buttons.length === 0 &&
+    state.left_stick[0] === 0 &&
+    state.left_stick[1] === 0 &&
+    state.right_stick[0] === 0 &&
+    state.right_stick[1] === 0 &&
+    state.left_trigger === 0 &&
+    state.right_trigger === 0 &&
+    (!state.gyroscope || state.gyroscope.every((axis) => axis === 0))
+  )
+}
+
 /** A separate rate limiter prevents controller motion from delaying mouse input or button edges. */
 export function createControllerSender(channel: InputChannel, rateHz = 125) {
   let current = neutralControllerState()
@@ -24,7 +37,6 @@ export function createControllerSender(channel: InputChannel, rateHz = 125) {
   let pending: ReturnType<typeof setTimeout> | undefined
   let lastSent = -Infinity
   let disposed = false
-  const neutral = JSON.stringify(current)
   function send() {
     clearTimeout(pending)
     pending = undefined
@@ -43,7 +55,7 @@ export function createControllerSender(channel: InputChannel, rateHz = 125) {
     lastSent = performance.now()
   }
   const heartbeat = setInterval(() => {
-    if (JSON.stringify(current) !== neutral) send()
+    if (!isNeutralState(current)) send()
   }, 250)
   function reset() {
     current = neutralControllerState()

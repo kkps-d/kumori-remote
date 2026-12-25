@@ -93,3 +93,25 @@ test("a rejected switch reflects the actual retained profile and disconnect reje
   assert.equal(client.getSnapshot().available, false)
   client.dispose()
 })
+
+test("confirmed detachment preserves generation and generation changes reset active senders", () => {
+  const { channel, client, reply } = setup()
+  const sender = createControllerSender(channel)
+  reply("", "xbox360", 1)
+  sender.update({ ...neutralControllerState(), buttons: ["south"] })
+  // External reattachment with same profile name but new generation resets held input.
+  reply("", "xbox360", 2)
+  assert.deepEqual(channel.messages.at(-1), { type: "gamepad", state: neutralControllerState() })
+  assert.equal(client.getSnapshot().generation, 2)
+  // Confirmed detachment preserves generation so UI can distinguish it from timeouts.
+  reply("", null, 3, null)
+  assert.deepEqual(client.getSnapshot(), {
+    profile: null,
+    generation: 3,
+    available: false,
+    switching: false,
+    error: null,
+  })
+  sender.dispose()
+  client.dispose()
+})

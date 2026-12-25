@@ -59,7 +59,13 @@ export function attachControllerInput({
     frame = undefined
     const state = neutralControllerState()
     if (gyro) state.gyroscope = [...rotation]
-    for (const { id, value, control } of gestures.values()) {
+    const activeByControl = new Map<
+      GamepadControl,
+      typeof gestures extends Map<unknown, infer V> ? V : never
+    >()
+    for (const gesture of gestures.values()) {
+      const { id, value, control } = gesture
+      if (!activeByControl.has(id)) activeByControl.set(id, gesture)
       if (id === "dpad_group" || id === "face_group") {
         for (const button of value as GamepadButton[]) {
           const child = control.querySelector(`[data-controller-control="${button}"]`)
@@ -80,7 +86,7 @@ export function attachControllerInput({
     }
     for (const control of surface.querySelectorAll<HTMLElement>("[data-controller-control]")) {
       const id = control.dataset.controllerControl as GamepadControl
-      const gesture = [...gestures.values()].find((g) => g.id === id)
+      const gesture = activeByControl.get(id)
       control.toggleAttribute(
         "data-pressed",
         state.buttons.includes(id as GamepadButton) ||
@@ -190,9 +196,21 @@ export function attachControllerInput({
       const gesture = gestures.get(event.pointerId)
       if (!gesture) return
       event.preventDefault()
-      gesture.value = valueAt(gesture.bounds, gesture.id, event, gesture.startX, gesture.startY)
-      if (gesture.id.endsWith("_group")) publish()
-      else if (frame === undefined) frame = win.requestAnimationFrame(publish)
+      const next = valueAt(gesture.bounds, gesture.id, event, gesture.startX, gesture.startY)
+      if (gesture.id.endsWith("_group")) {
+        const prev = gesture.value as GamepadButton[]
+        const nextButtons = next as GamepadButton[]
+        if (
+          prev.length === nextButtons.length &&
+          prev.every((button, index) => button === nextButtons[index])
+        )
+          return
+        gesture.value = next
+        publish()
+      } else {
+        gesture.value = next
+        if (frame === undefined) frame = win.requestAnimationFrame(publish)
+      }
     },
     options,
   )
@@ -288,6 +306,7 @@ export function attachControllerInput({
   )
   return {
     reset,
+    refreshBounds,
     dispose() {
       if (disposed) return
       disposed = true

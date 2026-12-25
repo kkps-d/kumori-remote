@@ -143,6 +143,18 @@ impl InputChannel {
             return;
         }
         drop(backend);
+        if let Some(bridge) = &self.gamepad {
+            let weak = channel.downgrade();
+            bridge.set_profile_observer(move |reply: ProfileReply| {
+                if let Some(channel) = weak.upgrade()
+                    && channel.ready_state() == gstreamer_webrtc::WebRTCDataChannelState::Open
+                {
+                    channel.send_string(Some(
+                        &serde_json::to_string(&reply).expect("valid controller reply"),
+                    ));
+                }
+            });
+        }
         let input = self.clone();
         channel.connect_on_open(move |channel| {
             input.profile_reply(channel, String::new(), None);

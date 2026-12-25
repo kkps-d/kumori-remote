@@ -133,6 +133,11 @@ export function ControllerMenu({
             Switching controller…
           </p>
         )}
+        {!switching && !profileError && profile === null && onProfileChange && (
+          <p role="status" className="controller-menu-note">
+            No controller attached. Select Xbox or PlayStation to attach one.
+          </p>
+        )}
         {profileError && (
           <>
             <p role="alert" className="controller-menu-note">
@@ -208,6 +213,11 @@ export function ControllerMenu({
         {switching && (
           <p role="status" className="controller-menu-note">
             Switching controller…
+          </p>
+        )}
+        {!switching && !profileError && profile === null && onProfileChange && (
+          <p role="status" className="controller-menu-note">
+            No controller attached. Select Xbox or PlayStation to attach one.
           </p>
         )}
         {profileError && (

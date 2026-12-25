@@ -1,5 +1,5 @@
 import type { InputChannel } from "./input-sender.ts"
-import { setControllerSendersPaused } from "./controller-sender.ts"
+import { resetControllerSenders, setControllerSendersPaused } from "./controller-sender.ts"
 import type { ControllerProfile } from "./gamepad.ts"
 
 let nextRequestId = 0
@@ -59,15 +59,23 @@ export function receiveControllerProfile(channel: InputChannel & EventTarget) {
     const profile = message.profile
     const known = profile === "xbox360" || profile === "dualsense"
     if (!known && profile !== null) return
-    if (known && (!Number.isSafeInteger(message.generation) || message.generation < 1)) return
+    const validGeneration = Number.isSafeInteger(message.generation) && message.generation >= 1
+    if (known && !validGeneration) return
+    if (profile === null && message.generation !== null && !validGeneration) return
     if (message.error !== null && typeof message.error !== "string") return
+    const nextGeneration = validGeneration ? message.generation : null
+    const generationChanged =
+      state?.generation !== null &&
+      state?.generation !== undefined &&
+      nextGeneration !== state.generation
     const request = pending
     pending = undefined
     if (request) clearTimeout(request.timer)
+    if (generationChanged) resetControllerSenders(channel)
     setControllerSendersPaused(channel, !known)
     publish({
       profile,
-      generation: known ? message.generation : null,
+      generation: nextGeneration,
       available: known,
       switching: false,
       error: message.error,

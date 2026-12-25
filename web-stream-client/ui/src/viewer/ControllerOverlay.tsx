@@ -120,6 +120,7 @@ export function ControllerOverlay({
   const labels = profile === "dualsense" ? PLAYSTATION_LABELS : CONTROL_LABELS
   const icons = profile === "dualsense" ? PLAYSTATION_ICONS : CONTROL_ICONS
   const surface = useRef<HTMLDivElement>(null)
+  const bindingRef = useRef<ReturnType<typeof attachControllerInput> | null>(null)
   const [area, setArea] = useState({ width: 0, height: 0 })
   const [draft, setDraft] = useState(() => structuredClone(layout))
   const [undoReset, setUndoReset] = useState<{
@@ -156,7 +157,7 @@ export function ControllerOverlay({
   }, [])
 
   useEffect(() => {
-    if (editing || paused || !area.width) return
+    if (editing || paused) return
     const sender = createControllerSender(channel)
     const binding = attachControllerInput({
       surface: surface.current!,
@@ -166,15 +167,33 @@ export function ControllerOverlay({
       gyro: gyro && profile === "dualsense",
       haptics,
     })
+    bindingRef.current = binding
     const closed = () => binding.reset()
     const events = channel as InputChannel & Partial<EventTarget>
     events.addEventListener?.("close", closed)
     return () => {
       events.removeEventListener?.("close", closed)
+      bindingRef.current = null
       binding.dispose()
       sender.dispose()
     }
-  }, [channel, profile, gyro, haptics, paused, editing, layout, area.width, area.height])
+  }, [channel, profile, gyro, haptics, paused, editing, layout.triggerMode, layout.triggerTravelPx])
+
+  const previousOrientation = useRef(orientation)
+  useEffect(() => {
+    if (previousOrientation.current !== orientation) {
+      previousOrientation.current = orientation
+      bindingRef.current?.reset()
+    }
+  }, [orientation])
+
+  useEffect(() => {
+    if (!controlsVisible) bindingRef.current?.reset()
+  }, [controlsVisible])
+
+  useLayoutEffect(() => {
+    bindingRef.current?.refreshBounds()
+  }, [area.width, area.height])
 
   function changePlacement(change: Partial<typeof placement>) {
     setUndoReset(null)
@@ -292,6 +311,9 @@ export function ControllerOverlay({
 
   const horizontal = placement.anchor === "right" ? 1 - placement.x : placement.x
   const canUndoReset = undoReset?.orientation === orientation
+  const selectedInGroup =
+    (selected.startsWith("dpad_") && selected !== "dpad_group" && !placements.dpad_group.hidden) ||
+    (["south", "east", "west", "north"].includes(selected) && !placements.face_group.hidden)
 
   return (
     <>
@@ -460,6 +482,7 @@ export function ControllerOverlay({
                     type="range"
                     min={selected.endsWith("_group") ? 140 : 44}
                     max={selected.endsWith("_group") ? 240 : 140}
+                    disabled={selectedInGroup}
                     value={placement.size}
                     onChange={(event) => changePlacement({ size: Number(event.target.value) })}
                   />
@@ -472,10 +495,14 @@ export function ControllerOverlay({
                     min="0"
                     max="1"
                     step="0.01"
+                    disabled={selectedInGroup}
                     value={Number(horizontal.toFixed(2))}
                     onChange={(event) => {
                       const next = Number(event.target.value)
-                      changePlacement({ x: placement.anchor === "right" ? 1 - next : next })
+                      changePlacement({
+                        x: placement.anchor === "right" ? 1 - next : next,
+                        offsetX: 0,
+                      })
                     }}
                   />
                 </label>
@@ -487,8 +514,11 @@ export function ControllerOverlay({
                     min="0"
                     max="1"
                     step="0.01"
+                    disabled={selectedInGroup}
                     value={placement.y}
-                    onChange={(event) => changePlacement({ y: Number(event.target.value) })}
+                    onChange={(event) =>
+                      changePlacement({ y: Number(event.target.value), offsetY: 0 })
+                    }
                   />
                 </label>
                 <label className="controller-editor-check">

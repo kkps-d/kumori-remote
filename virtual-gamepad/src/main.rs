@@ -212,6 +212,7 @@ impl Controller {
 struct Service {
     publish: bool,
     controller: Mutex<Controller>,
+    switch_lock: Arc<tokio::sync::Mutex<()>>,
     changed: Notify,
 }
 
@@ -337,12 +338,57 @@ async fn put_device(
     headers: HeaderMap,
     Json(update): Json<DeviceUpdate>,
 ) -> Result<Json<DeviceInfo>, ApiError> {
-    let mut controller = service.controller.lock().unwrap();
-    controller.check_generation(read_generation(&headers)?)?;
-    let result = controller.switch(update.profile, service.publish);
-    service.changed.notify_one();
-    result.map_err(unavailable)?;
-    controller.info().map(Json).map_err(unavailable)
+    let expected_generation = read_generation(&headers)?;
+    // Run the switch inside a spawned task owning switch_lock so client cancellation
+    // cannot release serialization while spawn_blocking is still publishing nodes.
+    tokio::spawn(async move {
+        let _guard = service.switch_lock.clone().lock_owned().await;
+        {
+            let mut controller = service.controller.lock().unwrap();
+            controller.check_generation(expected_generation)?;
+            if update.profile == controller.profile {
+                return controller.info().map(Json).map_err(unavailable);
+            }
+            if let Some(device) = &mut controller.device
+                && let Err(error) = device.submit(&PadState::default())
+            {
+                eprintln!("Could not release controller before removal: {error}");
+            }
+            controller.detach();
+            service.changed.notify_one();
+            if update.profile == Profile::None {
+                return controller.info().map(Json).map_err(unavailable);
+            }
+        }
+        let publish = service.publish;
+        let target_profile = update.profile;
+        let attached = tokio::task::spawn_blocking(
+            move || -> Result<(Device, Option<PublishedNodes>), String> {
+                let mut device = Device::open(target_profile)?;
+                device.submit(&PadState::default())?;
+                let published = if publish {
+                    Some(PublishedNodes::create(&device, target_profile)?)
+                } else {
+                    None
+                };
+                Ok((device, published))
+            },
+        )
+        .await
+        .map_err(|error| unavailable(format!("controller switch task failed: {error}")))?
+        .map_err(unavailable)?;
+        let mut controller = service.controller.lock().unwrap();
+        controller.published = attached.1;
+        controller.device = Some(attached.0);
+        controller.profile = target_profile;
+        // Bump generation on install so GET /device never exposes detached and attached
+        // states under the same generation.
+        controller.generation += 1;
+        service.changed.notify_one();
+        controller.info().map(Json).map_err(unavailable)
+    })
+    .await
+    .map_err(|error| unavailable(format!("controller switch task aborted: {error}")))?
 }
 
 async fn get_state(State(service): State<Arc<Service>>) -> Result<Json<PadState>, ApiError> {
@@ -409,6 +455,7 @@ async fn main() -> Result<(), Box<dyn std::error::Error>> {
     let service = Arc::new(Service {
         publish,
         controller: Mutex::new(controller),
+        switch_lock: Arc::new(tokio::sync::Mutex::new(())),
         changed: Notify::new(),
     });
     let app = Router::new()
