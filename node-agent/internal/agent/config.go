@@ -46,6 +46,7 @@ type UpstreamConfig struct {
 	URL            string `json:"url"`
 	FrontDeskID    string `json:"front_desk_id"`
 	CredentialFile string `json:"credential_file"`
+	CABundleFile   string `json:"ca_bundle_file,omitempty"`
 }
 
 var pciAddress = regexp.MustCompile(`^[0-9a-f]{4}:[0-9a-f]{2}:[0-9a-f]{2}\.[0-7]$`)
@@ -99,6 +100,14 @@ func LoadConfig(path string) (Config, error) {
 		}
 		if !filepath.IsAbs(c.Upstream.CredentialFile) {
 			c.Upstream.CredentialFile = filepath.Join(base, c.Upstream.CredentialFile)
+		}
+		if c.Upstream.CABundleFile != "" {
+			if strings.ContainsAny(c.Upstream.CABundleFile, ",\n\r") {
+				return c, fmt.Errorf("upstream.ca_bundle_file must not contain commas or newlines")
+			}
+			if !filepath.IsAbs(c.Upstream.CABundleFile) {
+				c.Upstream.CABundleFile = filepath.Join(base, c.Upstream.CABundleFile)
+			}
 		}
 	}
 	if lobby := c.LobbyNetwork; lobby != nil {

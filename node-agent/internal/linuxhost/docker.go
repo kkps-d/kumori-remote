@@ -311,6 +311,14 @@ func (d *Docker) CreateWithRegistration(ctx context.Context, w agent.Workload, r
 		}
 		args = append(args, "--mount", "type=volume,src="+name+",dst="+mount.ContainerPath+mode+",volume-nocopy")
 	}
+	if registration.Token != "" && d.Config.Upstream != nil && d.Config.Upstream.CABundleFile != "" {
+		caBundle := d.Config.Upstream.CABundleFile
+		info, err := os.Stat(caBundle)
+		if err != nil || info.IsDir() {
+			return fmt.Errorf("upstream ca_bundle_file must be an existing file")
+		}
+		args = append(args, "--mount", "type=bind,src="+caBundle+",dst=/run/kumori/ca-bundle.crt,readonly")
+	}
 	profile := w.Entry.Definition.Launch
 	display := w.EffectiveDisplay()
 	environment := map[string]string{"CONTAINERZ_AGENT_PORT": "8080", "CONTAINERZ_AGENT_BIND_ADDRESS": "0.0.0.0", "DISPLAY_WIDTH": strconv.Itoa(display.Width), "DISPLAY_HEIGHT": strconv.Itoa(display.Height), "DISPLAY_FPS": strconv.Itoa(display.FPS), "ENABLE_SSH": "0"}
@@ -321,10 +329,13 @@ func (d *Docker) CreateWithRegistration(ctx context.Context, w agent.Workload, r
 		args = append(args, "--publish", "127.0.0.1::8080/tcp")
 	}
 	for key, value := range profile.Environment {
-		if key == "GAME_STREAM_AGENT_URL" || key == "GAME_STREAM_LAUNCH_TOKEN" || key == "KUMORI_VIRTUAL_GAMEPAD" || key == "KUMORI_GAMEPAD_PORT" || strings.HasPrefix(key, "VIRTUAL_GAMEPAD_") {
+		if key == "GAME_STREAM_AGENT_URL" || key == "GAME_STREAM_LAUNCH_TOKEN" || key == "KUMORI_VIRTUAL_GAMEPAD" || key == "KUMORI_GAMEPAD_PORT" || key == "SSL_CERT_FILE" || strings.HasPrefix(key, "VIRTUAL_GAMEPAD_") {
 			continue
 		}
 		environment[key] = value
+	}
+	if registration.Token != "" && d.Config.Upstream != nil && d.Config.Upstream.CABundleFile != "" {
+		environment["SSL_CERT_FILE"] = "/run/kumori/ca-bundle.crt"
 	}
 	if w.LobbyID != "" {
 		environment["ENABLE_SSH"] = "0"

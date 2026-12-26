@@ -90,7 +90,7 @@ func TestCreateUsesReadOnlySoftwareAndStablePlayerVolume(t *testing.T) {
 			t.Fatalf("missing %s in %s", required, joined)
 		}
 	}
-	for _, forbidden := range []string{"--memory", "--cpus", "--privileged", "--network host", "--restart", "--rm", "--device-cgroup-rule", "/dev/kumori-gamepad", "VIRTUAL_GAMEPAD_PROFILE="} {
+	for _, forbidden := range []string{"--memory", "--cpus", "--privileged", "--network host", "--restart", "--rm", "--device-cgroup-rule", "/dev/kumori-gamepad", "VIRTUAL_GAMEPAD_PROFILE=", "/run/kumori/ca-bundle.crt", "SSL_CERT_FILE="} {
 		if strings.Contains(joined, forbidden) {
 			t.Fatalf("unexpected %s", forbidden)
 		}
@@ -104,6 +104,57 @@ func TestCreateUsesReadOnlySoftwareAndStablePlayerVolume(t *testing.T) {
 	next.UserID = "bob"
 	if d.playerVolume(w) == d.playerVolume(next) {
 		t.Fatal("users share player volume")
+	}
+}
+func TestCreateMountsRuntimeCABundleForRegisteredWorkload(t *testing.T) {
+	sys, dev := gpuFixture(t, "0x1002")
+	stateDir := t.TempDir()
+	caBundle := filepath.Join(stateDir, "ca-bundle.crt")
+	if err := os.WriteFile(caBundle, []byte("-----BEGIN CERTIFICATE-----\nTEST\n-----END CERTIFICATE-----\n"), 0644); err != nil {
+		t.Fatal(err)
+	}
+	calls := [][]string{}
+	d := Docker{
+		Config: agent.Config{
+			VirtualGamepad: disabledGamepad(),
+			NodeID:         "node",
+			StateDir:       stateDir,
+			GPUPCI:         "0000:01:00.0",
+			StopSeconds:    15,
+			Upstream:       &agent.UpstreamConfig{CABundleFile: caBundle},
+		},
+		SysRoot: sys,
+		DevRoot: dev,
+		Execute: func(_ context.Context, _ string, args ...string) ([]byte, error) {
+			calls = append(calls, append([]string{}, args...))
+			if len(args) > 2 && args[0] == "inspect" && args[1] == "--format" {
+				return []byte("0"), nil
+			}
+			return nil, nil
+		},
+	}
+	entry := runtimeEntry()
+	entry.Definition.Launch.Environment = map[string]string{"SSL_CERT_FILE": "/tmp/override.crt"}
+	w := agent.Workload{ID: "ca-test", UserID: "alice", Entry: entry, ImageID: "sha256:fixed"}
+	reg := agent.Registration{URL: "wss://front-desk.example.test/api/agents/connect/test", Token: strings.Repeat("a", 64)}
+	if err := d.CreateWithRegistration(context.Background(), w, reg); err != nil {
+		t.Fatal(err)
+	}
+	joined := strings.Join(calls[len(calls)-1], " ")
+	for _, required := range []string{
+		"type=bind,src=" + caBundle + ",dst=/run/kumori/ca-bundle.crt,readonly",
+		"SSL_CERT_FILE=/run/kumori/ca-bundle.crt",
+	} {
+		if !strings.Contains(joined, required) {
+			t.Fatalf("missing %s in %s", required, joined)
+		}
+	}
+	if strings.Contains(joined, "/tmp/override.crt") {
+		t.Fatalf("catalog environment overrode SSL_CERT_FILE: %s", joined)
+	}
+	d.Config.Upstream.CABundleFile = filepath.Join(stateDir, "missing.crt")
+	if err := d.CreateWithRegistration(context.Background(), w, reg); err == nil {
+		t.Fatal("expected error when ca_bundle_file is missing")
 	}
 }
 func TestOwnedHelperDoesNotLookLikeGameContainer(t *testing.T) {

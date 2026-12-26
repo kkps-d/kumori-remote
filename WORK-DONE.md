@@ -2,7 +2,7 @@
 
 ## 2026-12-26
 
-- Published and promoted the committed Witcher 3 and Cyberpunk 2077 controller runtimes after exact-digest Front Desk acceptance on NVIDIA. Cyberpunk passed fresh prefix setup, live Xbox/DualSense input and actual save/reload across recreation with matching save hashes. Preserved production metadata and installations with image-only changes and rollback backups.
+- Replaced the CA-wrapped Witcher 3 and Cyberpunk 2077 rollout images with clean source-built runtimes matching `4b8e0f9` (no local development CA baked in), added optional runtime-only `upstream.ca_bundle_file` CA injection in `node-agent` for private-CA test stacks, re-verified both exact replacement digests through Front Desk on NVIDIA (TLS-verified registration, WineBus running, saved-game Continue reload with matching save hashes, live Xbox/DualSense switching, and camera input), and promoted them with image-only production catalog updates and retained rollback backups/manifests.
 
 ## 2026-12-25
 

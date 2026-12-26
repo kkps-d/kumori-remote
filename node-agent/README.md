@@ -76,7 +76,7 @@ override the controller activation, profile, publishing, or port variables.
 }
 ```
 
-Plain `ws://` is allowed only to literal loopback for development; redirects are rejected. Omitting `upstream` keeps local-only operation.
+Plain `ws://` is allowed only to literal loopback for development; redirects are rejected. Omitting `upstream` keeps local-only operation. For private-CA test or LAN deployments, optional `upstream.ca_bundle_file` bind-mounts a read-only CA bundle into registered game containers at `/run/kumori/ca-bundle.crt` with `SSL_CERT_FILE` set, keeping private test CAs out of runtime images.
 
 Transient failures reconnect with bounded backoff; rejected credentials, identity/protocol errors, or a superseding instance pause retries until fixed and restarted. Games keep running across disconnects or restarts of either service; local CLI/TUI remains available.
 
