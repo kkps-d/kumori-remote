@@ -1,5 +1,5 @@
 {
-  "updated": "2026-12-25",
+  "updated": "2026-12-26",
   "authoritative_source": "STATUS.json",
   "focus": "config-b",
   "workstreams": [
@@ -653,8 +653,8 @@
           "title": "Pilot controller support in Witcher 3 through Front Desk",
           "status": "done",
           "area": "verification",
-          "note": "Fixed WineHQ prefix bootstrap before persistent-server startup, repaired missing WineBus registration through the shipped INF, and enabled native HID inotify discovery for private virtual-controller nodes. Witcher 3 passed clean-prefix Front Desk initialization, live Xbox/DualSense menu and gameplay input, trigger action, and exact checkpoint/quicksave preservation with actual Continue reload across container recreation on NVIDIA. Bootstrap cancellation reaps Wine clients, service repair requires the full missing-service diagnostic, and opting out restores udev discovery. The shared Wine base and both affected game images build; real Wine prefix and cancellation/error regressions pass. Production catalog and shared game files were not changed.",
-          "next_step": "Publish rebuilt Wine-devel game runtimes after review; physical-controller/Bluetooth, AMD game acceptance and extended gameplay remain separate.",
+          "note": "Fixed WineHQ prefix bootstrap before persistent-server startup, repaired missing WineBus registration through the shipped INF, and enabled native HID inotify discovery for private virtual-controller nodes. Witcher 3 passed clean-prefix Front Desk initialization, live Xbox/DualSense menu and gameplay input, trigger action, and exact checkpoint/quicksave preservation with actual Continue reload across container recreation on NVIDIA. Bootstrap cancellation reaps Wine clients, service repair requires the full missing-service diagnostic, and opting out restores udev discovery. The shared Wine base and both affected game images build; real Wine prefix and cancellation/error regressions pass. Final committed Witcher and Cyberpunk images passed exact-digest Front Desk checks and were promoted using image-only production definition updates with rollback backups. Cyberpunk passed fresh prefix setup, live Xbox/DualSense input, and exact save preservation with actual Continue reload across recreation; shared game files were retained.",
+          "next_step": "Physical-controller/Bluetooth, AMD game acceptance and extended gameplay remain separate; retain prior manifests and catalog backup for rollback.",
           "depends_on": [
             "container-gamepad-frontdesk-acceptance"
           ],

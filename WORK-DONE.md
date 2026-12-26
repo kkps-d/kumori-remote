@@ -1,5 +1,9 @@
 # Completed work
 
+## 2026-12-26
+
+- Published and promoted the committed Witcher 3 and Cyberpunk 2077 controller runtimes after exact-digest Front Desk acceptance on NVIDIA. Cyberpunk passed fresh prefix setup, live Xbox/DualSense input and actual save/reload across recreation with matching save hashes. Preserved production metadata and installations with image-only changes and rollback backups.
+
 ## 2026-12-25
 
 - Fixed WineHQ prefix bootstrap, missing WineBus recovery and native HID hot-plug. The Witcher 3 pilot passed automatic clean-prefix setup, live Xbox/DualSense gameplay and save/reload across Front Desk container recreation on NVIDIA. Hardened bootstrap cancellation, service error handling and discovery opt-out after review.
