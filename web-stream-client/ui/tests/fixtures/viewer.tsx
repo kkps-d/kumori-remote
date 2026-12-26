@@ -10,7 +10,12 @@ import "../../src/index.css"
 
 declare global {
   interface Window {
-    viewerFixture: { changes: Partial<StreamSettings>[]; inputs: string[]; disconnected: boolean }
+    viewerFixture: {
+      changes: Partial<StreamSettings>[]
+      inputs: string[]
+      disconnected: boolean
+      setPhoneConnected?: (connected: boolean) => void
+    }
   }
 }
 
@@ -45,6 +50,7 @@ let info: StreamInfo = {
   inputAvailable: !unavailable,
   touchSupported: false,
   gamepadSupported: options.has("controller") && !unavailable,
+  controllerCompanion: options.has("companion") && !unavailable,
   audioUnavailableReason: unavailable ? "No audio device" : null,
   inputUnavailableReason: unavailable ? "Input permission denied" : null,
 }
@@ -98,11 +104,39 @@ input.send = (data) => {
 const controller = options.has("profiles") ? receiveControllerProfile(input) : undefined
 if (controller) profileReply()
 
+let phoneConnected = false
+const phoneListeners = new Set<() => void>()
+const setPhoneConnected = (next: boolean) => {
+  phoneConnected = next
+  phoneListeners.forEach((listener) => listener())
+}
+const phonePairing = options.has("companion")
+  ? {
+      getSnapshot: () => phoneConnected,
+      subscribe(listener: () => void) {
+        phoneListeners.add(listener)
+        return () => phoneListeners.delete(listener)
+      },
+      async invite() {
+        return {
+          token: "0123456789abcdef0123456789abcdef",
+          endpoint: new URL("http://127.0.0.1:8080/sessions/fedcba9876543210fedcba9876543210"),
+          relayed: false,
+        }
+      },
+      async revoke() {
+        setPhoneConnected(false)
+      },
+    }
+  : undefined
+if (phonePairing) window.viewerFixture.setPhoneConnected = setPhoneConnected
+
 const connection: StreamerAgentConnection = {
   peerConnection,
   stream,
   input,
   controller,
+  phonePairing,
   gamingMouse: { dispose() {}, getSnapshot: () => null, subscribe: () => () => false },
   getStreamInfo: async () => info,
   updateStreamSettings: async (change) => {

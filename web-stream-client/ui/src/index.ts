@@ -1,3 +1,5 @@
 export { StreamViewer, type StreamViewerProps } from "./viewer/StreamViewer"
 export { useStreamerAgentViewer } from "./viewer/hooks"
 export { useLocalControllerVisibility } from "./viewer/controller-preferences"
+export { PhoneControllerPage } from "./viewer/PhoneControllerPage"
+export { readPhoneControllerLink } from "./viewer/phone-controller-link"

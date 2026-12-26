@@ -147,6 +147,10 @@ fn apply<B: InputBackend, T: TouchBackend>(
         }
         InputMessage::Cursor { visible } => set_stream_cursor(visible),
         InputMessage::Gamepad { .. }
+        | InputMessage::CompanionInvite
+        | InputMessage::CompanionResume { .. }
+        | InputMessage::CompanionRevoke
+        | InputMessage::CompanionPing
         | InputMessage::GamepadProfile { .. }
         | InputMessage::Unknown => return Err(Rejected::Unknown),
     }
@@ -193,6 +197,12 @@ pub enum InputMessage {
         request_id: String,
         profile: Option<gamepad::ControllerProfile>,
     },
+    CompanionInvite,
+    CompanionRevoke,
+    CompanionResume {
+        generation: u32,
+    },
+    CompanionPing,
     Gamepad {
         state: Option<gamepad::ControllerState>,
     },

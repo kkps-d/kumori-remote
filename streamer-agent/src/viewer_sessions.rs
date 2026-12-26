@@ -21,6 +21,7 @@ pub struct StreamInfo {
     #[serde(flatten)]
     capabilities: Capabilities,
     state: &'static str,
+    controller_companion: bool,
     settings: StreamSettings,
     limits: StreamLimits,
 }
@@ -271,6 +272,14 @@ impl ViewerSessions {
         lock(&self.state).current.is_some()
     }
 
+    pub(crate) fn controller_input(
+        &self,
+        id: &str,
+        relayed: bool,
+    ) -> Option<Arc<crate::input::InputChannel>> {
+        self.find(id)?.controller_input(relayed)
+    }
+
     pub fn stats(&self, id: &str) -> Option<EncodingStats> {
         self.find(id).map(|session| session.encoding_stats())
     }
@@ -313,6 +322,7 @@ impl ViewerSessions {
         StreamInfo {
             capabilities: self.capabilities.snapshot(),
             state: "active",
+            controller_companion: session.gamepad_supported(),
             settings: session.settings(),
             limits: StreamLimits {
                 resolution: self.config.largest_size(source),

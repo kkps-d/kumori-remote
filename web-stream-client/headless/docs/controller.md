@@ -57,3 +57,14 @@ The standalone host retains the storage key `kumori.controller.layout.v1` for mi
 Front Desk loads `GET /api/v1/preferences/controller`, returning `{ "layout": null }` or a saved layout. Authenticated, CSRF-protected `PUT` accepts `{ "layout": <document> }` and returns `204`. The account API accepts versions 1 and 2 and stores the validated document unchanged, with a 16 KiB document limit; saving replaces that account's layout. Layouts never enter Front Desk local storage. See the [stream protocol](../../../docs/configurations/A/protocol.md) for transport and backend availability.
 
 For phone motion testing, serve the standalone viewer and signaling endpoint over trusted HTTPS. Same-host `agentPort` launch links preserve the viewer’s HTTPS scheme. For a private certificate authority, install and trust its public certificate on the phone before opening the viewer; a certificate-warning bypass is not a substitute for trust. Select PlayStation, enable Gyro, and grant motion permission.
+
+## Pair a phone with a viewer
+
+In the viewing device's **Touch controller** menu, choose **Pair phone controller** and create a link. Scan the QR code or open the link on your phone, then choose **Connect controller**. Use **Disconnect** on the phone or **Manage phone controller** in the viewer to return gamepad control. An unused link expires after two minutes. Create a new link to reconnect.
+
+The companion uses a separate, ordered WebRTC data channel with no audio or video tracks. It controls the same virtual gamepad as the viewer overlay and takes exclusive ownership while connected. The agent clears held and queued inputs at handoff. The device releases held inputs within its one-second lease if updates stop. Closing or replacing the viewer also ends the companion.
+
+- **Config A** serves the phone page from the standalone viewer. The phone needs HTTP signaling and direct WebRTC connectivity to the agent over the trusted LAN or VPN. For loopback viewer or agent URLs, enter the viewing computer's LAN or VPN hostname in the pairing dialog. The gamepad service must be running locally and connected through the agent's `KUMORI_GAMEPAD_PORT`. The phone stores its layout locally.
+- **Config B** serves the phone page through Front Desk and uses relay-only WebRTC. Front Desk authorizes the pairing against the viewing login and starts the phone with the account's saved layout. Layout edits on the phone last for that connection.
+
+Pairing is offered when the active agent advertises `controllerCompanion` and a gamepad is available. The existing Linux backend supports pairing. Phone motion requires a DualSense profile and a trusted HTTPS controller page.

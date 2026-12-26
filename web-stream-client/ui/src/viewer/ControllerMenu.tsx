@@ -39,6 +39,8 @@ export function ControllerMenu({
   onProfileChange,
   onProfileRefresh,
   onOpenChange,
+  onPairPhone,
+  phoneConnected = false,
 }: {
   gyro?: boolean
   onGyroChange?: (enabled: boolean) => void
@@ -57,6 +59,8 @@ export function ControllerMenu({
   onProfileChange?: (profile: ControllerProfile) => void
   onProfileRefresh?: () => void
   onEdit: () => void
+  onPairPhone?: () => void
+  phoneConnected?: boolean
   onOpenChange: (open: boolean) => void
 }) {
   const infoId = useId()
@@ -149,9 +153,17 @@ export function ControllerMenu({
           </>
         )}
         <hr />
-        <InlineAction disabled={!supported || loading || switching} onClick={onEdit}>
+        <InlineAction
+          disabled={!supported || loading || switching || phoneConnected}
+          onClick={onEdit}
+        >
           Customize layout
         </InlineAction>
+        {onPairPhone && (
+          <InlineAction onClick={onPairPhone}>
+            {phoneConnected ? "Manage phone controller" : "Pair phone controller"}
+          </InlineAction>
+        )}
         {!supported && (
           <p className="controller-menu-note">Controller input unavailable on this host.</p>
         )}
@@ -231,9 +243,17 @@ export function ControllerMenu({
           </>
         )}
         <DropdownMenuSeparator />
-        <DropdownMenuItem disabled={!supported || loading || switching} onClick={onEdit}>
+        <DropdownMenuItem
+          disabled={!supported || loading || switching || phoneConnected}
+          onClick={onEdit}
+        >
           Customize layout
         </DropdownMenuItem>
+        {onPairPhone && (
+          <DropdownMenuItem onClick={onPairPhone}>
+            {phoneConnected ? "Manage phone controller" : "Pair phone controller"}
+          </DropdownMenuItem>
+        )}
         {!supported && (
           <p className="controller-menu-note">Controller input unavailable on this host.</p>
         )}

@@ -10,7 +10,7 @@ use std::time::Duration;
 use axum::body::Bytes;
 use axum::extract::rejection::JsonRejection;
 use axum::extract::{Path, State};
-use axum::http::header::{CONTENT_TYPE, LOCATION};
+use axum::http::header::{AUTHORIZATION, CACHE_CONTROL, CONTENT_TYPE, LOCATION};
 use axum::http::{HeaderMap, StatusCode};
 use axum::response::{IntoResponse, Response};
 use axum::routing::{get, post};
@@ -38,6 +38,7 @@ pub fn router(sessions: Arc<ViewerSessions>) -> Router {
         .route("/offer", post(offer))
         .route("/sessions/{id}", get(info).patch(update).delete(stop))
         .route("/sessions/{id}/stats", get(stats))
+        .route("/sessions/{id}/controller/offer", post(controller_offer))
         .layer(cors)
         .with_state(sessions)
 }
@@ -158,6 +159,83 @@ pub(crate) async fn start_stream_scoped(
             let message = format!("Could not start the stream: {message}");
             (StatusCode::INTERNAL_SERVER_ERROR, message).into_response()
         }
+    }
+}
+
+async fn controller_offer(
+    State(sessions): State<Arc<ViewerSessions>>,
+    Path(id): Path<String>,
+    headers: HeaderMap,
+    body: Bytes,
+) -> Response {
+    let Some(invite) = headers
+        .get(AUTHORIZATION)
+        .and_then(|value| value.to_str().ok())
+        .and_then(|value| value.strip_prefix("Bearer "))
+        .and_then(|token| uuid::Uuid::parse_str(token).ok())
+    else {
+        return StatusCode::NOT_FOUND.into_response();
+    };
+    let content_type = headers
+        .get(CONTENT_TYPE)
+        .and_then(|value| value.to_str().ok())
+        .map(|value| value.split(';').next().unwrap_or("").trim());
+    if !content_type.is_some_and(|value| value.eq_ignore_ascii_case("application/sdp")) {
+        return StatusCode::UNSUPPORTED_MEDIA_TYPE.into_response();
+    }
+    let Ok(sdp) = String::from_utf8(body.into()) else {
+        return StatusCode::BAD_REQUEST.into_response();
+    };
+    start_controller(sessions, id, uuid::Uuid::new_v4(), Some(invite), sdp, None).await
+}
+
+pub(crate) async fn start_controller(
+    sessions: Arc<ViewerSessions>,
+    session_id: String,
+    controller_id: uuid::Uuid,
+    invite: Option<uuid::Uuid>,
+    sdp: String,
+    relay: Option<(String, Arc<std::sync::atomic::AtomicBool>)>,
+) -> Response {
+    let result = tokio::task::spawn_blocking(move || {
+        let input = sessions
+            .controller_input(&session_id, relay.is_some())
+            .ok_or(StatusCode::NOT_FOUND)?;
+        let turn_url = relay.as_ref().map(|(url, _)| url.as_str());
+        if sdp.len() > 64 * 1024 || crate::controller_peer::validate_offer(&sdp, turn_url).is_err()
+        {
+            return Err(StatusCode::BAD_REQUEST);
+        }
+        input
+            .reserve_companion(controller_id, invite)
+            .map_err(|status| StatusCode::from_u16(status).expect("known controller status"))?;
+        let answer = crate::controller_peer::start(&input, controller_id, &sdp, turn_url, || {
+            relay
+                .as_ref()
+                .is_none_or(|(_, connected)| connected.load(std::sync::atomic::Ordering::Acquire))
+        });
+        match answer {
+            Ok(answer) => Ok(answer),
+            Err(error) => {
+                input.release_companion(Some(controller_id));
+                warn!("Could not negotiate controller peer: {error:?}");
+                Err(StatusCode::SERVICE_UNAVAILABLE)
+            }
+        }
+    })
+    .await;
+    match result {
+        Ok(Ok(answer)) => (
+            StatusCode::CREATED,
+            [
+                (CONTENT_TYPE, "application/sdp"),
+                (CACHE_CONTROL, "no-store"),
+            ],
+            answer,
+        )
+            .into_response(),
+        Ok(Err(status)) => status.into_response(),
+        Err(_) => StatusCode::INTERNAL_SERVER_ERROR.into_response(),
     }
 }
 
@@ -344,6 +422,44 @@ mod tests {
                 .await
                 .unwrap();
             assert_eq!(response.status(), expected, "{method} {uri}");
+        }
+    }
+
+    #[tokio::test]
+    async fn controller_offer_accepts_parameterized_sdp_content_type() {
+        let app = router(sessions());
+        let token = uuid::Uuid::new_v4().simple().to_string();
+        for (auth, content_type, expected) in [
+            (None, "application/sdp", StatusCode::NOT_FOUND),
+            (
+                Some(format!("Bearer {token}")),
+                "text/plain",
+                StatusCode::UNSUPPORTED_MEDIA_TYPE,
+            ),
+            (
+                Some(format!("Bearer {token}")),
+                "application/sdp; charset=utf-8",
+                StatusCode::NOT_FOUND,
+            ),
+            (
+                Some(format!("Bearer {token}")),
+                "Application/SDP; charset=UTF-8",
+                StatusCode::NOT_FOUND,
+            ),
+        ] {
+            let mut builder = Request::builder()
+                .method("POST")
+                .uri("/sessions/old/controller/offer")
+                .header(CONTENT_TYPE, content_type);
+            if let Some(auth) = auth {
+                builder = builder.header(AUTHORIZATION, auth);
+            }
+            let response = app
+                .clone()
+                .oneshot(builder.body(Body::from("v=0\r\n")).unwrap())
+                .await
+                .unwrap();
+            assert_eq!(response.status(), expected, "{content_type}");
         }
     }
 

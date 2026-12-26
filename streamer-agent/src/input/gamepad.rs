@@ -109,6 +109,7 @@ impl GamepadBridge {
         false
     }
     pub fn update(&self, _: Option<ControllerState>) {}
+    pub fn reset_source(&self) {}
     pub fn profile(
         &self,
         request_id: String,

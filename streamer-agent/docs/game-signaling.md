@@ -76,6 +76,8 @@ The service sends JSON requests with a `requestId` and an `operation`:
 | `stats` | `sessionId` | Status 200 and encoding statistics for an active session |
 | `update` | `sessionId`, `settings` | Status 200 and updated active-session JSON |
 | `stop` | `sessionId` | Status 204 after stopping the session |
+| `controllerOffer` | `sessionId`, `controllerId`, `sdp`, `turnUrl` | Status 201 and data-only SDP answer |
+| `controllerStop` | `sessionId`, `controllerId` | Status 204 after revoking that controller |
 
 Replies contain the matching `requestId`, numeric `status`, string `body`, and
 `sessionId` (non-null only for a successful offer). The body holds SDP, serialized
@@ -196,3 +198,7 @@ worker, releasing those pushes instead of waiting on their stream locks. Optiona
 audio failure during an otherwise healthy session retains its separate isolation
 behavior; full-session flushing applies only when that session ends. Viewer
 cleanup remains scoped to its session ID and does not stop the game.
+
+### Phone controller pairing
+
+The viewing login uses `POST` or `DELETE /api/v1/workloads/{id}/stream/sessions/{sessionId}/controller` to issue or revoke a pairing grant. Front Desk returns `{token}` on issue, with a two-minute lifetime. The phone presents the token as a bearer credential to `POST /api/v1/controllers/{sessionId}/redeem` to obtain relay ICE configuration and the saved controller layout, and then to `POST /api/v1/controllers/{sessionId}/offer` with its data-only SDP. Each operation is single-use. Front Desk delegates the offer to the active streamer with separate agent TURN credentials and revokes the companion with its own controller ID. The grant follows the viewing login, workload, viewer session, and streamer connection. The [direct input protocol](../../docs/configurations/A/protocol.md#media-and-input) defines gamepad ownership and the companion's data messages.

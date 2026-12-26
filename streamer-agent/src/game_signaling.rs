@@ -28,11 +28,33 @@ struct Request {
     rename_all_fields = "camelCase"
 )]
 enum Operation {
-    Offer { sdp: String, turn_url: String },
-    Info { session_id: String },
-    Stats { session_id: String },
-    Update { session_id: String, settings: Value },
-    Stop { session_id: String },
+    Offer {
+        sdp: String,
+        turn_url: String,
+    },
+    Info {
+        session_id: String,
+    },
+    Stats {
+        session_id: String,
+    },
+    Update {
+        session_id: String,
+        settings: Value,
+    },
+    Stop {
+        session_id: String,
+    },
+    ControllerOffer {
+        session_id: String,
+        controller_id: uuid::Uuid,
+        sdp: String,
+        turn_url: String,
+    },
+    ControllerStop {
+        session_id: String,
+        controller_id: uuid::Uuid,
+    },
 }
 
 #[derive(Serialize)]
@@ -58,6 +80,31 @@ pub async fn respond(
     let response = match operation {
         Operation::Offer { sdp, turn_url } => {
             http::start_stream_scoped(sessions, sdp, Some(turn_url), Some(connected)).await
+        }
+        Operation::ControllerOffer {
+            session_id,
+            controller_id,
+            sdp,
+            turn_url,
+        } => {
+            http::start_controller(
+                sessions,
+                session_id,
+                controller_id,
+                None,
+                sdp,
+                Some((turn_url, connected)),
+            )
+            .await
+        }
+        Operation::ControllerStop {
+            session_id,
+            controller_id,
+        } => {
+            if let Some(input) = sessions.controller_input(&session_id, true) {
+                input.release_companion(Some(controller_id));
+            }
+            StatusCode::NO_CONTENT.into_response()
         }
         Operation::Info { session_id } => http::info(State(sessions), Path(session_id)).await,
         Operation::Stats { session_id } => http::stats(State(sessions), Path(session_id)).await,

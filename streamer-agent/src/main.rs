@@ -1,5 +1,6 @@
 mod capabilities;
 mod config;
+mod controller_peer;
 mod encode_timing;
 mod encoders;
 mod game_registration;

@@ -13,6 +13,7 @@ import {
   defaultControllerLayout,
   LEAVE_SHORTCUT,
   type ControllerLayout,
+  type PhonePairing,
   type ControllerVisibility,
   type StreamClientState,
 } from "@kumori/web-stream-client"
@@ -37,6 +38,7 @@ import {
   useStreamPlayback,
   useStreamSettings,
 } from "./hooks"
+import { PhonePairingDialog } from "./PhonePairingDialog"
 import { ControllerMenu } from "./ControllerMenu"
 import { ControllerOverlay } from "./ControllerOverlay"
 import "./controller.css"
@@ -49,6 +51,7 @@ import { VolumeMenu } from "./VolumeMenu"
 import type { RefObject } from "react"
 import { ShortcutsMenu } from "./ShortcutsMenu"
 const HANDLE_FADE_DELAY_MS = 2000
+const phoneDisconnected = () => false
 const noControllerProfile = () => null
 const noControllerSubscription = () => () => {}
 export interface StreamViewerProps {
@@ -301,10 +304,20 @@ export function StreamViewer({
   if (simpleMode) touch = "trackpad"
   const inputAvailable = settings.info?.inputAvailable === true
   const controllerSupported = settings.info?.gamepadSupported === true
+  const phonePairing = settings.info?.controllerCompanion ? connection?.phonePairing : undefined
+  const [pairingDialog, setPairingDialog] = useState<PhonePairing>()
+  const phoneConnected = useSyncExternalStore(
+    phonePairing?.subscribe ?? noControllerSubscription,
+    phonePairing?.getSnapshot ?? phoneDisconnected,
+  )
+  useEffect(() => {
+    if (phoneConnected) setEditingController(false)
+  }, [phoneConnected])
   const controllerActive =
     connected &&
     !overlayOpen &&
     controllerSupported &&
+    !phoneConnected &&
     !controllerLayoutLoading &&
     (profileState === null || profileState.available || profileState.switching) &&
     (openMenuCount === 0 || editingController)
@@ -383,6 +396,11 @@ export function StreamViewer({
       updateVisibility(value)
     },
     supported: connected && controllerSupported,
+    phoneConnected,
+    onPairPhone:
+      connected && controllerSupported && phonePairing
+        ? () => setPairingDialog(phonePairing)
+        : undefined,
     loading: controllerLayoutLoading,
     layoutError: controllerLayoutError,
     profile: profileState?.profile ?? null,
@@ -390,6 +408,7 @@ export function StreamViewer({
     profileError: profileState?.error ?? null,
     onProfileChange:
       connected &&
+      !phoneConnected &&
       connection?.controller &&
       !profileState?.switching &&
       (profileState?.available || (profileState?.generation ?? null) !== null)
@@ -422,6 +441,13 @@ export function StreamViewer({
           className="embedded-viewer [&:fullscreen]:[width:100%] [&:fullscreen]:[height:100%] relative w-full h-full min-w-0 [background:#000] [color:#f0f4f7] overflow-hidden"
           aria-label="Game viewer"
         >
+          {phonePairing && pairingDialog === phonePairing && (
+            <PhonePairingDialog
+              pairing={phonePairing}
+              connected={phoneConnected}
+              onClose={() => setPairingDialog(undefined)}
+            />
+          )}
           <h1 className="sr-only absolute w-[1px] h-[1px] p-0 m-[-1px] overflow-hidden [clip:rect(0,_0,_0,_0)] whitespace-nowrap [border:0]">
             {title}
           </h1>

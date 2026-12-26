@@ -48,6 +48,7 @@ export interface StreamerAgentCapabilities {
 }
 
 export interface ActiveSession extends StreamerAgentCapabilities {
+  controllerCompanion?: boolean
   state: "active"
   // A successfully started stream has negotiated its source and encoder catalog.
   source: Resolution

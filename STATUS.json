@@ -719,6 +719,21 @@
               "href": "web-stream-client/headless/docs/controller.md"
             }
           ]
+        },
+        {
+          "id": "companion-phone-controller",
+          "title": "Pair a phone as a touch controller in Config A and B",
+          "status": "done",
+          "area": "implementation",
+          "note": "Added single-use QR pairing and a data-only WebRTC connection bound to the active viewer. Hardened delayed viewer-channel status sync, early handshake close settlement, heartbeat error teardown, viewer edit-mode handoff, profile-scoped phone gyro, bounded QR hostnames, and parameterized SDP Content-Type handling with regression tests. Post-fix direct LAN (host candidate, 1026 ms neutral reset, live edit-mode handoff and explicit revoke) and Front Desk TURN (relay candidate, 985 ms neutral reset) container acceptance with touch-enabled Chromium verified simultaneous SDL gamepad input, zero phone media transceivers, replay rejection, and uninterrupted playback.",
+          "next_step": "Verify QR camera scanning, ergonomics, screen locking and motion permissions on physical handsets.",
+          "depends_on": ["container-gamepad-stream-controller"],
+          "refs": [
+            {
+              "label": "Phone pairing",
+              "href": "web-stream-client/headless/docs/controller.md#pair-a-phone-with-a-viewer"
+            }
+          ]
         }
       ]
     },

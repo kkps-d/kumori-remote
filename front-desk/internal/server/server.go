@@ -236,6 +236,15 @@ func (a *App) Handler() http.Handler {
 	} {
 		mux.HandleFunc(route, a.protected(false, a.stream))
 	}
+	for _, method := range []string{"POST", "DELETE"} {
+		mux.HandleFunc(method+" /api/v1/workloads/{id}/stream/sessions/{sessionId}/controller", a.protected(false, a.manageController))
+	}
+	for _, action := range []string{"redeem", "offer"} {
+		mux.HandleFunc("POST /api/v1/controllers/{sessionId}/"+action, func(w http.ResponseWriter, r *http.Request) {
+			r.SetPathValue("action", action)
+			a.phoneController(w, r)
+		})
+	}
 	mux.HandleFunc("GET /api/v1/authority/connect", a.connect)
 	mux.HandleFunc("PUT /api/v1/authority/artwork/{id}", a.uploadArtwork)
 	mux.HandleFunc("PUT /api/v1/authority/streamers/{id}", a.uploadStreamer)

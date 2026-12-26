@@ -59,8 +59,97 @@ impl From<String> for StartError {
     }
 }
 
-fn failed(message: impl ToString) -> StartError {
+pub(crate) fn failed(message: impl ToString) -> StartError {
     StartError::Failed(message.to_string())
+}
+
+pub(crate) fn answer_offer(
+    webrtc: &gst::Element,
+    offer_sdp: &str,
+    relayed: bool,
+    cancelled: &dyn Fn() -> bool,
+) -> Result<String, StartError> {
+    let sdp = gst_sdp::SDPMessage::parse_buffer(offer_sdp.as_bytes())
+        .map_err(|_| StartError::InvalidOffer("The offer is not valid SDP.".into()))?;
+    let offer = WebRTCSessionDescription::new(WebRTCSDPType::Offer, sdp);
+    emit_and_wait(webrtc, "set-remote-description", &offer, cancelled)?;
+    let reply = emit_and_wait(webrtc, "create-answer", &None::<gst::Structure>, cancelled)?;
+    let answer = reply
+        .and_then(|reply| reply.get::<WebRTCSessionDescription>("answer").ok())
+        .ok_or_else(|| failed("webrtcbin create-answer replied without an answer."))?;
+    emit_and_wait(webrtc, "set-local-description", &answer, cancelled)?;
+
+    let deadline = Instant::now() + SETUP_TIMEOUT;
+    while webrtc.property::<WebRTCICEGatheringState>("ice-gathering-state")
+        != WebRTCICEGatheringState::Complete
+    {
+        if cancelled() {
+            return Err(failed("Session setup cancelled"));
+        }
+        if Instant::now() > deadline {
+            return Err(failed("ICE gathering did not complete."));
+        }
+        thread::sleep(Duration::from_millis(10));
+    }
+    let local = webrtc
+        .property::<Option<WebRTCSessionDescription>>("local-description")
+        .ok_or_else(|| failed("webrtcbin has no local description."))?;
+    let answer = local.sdp().as_text().map_err(failed)?;
+    if relayed && !has_relay_candidate(&answer) {
+        return Err(failed("The TURN server did not provide a relay candidate."));
+    }
+    Ok(answer)
+}
+
+pub(crate) fn has_relay_candidate(sdp: &str) -> bool {
+    sdp.lines().any(|line| {
+        line.starts_with("a=candidate:") && line.split_ascii_whitespace().nth(7) == Some("relay")
+    })
+}
+
+// webrtcbin's action signals take a GstPromise as their last argument and resolve it when
+// done. Returns the promise's reply.
+fn emit_and_wait(
+    webrtc: &gst::Element,
+    signal: &str,
+    argument: &dyn ToValue,
+    cancelled: &dyn Fn() -> bool,
+) -> Result<Option<gst::Structure>, StartError> {
+    let (sender, receiver) = mpsc::sync_channel(1);
+    let promise = gst::Promise::with_change_func(move |reply| {
+        let _ = sender.send(reply.map(|reply| reply.map(ToOwned::to_owned)));
+    });
+    webrtc.emit_by_name::<()>(signal, &[argument, &promise]);
+    let deadline = Instant::now() + SETUP_TIMEOUT;
+    let received = loop {
+        if cancelled() || Instant::now() >= deadline {
+            break Err(mpsc::RecvTimeoutError::Timeout);
+        }
+        match receiver.recv_timeout(Duration::from_millis(10)) {
+            Err(mpsc::RecvTimeoutError::Timeout) => continue,
+            received => break received,
+        }
+    };
+    let Ok(Ok(reply)) = received else {
+        // Interrupting releases a reply webrtcbin may still send.
+        promise.interrupt();
+        return Err(failed(format!("webrtcbin {signal} did not reply.")));
+    };
+
+    // webrtcbin reports failures as an "error" field in the reply. Every signal here
+    // negotiates the viewer's offer, so a failure means the offer can't be answered.
+    if let Some(reply) = &reply
+        && reply.has_field("error")
+    {
+        let message = reply.get::<glib::Error>("error").map_or_else(
+            |_| format!("{signal} failed"),
+            |error| error.message().into(),
+        );
+        return Err(StartError::InvalidOffer(format!(
+            "The offer was rejected: {message}"
+        )));
+    }
+    Ok(reply)
 }
 
 /// Why a settings change wasn't applied.
@@ -222,6 +311,18 @@ impl StreamSession {
                 |media| media.input_unavailable(),
             )
     }
+    pub(crate) fn controller_input(&self, relayed: bool) -> Option<Arc<InputChannel>> {
+        let media = self
+            .media
+            .read()
+            .unwrap_or_else(std::sync::PoisonError::into_inner);
+        let media = media.as_ref()?;
+        if media.relayed != relayed || self.end_reason().is_some() {
+            return None;
+        }
+        media.input.as_ref().ok().cloned()
+    }
+
     pub fn gamepad_supported(&self) -> bool {
         self.media
             .read()
@@ -947,39 +1048,9 @@ impl SessionMedia {
 
         self.start_named_audio();
 
-        let sdp = gst_sdp::SDPMessage::parse_buffer(offer_sdp.as_bytes())
-            .map_err(|_| StartError::InvalidOffer("The offer is not valid SDP.".into()))?;
-        let offer = WebRTCSessionDescription::new(WebRTCSDPType::Offer, sdp);
-        self.emit_and_wait("set-remote-description", &offer, cancelled)?;
-        let reply = self.emit_and_wait("create-answer", &None::<gst::Structure>, cancelled)?;
-        let answer = reply
-            .and_then(|reply| reply.get::<WebRTCSessionDescription>("answer").ok())
-            .ok_or_else(|| failed("webrtcbin create-answer replied without an answer."))?;
-        self.emit_and_wait("set-local-description", &answer, cancelled)?;
-
-        // Non-trickle ICE: wait until every local candidate is in the local description.
-        self.wait_until(
-            || {
-                self.webrtc
-                    .property::<WebRTCICEGatheringState>("ice-gathering-state")
-                    == WebRTCICEGatheringState::Complete
-            },
-            "ICE gathering did not complete.",
-            cancelled,
-        )?;
-        let local = self
-            .webrtc
-            .property::<Option<WebRTCSessionDescription>>("local-description")
-            .ok_or_else(|| failed("webrtcbin has no local description."))?;
-        let answer = local.sdp().as_text().map_err(failed)?;
-        if self.relayed
-            && !answer
-                .lines()
-                .any(|line| line.starts_with("a=candidate:") && line.contains(" typ relay"))
-        {
-            return Err(failed("The TURN server did not provide a relay candidate."));
-        }
-        Ok(answer)
+        answer_offer(&self.webrtc, offer_sdp, self.relayed, &|| {
+            cancelled() || self.end_reason().is_some()
+        })
     }
 
     fn start_named_audio(&self) {
@@ -1032,52 +1103,6 @@ impl SessionMedia {
             warn!("Session {}: streaming without audio: {reason}", self.id);
             audio.stop(&self.webrtc);
         }
-    }
-
-    // webrtcbin's action signals take a GstPromise as their last argument and resolve it when
-    // done. Returns the promise's reply.
-    fn emit_and_wait(
-        &self,
-        signal: &str,
-        argument: &dyn ToValue,
-        cancelled: &dyn Fn() -> bool,
-    ) -> Result<Option<gst::Structure>, StartError> {
-        let (sender, receiver) = mpsc::sync_channel(1);
-        let promise = gst::Promise::with_change_func(move |reply| {
-            let _ = sender.send(reply.map(|reply| reply.map(ToOwned::to_owned)));
-        });
-        self.webrtc
-            .emit_by_name::<()>(signal, &[argument, &promise]);
-        let deadline = Instant::now() + SETUP_TIMEOUT;
-        let received = loop {
-            if cancelled() || Instant::now() >= deadline {
-                break Err(mpsc::RecvTimeoutError::Timeout);
-            }
-            match receiver.recv_timeout(Duration::from_millis(10)) {
-                Err(mpsc::RecvTimeoutError::Timeout) => continue,
-                received => break received,
-            }
-        };
-        let Ok(Ok(reply)) = received else {
-            // Interrupting releases a reply webrtcbin may still send.
-            promise.interrupt();
-            return Err(failed(format!("webrtcbin {signal} did not reply.")));
-        };
-
-        // webrtcbin reports failures as an "error" field in the reply. Every signal here
-        // negotiates the viewer's offer, so a failure means the offer can't be answered.
-        if let Some(reply) = &reply
-            && reply.has_field("error")
-        {
-            let message = reply.get::<glib::Error>("error").map_or_else(
-                |_| format!("{signal} failed"),
-                |error| error.message().into(),
-            );
-            return Err(StartError::InvalidOffer(format!(
-                "The offer was rejected: {message}"
-            )));
-        }
-        Ok(reply)
     }
 
     fn wait_until(

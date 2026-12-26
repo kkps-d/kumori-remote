@@ -143,6 +143,8 @@ host. Clipboard and Keyboard Lock need a trustworthy browser origin; plain HTTP
 on a remote LAN address does not provide one. These limits do not prevent basic
 streaming.
 
+To use a phone as the gamepad while this viewer plays the stream, use [phone pairing](../../../web-stream-client/headless/docs/controller.md#pair-a-phone-with-a-viewer) with an agent that has an active gamepad backend.
+
 ## Stop, restart or update
 
 Disconnect in the viewer to end a session. The agent stays running for the next

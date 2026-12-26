@@ -1,3 +1,4 @@
+import { receivePhonePairing, type PhonePairing } from "./phone-controller.ts"
 // WebRTC connection to a streamer agent. Plain TypeScript, kept outside React's render cycle.
 
 import { receiveControllerProfile, type ControllerProfileClient } from "./controller-profile.ts"
@@ -21,6 +22,7 @@ export interface StreamerAgentConnection {
   input: RTCDataChannel
   gamingMouse: GamingMouse
   controller?: ControllerProfileClient
+  phonePairing?: PhonePairing
   /** Fetches the source resolution and current stream settings. */
   getStreamInfo: () => Promise<StreamInfo>
   getEncodingStats: (signal?: AbortSignal) => Promise<EncodingStats>
@@ -104,6 +106,7 @@ export async function connectToStreamerAgent(
     undefined,
     {
       capabilities,
+      phonePairing: true,
     },
   )
 }
@@ -136,6 +139,7 @@ export async function connectHttpSession(
     /** Adapter-owned authentication and URL validation, including late cleanup. */
     request?: typeof fetch
     observeSession?: boolean
+    phonePairing?: boolean
     /** Validate before HTTP cleanup or SSE observation follows a returned Location. */
     validateSessionUrl?: (url: URL) => void
   } = {},
@@ -148,6 +152,7 @@ export async function connectHttpSession(
   let closed = false
   let sessionEnded = false
   const lifetime = new AbortController()
+  let pairing: ReturnType<typeof receivePhonePairing> | undefined
   let lifecycle: ReturnType<typeof observeSession> | undefined
   const close = () => {
     if (!closed) {
@@ -163,6 +168,7 @@ export async function connectHttpSession(
       }
       gamingMouse.dispose()
       controller.dispose()
+      pairing?.dispose()
       peerConnection.ontrack = null
       peerConnection.close()
       stream.getTracks().forEach((track) => track.stop())
@@ -222,6 +228,9 @@ export async function connectHttpSession(
     }
 
     const telemetryUrl = options.telemetryUrl?.(sessionUrl, response)
+    if (sessionUrl && options.phonePairing) {
+      pairing = receivePhonePairing(input, sessionUrl, relayOnly, request)
+    }
     await peerConnection.setRemoteDescription({ type: "answer", sdp: answer })
     signal.throwIfAborted()
 
@@ -255,6 +264,7 @@ export async function connectHttpSession(
 
     return {
       peerConnection,
+      phonePairing: pairing?.client,
       stream,
       input,
       gamingMouse,
@@ -382,7 +392,7 @@ function waitForCaptureRetry(delay: number, signal: AbortSignal): Promise<void> 
   })
 }
 
-function waitForIceGathering(
+export function waitForIceGathering(
   peerConnection: RTCPeerConnection,
   timeoutMs: number,
   signal: AbortSignal,

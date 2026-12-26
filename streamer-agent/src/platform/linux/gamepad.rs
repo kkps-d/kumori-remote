@@ -436,8 +436,10 @@ impl GamepadBridge {
                                     guard.pending_switches =
                                         guard.pending_switches.saturating_sub(1);
                                 }
-                                // Reopen fresh input before acknowledging the last queued switch.
-                                guard.states.clear();
+                                // A profile read must preserve a pending neutral frame.
+                                if is_switch {
+                                    guard.states.clear();
+                                }
                             }
                             if let Some(message) = fatal_error {
                                 reply(ProfileReply::unavailable(request_id, message.into()));
@@ -511,6 +513,15 @@ impl GamepadBridge {
         let (lock, cvar) = &*self.queue;
         let mut guard = lock.lock().unwrap();
         if guard.enqueue_state(state) {
+            cvar.notify_one();
+        }
+    }
+
+    pub fn reset_source(&self) {
+        let (lock, cvar) = &*self.queue;
+        let mut guard = lock.lock().unwrap();
+        guard.states.clear();
+        if guard.enqueue_state(None) {
             cvar.notify_one();
         }
     }

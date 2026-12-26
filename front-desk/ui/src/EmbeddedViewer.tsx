@@ -76,6 +76,7 @@ export function EmbeddedViewer({
         {
           request,
           observeSession: true,
+          phonePairing: true,
           validateSessionUrl: (url) => validateStreamSessionEndpoint(base, url),
         },
       );

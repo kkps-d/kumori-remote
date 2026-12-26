@@ -30,6 +30,7 @@ type viewerSession struct {
 	link                         *streamerLink
 	reason                       string
 	ended                        time.Time
+	controller                   *controllerInvite
 }
 
 func safeReason(reason string) string {

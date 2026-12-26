@@ -545,6 +545,8 @@ test("desktop override, layout editing, save retry, and reload preserve user cho
       ),
       false,
     )
+    await page.getByLabel("Control", { exact: true }).selectOption("face_group")
+    await page.getByLabel("Group buttons", { exact: true }).uncheck()
     await page.getByLabel("Control", { exact: true }).selectOption("south")
     await page.getByLabel("Control size").focus()
     await page.keyboard.press("Home")
@@ -1303,6 +1305,52 @@ test("digital triggers, right-anchored horizontal slider, undo reset, and haptic
     })
     assert.ok((await page.evaluate(() => window.vibrations.length)) > 0)
     await session.send("Input.dispatchTouchEvent", { type: "touchEnd", touchPoints: [] })
+  } finally {
+    await context.close()
+  }
+})
+
+test("phone pairing bounds hostname QR input and exits viewer layout edit mode when phone connects", async () => {
+  const context = await browser.newContext({ viewport: { width: 1280, height: 720 } })
+  const page = await context.newPage()
+  const errors = []
+  page.on("pageerror", (error) => errors.push(error.message))
+  try {
+    await page.goto(`${fixture}?controller&companion`)
+    const showControls = page.getByRole("button", { name: "Show stream controls" })
+    if (await showControls.isVisible()) await showControls.click()
+    const menu = page.getByRole("button", { name: "Touch controller", exact: true })
+    await menu.click()
+    await page.getByRole("menuitem", { name: "Pair phone controller" }).click()
+    await page.getByRole("button", { name: "Create pairing link" }).click()
+    const hostInput = page.getByLabel("LAN or VPN hostname of this computer")
+    await hostInput.waitFor()
+    await hostInput.fill(`${"a".repeat(3000)}.local`)
+    assert.equal((await hostInput.inputValue()).length, 253)
+    assert.deepEqual(errors, [])
+    await hostInput.fill("192.168.1.20")
+    await page.getByRole("img", { name: "QR code for the phone controller" }).waitFor()
+    await page.getByRole("button", { name: "Done", exact: true }).click()
+
+    if (await showControls.isVisible()) await showControls.click()
+    await menu.click()
+    await page.getByRole("menuitem", { name: "Customize layout" }).click()
+    const editor = page.getByRole("region", { name: "Customize controller layout" })
+    await editor.waitFor()
+
+    // Connect phone while viewer is in layout edit mode: editor must close and dock must stay accessible.
+    await page.evaluate(() => window.viewerFixture.setPhoneConnected?.(true))
+    await editor.waitFor({ state: "detached" })
+    if (await showControls.isVisible()) await showControls.click()
+    await menu.waitFor({ state: "visible" })
+    await menu.click()
+    await page.getByRole("menuitem", { name: "Manage phone controller" }).waitFor()
+    await page.keyboard.press("Escape")
+
+    // Disconnecting the phone must not restore layout edit mode.
+    await page.evaluate(() => window.viewerFixture.setPhoneConnected?.(false))
+    assert.equal(await editor.count(), 0)
+    assert.deepEqual(errors, [])
   } finally {
     await context.close()
   }

@@ -15,3 +15,8 @@ export * from "./gamepad.ts"
 export * from "./controller-input.ts"
 export { createControllerSender } from "./controller-sender.ts"
 export * from "./controller-profile.ts"
+export {
+  connectPhoneController,
+  type ControllerInvite,
+  type PhonePairing,
+} from "./phone-controller.ts"
