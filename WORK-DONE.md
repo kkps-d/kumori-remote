@@ -2,6 +2,10 @@
 
 ## 2026-12-26
 
+- Matched the phone controller pairing page to the light and dark themes and checked the contrast of its ready, invalid-link and error states.
+
+- Fixed the Front Desk active-session status, top-left dialog close controls, and phone pairing spacing and action alignment. Matched Input, simple Stream quality, and Volume text to Statistics HUD.
+
 - Added QR pairing for a dedicated touch gamepad in Config A and Config B. Hardened delayed viewer-channel status sync, early handshake settlement, heartbeat error teardown, viewer edit-mode handoff, profile-scoped gyro, bounded QR hostnames, and parameterized SDP Content-Type handling with unit and browser regression tests. Post-fix live container acceptance verified direct host (1026 ms neutral reset, edit-mode handoff, explicit revoke) and Front Desk TURN relay (985 ms neutral reset) SDL gamepad input, zero phone media transceivers, replay rejection, and uninterrupted playback.
 
 - Replaced the CA-wrapped Witcher 3 and Cyberpunk 2077 rollout images with clean source-built runtimes matching `4b8e0f9` (no local development CA baked in), added optional runtime-only `upstream.ca_bundle_file` CA injection in `node-agent` for private-CA test stacks, re-verified both exact replacement digests through Front Desk on NVIDIA (TLS-verified registration, WineBus running, saved-game Continue reload with matching save hashes, live Xbox/DualSense switching, and camera input), and promoted them with image-only production catalog updates and retained rollback backups/manifests.

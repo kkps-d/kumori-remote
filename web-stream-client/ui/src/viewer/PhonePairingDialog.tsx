@@ -89,13 +89,15 @@ export function PhonePairingDialog({
         if (!open && !busy) onClose()
       }}
     >
-      <DialogContent>
-        <DialogTitle>Pair phone controller</DialogTitle>
-        <DialogDescription>
-          {connected
-            ? "Your phone has gamepad control."
-            : "Open the pairing link on your phone to use it as a touch gamepad."}
-        </DialogDescription>
+      <DialogContent className="phone-pairing-dialog">
+        <header>
+          <DialogTitle>Pair phone controller</DialogTitle>
+          <DialogDescription>
+            {connected
+              ? "Your phone has gamepad control."
+              : "Open the pairing link on your phone to use it as a touch gamepad."}
+          </DialogDescription>
+        </header>
         {!connected &&
           invite &&
           !invite.relayed &&
@@ -125,7 +127,7 @@ export function PhonePairingDialog({
           </>
         )}
         {error && <p role="alert">{error}</p>}
-        <div className="phone-controller-actions">
+        <footer className="phone-pairing-actions">
           {!connected && (
             <Button disabled={busy} onClick={() => void createInvite()}>
               {invite ? "New link" : "Create pairing link"}
@@ -139,7 +141,7 @@ export function PhonePairingDialog({
           <Button variant="quiet" disabled={busy} onClick={onClose}>
             Done
           </Button>
-        </div>
+        </footer>
       </DialogContent>
     </Dialog>
   )

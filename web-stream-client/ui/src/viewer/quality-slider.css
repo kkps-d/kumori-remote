@@ -106,9 +106,8 @@
   border: 0;
   border-radius: 8px;
   background: transparent;
-  color: #c4d3db;
-  font: inherit;
-  font-size: 0.82rem;
+  color: inherit;
+  font: var(--weight-body) 0.8125rem / var(--leading-body) var(--font-body);
   cursor: pointer;
 }
 

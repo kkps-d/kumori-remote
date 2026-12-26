@@ -737,9 +737,12 @@ export function GameDetail({
                 <span
                   className={`live-dot inline-block w-2 h-2 rounded-[50%] bg-(--color-status-running-dot) [box-shadow:0_0_0_4px_color-mix(in_srgb,_var(--color-status-running-dot)_22%,_transparent)] [animation:breathe_2s_infinite] live-dot--${workloadTone(current)}`}
                 />
-                {current.streamReady && current.state === "running"
-                  ? "Active session · Stream ready"
-                  : `Active session · ${workloadLabel(current)}`}
+                <span>
+                  Active session ·{" "}
+                  {current.streamReady && current.state === "running"
+                    ? "Stream ready"
+                    : workloadLabel(current)}
+                </span>
               </div>
               <div className="session-stats grid grid-cols-[1fr_auto] gap-4 p-[14px_16px] rounded-[12px] bg-(--color-canvas) mb-5 [&_span]:block [&_span]:text-[0.74rem] [&_span]:text-(--color-text-secondary) [&_span]:mb-1 [&_strong]:text-[0.9rem] [&_strong]:text-(--color-heading)">
                 <div>

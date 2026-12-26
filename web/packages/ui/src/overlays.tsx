@@ -84,8 +84,13 @@ export function PopoverContent({
 
 export const Dialog = BaseDialog.Root;
 export const DialogClose = BaseDialog.Close;
-export const DialogTitle = BaseDialog.Title;
 export const DialogDescription = BaseDialog.Description;
+
+export function DialogTitle({ className, ...props }: BaseDialog.Title.Props) {
+  return (
+    <BaseDialog.Title {...props} className={componentClassName("k-dialog-title", className)} />
+  );
+}
 
 export function DialogContent({
   density = "default",

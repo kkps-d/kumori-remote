@@ -189,10 +189,14 @@
   color: var(--color-text);
   box-shadow: var(--shadow-floating);
 }
-.k-dialog-close {
+.k-dialog-title {
+  padding-inline-start: 2.25rem;
+  min-block-size: 2.25rem;
+}
+.k-button.k-dialog-close {
   position: absolute;
   top: 0.5rem;
-  right: 0.5rem;
+  left: 0.5rem;
 }
 .k-button.k-button--compact,
 .k-button.k-button--compact-icon {

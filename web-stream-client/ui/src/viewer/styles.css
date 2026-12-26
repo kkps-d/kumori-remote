@@ -1,6 +1,25 @@
 @import "./glass.css";
 
 @source "./**/*.{ts,tsx}";
+
+.viewer-popover :is(.k-menu-label, .viewer-popover-heading),
+.viewer-inline-page .viewer-popover-heading {
+  color: #c8dce7;
+  font: 750 var(--text-caption) / var(--leading-body) var(--font-body, "Manrope", sans-serif);
+  letter-spacing: 0.05em;
+  text-transform: uppercase;
+}
+.viewer-popover .viewer-popover-heading {
+  margin: 0;
+}
+.viewer-popover .k-label {
+  color: #eef3f6;
+}
+.viewer-volume-percent {
+  color: #eef3f6;
+  font: var(--weight-body) 0.8125rem / var(--leading-body) var(--font-body);
+}
+
 @keyframes viewer-dock-enter {
   from {
     opacity: 0;

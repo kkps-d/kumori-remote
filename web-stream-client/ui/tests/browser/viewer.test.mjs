@@ -412,6 +412,51 @@ test("shared full viewer exposes desktop input, shortcuts, preferences and close
   }
 })
 
+test("streaming dropdown typography follows Statistics HUD", async () => {
+  const page = await browser.newPage({ reducedMotion: "reduce" })
+  const typography = (locator) =>
+    locator.evaluate((element) => {
+      const { fontFamily, fontSize, fontWeight, lineHeight, letterSpacing, textTransform, color } =
+        getComputedStyle(element)
+      return { fontFamily, fontSize, fontWeight, lineHeight, letterSpacing, textTransform, color }
+    })
+  try {
+    await page.goto(fixture)
+    await page.getByRole("button", { name: "Show stream controls" }).click()
+    await page.getByRole("button", { name: "Statistics", exact: true }).click()
+    const heading = await typography(page.getByText("Statistics HUD", { exact: true }))
+    const option = await typography(page.getByRole("menuitemradio", { name: "Basic", exact: true }))
+    await page.keyboard.press("Escape")
+    await page.getByRole("button", { name: "Input", exact: true }).click()
+    assert.deepEqual(await typography(page.getByText("Mouse", { exact: true })), heading)
+    assert.deepEqual(
+      await typography(page.getByRole("menuitemradio", { name: "Absolute", exact: true })),
+      option,
+    )
+
+    await page.goto(`${fixture}?simple`)
+    await page.getByRole("button", { name: "Show stream controls" }).click()
+    await page.getByRole("button", { name: "Stream quality", exact: true }).click()
+    assert.deepEqual(
+      await typography(page.getByRole("heading", { name: "Stream quality", exact: true })),
+      heading,
+    )
+    assert.deepEqual(
+      await typography(page.getByRole("button", { name: "Low", exact: true })),
+      option,
+    )
+    await page.keyboard.press("Escape")
+    await page.getByRole("button", { name: "Volume", exact: true }).click()
+    assert.deepEqual(
+      await typography(page.getByRole("heading", { name: "Volume", exact: true })),
+      heading,
+    )
+    assert.deepEqual(await typography(page.locator(".viewer-volume-percent")), option)
+  } finally {
+    await page.close()
+  }
+})
+
 test("touch controller defaults to mobile, preserves multitouch edges and releases on cancel", async () => {
   const context = await browser.newContext({
     viewport: { width: 390, height: 844 },
@@ -1322,6 +1367,22 @@ test("phone pairing bounds hostname QR input and exits viewer layout edit mode w
     const menu = page.getByRole("button", { name: "Touch controller", exact: true })
     await menu.click()
     await page.getByRole("menuitem", { name: "Pair phone controller" }).click()
+    const dialog = page.getByRole("dialog", { name: "Pair phone controller" })
+    const layout = await dialog.evaluate((popup) => {
+      const bounds = popup.getBoundingClientRect()
+      const close = popup.querySelector(".k-dialog-close").getBoundingClientRect()
+      const footer = popup.querySelector("footer").getBoundingClientRect()
+      const done = popup.querySelector("footer button:last-child").getBoundingClientRect()
+      const description = popup.querySelector("header p").getBoundingClientRect()
+      return {
+        closeOffset: [close.left - bounds.left, close.top - bounds.top],
+        footerInset: footer.right - done.right,
+        footerGap: footer.top - description.bottom,
+      }
+    })
+    assert.deepEqual(layout.closeOffset, [8, 8])
+    assert.equal(layout.footerInset, 0)
+    assert.ok(layout.footerGap >= 16)
     await page.getByRole("button", { name: "Create pairing link" }).click()
     const hostInput = page.getByLabel("LAN or VPN hostname of this computer")
     await hostInput.waitFor()

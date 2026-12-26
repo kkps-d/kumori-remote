@@ -306,14 +306,27 @@
   pointer-events: none;
 }
 
+.phone-pairing-dialog {
+  display: grid;
+  align-content: start;
+  gap: 1rem;
+  overflow-y: auto;
+}
 .phone-pairing-field {
   display: grid;
   gap: 0.35rem;
 }
 .phone-pairing-qr {
-  margin: 0.5rem auto;
+  margin-inline: auto;
   width: min(100%, 15rem);
   image-rendering: pixelated;
+}
+.phone-pairing-actions {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: flex-end;
+  gap: 0.75rem;
+  margin-top: 0.5rem;
 }
 .phone-controller {
   position: relative;
@@ -323,14 +336,11 @@
   background: #131a22;
   color: #f0f4f7;
 }
-.phone-controller-toolbar,
-.phone-controller-actions {
+.phone-controller-toolbar {
   display: flex;
   flex-wrap: wrap;
   justify-content: center;
   gap: 0.4rem;
-}
-.phone-controller-toolbar {
   position: absolute;
   z-index: 4;
   top: max(0.5rem, env(safe-area-inset-top));
@@ -348,10 +358,16 @@
   gap: 1rem;
   height: 100%;
   padding: 1rem;
+  background: var(--color-canvas);
+  color: var(--color-text-secondary);
 }
 .phone-controller-landing h1 {
+  color: var(--color-heading);
   font-size: 1.5rem;
   font-weight: 650;
+}
+.phone-controller-landing [role="alert"] {
+  color: var(--color-error);
 }
 .phone-controller-error {
   position: absolute;

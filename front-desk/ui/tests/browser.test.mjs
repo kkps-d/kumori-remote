@@ -800,7 +800,16 @@ test("front-desk browser flows against real HTTP/WSS", { timeout: 180000 }, asyn
     });
     await page.reload();
     await page.getByText("Preparing", { exact: true }).first().waitFor();
+    await page.getByText("Active session · Preparing", { exact: true }).waitFor();
     await page.getByRole("button", { name: "Stop game", exact: true }).click();
+    const dialog = page.getByRole("dialog");
+    const close = dialog.getByRole("button", { name: "Close", exact: true });
+    const closeOffset = await close.evaluate((button) => {
+      const dialog = button.closest('[role="dialog"]').getBoundingClientRect();
+      const rect = button.getBoundingClientRect();
+      return [rect.left - dialog.left, rect.top - dialog.top];
+    });
+    assert.deepEqual(closeOffset, [8, 8]);
     await page.getByRole("button", { name: "Keep running" }).click();
     await page.unroute("**/api/v1/workloads");
     await page.reload();

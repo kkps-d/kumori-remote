@@ -37,9 +37,7 @@ export function VolumeMenu({
       <fieldset disabled={disabled} className="viewer-inline-page">
         <div className="viewer-volume-head flex items-center justify-between gap-2">
           <h3 className="viewer-popover-heading">Volume</h3>
-          <span className="viewer-volume-percent text-[0.72rem] font-semibold tabular-nums [color:#b7c4ca]">
-            {percent}%
-          </span>
+          <span className="viewer-volume-percent tabular-nums">{percent}%</span>
         </div>
         <div className="viewer-volume-row flex items-center gap-2">
           <Button
@@ -90,13 +88,11 @@ export function VolumeMenu({
 
       <PopoverContent
         density="compact"
-        className="viewer-glass viewer-popover [border-color:rgb(255_255_255_/_12%)]! [color:#eef3f6]! [&_.k-menu-label]:[color:#c8dce7] [&_.k-menu-label]:[font-family:var(--font-body,_'Manrope',_sans-serif)] [&_.k-menu-label]:text-[var(--text-caption)] [&_.k-menu-label]:font-[750] [&_.k-menu-label]:leading-[var(--leading-body)] [&_.k-menu-label]:tracking-[0.05em] [&_.k-menu-label]:uppercase [&_.viewer-popover-heading]:[color:#c8dce7] [&_.viewer-popover-heading]:[font-family:var(--font-body,_'Manrope',_sans-serif)] [&_.viewer-popover-heading]:text-[var(--text-caption)] [&_.viewer-popover-heading]:font-[750] [&_.viewer-popover-heading]:leading-[var(--leading-body)] [&_.viewer-popover-heading]:tracking-[0.05em] [&_.viewer-popover-heading]:uppercase [&_.viewer-popover-heading]:m-0 [&_.k-label]:[color:#eef3f6] viewer-popover--volume [&.viewer-popover--volume]:w-[14.5rem] [&.viewer-popover--volume]:gap-[0.5rem]"
+        className="viewer-glass viewer-popover [border-color:rgb(255_255_255_/_12%)]! [color:#eef3f6]! viewer-popover--volume [&.viewer-popover--volume]:w-[14.5rem] [&.viewer-popover--volume]:gap-[0.5rem]"
       >
         <div className="viewer-volume-head flex items-center justify-between gap-2">
           <PopoverTitle className="viewer-popover-heading">Volume</PopoverTitle>
-          <span className="viewer-volume-percent text-[0.72rem] font-semibold tabular-nums [color:#b7c4ca]">
-            {percent}%
-          </span>
+          <span className="viewer-volume-percent tabular-nums">{percent}%</span>
         </div>
         <div className="viewer-volume-row flex items-center gap-2">
           <Button
