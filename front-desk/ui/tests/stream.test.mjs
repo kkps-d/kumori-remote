@@ -299,8 +299,14 @@ test(
     const qualityUpdates = requests
       .filter((request) => request.method() === "PATCH")
       .map((request) => request.postDataJSON());
-    assert.ok(qualityUpdates.some((update) => update.height === 480 && update.width === 854));
-    assert.ok(qualityUpdates.some((update) => update.height === 720 && update.width === 1280));
+    assert.deepEqual(
+      qualityUpdates.map(({ width, height, bitrateKbps }) => [width, height, bitrateKbps]),
+      [
+        [1920, 1080, 15000],
+        [854, 480, 6000],
+        [1280, 720, 10000],
+      ],
+    );
     assert.ok(qualityUpdates.every((update) => update.encoder === "x264"));
     for (const width of [390, 1280]) {
       await page.setViewportSize({ width, height: 850 });

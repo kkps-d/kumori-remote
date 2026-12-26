@@ -17,7 +17,7 @@ const { qualityOptions, resolveSimpleStreamSettings } = await import(
 function info(width = 1920, height = 1080) {
   return {
     source: { width, height },
-    limits: { resolution: { width, height } },
+    limits: { resolution: { width, height }, bitrateKbps: 25000 },
     encoders: [
       { id: "nvenc", available: false },
       { id: "vaapi", available: true },
@@ -38,11 +38,13 @@ test("fixed quality presets respect both resolution limits and source aspect rat
   assert.deepEqual(resolveSimpleStreamSettings(info(2560, 1080)), {
     width: 2560,
     height: 1080,
+    bitrateKbps: 15000,
     encoder: "vaapi",
   })
   assert.deepEqual(resolveSimpleStreamSettings(info(1080, 1920), 720), {
     width: 406,
     height: 720,
+    bitrateKbps: 10000,
     encoder: "vaapi",
   })
   const widthLimited = info()
@@ -54,11 +56,13 @@ test("simple mode clamps saved quality and selects the highest priority availabl
   assert.deepEqual(resolveSimpleStreamSettings(info(1280, 720), 1080), {
     width: 1280,
     height: 720,
+    bitrateKbps: 10000,
     encoder: "vaapi",
   })
   assert.deepEqual(resolveSimpleStreamSettings(info(), 480), {
     width: 854,
     height: 480,
+    bitrateKbps: 6000,
     encoder: "vaapi",
   })
   assert.equal(resolveSimpleStreamSettings(info(), null).height, 1080)
@@ -66,6 +70,17 @@ test("simple mode clamps saved quality and selects the highest priority availabl
   const softwareOnly = info()
   softwareOnly.encoders[1].available = null
   assert.equal(resolveSimpleStreamSettings(softwareOnly).encoder, "x264")
+})
+
+test("simple mode caps preset bitrate at the stream limit", () => {
+  const capped = info()
+  capped.limits.bitrateKbps = 12000
+  assert.deepEqual(resolveSimpleStreamSettings(capped), {
+    width: 1920,
+    height: 1080,
+    bitrateKbps: 12000,
+    encoder: "vaapi",
+  })
 })
 
 test("a source below Low retains its native resolution without offering an invalid preset", () => {

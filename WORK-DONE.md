@@ -2,6 +2,8 @@
 
 ## 2026-12-26
 
+- Set simple viewer quality to 6 Mbps at 480p, 10 Mbps at 720p and 15 Mbps at 1080p, capped by the stream’s bitrate limit.
+
 - Matched the phone controller pairing page to the light and dark themes and checked the contrast of its ready, invalid-link and error states.
 
 - Fixed the Front Desk active-session status, top-left dialog close controls, and phone pairing spacing and action alignment. Matched Input, simple Stream quality, and Volume text to Statistics HUD.
